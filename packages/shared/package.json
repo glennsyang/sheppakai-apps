@@ -11,6 +11,7 @@
 		"./ai-vision": "./src/ai-vision.ts",
 		"./api-audit-log": "./src/api-audit-log.ts",
 		"./api-key": "./src/api-key.ts",
+		"./api-query": "./src/api-query.ts",
 		"./api-key-admin": "./src/api-key-admin.ts",
 		"./api-key-plugin": "./src/api-key-plugin.ts",
 		"./api-response": "./src/api-response.ts",

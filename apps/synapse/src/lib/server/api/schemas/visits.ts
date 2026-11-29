@@ -1,28 +1,28 @@
+import { apiDate, apiListLimit } from '@sheppakai/shared/api-query';
 import { z } from 'zod';
 
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (use YYYY-MM-DD)');
 const timeString = z.string().regex(/^\d{2}:\d{2}$/, 'Invalid time format (use HH:MM)');
 
 export const apiCreateVisitSchema = z.object({
 	personId: z.string().min(1, 'personId is required'),
-	date: dateString,
+	date: apiDate,
 	time: timeString.optional(),
 	companions: z.array(z.string().min(1)).optional(),
 	notes: z.string().optional(),
-	followUpDate: dateString.optional()
+	followUpDate: apiDate.optional()
 });
 
 export const apiUpdateVisitSchema = z.object({
-	date: dateString.optional(),
+	date: apiDate.optional(),
 	time: timeString.nullable().optional(),
 	companions: z.array(z.string().min(1)).nullable().optional(),
 	notes: z.string().nullable().optional(),
-	followUpDate: dateString.nullable().optional()
+	followUpDate: apiDate.nullable().optional()
 });
 
 export const apiVisitListQuerySchema = z.object({
 	personId: z.string().min(1).optional(),
-	limit: z.coerce.number().int().min(1).max(200).default(50)
+	limit: apiListLimit
 });
 
 export type ApiCreateVisitInput = z.infer<typeof apiCreateVisitSchema>;

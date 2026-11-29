@@ -1,12 +1,11 @@
+import { apiDate, withPairedDateRange } from '@sheppakai/shared/api-query';
 import { z } from 'zod';
 
 import { isMoodValue, type MoodValue } from '#lib/utils/mood.js';
 
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (use YYYY-MM-DD)');
-
 export const apiUpsertMoodSchema = z
 	.object({
-		date: dateString,
+		date: apiDate,
 		mood: z.custom<MoodValue>(
 			(value) => typeof value === 'string' && isMoodValue(value),
 			'Choose a valid mood'
@@ -24,12 +23,9 @@ export const apiUpsertMoodSchema = z
 		}
 	});
 
-export const apiMoodListQuerySchema = z
-	.object({
-		startDate: dateString.optional(),
-		endDate: dateString.optional()
+export const apiMoodListQuerySchema = withPairedDateRange(
+	z.object({
+		startDate: apiDate.optional(),
+		endDate: apiDate.optional()
 	})
-	.refine((data) => (data.startDate === undefined) === (data.endDate === undefined), {
-		message: 'startDate and endDate must be given together',
-		path: ['startDate']
-	});
+);

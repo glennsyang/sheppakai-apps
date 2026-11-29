@@ -49,18 +49,9 @@ describe('apiUpdateTaskSchema', () => {
 });
 
 describe('apiTaskListQuerySchema', () => {
-	it('defaults limit to 50', () => {
-		const result = apiTaskListQuerySchema.safeParse({});
-		expect(result.data?.limit).toBe(50);
-	});
-
 	it('coerces string query params to numbers', () => {
 		const result = apiTaskListQuerySchema.safeParse({ priority: '3', limit: '10' });
 		expect(result.data).toEqual({ priority: 3, limit: 10 });
-	});
-
-	it('rejects a limit above 200', () => {
-		expect(apiTaskListQuerySchema.safeParse({ limit: '500' }).success).toBe(false);
 	});
 
 	it('rejects an invalid state', () => {

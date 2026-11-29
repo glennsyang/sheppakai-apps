@@ -1,3 +1,4 @@
+import { apiDate, apiListLimit, withPairedDateRange } from '@sheppakai/shared/api-query';
 import { z } from 'zod';
 
 import { expenseSchema } from '#lib/formSchemas/index.js';
@@ -7,22 +8,12 @@ import { expenseSchema } from '#lib/formSchemas/index.js';
 // a valid expense. `id` is server-generated, never accepted from the client.
 export const apiCreateExpenseSchema = expenseSchema.omit({ id: true });
 
-const dateParam = z
-	.string()
-	.regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format, expected YYYY-MM-DD');
-
-export const apiExpenseListQuerySchema = z
-	.object({
-		startDate: dateParam.optional(),
-		endDate: dateParam.optional(),
+export const apiExpenseListQuerySchema = withPairedDateRange(
+	z.object({
+		startDate: apiDate.optional(),
+		endDate: apiDate.optional(),
 		categoryId: z.string().min(1).optional(),
 		// Bounds the no-date-range case so a bare GET can't dump the whole table.
-		limit: z.coerce.number().int().min(1).max(200).default(50)
+		limit: apiListLimit
 	})
-	.refine(
-		(query) => (!query.startDate && !query.endDate) || (!!query.startDate && !!query.endDate),
-		{
-			message: 'startDate and endDate must be provided together',
-			path: ['startDate']
-		}
-	);
+);

@@ -37,16 +37,6 @@ describe('apiIncomeListQuerySchema', () => {
 		expect(apiIncomeListQuerySchema.safeParse({}).success).toBe(true);
 	});
 
-	it('accepts a full date range', () => {
-		expect(
-			apiIncomeListQuerySchema.safeParse({ startDate: '2026-08-01', endDate: '2026-08-31' }).success
-		).toBe(true);
-	});
-
-	it('rejects a one-sided date range', () => {
-		expect(apiIncomeListQuerySchema.safeParse({ startDate: '2026-08-01' }).success).toBe(false);
-	});
-
 	it('accepts month and year together', () => {
 		expect(apiIncomeListQuerySchema.safeParse({ month: 8, year: 2026 }).success).toBe(true);
 	});

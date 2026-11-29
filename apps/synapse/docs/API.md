@@ -81,8 +81,8 @@ curl -X POST -H "Authorization: Bearer sk_live_xxx" -H "Content-Type: applicatio
 
 ### Workouts
 
-`GET /api/v1/workouts` — requires `workouts:read`. Query params: `startDate`/`endDate`, `type`,
-`limit` (1-200, default 50).
+`GET /api/v1/workouts` — requires `workouts:read`. Query params: `startDate`/`endDate`
+(`YYYY-MM-DD`, must be given together), `type`, `limit` (1-200, default 50).
 
 `GET /api/v1/workouts/{id}` — requires `workouts:read`. Returns the workout with its `exercises`
 array.
@@ -106,8 +106,8 @@ workout's full exercise list.
 
 ### Meals
 
-`GET /api/v1/meals` — requires `meals:read`. Query params: `startDate`/`endDate`, `timeOfDay`
-(`breakfast`/`lunch`/`dinner`/`snack`), `limit` (1-200, default 50).
+`GET /api/v1/meals` — requires `meals:read`. Query params: `startDate`/`endDate` (`YYYY-MM-DD`, must
+be given together), `timeOfDay` (`breakfast`/`lunch`/`dinner`/`snack`), `limit` (1-200, default 50).
 
 `GET /api/v1/meals/{id}` — requires `meals:read`.
 

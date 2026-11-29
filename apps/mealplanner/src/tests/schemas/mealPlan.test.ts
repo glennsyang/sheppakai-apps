@@ -3,6 +3,7 @@ import { zod4 } from 'sveltekit-superforms/adapters';
 import { describe, expect, it } from 'vitest';
 
 import {
+	addMealPlanEntrySchema,
 	ingredientsJsonSchema,
 	instructionsJsonSchema,
 	saveRecipeSchema,
@@ -116,5 +117,20 @@ describe('storedIngredientListSchema', () => {
 
 	it('rejects a non-array', () => {
 		expect(storedIngredientListSchema.safeParse({}).success).toBe(false);
+	});
+});
+
+describe('addMealPlanEntrySchema', () => {
+	const entry = { weekStartDate: '2026-03-02', dayOfWeek: 0, recipeId: 'some-recipe-id' };
+
+	it('accepts a valid entry', () => {
+		expect(addMealPlanEntrySchema.safeParse(entry).success).toBe(true);
+	});
+
+	it.each([
+		['a day of week past Sunday', { dayOfWeek: 7 }],
+		['a malformed week date', { weekStartDate: 'not-a-date' }]
+	])('rejects %s', (_name, override) => {
+		expect(addMealPlanEntrySchema.safeParse({ ...entry, ...override }).success).toBe(false);
 	});
 });

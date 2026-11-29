@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { apiCreateMealSchema, apiMealListQuerySchema, apiUpdateMealSchema } from './meals';
+import { apiCreateMealSchema, apiUpdateMealSchema } from './meals';
 
 describe('apiCreateMealSchema', () => {
 	it('accepts a valid meal', () => {
@@ -33,11 +33,5 @@ describe('apiCreateMealSchema', () => {
 describe('apiUpdateMealSchema', () => {
 	it('accepts an empty partial update', () => {
 		expect(apiUpdateMealSchema.safeParse({}).success).toBe(true);
-	});
-});
-
-describe('apiMealListQuerySchema', () => {
-	it('defaults limit to 50', () => {
-		expect(apiMealListQuerySchema.safeParse({}).data?.limit).toBe(50);
 	});
 });

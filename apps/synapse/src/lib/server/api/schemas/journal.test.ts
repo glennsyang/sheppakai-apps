@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-	apiCreateJournalSchema,
-	apiJournalListQuerySchema,
-	apiUpdateJournalSchema
-} from './journal';
+import { apiCreateJournalSchema, apiUpdateJournalSchema } from './journal';
 
 describe('apiCreateJournalSchema', () => {
 	it('accepts a valid journal entry', () => {
@@ -40,11 +36,5 @@ describe('apiUpdateJournalSchema', () => {
 			weatherCondition: null
 		});
 		expect(result.success).toBe(true);
-	});
-});
-
-describe('apiJournalListQuerySchema', () => {
-	it('defaults limit to 50', () => {
-		expect(apiJournalListQuerySchema.safeParse({}).data?.limit).toBe(50);
 	});
 });

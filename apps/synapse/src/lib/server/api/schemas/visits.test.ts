@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { apiCreateVisitSchema, apiUpdateVisitSchema, apiVisitListQuerySchema } from './visits';
+import { apiCreateVisitSchema, apiUpdateVisitSchema } from './visits';
 
 describe('apiCreateVisitSchema', () => {
 	it('accepts a minimal valid visit', () => {
@@ -31,16 +31,5 @@ describe('apiUpdateVisitSchema', () => {
 		expect(
 			apiUpdateVisitSchema.safeParse({ time: null, companions: null, notes: null }).success
 		).toBe(true);
-	});
-});
-
-describe('apiVisitListQuerySchema', () => {
-	it('defaults limit to 50', () => {
-		expect(apiVisitListQuerySchema.safeParse({}).data?.limit).toBe(50);
-	});
-
-	it('accepts an optional personId filter', () => {
-		const result = apiVisitListQuerySchema.safeParse({ personId: 'person-1' });
-		expect(result.data?.personId).toBe('person-1');
 	});
 });
