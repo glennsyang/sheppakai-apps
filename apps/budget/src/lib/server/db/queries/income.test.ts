@@ -1,77 +1,42 @@
+// Runs the real Income queries against an in-memory SQLite database.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockState = vi.hoisted(() => ({
-	findAll: vi.fn<(_options?: { where?: unknown }) => Promise<unknown[]>>(
-		async (_options?: { where?: unknown }) => []
-	)
-}));
+import { income } from '../schema';
+import { createTestDb, ids, TEST_USER } from '../test-db';
 
-vi.mock('drizzle-orm', () => ({
-	and: (...conditions: unknown[]) => ({ type: 'and', conditions }),
-	asc: (field: unknown) => ({ type: 'asc', field }),
-	sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({
-		type: 'sql',
-		text: strings.join('?'),
-		values
-	})
-}));
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
 
-vi.mock('../schema', () => ({
-	income: { date: 'income.date' }
-}));
-
-vi.mock('./factory', () => ({
-	createQueryBuilder: () => ({
-		findAll: mockState.findAll,
-		findById: vi.fn<() => void>(),
-		findFirst: vi.fn<() => void>()
-	})
-}));
+vi.mock('../index', () => ({ getDb: () => state.db }));
 
 import { incomeQueries } from './income';
 
-describe('incomeQueries', () => {
-	beforeEach(() => {
-		mockState.findAll.mockReset();
-		mockState.findAll.mockResolvedValue([]);
+beforeEach(() => {
+	const db = createTestDb();
+	state.db = db;
+	db.insert(income)
+		.values(
+			[
+				['jan-31-late', '2026-01-31 23:30:00'],
+				['feb-01', '2026-02-01 08:00:00'],
+				['feb-28-late', '2026-02-28 22:00:00'],
+				['mar-01', '2026-03-01 00:00:00']
+			].map(([id, date]) => ({ id, date, userId: TEST_USER.id, description: '', amount: 100 }))
+		)
+		.run();
+});
+
+describe('incomeQueries.findByDateRange', () => {
+	it('includes both boundary days and returns oldest first', async () => {
+		expect(ids(await incomeQueries.findByDateRange('2026-01-31', '2026-02-28'))).toEqual([
+			'jan-31-late',
+			'feb-01',
+			'feb-28-late'
+		]);
 	});
+});
 
-	describe('findByDateRange', () => {
-		it('calls findAll with a compound where clause', async () => {
-			await incomeQueries.findByDateRange('2026-01-01', '2026-01-31');
-
-			const arg = mockState.findAll.mock.lastCall![0] as unknown as { where: { type: string } };
-			expect(arg.where.type).toBe('and');
-		});
-	});
-
-	describe('findByMonth', () => {
-		it('calculates correct boundaries for February in a non-leap year', async () => {
-			const spy = vi.spyOn(incomeQueries, 'findByDateRange').mockResolvedValue([]);
-			await incomeQueries.findByMonth(2, 2026);
-			expect(spy).toHaveBeenCalledWith('2026-02-01', '2026-02-28');
-			spy.mockRestore();
-		});
-
-		it('calculates correct boundaries for February in a leap year', async () => {
-			const spy = vi.spyOn(incomeQueries, 'findByDateRange').mockResolvedValue([]);
-			await incomeQueries.findByMonth(2, 2024);
-			expect(spy).toHaveBeenCalledWith('2024-02-01', '2024-02-29');
-			spy.mockRestore();
-		});
-
-		it('calculates correct boundaries for December', async () => {
-			const spy = vi.spyOn(incomeQueries, 'findByDateRange').mockResolvedValue([]);
-			await incomeQueries.findByMonth(12, 2025);
-			expect(spy).toHaveBeenCalledWith('2025-12-01', '2025-12-31');
-			spy.mockRestore();
-		});
-
-		it('pads single-digit month in start/end dates', async () => {
-			const spy = vi.spyOn(incomeQueries, 'findByDateRange').mockResolvedValue([]);
-			await incomeQueries.findByMonth(5, 2026);
-			expect(spy).toHaveBeenCalledWith('2026-05-01', '2026-05-31');
-			spy.mockRestore();
-		});
+describe('incomeQueries.findByMonth', () => {
+	it('covers the whole month and nothing either side', async () => {
+		expect(ids(await incomeQueries.findByMonth(2, 2026))).toEqual(['feb-01', 'feb-28-late']);
 	});
 });

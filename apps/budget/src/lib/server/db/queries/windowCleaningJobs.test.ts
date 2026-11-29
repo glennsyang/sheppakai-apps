@@ -1,136 +1,83 @@
+// Runs the real Job queries against an in-memory SQLite database.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockState = vi.hoisted(() => ({
-	findAll: vi.fn<(_options?: { where?: unknown }) => Promise<unknown[]>>(
-		async (_options?: { where?: unknown }) => []
-	)
-}));
+import { windowCleaningCustomer, windowCleaningJob } from '../schema';
+import { createTestDb, ids, TEST_USER } from '../test-db';
 
-vi.mock('drizzle-orm', () => ({
-	and: (...conditions: unknown[]) => ({ type: 'and', conditions }),
-	desc: (field: unknown) => ({ type: 'desc', field }),
-	eq: (field: unknown, value: unknown) => ({ type: 'eq', field, value }),
-	sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({
-		type: 'sql',
-		text: strings.join('?'),
-		values
-	})
-}));
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
 
-vi.mock('../schema', () => ({
-	windowCleaningJob: {
-		jobDate: 'wc_job.job_date',
-		customerId: 'wc_job.customer_id'
-	}
-}));
-
-vi.mock('./factory', () => ({
-	createQueryBuilder: () => ({
-		findAll: mockState.findAll,
-		findById: vi.fn<() => void>,
-		findFirst: vi.fn<() => void>
-	})
-}));
+vi.mock('../index', () => ({ getDb: () => state.db }));
 
 import { windowCleaningJobQueries } from './windowCleaningJobs';
 
-describe('windowCleaningJobQueries', () => {
-	beforeEach(() => {
-		mockState.findAll.mockReset();
-		mockState.findAll.mockResolvedValue([]);
+beforeEach(() => {
+	const db = createTestDb();
+	state.db = db;
+	db.insert(windowCleaningCustomer)
+		.values(
+			['alice', 'bob'].map((id) => ({
+				id,
+				name: id,
+				userId: TEST_USER.id,
+				address: '1 Main',
+				city: 'Town'
+			}))
+		)
+		.run();
+	db.insert(windowCleaningJob)
+		.values(
+			[
+				['dec-31', '2025-12-31 18:00:00', 'alice'],
+				['jan-01', '2026-01-01 08:00:00', 'bob'],
+				['feb-28', '2026-02-28 19:00:00', 'alice'],
+				['mar-01', '2026-03-01 00:00:00', 'alice'],
+				['dec-31-2026', '2026-12-31 21:00:00', 'bob']
+			].map(([id, jobDate, customerId]) => ({
+				id,
+				jobDate,
+				customerId,
+				userId: TEST_USER.id,
+				amountCharged: 80
+			}))
+		)
+		.run();
+});
+
+describe('windowCleaningJobQueries.findAll', () => {
+	it('returns every job, newest first, with its customer', async () => {
+		const rows = await windowCleaningJobQueries.findAll();
+
+		expect(ids(rows)).toEqual(['dec-31-2026', 'mar-01', 'feb-28', 'jan-01', 'dec-31']);
+		expect(rows[0].customer?.name).toBe('bob');
+	});
+});
+
+describe('windowCleaningJobQueries.findByCustomer', () => {
+	it("returns only that customer's jobs", async () => {
+		expect(ids(await windowCleaningJobQueries.findByCustomer('bob'))).toEqual([
+			'dec-31-2026',
+			'jan-01'
+		]);
+	});
+});
+
+describe('windowCleaningJobQueries.findByMonth', () => {
+	it('covers the whole month and nothing either side', async () => {
+		expect(ids(await windowCleaningJobQueries.findByMonth(2, 2026))).toEqual(['feb-28']);
+	});
+});
+
+describe('windowCleaningJobQueries.findByYear', () => {
+	it('covers 1 January to the evening of 31 December', async () => {
+		expect(ids(await windowCleaningJobQueries.findByYear(2026))).toEqual([
+			'dec-31-2026',
+			'mar-01',
+			'feb-28',
+			'jan-01'
+		]);
 	});
 
-	describe('findAll', () => {
-		it('fetches all jobs with no filter', async () => {
-			await windowCleaningJobQueries.findAll();
-
-			expect(mockState.findAll).toHaveBeenCalledWith();
-		});
-	});
-
-	describe('findByCustomer', () => {
-		it('filters by customerId', async () => {
-			await windowCleaningJobQueries.findByCustomer('cust-99');
-
-			expect(mockState.findAll).toHaveBeenCalledWith({
-				where: { type: 'eq', field: 'wc_job.customer_id', value: 'cust-99' }
-			});
-		});
-	});
-
-	describe('findByMonth', () => {
-		it('passes a compound and clause with date bounds', async () => {
-			await windowCleaningJobQueries.findByMonth(4, 2026);
-
-			const arg = mockState.findAll.mock.lastCall![0] as unknown as {
-				where: { type: string; conditions: unknown[] };
-			};
-			expect(arg.where.type).toBe('and');
-			expect(arg.where.conditions).toHaveLength(2);
-		});
-
-		it('computes correct February (non-leap year) end date', async () => {
-			const spy = vi.spyOn(mockState, 'findAll');
-			await windowCleaningJobQueries.findByMonth(2, 2026);
-			const { conditions } = (
-				spy.mock.lastCall![0] as unknown as {
-					where: { conditions: Array<{ values: string[] }> };
-				}
-			).where;
-			// SQL conditions have values array; last value of second condition is endDate
-			const sqlConds = conditions.filter((c): c is { values: string[] } => 'values' in c);
-			const endDateValues = sqlConds.map((c) => c.values[1]).filter(Boolean);
-			expect(endDateValues).toContain('2026-02-28');
-		});
-
-		it('computes correct February (leap year) end date', async () => {
-			const spy = vi.spyOn(mockState, 'findAll');
-			await windowCleaningJobQueries.findByMonth(2, 2024);
-			const { conditions } = (
-				spy.mock.lastCall![0] as unknown as {
-					where: { conditions: Array<{ values: string[] }> };
-				}
-			).where;
-			const sqlConds = conditions.filter((c): c is { values: string[] } => 'values' in c);
-			const endDateValues = sqlConds.map((c) => c.values[1]).filter(Boolean);
-			expect(endDateValues).toContain('2024-02-29');
-		});
-
-		it('computes correct December boundaries', async () => {
-			const spy = vi.spyOn(mockState, 'findAll');
-			await windowCleaningJobQueries.findByMonth(12, 2025);
-			const { conditions } = (
-				spy.mock.lastCall![0] as unknown as {
-					where: { conditions: Array<{ values: string[] }> };
-				}
-			).where;
-			const sqlConds = conditions.filter((c): c is { values: string[] } => 'values' in c);
-			const allValues = sqlConds.flatMap((c) => c.values).filter(Boolean);
-			expect(allValues).toContain('2025-12-01');
-			expect(allValues).toContain('2025-12-31');
-		});
-	});
-
-	describe('findByYear', () => {
-		it('passes a compound and clause with full-year date range', async () => {
-			await windowCleaningJobQueries.findByYear(2025);
-
-			const arg = mockState.findAll.mock.lastCall![0] as unknown as {
-				where: { type: string; conditions: unknown[] };
-			};
-			expect(arg.where.type).toBe('and');
-		});
-
-		it('throws for an invalid year (zero)', async () => {
-			await expect(windowCleaningJobQueries.findByYear(0)).rejects.toThrow('Invalid year');
-		});
-
-		it('throws for a negative year', async () => {
-			await expect(windowCleaningJobQueries.findByYear(-1)).rejects.toThrow('Invalid year');
-		});
-
-		it('throws for a year beyond 9999', async () => {
-			await expect(windowCleaningJobQueries.findByYear(10000)).rejects.toThrow('Invalid year');
-		});
+	it.each([0, -1, 10_000])('rejects the invalid year %i', async (year) => {
+		await expect(windowCleaningJobQueries.findByYear(year)).rejects.toThrow('Invalid year');
 	});
 });

@@ -18,7 +18,7 @@ auth'd app.
 | Data table | `@tanstack/svelte-table`                                     |
 | Forms      | sveltekit-superforms v3 + Zod v4                             |
 | Errors     | Sentry (`@sentry/sveltekit`)                                 |
-| Testing    | Vitest v5, colocated `*.test.ts`                             |
+| Testing    | Vitest v5, colocated `*.test.ts`; DB tests use `test-db.ts`  |
 | Linting    | oxlint + oxfmt, plus custom static checks (see below)        |
 | Deployment | fly.io, region `yyz`, SQLite on a persistent volume          |
 
@@ -82,7 +82,8 @@ This repo already has a shared helper for the repeated "list page + form + serve
   straight to `db/writes/contributions.ts`.
 - **Query objects** per domain in `src/lib/server/db/queries` (e.g. `expenseQueries`,
   `budgetQueries`) — encapsulate the Drizzle queries for that entity (`findByDateRange`, `search`,
-  etc.) rather than querying inline in `+page.server.ts`.
+  etc.) rather than querying inline in `+page.server.ts`. Test query objects and write modules
+  against the in-memory SQLite from `src/lib/server/db/test-db.ts`, not by mocking `drizzle-orm`.
 - **Schemas** live in `src/lib/formSchemas/<domain>.ts`, re-exported via
   `src/lib/formSchemas/index.ts`.
 - Month-scoped pages read `?month=&year=` through `getMonthRangeFromUrl(url)`

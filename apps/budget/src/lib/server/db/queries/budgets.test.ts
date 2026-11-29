@@ -1,147 +1,85 @@
+// Runs the real Budget queries against an in-memory SQLite database.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockState = vi.hoisted(() => ({
-	findAll: vi.fn<(_options?: { where?: unknown }) => Promise<unknown[]>>(
-		async (_options?: { where?: unknown }) => []
-	)
-}));
+import { budget } from '../schema';
+import { createTestDb, ids, TEST_USER } from '../test-db';
 
-vi.mock('drizzle-orm', () => ({
-	and: (...conditions: unknown[]) => ({ type: 'and', conditions }),
-	asc: (field: unknown) => ({ type: 'asc', field }),
-	eq: (field: unknown, value: unknown) => ({ type: 'eq', field, value }),
-	sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({
-		type: 'sql',
-		text: strings.join('?'),
-		values
-	})
-}));
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
 
-vi.mock('../schema', () => ({
-	budget: {
-		year: 'budget.year',
-		month: 'budget.month',
-		categoryId: 'budget.category_id'
-	}
-}));
-
-vi.mock('./factory', () => ({
-	createQueryBuilder: () => ({
-		findAll: mockState.findAll,
-		findById: vi.fn<() => void>(),
-		findFirst: vi.fn<() => void>()
-	})
-}));
-
-// padMonth is a real utility — do NOT mock it
-vi.mock('#lib/utils/dates.js', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('#lib/utils/dates.js')>();
-	return { padMonth: actual.padMonth };
-});
+vi.mock('../index', () => ({ getDb: () => state.db }));
 
 import { budgetQueries } from './budgets';
 
-describe('budgetQueries', () => {
-	beforeEach(() => {
-		mockState.findAll.mockReset();
-		mockState.findAll.mockResolvedValue([]);
+function addBudget(id: string, month: string, year: string, categoryId = 'cat-groceries') {
+	const db = state.db as ReturnType<typeof createTestDb>;
+	db.insert(budget)
+		.values({ id, userId: TEST_USER.id, categoryId, amount: 100, month, year })
+		.run();
+}
+
+beforeEach(() => {
+	state.db = createTestDb();
+	addBudget('dec-2025', '12', '2025');
+	addBudget('mar-2026', '03', '2026');
+	addBudget('mar-2026-business', '03', '2026', 'cat-business');
+	addBudget('nov-2026', '11', '2026');
+});
+
+describe('budgetQueries.findByMonthYear', () => {
+	it('matches a single-digit month against the zero-padded stored month', async () => {
+		expect(ids(await budgetQueries.findByMonthYear(3, 2026)).sort()).toEqual([
+			'mar-2026',
+			'mar-2026-business'
+		]);
 	});
 
-	describe('findByMonthYear', () => {
-		it('calls findAll with stringified year and padded month', async () => {
-			await budgetQueries.findByMonthYear(3, 2026);
-
-			expect(mockState.findAll).toHaveBeenCalledWith({
-				where: expect.objectContaining({ type: 'and' })
-			});
-
-			const { conditions } = (
-				mockState.findAll.mock.lastCall![0] as unknown as {
-					where: { conditions: Array<{ type: string; field: string; value: string }> };
-				}
-			).where;
-			expect(conditions).toHaveLength(2);
-			const yearCond = conditions.find((c) => c.field === 'budget.year');
-			const monthCond = conditions.find((c) => c.field === 'budget.month');
-			expect(yearCond?.value).toBe('2026');
-			expect(monthCond?.value).toBe('03');
-		});
-
-		it('pads single-digit month to two digits', async () => {
-			await budgetQueries.findByMonthYear(9, 2025);
-			const { conditions } = (
-				mockState.findAll.mock.lastCall![0] as unknown as {
-					where: { conditions: Array<{ field: string; value: string }> };
-				}
-			).where;
-			const monthCond = conditions.find((c) => c.field === 'budget.month');
-			expect(monthCond?.value).toBe('09');
-		});
-
-		it('handles December (two digits, no padding needed)', async () => {
-			await budgetQueries.findByMonthYear(12, 2025);
-			const { conditions } = (
-				mockState.findAll.mock.lastCall![0] as unknown as {
-					where: { conditions: Array<{ field: string; value: string }> };
-				}
-			).where;
-			const monthCond = conditions.find((c) => c.field === 'budget.month');
-			expect(monthCond?.value).toBe('12');
-		});
+	it('matches a two-digit month', async () => {
+		expect(ids(await budgetQueries.findByMonthYear(12, 2025))).toEqual(['dec-2025']);
 	});
 
-	describe('findByYear', () => {
-		it('calls findAll with stringified year', async () => {
-			await budgetQueries.findByYear(2026);
+	it('loads the category with each row', async () => {
+		const [row] = await budgetQueries.findByMonthYear(11, 2026);
 
-			expect(mockState.findAll).toHaveBeenCalledWith({
-				where: { type: 'eq', field: 'budget.year', value: '2026' }
-			});
-		});
+		expect(row.category?.name).toBe('Groceries');
 	});
+});
 
-	describe('findByCategoryAndMonth', () => {
-		it('calls findAll with compound and condition containing category, year, month', async () => {
-			await budgetQueries.findByCategoryAndMonth('cat-1', 5, 2026);
+describe('budgetQueries.findByYear', () => {
+	it('returns every budget in the year', async () => {
+		expect(ids(await budgetQueries.findByYear(2026)).sort()).toEqual([
+			'mar-2026',
+			'mar-2026-business',
+			'nov-2026'
+		]);
+	});
+});
 
-			const { conditions } = (
-				mockState.findAll.mock.lastCall![0] as unknown as {
-					where: { conditions: Array<{ field: string; value: string }> };
-				}
-			).where;
-			expect(conditions).toHaveLength(3);
-			const catCond = conditions.find((c) => c.field === 'budget.category_id');
-			const yearCond = conditions.find((c) => c.field === 'budget.year');
-			const monthCond = conditions.find((c) => c.field === 'budget.month');
-			expect(catCond?.value).toBe('cat-1');
-			expect(yearCond?.value).toBe('2026');
-			expect(monthCond?.value).toBe('05');
-		});
+describe('budgetQueries.findByCategoryAndMonth', () => {
+	it('returns only the budget for that category and month', async () => {
+		expect(ids(await budgetQueries.findByCategoryAndMonth('cat-business', 3, 2026))).toEqual([
+			'mar-2026-business'
+		]);
 	});
 });
 
 describe('budgetQueries.findHistory', () => {
-	beforeEach(() => {
-		mockState.findAll.mockReset();
-		mockState.findAll.mockResolvedValue([]);
+	it('includes both end months, spans the year boundary and orders oldest first', async () => {
+		const rows = await budgetQueries.findHistory(
+			{ month: '12', year: '2025' },
+			{ month: '03', year: '2026' }
+		);
+
+		expect(ids(rows).slice(0, 1)).toEqual(['dec-2025']);
+		expect(ids(rows).slice(1).sort()).toEqual(['mar-2026', 'mar-2026-business']);
 	});
 
-	it('bounds the YYYY-MM range inclusively and orders oldest first', async () => {
-		await budgetQueries.findHistory({ month: '11', year: '2025' }, { month: '10', year: '2026' });
+	it('leaves out months after the end of the range', async () => {
+		const rows = await budgetQueries.findHistory(
+			{ month: '01', year: '2026' },
+			{ month: '10', year: '2026' }
+		);
 
-		const arg = mockState.findAll.mock.lastCall![0] as unknown as {
-			where: { type: string; conditions: Array<{ text: string; values: unknown[] }> };
-			orderBy: unknown[];
-		};
-		expect(arg.where.type).toBe('and');
-		const [lower, upper] = arg.where.conditions;
-		expect(lower.text).toContain('>=');
-		expect(lower.values.at(-1)).toBe('2025-11');
-		expect(upper.text).toContain('<=');
-		expect(upper.values.at(-1)).toBe('2026-10');
-		expect(arg.orderBy).toEqual([
-			{ type: 'asc', field: 'budget.year' },
-			{ type: 'asc', field: 'budget.month' }
-		]);
+		expect(ids(rows)).not.toContain('nov-2026');
+		expect(ids(rows)).not.toContain('dec-2025');
 	});
 });

@@ -1,111 +1,61 @@
+// Runs the real Customer queries against an in-memory SQLite database. Owner columns are checked
+// in owner-columns.integration.test.ts.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockState = vi.hoisted(() => ({
-	findAll: vi.fn<(_options?: { where?: unknown }) => Promise<unknown[]>>(
-		async (_options?: { where?: unknown }) => []
-	),
-	findFirst: vi.fn<(_options?: { where?: unknown }) => Promise<undefined>>(
-		async (_options?: { where?: unknown }) => undefined
-	),
-	findManyDirect: vi.fn<() => Promise<unknown[]>>(async () => []),
-	getDb: vi.fn<() => unknown>()
-}));
+import { windowCleaningCustomer } from '../schema';
+import { createTestDb, ids, TEST_USER } from '../test-db';
 
-vi.mock('drizzle-orm', () => ({
-	and: (...conditions: unknown[]) => ({ type: 'and', conditions }),
-	desc: (field: unknown) => ({ type: 'desc', field }),
-	eq: (field: unknown, value: unknown) => ({ type: 'eq', field, value }),
-	isNull: (field: unknown) => ({ type: 'isNull', field }),
-	isNotNull: (field: unknown) => ({ type: 'isNotNull', field })
-}));
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
 
-vi.mock('../schema', () => ({
-	windowCleaningCustomer: {
-		name: 'wc_customer.name',
-		deletedAt: 'wc_customer.deleted_at',
-		id: 'wc_customer.id'
-	}
-}));
-
-vi.mock('./factory', () => ({
-	createQueryBuilder: () => ({
-		findAll: mockState.findAll,
-		findById: vi.fn<() => void>(),
-		findFirst: mockState.findFirst
-	})
-}));
-
-vi.mock('../index', () => ({
-	getDb: mockState.getDb
-}));
+vi.mock('../index', () => ({ getDb: () => state.db }));
 
 import { windowCleaningCustomerQueries } from './windowCleaningCustomers';
 
-describe('windowCleaningCustomerQueries', () => {
-	beforeEach(() => {
-		mockState.findAll.mockReset();
-		mockState.findAll.mockResolvedValue([]);
-		mockState.findFirst.mockReset();
-		mockState.findFirst.mockResolvedValue(undefined);
-		mockState.findManyDirect.mockReset();
-		mockState.findManyDirect.mockResolvedValue([]);
-		mockState.getDb.mockReset();
-		mockState.getDb.mockReturnValue({
-			query: {
-				windowCleaningCustomer: {
-					findMany: mockState.findManyDirect
-				}
-			}
-		});
+function customer(id: string, name: string, deletedAt?: Date) {
+	return {
+		id,
+		name,
+		userId: TEST_USER.id,
+		address: '1 Main',
+		city: 'Town',
+		...(deletedAt && { deletedAt, deletedBy: TEST_USER.id })
+	};
+}
+
+beforeEach(() => {
+	const db = createTestDb();
+	state.db = db;
+	db.insert(windowCleaningCustomer)
+		.values([
+			customer('alice', 'Alice'),
+			customer('bob', 'Bob'),
+			customer('gone-early', 'Cy', new Date('2026-01-01T00:00:00Z')),
+			customer('gone-late', 'Di', new Date('2026-02-01T00:00:00Z'))
+		])
+		.run();
+});
+
+describe('windowCleaningCustomerQueries.findAll', () => {
+	it('returns only customers that are not deleted', async () => {
+		expect(ids(await windowCleaningCustomerQueries.findAll())).toEqual(['bob', 'alice']);
+	});
+});
+
+describe('windowCleaningCustomerQueries.findDeleted', () => {
+	it('returns only deleted customers, most recently deleted first', async () => {
+		expect(ids(await windowCleaningCustomerQueries.findDeleted())).toEqual([
+			'gone-late',
+			'gone-early'
+		]);
+	});
+});
+
+describe('windowCleaningCustomerQueries.findById', () => {
+	it('finds an active customer', async () => {
+		expect((await windowCleaningCustomerQueries.findById('alice'))?.name).toBe('Alice');
 	});
 
-	describe('findAll', () => {
-		it('filters only by isNull(deletedAt)', async () => {
-			await windowCleaningCustomerQueries.findAll();
-
-			const arg = mockState.findAll.mock.lastCall![0] as unknown as {
-				where: { type: string; field: string };
-			};
-			expect(arg.where.type).toBe('isNull');
-			expect(arg.where.field).toBe('wc_customer.deleted_at');
-		});
-	});
-
-	describe('findDeleted', () => {
-		it('queries directly via getDb with isNotNull(deletedAt)', async () => {
-			await windowCleaningCustomerQueries.findDeleted();
-
-			expect(mockState.getDb).toHaveBeenCalled();
-			expect(mockState.findManyDirect).toHaveBeenCalledWith(
-				expect.objectContaining({
-					where: { type: 'isNotNull', field: 'wc_customer.deleted_at' }
-				})
-			);
-		});
-
-		it('requests the owner with email (admin view)', async () => {
-			await windowCleaningCustomerQueries.findDeleted();
-
-			expect(mockState.findManyDirect).toHaveBeenCalledWith(
-				expect.objectContaining({
-					with: { user: { columns: { id: true, name: true, email: true } } }
-				})
-			);
-		});
-	});
-
-	describe('findById', () => {
-		it('calls findFirst with id and isNull(deletedAt) conditions', async () => {
-			await windowCleaningCustomerQueries.findById('cust-1');
-
-			expect(mockState.findFirst).toHaveBeenCalledWith({
-				where: expect.objectContaining({ type: 'and' })
-			});
-
-			const arg = mockState.findFirst.mock.lastCall![0] as unknown as {
-				where: { type: string; conditions: unknown[] };
-			};
-			expect(arg.where.conditions).toHaveLength(2);
-		});
+	it('does not find a deleted customer', async () => {
+		expect(await windowCleaningCustomerQueries.findById('gone-early')).toBeUndefined();
 	});
 });
