@@ -109,7 +109,7 @@ describe('createAuthAfterHooks', () => {
 		expect(mockState.sendAuthAlerts).not.toHaveBeenCalled();
 	});
 
-	it('logs the resolved email + IP on /sign-in/email with a new session', async () => {
+	it('logs the signed-in user as actorId, without email or IP, on /sign-in/email', async () => {
 		await afterHook(
 			fakeCtx({
 				path: '/sign-in/email',
@@ -122,10 +122,10 @@ describe('createAuthAfterHooks', () => {
 			})
 		);
 
-		expect(mockState.loggerInfo).toHaveBeenCalledWith(
-			expect.stringContaining('Sign-in'),
-			expect.objectContaining({ email: 'user@example.com', ip: '5.6.7.8', method: 'password' })
-		);
+		expect(mockState.loggerInfo).toHaveBeenCalledWith('Sign-in successful', {
+			actorId: 'user-1',
+			method: 'password'
+		});
 	});
 
 	it('logs Sign-in successful with method passkey on /passkey/verify-authentication', async () => {
@@ -142,8 +142,7 @@ describe('createAuthAfterHooks', () => {
 		);
 
 		expect(mockState.loggerInfo).toHaveBeenCalledWith('Sign-in successful', {
-			email: 'user@example.com',
-			ip: '5.6.7.8',
+			actorId: 'user-1',
 			method: 'passkey'
 		});
 	});
@@ -167,7 +166,7 @@ describe('createAuthAfterHooks', () => {
 		);
 
 		expect(mockState.loggerInfo).toHaveBeenCalledWith('Passkey added', {
-			userId: 'user-1',
+			actorId: 'user-1',
 			passkeyId: 'pk-1'
 		});
 		expect(mockState.sendPasskeyAddedEmail).toHaveBeenCalledWith({
@@ -236,7 +235,7 @@ describe('createAuthAfterHooks', () => {
 		);
 
 		expect(mockState.loggerInfo).toHaveBeenCalledWith('Passkey removed', {
-			userId: 'user-1',
+			actorId: 'user-1',
 			passkeyId: 'pk-1'
 		});
 	});
@@ -265,7 +264,7 @@ describe('logPasswordResetAudit', () => {
 
 		expect(mockState.loggerInfo).toHaveBeenCalledWith(
 			expect.stringContaining('password reset completed'),
-			expect.objectContaining({ userId: 'user-1', email: 'reset@example.com' })
+			{ actorId: 'user-1', timestamp: expect.any(String) }
 		);
 		expect(mockState.sendAuthAlerts).toHaveBeenCalledWith(
 			'Password reset completed for user user-1',

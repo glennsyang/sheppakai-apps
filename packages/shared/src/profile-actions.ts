@@ -73,7 +73,7 @@ export function createProfileActions(deps: ProfileActionsDeps) {
 				// Through better-auth, not a direct DB write, so its user-update hooks (name length
 				// guard), updatedAt stamping and session cookie refresh all apply.
 				await auth.api.updateUser({ body: { name: form.data.name }, headers: request.headers });
-				logger.info('Profile name updated', { userId: user.id });
+				logger.info('Profile name updated', { actorId: user.id });
 			} catch (error) {
 				if (isRedirect(error)) throw error;
 				logger.error('Profile name update failed', error);
@@ -128,7 +128,7 @@ export function createProfileActions(deps: ProfileActionsDeps) {
 			}
 
 			logger.info('Security event: password changed and other sessions revoked', {
-				userId: user.id,
+				actorId: user.id,
 				ipAddress,
 				userAgent
 			});

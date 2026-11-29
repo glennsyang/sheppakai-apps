@@ -151,11 +151,14 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 		try {
 			const count = await deps.disableApiKeysForUser(userId);
 			if (count > 0) {
-				logger.info(`Disabled API keys after ${action}`, { userId, count });
+				logger.info(`Disabled API keys after ${action}`, { targetUserId: userId, count });
 			}
 			return true;
 		} catch (err) {
-			logger.error(`Failed to disable API keys after ${action}`, { userId, error: err });
+			logger.error(`Failed to disable API keys after ${action}`, {
+				targetUserId: userId,
+				error: err
+			});
 			return false;
 		}
 	}
@@ -177,7 +180,11 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 						body: { userId, role },
 						headers: request.headers
 					});
-					logger.info('User role changed by admin', { adminId: admin.id, userId, role });
+					logger.info('User role changed by admin', {
+						actorId: admin.id,
+						targetUserId: userId,
+						role
+					});
 					await alert(
 						`🔑 Admin ${admin.id} set user ${userId}'s role to ${role}.`,
 						'Role Changed Alert'
@@ -215,7 +222,7 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 						body: { userId, ...(banReason ? { banReason } : {}) },
 						headers: request.headers
 					});
-					logger.info('User banned by admin', { adminId: admin.id, userId });
+					logger.info('User banned by admin', { actorId: admin.id, targetUserId: userId });
 					await alert(`🚫 Admin ${admin.id} banned user ${userId}.`, 'User Banned Alert');
 				} catch (err) {
 					return adminActionError(form, 'Failed to ban user', err);
@@ -240,7 +247,7 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 				const { userId } = form.data;
 				try {
 					await auth.api.unbanUser({ body: { userId }, headers: request.headers });
-					logger.info('User unbanned by admin', { adminId: admin.id, userId });
+					logger.info('User unbanned by admin', { actorId: admin.id, targetUserId: userId });
 				} catch (err) {
 					return adminActionError(form, 'Failed to unban user', err);
 				}
@@ -265,7 +272,7 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 						headers: request.headers
 					});
 					await auth.api.removeUser({ body: { userId }, headers: request.headers });
-					logger.info('User removed by admin', { adminId: admin.id, userId });
+					logger.info('User removed by admin', { actorId: admin.id, targetUserId: userId });
 					await alert(`🗑️ Admin ${admin.id} removed user ${userId}.`, 'User Removed Alert');
 				} catch (err) {
 					return adminActionError(form, 'Failed to remove user', err);
@@ -295,7 +302,7 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 				return adminActionError(form, 'Failed to create user', err);
 			}
 
-			logger.info('User created by admin', { adminId: admin.id, userId: created.id, role });
+			logger.info('User created by admin', { actorId: admin.id, targetUserId: created.id, role });
 			await alert(
 				`👤 Admin ${admin.id} created ${role} account ${created.id}.`,
 				'User Created Alert'
@@ -315,7 +322,7 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 			try {
 				await deps.sendWelcome(created);
 			} catch (err) {
-				logger.error('User created but welcome email failed', { userId: created.id, err });
+				logger.error('User created but welcome email failed', { targetUserId: created.id, err });
 				// 200, not 5xx: the account exists, so the page should still refresh its user list.
 				return message(form, {
 					type: 'error',
@@ -346,7 +353,10 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 					}
 
 					await deps.sendWelcome(target);
-					logger.info('Welcome email sent by admin', { adminId: admin.id, userId: target.id });
+					logger.info('Welcome email sent by admin', {
+						actorId: admin.id,
+						targetUserId: target.id
+					});
 					await alert(
 						`✉️ Admin ${admin.id} sent a welcome email to user ${target.id}.`,
 						'Welcome Email Alert'

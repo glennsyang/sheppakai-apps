@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAuthFormHandler } from './auth-form-handler';
 import { createAuthRouteActions, type AuthPagesApi } from './auth-route-actions';
 import { FORGOT_PASSWORD_RESPONSE } from './forgot-password-response';
+import { pseudonymize } from './log-pseudonym';
 
 const api = {
 	signInEmail: vi.fn<(options: unknown) => Promise<unknown>>(),
@@ -12,12 +13,17 @@ const api = {
 	resetPassword: vi.fn<(options: unknown) => Promise<unknown>>(),
 	sendVerificationEmail: vi.fn<(options: unknown) => Promise<unknown>>()
 };
-const logger = { error: vi.fn<(message: string, error?: unknown) => void>() };
+const logger = {
+	info: vi.fn<(message: string, meta?: Record<string, unknown>) => void>(),
+	error: vi.fn<(message: string, error?: unknown) => void>()
+};
+const LOG_SECRET = 'test_secret_at_least_32_characters_long';
 const rateLimitCheck = vi.fn<() => Promise<{ limited: boolean; retryAfter: number }>>();
 
 const routes = createAuthRouteActions({
 	auth: { api } as unknown as AuthPagesApi,
 	logger,
+	logSecret: LOG_SECRET,
 	handleAuthFormAction: createAuthFormHandler({
 		logger,
 		getErrorMessage: (_error, fallback) => fallback
@@ -50,7 +56,10 @@ const tooMany = (seconds: number) => ({
 	status: 429,
 	data: {
 		form: {
-			message: { type: 'error', text: `Too many attempts. Please try again in ${seconds} seconds.` }
+			message: {
+				type: 'error',
+				text: `Too many attempts. Please try again in ${seconds} seconds.`
+			}
 		}
 	}
 });
@@ -102,6 +111,7 @@ describe('signIn', () => {
 		);
 
 		expect(isRedirect(err) && err.location).toBe('/verify-email?email=user%40example.com');
+		expect(logger.info).not.toHaveBeenCalled();
 	});
 
 	it('returns a form error for bad credentials', async () => {
@@ -112,6 +122,18 @@ describe('signIn', () => {
 		} as never);
 
 		expect(result).toMatchObject({ status: 400, data: { form: { message: { type: 'error' } } } });
+	});
+
+	it('logs a failed sign-in under an email hash, never the email itself', async () => {
+		api.signInEmail.mockRejectedValueOnce({ body: { code: 'INVALID_EMAIL_OR_PASSWORD' } });
+
+		await routes.signIn.actions.default({ request: post('/sign-in', fields) } as never);
+
+		expect(logger.info).toHaveBeenCalledWith('Security event: sign-in failed', {
+			emailHash: pseudonymize(fields.email, LOG_SECRET),
+			code: 'INVALID_EMAIL_OR_PASSWORD'
+		});
+		expect(JSON.stringify(logger.info.mock.calls)).not.toContain(fields.email);
 	});
 
 	it('returns a 429 and skips Better Auth when rate limited', async () => {

@@ -17,6 +17,7 @@ import {
 } from './auth-schemas';
 import { getBetterAuthErrorCode } from './better-auth-errors';
 import { FORGOT_PASSWORD_RESPONSE } from './forgot-password-response';
+import { pseudonymize } from './log-pseudonym';
 import { rateLimitedMessage, type createAuthRateLimiter } from './rate-limiter';
 
 /** The Better Auth server API calls the auth pages make. */
@@ -38,7 +39,12 @@ export interface AuthPagesApi {
 
 export interface AuthRouteActionsDeps {
 	auth: AuthPagesApi;
-	logger: { error(message: string, error?: unknown): void };
+	logger: {
+		info(message: string, meta?: Record<string, unknown>): void;
+		error(message: string, error?: unknown): void;
+	};
+	/** HMAC key for pseudonymizing submitted emails in failed sign-in logs (the app's auth secret). */
+	logSecret: string;
 	/** The app's bound `createAuthFormHandler(...)`. */
 	handleAuthFormAction: ReturnType<typeof createAuthFormHandler>;
 	/** Injected rather than imported so route tests can mock the app's rate-limiter module. */
@@ -61,7 +67,7 @@ function isEmailNotVerified(error: unknown): boolean {
 }
 
 export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
-	const { auth, logger, handleAuthFormAction, postLoginRoute } = deps;
+	const { auth, logger, logSecret, handleAuthFormAction, postLoginRoute } = deps;
 	const redirectIfAuthenticated = createRedirectIfAuthenticated(postLoginRoute);
 
 	function signIn() {
@@ -111,6 +117,13 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 										`${VERIFY_EMAIL_ROUTE}?email=${encodeURIComponent(form.data.email)}`
 									);
 								}
+								// The logger strips `email` in production, so log an HMAC of it: repeated
+								// failures against one account still correlate without the address.
+								// `info`, not `warn`, so mistyped passwords don't reach Sentry.
+								logger.info('Security event: sign-in failed', {
+									emailHash: pseudonymize(form.data.email, logSecret),
+									code: getBetterAuthErrorCode(error)
+								});
 								throw error;
 							}
 
