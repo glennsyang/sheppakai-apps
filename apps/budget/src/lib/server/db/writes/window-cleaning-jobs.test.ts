@@ -1,118 +1,115 @@
+// Runs the Job write module against an in-memory SQLite database.
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type FoundJob = { id: string; amountCharged: number; customer: object } | undefined;
+import { windowCleaningCustomer, windowCleaningJob } from '../schema';
+import { createTestDb, TEST_USER, type TestDb } from '../test-db';
 
-const mockInsertReturning = vi.hoisted(() =>
-	vi.fn<() => Promise<{ id: string }[]>>(async () => [{ id: 'job-1' }])
-);
-const mockInsertValues = vi.hoisted(() =>
-	vi.fn<(values: Record<string, unknown>) => { returning: typeof mockInsertReturning }>(
-		(values) => {
-			void values;
-			return { returning: mockInsertReturning };
-		}
-	)
-);
-const mockInsert = vi.hoisted(() =>
-	vi.fn<() => { values: typeof mockInsertValues }>(() => ({ values: mockInsertValues }))
-);
-const mockFindById = vi.hoisted(() =>
-	vi.fn<(id: string) => Promise<FoundJob>>(async (id) => ({
-		id,
-		amountCharged: 120,
-		customer: {}
-	}))
-);
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
 
-const mockUpdateWhere = vi.hoisted(() => vi.fn<(where: unknown) => Promise<void>>(async () => {}));
-const mockUpdateSet = vi.hoisted(() =>
-	vi.fn<(values: Record<string, unknown>) => { where: typeof mockUpdateWhere }>(() => ({
-		where: mockUpdateWhere
-	}))
-);
-const mockDeleteWhere = vi.hoisted(() => vi.fn<(where: unknown) => Promise<void>>(async () => {}));
-
-vi.mock('#lib/server/db/index.js', () => ({
-	getDb: () => ({
-		insert: mockInsert,
-		update: () => ({ set: mockUpdateSet }),
-		delete: () => ({ where: mockDeleteWhere })
-	})
-}));
-vi.mock('drizzle-orm', () => ({ eq: (field: unknown, value: unknown) => ({ field, value }) }));
-vi.mock('#lib/server/db/queries/index.js', () => ({
-	windowCleaningJobQueries: { findById: mockFindById }
-}));
-vi.mock('#lib/server/db/schema/index.js', () => ({ windowCleaningJob: { id: 'job.id' } }));
+vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 
 import {
 	createWindowCleaningJob,
 	deleteWindowCleaningJob,
-	updateWindowCleaningJob
+	markWindowCleaningJobInvoiced,
+	updateWindowCleaningJob,
+	type WindowCleaningJobInput
 } from './window-cleaning-jobs';
 
-const input = { customerId: 'cust-1', jobDate: '2026-08-12', amountCharged: 120, tip: 20 };
+let db: TestDb;
+
+const input: WindowCleaningJobInput = {
+	customerId: 'cust-1',
+	jobDate: '2026-08-12',
+	jobTime: '09:30',
+	amountCharged: 120,
+	tip: 15,
+	durationHours: 2,
+	notes: 'Back windows too'
+};
+
+function storedJob(id: string) {
+	return db.select().from(windowCleaningJob).where(eq(windowCleaningJob.id, id)).get();
+}
+
+beforeEach(() => {
+	db = createTestDb();
+	state.db = db;
+	db.insert(windowCleaningCustomer)
+		.values({ id: 'cust-1', userId: TEST_USER.id, name: 'Bo', address: '1 Main', city: 'Town' })
+		.run();
+});
 
 describe('createWindowCleaningJob', () => {
-	beforeEach(() => {
-		mockInsert.mockClear();
-		mockInsertValues.mockClear();
-		mockInsertReturning.mockClear();
-		mockFindById.mockClear();
-	});
+	it('stores the row for the user and returns it with its customer', async () => {
+		const created = await createWindowCleaningJob(input, TEST_USER.id);
 
-	it('inserts without createdBy/updatedBy', async () => {
-		await createWindowCleaningJob(input, 'user-1');
-
-		const insertedValues = mockInsertValues.mock.calls[0][0];
-		expect(insertedValues.userId).toBe('user-1');
-		expect(insertedValues).not.toHaveProperty('createdBy');
-		expect(insertedValues).not.toHaveProperty('updatedBy');
-		expect(insertedValues.customerId).toBe('cust-1');
-		expect(String(insertedValues.jobDate)).toMatch(/^2026-08-12 \d{2}:\d{2}:\d{2}$/);
-	});
-
-	it('re-fetches the created record with relations', async () => {
-		const result = await createWindowCleaningJob(input, 'user-1');
-
-		expect(mockFindById).toHaveBeenCalledWith('job-1');
-		expect(result).toEqual({ id: 'job-1', amountCharged: 120, customer: {} });
-	});
-
-	it('throws if the record cannot be re-fetched after insert', async () => {
-		mockFindById.mockResolvedValueOnce(undefined);
-
-		await expect(createWindowCleaningJob(input, 'user-1')).rejects.toThrow(
-			'Failed to re-fetch window cleaning job job-1 after creation'
-		);
+		const row = storedJob(created.id);
+		expect(row).toMatchObject({
+			userId: TEST_USER.id,
+			customerId: 'cust-1',
+			jobTime: '09:30',
+			amountCharged: 120,
+			tip: 15,
+			durationHours: 2,
+			notes: 'Back windows too',
+			invoiceSentAt: null
+		});
+		expect(row?.jobDate).toMatch(/^2026-08-12 \d{2}:\d{2}:\d{2}$/);
+		expect(created.customer?.name).toBe('Bo');
 	});
 });
 
 describe('updateWindowCleaningJob', () => {
-	beforeEach(() => mockUpdateSet.mockClear());
+	it('defaults tip to 0, stores blank optional fields as null and bumps updatedAt', async () => {
+		const { id } = await createWindowCleaningJob(input, TEST_USER.id);
+		const later = new Date('2030-01-01T00:00:00Z');
 
-	it('defaults tip to 0, coerces empty optional fields to null and stamps updatedAt', async () => {
-		await updateWindowCleaningJob('job-1', {
-			customerId: 'cust-1',
-			jobDate: '2026-03-01',
-			jobTime: '',
+		vi.useFakeTimers({ now: later, toFake: ['Date'] });
+		try {
+			await updateWindowCleaningJob(id, {
+				customerId: 'cust-1',
+				jobDate: '2026-03-01',
+				jobTime: '',
+				amountCharged: 80,
+				notes: ''
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+
+		expect(storedJob(id)).toMatchObject({
 			amountCharged: 80,
-			notes: ''
+			tip: 0,
+			jobTime: null,
+			durationHours: null,
+			notes: null,
+			userId: TEST_USER.id,
+			updatedAt: later
 		});
+	});
+});
 
-		const row = mockUpdateSet.mock.calls[0][0];
-		expect(row.tip).toBe(0);
-		expect(row.jobTime).toBeNull();
-		expect(row.durationHours).toBeNull();
-		expect(row.notes).toBeNull();
-		expect(row.updatedAt).toBeInstanceOf(Date);
-		expect(mockUpdateWhere).toHaveBeenCalledWith({ field: 'job.id', value: 'job-1' });
+describe('markWindowCleaningJobInvoiced', () => {
+	it('records when the invoice went out', async () => {
+		const { id } = await createWindowCleaningJob(input, TEST_USER.id);
+		const sentAt = new Date('2026-08-13T10:00:00Z');
+
+		await markWindowCleaningJobInvoiced(id, sentAt);
+
+		expect(storedJob(id)).toMatchObject({ invoiceSentAt: sentAt, updatedAt: sentAt });
 	});
 });
 
 describe('deleteWindowCleaningJob', () => {
-	it('deletes the row by id', async () => {
-		await deleteWindowCleaningJob('job-2');
-		expect(mockDeleteWhere).toHaveBeenCalledWith({ field: 'job.id', value: 'job-2' });
+	it('removes only that Job', async () => {
+		const keep = await createWindowCleaningJob(input, TEST_USER.id);
+		const drop = await createWindowCleaningJob(input, TEST_USER.id);
+
+		await deleteWindowCleaningJob(drop.id);
+
+		expect(storedJob(drop.id)).toBeUndefined();
+		expect(storedJob(keep.id)).toBeDefined();
 	});
 });

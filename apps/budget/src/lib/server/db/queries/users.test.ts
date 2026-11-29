@@ -1,100 +1,77 @@
+// Runs the real account and session queries against an in-memory SQLite database.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockState = vi.hoisted(() => ({
-	findAll: vi.fn<() => Promise<unknown[]>>(async () => []),
-	findFirst: vi.fn<() => Promise<undefined>>(async () => undefined),
-	select: vi.fn<(fields: Record<string, unknown>) => unknown>(),
-	where: vi.fn<(condition: unknown) => unknown>(),
-	orderBy: vi.fn<(order: unknown) => Promise<unknown[]>>(async () => [])
-}));
+import { account, session, user } from '../schema';
+import { createTestDb, ids, TEST_USER } from '../test-db';
 
-vi.mock('drizzle-orm', () => ({
-	eq: (field: unknown, value: unknown) => ({ type: 'eq', field, value }),
-	inArray: (field: unknown, values: unknown) => ({ type: 'inArray', field, values }),
-	desc: (field: unknown) => ({ type: 'desc', field })
-}));
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
 
-vi.mock('../index', () => ({
-	getDb: () => ({
-		select: (fields: Record<string, unknown>) => {
-			mockState.select(fields);
-			return {
-				from: () => ({
-					where: (condition: unknown) => {
-						mockState.where(condition);
-						return { orderBy: mockState.orderBy };
-					}
-				})
-			};
-		}
-	})
-}));
-
-vi.mock('../schema', () => ({
-	account: { userId: 'account.user_id' },
-	session: {
-		id: 'session.id',
-		userId: 'session.user_id',
-		token: 'session.token',
-		createdAt: 'session.created_at',
-		expiresAt: 'session.expires_at',
-		ipAddress: 'session.ip_address',
-		userAgent: 'session.user_agent',
-		impersonatedBy: 'session.impersonated_by'
-	}
-}));
-
-vi.mock('./factory', () => ({
-	createQueryBuilder: () => ({
-		findAll: mockState.findAll,
-		findById: vi.fn<() => void>(),
-		findFirst: mockState.findFirst
-	})
-}));
+vi.mock('../index', () => ({ getDb: () => state.db }));
 
 import { accountQueries, sessionQueries } from './users';
 
-describe('accountQueries', () => {
-	beforeEach(() => {
-		mockState.findFirst.mockReset();
-		mockState.findFirst.mockResolvedValue(undefined);
-	});
+beforeEach(() => {
+	const db = createTestDb();
+	state.db = db;
+	db.insert(user)
+		.values({ id: 'user-b', name: 'Bo', email: 'bo@example.com', emailVerified: true })
+		.run();
+	db.insert(account)
+		.values([
+			{ id: 'acct-a', userId: TEST_USER.id, accountId: 'a', providerId: 'credential' },
+			{ id: 'acct-b', userId: 'user-b', accountId: 'b', providerId: 'credential' }
+		])
+		.run();
+	const expiresAt = new Date('2027-01-01T00:00:00Z');
+	db.insert(session)
+		.values([
+			{
+				id: 'a-old',
+				userId: TEST_USER.id,
+				token: 'tok-1',
+				expiresAt,
+				createdAt: new Date('2026-01-01T00:00:00Z')
+			},
+			{
+				id: 'b-mid',
+				userId: 'user-b',
+				token: 'tok-2',
+				expiresAt,
+				createdAt: new Date('2026-02-01T00:00:00Z')
+			},
+			{
+				id: 'a-new',
+				userId: TEST_USER.id,
+				token: 'tok-3',
+				expiresAt,
+				createdAt: new Date('2026-03-01T00:00:00Z'),
+				ipAddress: '203.0.113.7'
+			}
+		])
+		.run();
+});
 
-	describe('findByUserId', () => {
-		it('calls findFirst with eq(account.userId) condition', async () => {
-			await accountQueries.findByUserId('user-99');
-
-			expect(mockState.findFirst).toHaveBeenCalledWith(
-				expect.objectContaining({
-					where: { type: 'eq', field: 'account.user_id', value: 'user-99' }
-				})
-			);
-		});
+describe('accountQueries.findByUserId', () => {
+	it("returns that user's account", async () => {
+		expect((await accountQueries.findByUserId('user-b'))?.id).toBe('acct-b');
 	});
 });
 
 describe('sessionQueries.findSummariesByUserIds', () => {
-	beforeEach(() => {
-		mockState.select.mockClear();
-		mockState.where.mockClear();
+	it('returns sessions for every listed user, newest first', async () => {
+		const rows = await sessionQueries.findSummariesByUserIds([TEST_USER.id, 'user-b']);
+
+		expect(ids(rows)).toEqual(['a-new', 'b-mid', 'a-old']);
+		expect(rows[0].ipAddress).toBe('203.0.113.7');
 	});
 
-	it('selects every listed user in one query and never selects the session token', async () => {
-		await sessionQueries.findSummariesByUserIds(['u1', 'u2']);
+	it('never returns the session token', async () => {
+		const rows = await sessionQueries.findSummariesByUserIds([TEST_USER.id]);
 
-		expect(mockState.select).toHaveBeenCalledOnce();
-		const fields = mockState.select.mock.calls[0][0];
-		expect(Object.values(fields)).not.toContain('session.token');
-		expect(fields).toHaveProperty('userId', 'session.user_id');
-		expect(mockState.where).toHaveBeenCalledWith({
-			type: 'inArray',
-			field: 'session.user_id',
-			values: ['u1', 'u2']
-		});
+		for (const row of rows) expect(row).not.toHaveProperty('token');
 	});
 
-	it('skips the query when there are no users', async () => {
+	it('returns an empty list when no users are given', async () => {
 		await expect(sessionQueries.findSummariesByUserIds([])).resolves.toEqual([]);
-		expect(mockState.select).not.toHaveBeenCalled();
 	});
 });

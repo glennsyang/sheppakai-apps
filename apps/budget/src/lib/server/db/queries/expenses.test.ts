@@ -1,288 +1,220 @@
+// Runs the real Expense queries against an in-memory SQLite database, so each test checks which
+// rows come back rather than how the WHERE clause was assembled.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockState = vi.hoisted(() => ({
-	findAll: vi.fn<(_options?: { where?: unknown }) => Promise<unknown[]>>(
-		async (_options?: { where?: unknown }) => []
-	),
-	createdBuilder: null as unknown,
-	findByDateRangeSpy: null as unknown
-}));
+import { expense } from '../schema';
+import { createTestDb, ids, TEST_USER, type TestDb } from '../test-db';
 
-vi.mock('drizzle-orm', () => ({
-	and: (...conditions: unknown[]) => ({ type: 'and', conditions }),
-	desc: (field: unknown) => ({ type: 'desc', field }),
-	eq: (field: unknown, value: unknown) => ({ type: 'eq', field, value }),
-	isNotNull: (field: unknown) => ({ type: 'isNotNull', field }),
-	ne: (field: unknown, value: unknown) => ({ type: 'ne', field, value }),
-	or: (...conditions: unknown[]) => ({ type: 'or', conditions }),
-	sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({
-		type: 'sql',
-		text: strings.join('?'),
-		values
-	})
-}));
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
 
-vi.mock('../schema', () => ({
-	expense: {
-		date: 'expense.date',
-		categoryId: 'expense.category_id',
-		excludedFromBudget: 'expense.excluded_from_budget',
-		gstAmount: 'expense.gst_amount',
-		payee: 'expense.payee',
-		notes: 'expense.notes',
-		amount: 'expense.amount'
-	}
-}));
-
-const mockAggregate = vi.hoisted(() => {
-	const chain = {
-		select: vi.fn<(fields: unknown) => unknown>(),
-		from: vi.fn<(table: unknown) => unknown>(),
-		where: vi.fn<(where: unknown) => unknown>(),
-		groupBy: vi.fn<(...groups: unknown[]) => unknown>(),
-		all: vi.fn<() => unknown[]>(() => [
-			{ categoryId: 'cat-1', month: '03', year: '2026', total: 42 }
-		])
-	};
-	chain.select.mockImplementation(() => chain);
-	chain.from.mockImplementation(() => chain);
-	chain.where.mockImplementation(() => chain);
-	chain.groupBy.mockImplementation(() => chain);
-	return chain;
-});
-
-vi.mock('../index', () => ({ getDb: () => ({ select: mockAggregate.select }) }));
-
-vi.mock('./factory', () => ({
-	createQueryBuilder: () => {
-		const builder = {
-			findAll: mockState.findAll,
-			findById: vi.fn<() => void>(),
-			findFirst: vi.fn<() => void>()
-		};
-		mockState.createdBuilder = builder;
-		return builder;
-	}
-}));
+vi.mock('../index', () => ({ getDb: () => state.db }));
 
 import { expenseQueries } from './expenses';
 
-describe('expenseQueries', () => {
+let db: TestDb;
+
+type ExpenseRow = Partial<typeof expense.$inferInsert> & { id: string; date: string };
+
+function addExpenses(...rows: ExpenseRow[]) {
+	db.insert(expense)
+		.values(
+			rows.map((row) => ({
+				userId: TEST_USER.id,
+				categoryId: 'cat-groceries',
+				amount: 10,
+				payee: 'Store',
+				notes: '',
+				...row
+			}))
+		)
+		.run();
+}
+
+beforeEach(() => {
+	db = createTestDb();
+	state.db = db;
+});
+
+describe('expenseQueries.findByDateRange', () => {
+	it('includes both boundary days, even late in the evening, and returns newest first', async () => {
+		addExpenses(
+			{ id: 'before', date: '2026-02-28 23:59:59' },
+			{ id: 'first-day', date: '2026-03-01 00:00:00' },
+			{ id: 'mid', date: '2026-03-15 12:00:00' },
+			{ id: 'last-day-late', date: '2026-03-31 23:30:00' },
+			{ id: 'after', date: '2026-04-01 00:00:00' }
+		);
+
+		const rows = await expenseQueries.findByDateRange('2026-03-01', '2026-03-31');
+
+		expect(ids(rows)).toEqual(['last-day-late', 'mid', 'first-day']);
+	});
+
+	it('loads the category with each row', async () => {
+		addExpenses({ id: 'e1', date: '2026-03-10 09:00:00' });
+
+		const [row] = await expenseQueries.findByDateRange('2026-03-01', '2026-03-31');
+
+		expect(row.category?.name).toBe('Groceries');
+	});
+});
+
+describe('expenseQueries.findByMonth', () => {
+	it.each([
+		['February in a leap year', 2, 2024, '2024-02-29 20:00:00', '2024-03-01 00:00:00'],
+		['February in a non-leap year', 2, 2026, '2026-02-28 20:00:00', '2026-03-01 00:00:00'],
+		['December', 12, 2025, '2025-12-31 20:00:00', '2026-01-01 00:00:00']
+	])('covers the whole of %s', async (_name, month, year, lastDay, nextMonth) => {
+		addExpenses({ id: 'in', date: lastDay }, { id: 'out', date: nextMonth });
+
+		expect(ids(await expenseQueries.findByMonth(month, year))).toEqual(['in']);
+	});
+});
+
+describe('budget inclusion', () => {
 	beforeEach(() => {
-		mockState.findAll.mockClear();
-		mockState.findAll.mockResolvedValue([]);
+		addExpenses(
+			{ id: 'counted', date: '2026-03-10 09:00:00', excludedFromBudget: false },
+			{ id: 'excluded', date: '2026-03-11 09:00:00', excludedFromBudget: true }
+		);
 	});
 
-	it('findByMonth calculates month boundaries and delegates to findByDateRange', async () => {
-		const spy = vi.spyOn(expenseQueries, 'findByDateRange').mockResolvedValue([]);
+	it('findByDateRangeIncludedInBudget returns only budget-counted expenses', async () => {
+		const rows = await expenseQueries.findByDateRangeIncludedInBudget('2026-03-01', '2026-03-31');
 
-		await expenseQueries.findByMonth(2, 2024);
-
-		expect(spy).toHaveBeenCalledWith('2024-02-01', '2024-02-29');
-		spy.mockRestore();
+		expect(ids(rows)).toEqual(['counted']);
 	});
 
-	it('findByCategory without range filters by category only', async () => {
-		await expenseQueries.findByCategory('cat-1');
+	it('findByDateRangeExcludedFromBudget returns only excluded expenses', async () => {
+		const rows = await expenseQueries.findByDateRangeExcludedFromBudget('2026-03-01', '2026-03-31');
 
-		expect(mockState.findAll).toHaveBeenCalledWith({
-			where: {
-				type: 'eq',
-				field: 'expense.category_id',
-				value: 'cat-1'
-			}
+		expect(ids(rows)).toEqual(['excluded']);
+	});
+});
+
+describe('expenseQueries.findByCategory', () => {
+	beforeEach(() => {
+		addExpenses(
+			{ id: 'groceries-jan', date: '2026-01-10 09:00:00' },
+			{ id: 'groceries-mar', date: '2026-03-10 09:00:00' },
+			{ id: 'business-mar', date: '2026-03-12 09:00:00', categoryId: 'cat-business' }
+		);
+	});
+
+	it('returns every expense in the category when no range is given', async () => {
+		expect(ids(await expenseQueries.findByCategory('cat-groceries'))).toEqual([
+			'groceries-mar',
+			'groceries-jan'
+		]);
+	});
+
+	it('narrows to the date range when one is given', async () => {
+		const rows = await expenseQueries.findByCategory('cat-groceries', {
+			start: '2026-03-01',
+			end: '2026-03-31'
 		});
+
+		expect(ids(rows)).toEqual(['groceries-mar']);
+	});
+});
+
+describe('expenseQueries.findByDateRangeExcludingCategory', () => {
+	beforeEach(() => {
+		addExpenses(
+			{ id: 'with-gst', date: '2026-03-10 09:00:00', gstAmount: 1.5 },
+			{ id: 'zero-gst', date: '2026-03-11 09:00:00', gstAmount: 0 },
+			{ id: 'no-gst', date: '2026-03-12 09:00:00' },
+			{ id: 'excluded-category', date: '2026-03-13 09:00:00', categoryId: 'cat-business' }
+		);
 	});
 
-	it('findByCategory with range builds compound condition', async () => {
-		await expenseQueries.findByCategory('cat-2', {
-			start: '2026-01-01',
-			end: '2026-01-31'
-		});
+	it('leaves out the excluded category', async () => {
+		const rows = await expenseQueries.findByDateRangeExcludingCategory(
+			'2026-03-01',
+			'2026-03-31',
+			'cat-business'
+		);
 
-		const call = mockState.findAll.mock.lastCall;
-		expect(call).toBeDefined();
-		const arg = call?.[0] as unknown as { where: { type: string; conditions: unknown[] } };
-		expect(arg.where.type).toBe('and');
-		expect(arg.where.conditions).toHaveLength(3);
+		expect(ids(rows)).toEqual(['no-gst', 'zero-gst', 'with-gst']);
 	});
 
-	it('findByDateRangeExcludingCategory adds gst constraints when required', async () => {
-		await expenseQueries.findByDateRangeExcludingCategory(
-			'2026-01-01',
-			'2026-01-31',
-			'business',
+	it('keeps only expenses with a positive GST amount when GST is required', async () => {
+		const rows = await expenseQueries.findByDateRangeExcludingCategory(
+			'2026-03-01',
+			'2026-03-31',
+			'cat-business',
 			true
 		);
 
-		const call = mockState.findAll.mock.lastCall;
-		expect(call).toBeDefined();
-		const arg = call?.[0] as unknown as { where: { conditions: unknown[] } };
-		expect(arg.where.conditions).toHaveLength(5);
+		expect(ids(rows)).toEqual(['with-gst']);
+	});
+});
+
+describe('expenseQueries.search', () => {
+	it('matches the term anywhere in the payee or the notes, ignoring case', async () => {
+		addExpenses(
+			{ id: 'payee', date: '2026-03-10 09:00:00', payee: 'Corner Coffee Shop' },
+			{ id: 'notes', date: '2026-03-11 09:00:00', notes: 'iced coffee' },
+			{ id: 'neither', date: '2026-03-12 09:00:00', payee: 'Hardware' }
+		);
+
+		const { expenses, limitReached } = await expenseQueries.search('COFFEE');
+
+		expect(ids(expenses).sort()).toEqual(['notes', 'payee']);
+		expect(limitReached).toBe(false);
 	});
 
-	it('findByDateRangeExcludingCategory omits gst constraints by default', async () => {
-		await expenseQueries.findByDateRangeExcludingCategory('2026-01-01', '2026-01-31', 'business');
+	it.each([
+		['%', '100%off', '100 off'],
+		['_', 'a_b', 'axb'],
+		['\\', String.raw`a\b`, 'ab']
+	])('treats %s in the search term as a literal character', async (_char, term, lookalike) => {
+		addExpenses(
+			{ id: 'literal', date: '2026-03-10 09:00:00', payee: `Deal ${term}` },
+			{ id: 'lookalike', date: '2026-03-11 09:00:00', payee: `Deal ${lookalike}` }
+		);
 
-		const call = mockState.findAll.mock.lastCall;
-		expect(call).toBeDefined();
-		const arg = call?.[0] as unknown as { where: { conditions: unknown[] } };
-		expect(arg.where.conditions).toHaveLength(3);
+		const { expenses } = await expenseQueries.search(term);
+
+		expect(ids(expenses)).toEqual(['literal']);
 	});
 
-	it('findByDateRangeIncludedInBudget enforces excludedFromBudget=false', async () => {
-		await expenseQueries.findByDateRangeIncludedInBudget('2026-01-01', '2026-01-31');
+	it('stops at 200 rows and reports that the limit was reached', async () => {
+		addExpenses(
+			...Array.from({ length: 201 }, (_, index) => ({
+				id: `e${index}`,
+				date: '2026-03-10 09:00:00',
+				payee: 'Coffee'
+			}))
+		);
 
-		const call = mockState.findAll.mock.lastCall;
-		expect(call).toBeDefined();
-		const arg = call?.[0] as unknown as { where: { conditions: unknown[] } };
-		expect(arg.where.conditions).toHaveLength(3);
-		expect(arg.where.conditions[2]).toEqual({
-			type: 'eq',
-			field: 'expense.excluded_from_budget',
-			value: false
-		});
-	});
+		const { expenses, limitReached } = await expenseQueries.search('coffee');
 
-	it('findByDateRangeExcludedFromBudget enforces excludedFromBudget=true', async () => {
-		await expenseQueries.findByDateRangeExcludedFromBudget('2026-01-01', '2026-01-31');
-
-		const call = mockState.findAll.mock.lastCall;
-		expect(call).toBeDefined();
-		const arg = call?.[0] as unknown as { where: { conditions: unknown[] } };
-		expect(arg.where.conditions).toHaveLength(3);
-		expect(arg.where.conditions[2]).toEqual({
-			type: 'eq',
-			field: 'expense.excluded_from_budget',
-			value: true
-		});
-	});
-
-	describe('search', () => {
-		type SqlCondition = { type: string; text: string; values: unknown[] };
-		type OrWhere = { type: string; conditions: SqlCondition[] };
-
-		function makeRows(count: number) {
-			return Array.from({ length: count }, (_, index) => ({ id: `txn-${index}` }));
-		}
-
-		function getWhere() {
-			const call = mockState.findAll.mock.lastCall;
-			expect(call).toBeDefined();
-			return (call![0] as unknown as { where: OrWhere }).where;
-		}
-
-		it('builds an OR condition spanning payee and notes columns', async () => {
-			await expenseQueries.search('coffee');
-
-			const where = getWhere();
-			expect(where.type).toBe('or');
-			expect(where.conditions).toHaveLength(2);
-		});
-
-		it('targets the payee column first and notes column second', async () => {
-			await expenseQueries.search('coffee');
-
-			const where = getWhere();
-			expect(where.conditions[0].values[0]).toBe('expense.payee');
-			expect(where.conditions[1].values[0]).toBe('expense.notes');
-		});
-
-		it('wraps the search term in % wildcards for a contains match', async () => {
-			await expenseQueries.search('coffee');
-
-			const where = getWhere();
-			expect(where.conditions[0].values[1]).toBe('%coffee%');
-			expect(where.conditions[1].values[1]).toBe('%coffee%');
-		});
-
-		it('includes an ESCAPE clause in both SQL conditions', async () => {
-			await expenseQueries.search('coffee');
-
-			const where = getWhere();
-			for (const condition of where.conditions) {
-				expect(condition.type).toBe('sql');
-				expect(condition.text).toContain('ESCAPE');
-			}
-		});
-
-		it('escapes % to prevent wildcard injection', async () => {
-			await expenseQueries.search('100%off');
-
-			const where = getWhere();
-			expect(where.conditions[0].values[1]).toBe(String.raw`%100\%off%`);
-			expect(where.conditions[1].values[1]).toBe(String.raw`%100\%off%`);
-		});
-
-		it('escapes _ to prevent single-character wildcard injection', async () => {
-			await expenseQueries.search('a_b');
-
-			const where = getWhere();
-			expect(where.conditions[0].values[1]).toBe(String.raw`%a\_b%`);
-			expect(where.conditions[1].values[1]).toBe(String.raw`%a\_b%`);
-		});
-
-		it('escapes backslashes to prevent corruption of the LIKE escape sequence', async () => {
-			await expenseQueries.search(String.raw`a\b`);
-
-			const where = getWhere();
-			expect(where.conditions[0].values[1]).toBe(String.raw`%a\\b%`);
-			expect(where.conditions[1].values[1]).toBe(String.raw`%a\\b%`);
-		});
-
-		it('handles all three special characters in a single query', async () => {
-			await expenseQueries.search(String.raw`50%_off\deal`);
-
-			const where = getWhere();
-			expect(where.conditions[0].values[1]).toBe(String.raw`%50\%\_off\\deal%`);
-			expect(where.conditions[1].values[1]).toBe(String.raw`%50\%\_off\\deal%`);
-		});
-
-		it('caps the query at 200 rows', async () => {
-			await expenseQueries.search('coffee');
-
-			const call = mockState.findAll.mock.lastCall;
-			expect(call).toBeDefined();
-			expect((call![0] as unknown as { limit: number }).limit).toBe(200);
-		});
-
-		it('returns the rows with limitReached false when under the cap', async () => {
-			const rows = makeRows(199);
-			mockState.findAll.mockResolvedValue(rows);
-
-			const result = await expenseQueries.search('coffee');
-
-			expect(result.expenses).toEqual(rows);
-			expect(result.limitReached).toBe(false);
-		});
-
-		it('flags limitReached when the result set fills the cap', async () => {
-			mockState.findAll.mockResolvedValue(makeRows(200));
-
-			const result = await expenseQueries.search('coffee');
-
-			expect(result.limitReached).toBe(true);
-		});
+		expect(expenses).toHaveLength(200);
+		expect(limitReached).toBe(true);
 	});
 });
 
 describe('expenseQueries.sumByCategoryMonth', () => {
-	it('filters to the date range and budget-counted rows, grouped by category and month', async () => {
-		const result = await expenseQueries.sumByCategoryMonth('2026-01-01', '2026-03-31');
+	it('totals budget-counted expenses per category per month within the range', async () => {
+		addExpenses(
+			{ id: 'g1', date: '2026-01-05 09:00:00', amount: 10 },
+			{ id: 'g2', date: '2026-01-20 09:00:00', amount: 15 },
+			{ id: 'g3', date: '2026-02-03 09:00:00', amount: 7 },
+			{ id: 'b1', date: '2026-01-08 09:00:00', amount: 40, categoryId: 'cat-business' },
+			{ id: 'skipped', date: '2026-01-09 09:00:00', amount: 99, excludedFromBudget: true },
+			{ id: 'outside', date: '2026-04-01 09:00:00', amount: 99 }
+		);
 
-		const where = mockAggregate.where.mock.lastCall![0] as {
-			type: string;
-			conditions: Array<{ type: string; field?: string; value?: unknown; values?: unknown[] }>;
-		};
-		expect(where.type).toBe('and');
-		expect(where.conditions[0].values).toContain('2026-01-01');
-		expect(where.conditions[1].values).toContain('2026-03-31');
-		expect(where.conditions[2]).toEqual({
-			type: 'eq',
-			field: 'expense.excluded_from_budget',
-			value: false
-		});
-		expect(mockAggregate.groupBy.mock.lastCall![0]).toBe('expense.category_id');
-		expect(result).toEqual([{ categoryId: 'cat-1', month: '03', year: '2026', total: 42 }]);
+		const totals = await expenseQueries.sumByCategoryMonth('2026-01-01', '2026-03-31');
+
+		expect(totals).toHaveLength(3);
+		expect(totals).toEqual(
+			expect.arrayContaining([
+				{ categoryId: 'cat-groceries', month: '01', year: '2026', total: 25 },
+				{ categoryId: 'cat-groceries', month: '02', year: '2026', total: 7 },
+				{ categoryId: 'cat-business', month: '01', year: '2026', total: 40 }
+			])
+		);
 	});
 });

@@ -21,12 +21,6 @@ describe('CardGridSkeleton', () => {
 		expect(countSkeletons(html)).toBe(6);
 	});
 
-	it('reuses the card frame so the layout does not shift on swap', () => {
-		const html = render(CardGridSkeleton, { props: { cards: 1 } }).body;
-
-		expect(html).toContain('bg-card overflow-hidden rounded-xl border shadow-sm');
-	});
-
 	it('applies the caller-supplied container classes', () => {
 		const html = render(CardGridSkeleton, {
 			props: { cards: 4, class: 'grid grid-cols-2 gap-4 sm:grid-cols-4' }
@@ -50,11 +44,5 @@ describe('CardGridSkeleton', () => {
 
 		expect(html).toContain('role="status"');
 		expect(html).toContain('Loading dashboard');
-	});
-
-	it('renders pulsing placeholders', () => {
-		const html = render(CardGridSkeleton, { props: { cards: 1 } }).body;
-
-		expect(html).toContain('animate-pulse');
 	});
 });

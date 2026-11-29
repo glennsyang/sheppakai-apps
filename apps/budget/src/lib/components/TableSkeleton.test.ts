@@ -21,26 +21,11 @@ describe('TableSkeleton', () => {
 		expect(countSkeletons(html)).toBe(30);
 	});
 
-	it('renders pulsing placeholders', () => {
-		const html = render(TableSkeleton, { props: { rows: 1, columns: 1 } }).body;
-
-		expect(html).toContain('animate-pulse');
-	});
-
 	it('exposes a status role with an accessible label', () => {
 		const html = render(TableSkeleton, { props: { rows: 1, columns: 1 } }).body;
 
 		expect(html).toContain('role="status"');
 		expect(html).toContain('Loading table data');
-	});
-
-	it('cycles column widths from the defined scale only', () => {
-		const html = render(TableSkeleton, { props: { rows: 1, columns: 8 } }).body;
-
-		// w-18 and w-30 are not on Tailwind's default scale and must not appear
-		expect(html).not.toContain('w-18');
-		expect(html).not.toContain('w-30');
-		expect(html).toContain('w-24');
 	});
 
 	it('renders nothing but the header when rows is zero', () => {

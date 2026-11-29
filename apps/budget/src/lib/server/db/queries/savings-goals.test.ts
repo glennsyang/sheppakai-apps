@@ -1,68 +1,52 @@
+// Runs the real Savings Goal queries against an in-memory SQLite database.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockState = vi.hoisted(() => ({
-	findAll: vi.fn<(_options?: { where?: unknown }) => Promise<unknown[]>>(
-		async (_options?: { where?: unknown }) => []
-	)
-}));
+import { savingsGoal } from '../schema';
+import { createTestDb, ids, TEST_USER } from '../test-db';
 
-vi.mock('drizzle-orm', () => ({
-	asc: (field: unknown) => ({ type: 'asc', field }),
-	eq: (field: unknown, value: unknown) => ({ type: 'eq', field, value }),
-	ne: (field: unknown, value: unknown) => ({ type: 'ne', field, value })
-}));
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
 
-vi.mock('../schema', () => ({
-	savingsGoal: {
-		name: 'savingsGoal.name',
-		status: 'savingsGoal.status'
-	}
-}));
-
-vi.mock('./factory', () => ({
-	createQueryBuilder: () => ({
-		findAll: mockState.findAll,
-		findById: vi.fn<() => void>(),
-		findFirst: vi.fn<() => void>()
-	})
-}));
+vi.mock('../index', () => ({ getDb: () => state.db }));
 
 import { savingsGoalQueries } from './savings-goals';
 
-describe('savingsGoalQueries', () => {
-	beforeEach(() => {
-		mockState.findAll.mockReset();
-		mockState.findAll.mockResolvedValue([]);
+beforeEach(() => {
+	const db = createTestDb();
+	state.db = db;
+	db.insert(savingsGoal)
+		.values(
+			(
+				[
+					['trip', 'Trip', 'active'],
+					['car', 'Car', 'completed'],
+					['boat', 'Boat', 'paused'],
+					['old', 'Old', 'archived']
+				] as const
+			).map(([id, name, status]) => ({
+				id,
+				name,
+				status,
+				userId: TEST_USER.id,
+				targetAmount: 1000
+			}))
+		)
+		.run();
+});
+
+describe('savingsGoalQueries.findAll', () => {
+	it('returns every goal except archived ones, by name', async () => {
+		expect(ids(await savingsGoalQueries.findAll())).toEqual(['boat', 'car', 'trip']);
 	});
 
-	describe('findAll override', () => {
-		it('always passes a ne(status, archived) where clause', async () => {
-			await savingsGoalQueries.findAll();
+	it('still hides archived goals when the caller passes its own options', async () => {
+		const rows = await savingsGoalQueries.findAll({ where: undefined, with: {} });
 
-			expect(mockState.findAll).toHaveBeenCalledWith({
-				where: { type: 'ne', field: 'savingsGoal.status', value: 'archived' }
-			});
-		});
-
-		it('uses the archived-filter even when options are not provided', async () => {
-			await savingsGoalQueries.findAll();
-
-			const arg = mockState.findAll.mock.lastCall![0] as unknown as {
-				where: { type: string; value: string };
-			};
-			expect(arg.where.type).toBe('ne');
-			expect(arg.where.value).toBe('archived');
-		});
+		expect(ids(rows)).not.toContain('old');
 	});
 });
 
 describe('savingsGoalQueries.findArchived', () => {
-	it('filters to archived goals only, with the owner email for the admin view', async () => {
-		await savingsGoalQueries.findArchived();
-
-		expect(mockState.findAll).toHaveBeenCalledWith({
-			where: { type: 'eq', field: 'savingsGoal.status', value: 'archived' },
-			with: { user: { columns: { id: true, name: true, email: true } } }
-		});
+	it('returns only archived goals', async () => {
+		expect(ids(await savingsGoalQueries.findArchived())).toEqual(['old']);
 	});
 });
