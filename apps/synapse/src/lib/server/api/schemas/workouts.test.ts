@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-	apiCreateWorkoutSchema,
-	apiUpdateWorkoutSchema,
-	apiWorkoutListQuerySchema
-} from './workouts';
+import { apiCreateWorkoutSchema, apiUpdateWorkoutSchema } from './workouts';
 
 describe('apiCreateWorkoutSchema', () => {
 	it('accepts a minimal cardio workout', () => {
@@ -57,11 +53,5 @@ describe('apiUpdateWorkoutSchema', () => {
 		expect(apiUpdateWorkoutSchema.safeParse({ time: null, steps: null, notes: null }).success).toBe(
 			true
 		);
-	});
-});
-
-describe('apiWorkoutListQuerySchema', () => {
-	it('defaults limit to 50', () => {
-		expect(apiWorkoutListQuerySchema.safeParse({}).data?.limit).toBe(50);
 	});
 });

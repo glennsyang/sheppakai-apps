@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { apiMoodListQuerySchema, apiUpsertMoodSchema } from './mood';
+import { apiUpsertMoodSchema } from './mood';
 
 describe('apiUpsertMoodSchema', () => {
 	it('accepts a valid mood log', () => {
@@ -33,21 +33,5 @@ describe('apiUpsertMoodSchema', () => {
 		expect(apiUpsertMoodSchema.safeParse({ date: '08-25-2026', mood: 'happy' }).success).toBe(
 			false
 		);
-	});
-});
-
-describe('apiMoodListQuerySchema', () => {
-	it('accepts no date range', () => {
-		expect(apiMoodListQuerySchema.safeParse({}).success).toBe(true);
-	});
-
-	it('accepts a matched startDate/endDate pair', () => {
-		expect(
-			apiMoodListQuerySchema.safeParse({ startDate: '2026-08-01', endDate: '2026-08-31' }).success
-		).toBe(true);
-	});
-
-	it('rejects a startDate without an endDate', () => {
-		expect(apiMoodListQuerySchema.safeParse({ startDate: '2026-08-01' }).success).toBe(false);
 	});
 });

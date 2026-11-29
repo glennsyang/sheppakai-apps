@@ -1,9 +1,8 @@
+import { apiDate, apiListLimit, withPairedDateRange } from '@sheppakai/shared/api-query';
 import { z } from 'zod';
 
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (use YYYY-MM-DD)');
-
 export const apiCreateJournalSchema = z.object({
-	date: dateString,
+	date: apiDate,
 	content: z.string().min(1, 'Content is required'),
 	location: z.string().optional(),
 	weatherTemp: z.number().optional(),
@@ -11,19 +10,21 @@ export const apiCreateJournalSchema = z.object({
 });
 
 export const apiUpdateJournalSchema = z.object({
-	date: dateString.optional(),
+	date: apiDate.optional(),
 	content: z.string().min(1, 'Content is required').optional(),
 	location: z.string().nullable().optional(),
 	weatherTemp: z.number().nullable().optional(),
 	weatherCondition: z.string().nullable().optional()
 });
 
-export const apiJournalListQuerySchema = z.object({
-	startDate: dateString.optional(),
-	endDate: dateString.optional(),
-	content: z.string().optional(),
-	limit: z.coerce.number().int().min(1).max(200).default(50)
-});
+export const apiJournalListQuerySchema = withPairedDateRange(
+	z.object({
+		startDate: apiDate.optional(),
+		endDate: apiDate.optional(),
+		content: z.string().optional(),
+		limit: apiListLimit
+	})
+);
 
 export type ApiCreateJournalInput = z.infer<typeof apiCreateJournalSchema>;
 export type ApiUpdateJournalInput = z.infer<typeof apiUpdateJournalSchema>;

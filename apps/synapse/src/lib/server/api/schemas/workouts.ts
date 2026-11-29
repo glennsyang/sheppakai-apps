@@ -1,8 +1,8 @@
+import { apiDate, apiListLimit, withPairedDateRange } from '@sheppakai/shared/api-query';
 import { z } from 'zod';
 
 import { MAX_WORKOUT_EXERCISES } from '#lib/schemas/fitness.js';
 
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (use YYYY-MM-DD)');
 const timeString = z.string().regex(/^\d{2}:\d{2}$/, 'Invalid time format (use HH:MM)');
 
 const WorkoutTypeEnum = z.enum(['strength', 'cardio', 'hiit', 'walk', 'stretch', 'other']);
@@ -15,7 +15,7 @@ const apiWorkoutExerciseSchema = z.object({
 });
 
 export const apiCreateWorkoutSchema = z.object({
-	date: dateString,
+	date: apiDate,
 	time: timeString.optional(),
 	type: WorkoutTypeEnum,
 	durationMinutes: z.number().int().positive().optional(),
@@ -25,7 +25,7 @@ export const apiCreateWorkoutSchema = z.object({
 });
 
 export const apiUpdateWorkoutSchema = z.object({
-	date: dateString.optional(),
+	date: apiDate.optional(),
 	time: timeString.nullable().optional(),
 	type: WorkoutTypeEnum.optional(),
 	durationMinutes: z.number().int().positive().nullable().optional(),
@@ -34,12 +34,14 @@ export const apiUpdateWorkoutSchema = z.object({
 	exercises: z.array(apiWorkoutExerciseSchema).max(MAX_WORKOUT_EXERCISES).optional()
 });
 
-export const apiWorkoutListQuerySchema = z.object({
-	startDate: dateString.optional(),
-	endDate: dateString.optional(),
-	type: WorkoutTypeEnum.optional(),
-	limit: z.coerce.number().int().min(1).max(200).default(50)
-});
+export const apiWorkoutListQuerySchema = withPairedDateRange(
+	z.object({
+		startDate: apiDate.optional(),
+		endDate: apiDate.optional(),
+		type: WorkoutTypeEnum.optional(),
+		limit: apiListLimit
+	})
+);
 
 export type ApiCreateWorkoutInput = z.infer<typeof apiCreateWorkoutSchema>;
 export type ApiUpdateWorkoutInput = z.infer<typeof apiUpdateWorkoutSchema>;

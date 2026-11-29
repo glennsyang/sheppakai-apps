@@ -1,6 +1,6 @@
+import { apiDate, apiListLimit } from '@sheppakai/shared/api-query';
 import { z } from 'zod';
 
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (use YYYY-MM-DD)');
 const note = z.string().trim().max(2000, 'note is too long').nullable().optional();
 
 /** `GET /api/v1/family-worship/plan`: this week plus `weeks - 1` upcoming, and recent unlogged weeks. */
@@ -15,11 +15,11 @@ export const apiPlanWeekSchema = z.object({
 
 export const apiSessionListQuerySchema = z.object({
 	topicId: z.string().min(1).optional(),
-	limit: z.coerce.number().int().min(1).max(200).default(50)
+	limit: apiListLimit
 });
 
 export const apiCreateSessionSchema = z.object({
-	date: dateString,
+	date: apiDate,
 	topicId: z.string().min(1, 'topicId is required'),
 	note,
 	/** Required to log into a Skipped Week (the skip is removed). */
@@ -32,7 +32,7 @@ export const apiCreateSessionSchema = z.object({
 
 export const apiUpdateSessionSchema = z
 	.object({
-		date: dateString.optional(),
+		date: apiDate.optional(),
 		topicId: z.string().min(1, 'topicId cannot be empty').optional(),
 		note,
 		confirmUnskip: z.boolean().default(false)
@@ -43,6 +43,6 @@ export const apiUpdateSessionSchema = z
 	);
 
 export const apiSkipWeekSchema = z.object({
-	weekStart: dateString,
+	weekStart: apiDate,
 	reason: z.string().trim().max(200, 'reason is too long').nullable().optional()
 });

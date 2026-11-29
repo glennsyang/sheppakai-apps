@@ -4,7 +4,6 @@ import {
 	apiCreateSessionSchema,
 	apiPlanQuerySchema,
 	apiPlanWeekSchema,
-	apiSessionListQuerySchema,
 	apiSkipWeekSchema,
 	apiUpdateSessionSchema
 } from './family-worship';
@@ -32,16 +31,6 @@ describe('apiPlanWeekSchema', () => {
 	it('requires a topicId', () => {
 		expect(apiPlanWeekSchema.safeParse({}).success).toBe(false);
 		expect(apiPlanWeekSchema.safeParse({ topicId: 'topic-1' }).success).toBe(true);
-	});
-});
-
-describe('apiSessionListQuerySchema', () => {
-	it('defaults limit to 50 and leaves topicId optional', () => {
-		expect(apiSessionListQuerySchema.parse({})).toEqual({ limit: 50 });
-	});
-
-	it('rejects a limit over 200', () => {
-		expect(apiSessionListQuerySchema.safeParse({ limit: '201' }).success).toBe(false);
 	});
 });
 

@@ -1,3 +1,4 @@
+import { apiListLimit } from '@sheppakai/shared/api-query';
 import { z } from 'zod';
 
 import { ingredientListSchema, instructionListSchema } from '#lib/schemas/mealPlan.js';
@@ -31,5 +32,5 @@ export const apiRecipeListQuerySchema = z.object({
 		.enum(['suggested', 'custom', 'imported', 'ai'])
 		.transform((source) => (source === 'ai' ? 'suggested' : source))
 		.optional(),
-	limit: z.coerce.number().int().min(1).max(200).default(50)
+	limit: apiListLimit
 });
