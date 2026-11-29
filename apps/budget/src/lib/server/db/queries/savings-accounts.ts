@@ -3,10 +3,11 @@ import { asc, sum } from 'drizzle-orm';
 import { getDb } from '../index';
 import { savingsAccount } from '../schema';
 import { createQueryBuilder } from './factory';
+import { ownerRelation } from './owner';
 
 const baseBuilder = createQueryBuilder({
 	tableName: 'savingsAccount',
-	defaultRelations: { user: true },
+	defaultRelations: { user: ownerRelation },
 	defaultOrderBy: [asc(savingsAccount.title)]
 });
 

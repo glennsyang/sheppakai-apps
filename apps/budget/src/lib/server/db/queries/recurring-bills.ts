@@ -10,6 +10,7 @@ import type { RecurringBill } from '#lib/types.js';
 
 import { getDb } from '../index';
 import { billPayment, billPrice, recurringBill } from '../schema';
+import { ownerRelation } from './owner';
 
 /** The payment periods a month can match: `YYYY-MM` for Monthly bills, `YYYY` for Yearly. */
 function periodsFor(monthKeys: string[]): string[] {
@@ -51,7 +52,10 @@ async function findHistory(fromKey: string, toKey: string) {
 		),
 		with: {
 			recurringBill: {
-				with: { user: true, payments: paymentsIn(periodsFor(monthKeysBetween(fromKey, toKey))) }
+				with: {
+					user: ownerRelation,
+					payments: paymentsIn(periodsFor(monthKeysBetween(fromKey, toKey)))
+				}
 			}
 		}
 	});
@@ -62,7 +66,7 @@ async function findActive(now: Date = new Date()): Promise<RecurringBill[]> {
 	const monthKey = currentMonthKey(now);
 	const rows = await getDb().query.recurringBill.findMany({
 		where: isNull(recurringBill.endedAt),
-		with: { user: true, payments: paymentsIn(periodsFor([monthKey])) },
+		with: { user: ownerRelation, payments: paymentsIn(periodsFor([monthKey])) },
 		orderBy: [asc(recurringBill.merchant)]
 	});
 	return rows.map((row) => withPaid(row, row.cadence, monthKey));
@@ -75,7 +79,7 @@ async function findActiveById(
 	const monthKey = currentMonthKey(now);
 	const row = await getDb().query.recurringBill.findFirst({
 		where: and(eq(recurringBill.id, id), isNull(recurringBill.endedAt)),
-		with: { user: true, payments: paymentsIn(periodsFor([monthKey])) }
+		with: { user: ownerRelation, payments: paymentsIn(periodsFor([monthKey])) }
 	});
 	return row ? withPaid(row, row.cadence, monthKey) : undefined;
 }

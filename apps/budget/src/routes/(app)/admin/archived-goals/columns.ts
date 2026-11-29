@@ -1,12 +1,12 @@
 import type { ColumnDef } from '@tanstack/table-core';
 
-import type { SavingsGoal } from '#lib';
+import type { ArchivedSavingsGoal } from '#lib';
 import { moneyCell, stackCell } from '#lib/components/table/cells.js';
 import { type Features, renderComponent } from '#lib/components/ui/data-table/index.js';
 
 import DataTableActions from './data-table-actions.svelte';
 
-export const columns: ColumnDef<Features, SavingsGoal>[] = [
+export const columns: ColumnDef<Features, ArchivedSavingsGoal>[] = [
 	{
 		accessorKey: 'name',
 		header: 'Goal',
