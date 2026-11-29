@@ -1,3 +1,4 @@
+import { BETTER_AUTH_SECRET } from '$app/env/private';
 import { createAuthRouteActions } from '@sheppakai/shared/auth-route-actions';
 
 // The shared `(auth)` page loads and actions, bound to this app's Better Auth instance,
@@ -11,6 +12,7 @@ import { createAuthRateLimiter } from '#lib/server/rate-limiter.js';
 export const authRouteActions = createAuthRouteActions({
 	auth,
 	logger,
+	logSecret: BETTER_AUTH_SECRET,
 	handleAuthFormAction,
 	createAuthRateLimiter,
 	postLoginRoute: POST_LOGIN_ROUTE

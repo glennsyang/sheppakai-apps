@@ -59,9 +59,9 @@ export function createAuthAfterHooks(appName: string, deps: AuthAuditDeps) {
 		if (ctx.path === '/sign-in/email' || ctx.path === '/passkey/verify-authentication') {
 			const newSession = ctx.context.newSession;
 			if (newSession) {
+				// `actorId`, not `userId`/`email`/`ip`: the logger strips those in production.
 				logger.info('Sign-in successful', {
-					email: newSession.user.email,
-					ip: newSession.session.ipAddress,
+					actorId: newSession.user.id,
 					method: ctx.path === '/sign-in/email' ? 'password' : 'passkey'
 				});
 			}
@@ -72,7 +72,7 @@ export function createAuthAfterHooks(appName: string, deps: AuthAuditDeps) {
 			const user = ctx.context.session?.user;
 			if (passkey && user) {
 				const deviceName = typeof passkey.name === 'string' && passkey.name ? passkey.name : null;
-				logger.info('Passkey added', { userId: user.id, passkeyId: passkey.id });
+				logger.info('Passkey added', { actorId: user.id, passkeyId: passkey.id });
 				// Fire-and-forget, like the sign-up email: the passkey is already saved, so a
 				// Brevo failure is logged rather than failing the registration.
 				Promise.resolve(
@@ -93,7 +93,7 @@ export function createAuthAfterHooks(appName: string, deps: AuthAuditDeps) {
 				const body: unknown = ctx.body;
 				const passkeyId =
 					body && typeof body === 'object' && 'id' in body ? String(body.id) : undefined;
-				logger.info('Passkey removed', { userId: user.id, passkeyId });
+				logger.info('Passkey removed', { actorId: user.id, passkeyId });
 			}
 		}
 	});
@@ -113,8 +113,7 @@ export function logPasswordResetAudit(
 	deps: Pick<AuthAuditDeps, 'logger' | 'sendAuthAlerts'>
 ) {
 	deps.logger.info('Security event: password reset completed and sessions revoked', {
-		userId: user.id,
-		email: user.email,
+		actorId: user.id,
 		timestamp: new Date().toISOString()
 	});
 	void deps.sendAuthAlerts(

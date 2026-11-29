@@ -115,6 +115,25 @@ describe('logger', () => {
 			expect(entry.safeField).toBe('keep-me');
 		});
 
+		it('keeps pseudonymous audit fields in production', async () => {
+			vi.resetModules();
+			process.env.NODE_ENV = 'production';
+			const { logger } = await import('./index');
+			logger.info('Security event', {
+				actorId: 'admin-uuid',
+				targetUserId: 'user-uuid',
+				emailHash: '0123456789abcdef',
+				userId: 'user-uuid',
+				email: 'a@b.com'
+			});
+			const entry = lastEntry(infoSpy);
+			expect(entry.actorId).toBe('admin-uuid');
+			expect(entry.targetUserId).toBe('user-uuid');
+			expect(entry.emailHash).toBe('0123456789abcdef');
+			expect(entry.userId).toBeUndefined();
+			expect(entry.email).toBeUndefined();
+		});
+
 		it('keeps PII fields intact in dev', async () => {
 			vi.resetModules();
 			const { logger } = await import('./index');
