@@ -6,6 +6,7 @@ import { getDb } from '../index';
 import { expense } from '../schema';
 import { dateInRange } from '../utils';
 import { createQueryBuilder } from './factory';
+import { ownerRelation } from './owner';
 
 // Hard cap on full-text search results. Leading-wildcard LIKE patterns cannot use a
 // B-tree index, so this limits the work done per interactive query. If the table grows
@@ -23,7 +24,7 @@ type CategoryMonthTotal = {
 
 const baseBuilder = createQueryBuilder({
 	tableName: 'expense',
-	defaultRelations: { category: true, user: true },
+	defaultRelations: { category: true, user: ownerRelation },
 	defaultOrderBy: [desc(expense.date)]
 });
 

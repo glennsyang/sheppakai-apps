@@ -2,10 +2,11 @@ import { desc, eq } from 'drizzle-orm';
 
 import { contribution } from '../schema';
 import { createQueryBuilder } from './factory';
+import { ownerRelation } from './owner';
 
 const baseBuilder = createQueryBuilder({
 	tableName: 'contribution',
-	defaultRelations: { goal: true, user: true },
+	defaultRelations: { goal: true, user: ownerRelation },
 	defaultOrderBy: [desc(contribution.date)]
 });
 

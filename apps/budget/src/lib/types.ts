@@ -4,6 +4,7 @@ import type { Component } from 'svelte';
 import type { auth } from '#lib/server/auth.js';
 import type { QueryRow } from '#lib/server/db/queries/factory.js';
 import type { sessionQueries } from '#lib/server/db/queries/index.js';
+import type { adminOwnerRelation, ownerRelation } from '#lib/server/db/queries/owner.js';
 import type { RecleanDue } from '#lib/utils/windowCleaningStats.js';
 
 /**
@@ -41,9 +42,9 @@ export type UserWithSessions = UserWithRole & {
 
 export type Category = QueryRow<'category'>;
 
-export type Expense = QueryRow<'expense', { category: true; user: true }>;
+export type Expense = QueryRow<'expense', { category: true; user: typeof ownerRelation }>;
 
-export type Budget = QueryRow<'budget', { category: true; user: true }>;
+export type Budget = QueryRow<'budget', { category: true; user: typeof ownerRelation }>;
 
 /**
  * Where a Category stands against its Budget for a month. `over` and `near` need a Budget above
@@ -69,7 +70,9 @@ export type CategoryStatus = {
  * A recurring bill as the UI and API see it: `amount`/`cadence` are the values in effect for
  * the period being viewed, and `paid` is whether that period's payment is recorded.
  */
-export type RecurringBill = QueryRow<'recurringBill', { user: true }> & { paid: boolean };
+export type RecurringBill = QueryRow<'recurringBill', { user: typeof ownerRelation }> & {
+	paid: boolean;
+};
 
 /** A Recurring Bill due soon or an Overdue Bill (see `upcomingBills`). */
 export type UpcomingBill<B = RecurringBill> = {
@@ -84,9 +87,12 @@ export type UpcomingBill<B = RecurringBill> = {
 
 export type Income = QueryRow<'income'>;
 
-export type SavingsAccount = QueryRow<'savingsAccount', { user: true }>;
+export type SavingsAccount = QueryRow<'savingsAccount', { user: typeof ownerRelation }>;
 
-export type SavingsGoal = QueryRow<'savingsGoal', { user: true }>;
+export type SavingsGoal = QueryRow<'savingsGoal', { user: typeof ownerRelation }>;
+
+/** An archived goal as the admin page loads it: the owner's email included. */
+export type ArchivedSavingsGoal = QueryRow<'savingsGoal', { user: typeof adminOwnerRelation }>;
 
 export type SavingsGoalStatus = SavingsGoal['status'];
 
@@ -143,7 +149,7 @@ export type CashFlow = {
 	forecast: MonthEndForecast | null;
 };
 
-export type Contribution = QueryRow<'contribution', { goal: true; user: true }>;
+export type Contribution = QueryRow<'contribution', { goal: true; user: typeof ownerRelation }>;
 
 export type ChartData = {
 	date: Date;
@@ -202,9 +208,21 @@ export type MonthlyNetflowData = {
 	net: number;
 };
 
-export type WindowCleaningCustomer = QueryRow<'windowCleaningCustomer', { user: true }>;
+export type WindowCleaningCustomer = QueryRow<
+	'windowCleaningCustomer',
+	{ user: typeof ownerRelation }
+>;
 
-export type WindowCleaningJob = QueryRow<'windowCleaningJob', { customer: true; user: true }>;
+/** A Deleted Customer as the admin page loads it: the owner's email included. */
+export type DeletedWindowCleaningCustomer = QueryRow<
+	'windowCleaningCustomer',
+	{ user: typeof adminOwnerRelation }
+>;
+
+export type WindowCleaningJob = QueryRow<
+	'windowCleaningJob',
+	{ customer: true; user: typeof ownerRelation }
+>;
 
 export type WindowCleaningCustomerWithStats = WindowCleaningCustomer & {
 	jobs: WindowCleaningJob[];

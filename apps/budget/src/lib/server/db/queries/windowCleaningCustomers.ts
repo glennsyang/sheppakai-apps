@@ -1,14 +1,15 @@
 import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 
-import type { WindowCleaningCustomer } from '#lib/types.js';
+import type { DeletedWindowCleaningCustomer, WindowCleaningCustomer } from '#lib/types.js';
 
 import { getDb } from '../index';
 import { windowCleaningCustomer } from '../schema';
 import { createQueryBuilder } from './factory';
+import { adminOwnerRelation, ownerRelation } from './owner';
 
 const baseBuilder = createQueryBuilder({
 	tableName: 'windowCleaningCustomer',
-	defaultRelations: { user: true },
+	defaultRelations: { user: ownerRelation },
 	defaultOrderBy: [desc(windowCleaningCustomer.name)]
 });
 
@@ -23,11 +24,11 @@ export const windowCleaningCustomerQueries = {
 	},
 
 	// Find all soft-deleted customers (admin use)
-	findDeleted: async (): Promise<WindowCleaningCustomer[]> => {
+	findDeleted: async (): Promise<DeletedWindowCleaningCustomer[]> => {
 		const db = getDb();
 		return db.query.windowCleaningCustomer.findMany({
 			where: isNotNull(windowCleaningCustomer.deletedAt),
-			with: { user: true },
+			with: { user: adminOwnerRelation },
 			orderBy: [desc(windowCleaningCustomer.deletedAt)]
 		});
 	},

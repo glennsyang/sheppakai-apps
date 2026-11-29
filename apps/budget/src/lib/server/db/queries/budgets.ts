@@ -5,12 +5,13 @@ import { padMonth } from '#lib/utils/dates.js';
 
 import { budget } from '../schema';
 import { createQueryBuilder } from './factory';
+import { ownerRelation } from './owner';
 
 type MonthYear = { month: string; year: string };
 
 const baseBuilder = createQueryBuilder({
 	tableName: 'budget',
-	defaultRelations: { category: true, user: true }
+	defaultRelations: { category: true, user: ownerRelation }
 });
 
 export const budgetQueries = {

@@ -5,10 +5,11 @@ import type { WindowCleaningJob } from '#lib/types.js';
 import { windowCleaningJob } from '../schema';
 import { dateInRange } from '../utils';
 import { createQueryBuilder } from './factory';
+import { ownerRelation } from './owner';
 
 const baseBuilder = createQueryBuilder({
 	tableName: 'windowCleaningJob',
-	defaultRelations: { customer: true, user: true },
+	defaultRelations: { customer: true, user: ownerRelation },
 	defaultOrderBy: [desc(windowCleaningJob.jobDate)]
 });
 

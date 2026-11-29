@@ -83,11 +83,13 @@ describe('windowCleaningCustomerQueries', () => {
 			);
 		});
 
-		it('requests the user relation', async () => {
+		it('requests the owner with email (admin view)', async () => {
 			await windowCleaningCustomerQueries.findDeleted();
 
 			expect(mockState.findManyDirect).toHaveBeenCalledWith(
-				expect.objectContaining({ with: { user: true } })
+				expect.objectContaining({
+					with: { user: { columns: { id: true, name: true, email: true } } }
+				})
 			);
 		});
 	});

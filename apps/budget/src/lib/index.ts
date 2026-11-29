@@ -2,10 +2,12 @@
 
 // Re-export types for easier importing
 export type {
+	ArchivedSavingsGoal,
 	BaseModalProps,
 	Budget,
 	Category,
 	CategoryStatus,
+	DeletedWindowCleaningCustomer,
 	ChartData,
 	Contribution,
 	ExcludedExpense,

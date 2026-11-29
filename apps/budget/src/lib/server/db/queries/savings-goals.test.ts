@@ -57,11 +57,12 @@ describe('savingsGoalQueries', () => {
 });
 
 describe('savingsGoalQueries.findArchived', () => {
-	it('filters to archived goals only', async () => {
+	it('filters to archived goals only, with the owner email for the admin view', async () => {
 		await savingsGoalQueries.findArchived();
 
 		expect(mockState.findAll).toHaveBeenCalledWith({
-			where: { type: 'eq', field: 'savingsGoal.status', value: 'archived' }
+			where: { type: 'eq', field: 'savingsGoal.status', value: 'archived' },
+			with: { user: { columns: { id: true, name: true, email: true } } }
 		});
 	});
 });

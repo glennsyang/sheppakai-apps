@@ -14,16 +14,7 @@ import {
 
 const user: Expense['user'] = {
 	id: 'u1',
-	name: 'Test User',
-	email: 'test@example.com',
-	emailVerified: true,
-	image: null,
-	role: 'user',
-	banned: false,
-	banReason: null,
-	banExpires: null,
-	createdAt: new Date('2026-01-01'),
-	updatedAt: new Date('2026-01-01')
+	name: 'Test User'
 };
 
 const audit = { createdAt: new Date(0), updatedAt: new Date(0) };

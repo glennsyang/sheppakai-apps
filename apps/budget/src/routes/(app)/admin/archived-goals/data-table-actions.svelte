@@ -3,12 +3,12 @@
 	import { toast } from 'svelte-sonner';
 	import { superForm } from 'sveltekit-superforms';
 
-	import type { SavingsGoal } from '#lib';
+	import type { ArchivedSavingsGoal } from '#lib';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { unArchiveFormContext } from '#lib/contexts/index.js';
 
-	let { goal }: { goal: SavingsGoal } = $props();
+	let { goal }: { goal: ArchivedSavingsGoal } = $props();
 
 	let openUnarchiveDialog = $state<boolean>(false);
 	let isSubmitting = $state<boolean>(false);
