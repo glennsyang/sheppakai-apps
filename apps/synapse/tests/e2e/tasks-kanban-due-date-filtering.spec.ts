@@ -33,7 +33,7 @@ test.describe('tasks kanban due date filtering', () => {
 	async function openDueDateFilter(page: Page): Promise<void> {
 		const dueDateFilterButton = page.getByRole('combobox').filter({ hasText: 'Due date' });
 		await dueDateFilterButton.click();
-		await expect(page.getByPlaceholder('DELIBERATELY BROKEN (#429 check)')).toBeVisible();
+		await expect(page.getByPlaceholder('Search due date filters...')).toBeVisible();
 	}
 
 	// Each toggle navigates from the current URL, so wait for it to land before the next click.
