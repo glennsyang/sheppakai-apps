@@ -75,7 +75,8 @@ scoped to just the staged SvelteKit server files via `lint-staged.config.ts`.
 
 - **pre-commit**: `lint-staged` runs on staged files.
 - **pre-push**: `vitest run` for every app/package changed since `origin/main` — a push is blocked
-  if tests fail.
+  if tests fail. Pushes touching `apps/synapse/**` also run the Playwright e2e specs (see "E2E
+  specs" below).
 
 ---
 
@@ -201,6 +202,10 @@ report and traces as an artifact. The specs skip themselves unless `E2E_USER_EMA
 `E2E_USER_PASSWORD` are set. To run them locally, put both in `.env.test` for a verified account
 whose email is in `ALLOWED_EMAILS`, or seed one into your dev DB with `pnpm e2e:seed`. Then run
 `pnpm test:e2e`.
+
+The lefthook pre-push hook (`e2e-synapse` in the repo-root `lefthook.yml`) also runs `pnpm test:e2e`
+whenever a push touches `apps/synapse/**`. That adds about 40–80 s, and a failing spec blocks the
+push. Without credentials in `.env.test` the specs skip, so the hook passes.
 
 ---
 
