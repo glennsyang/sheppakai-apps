@@ -18,14 +18,14 @@ export default defineConfig({
 	fullyParallel: false,
 	workers: 1,
 	retries: process.env.CI ? 2 : 0,
-	reporter: 'list',
+	reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
 	use: {
 		baseURL: baseUrl,
 		trace: 'retain-on-failure',
 		screenshot: 'only-on-failure'
 	},
 	webServer: {
-		command: `pnpm run dev -- --host ${hostname} --port ${port || defaultPort}`,
+		command: `pnpm exec vite dev --host ${hostname} --port ${port || defaultPort} --strictPort`,
 		url: baseUrl,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000
