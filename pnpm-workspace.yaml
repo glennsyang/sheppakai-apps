@@ -15,7 +15,7 @@ catalog:
   '@better-auth/passkey': 1.7.27 # keep equal to better-auth
   '@getbrevo/brevo': ^6.2.0
   '@internationalized/date': ^3.12.4
-  '@lucide/svelte': ^1.78.0
+  '@lucide/svelte': ^1.82.0
   '@sentry/sveltekit': ^11.17.0
   '@sveltejs/adapter-node': ^6.0.5
   '@sveltejs/kit': ^3.4.0
