@@ -22,7 +22,7 @@ type WorkoutLog = typeof workoutLogs.$inferSelect;
 type WorkoutExercise = typeof workoutExercises.$inferSelect;
 export type Workout = WorkoutLog & { exercises: WorkoutExercise[] };
 
-export type ExerciseFields = {
+type ExerciseFields = {
 	exerciseName: string;
 	sets?: number | null;
 	reps?: number | null;
@@ -43,7 +43,7 @@ export type WorkoutFields = {
  * Fields left `undefined` keep their stored value; `null` clears a nullable one. `exercises`, when
  * given, replaces every exercise.
  */
-export type WorkoutPatch = Partial<WorkoutFields>;
+type WorkoutPatch = Partial<WorkoutFields>;
 
 function insertExercises(
 	db: DbClient,

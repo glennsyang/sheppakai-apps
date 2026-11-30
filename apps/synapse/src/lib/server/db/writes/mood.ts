@@ -8,7 +8,7 @@ import {
 import { normalizeOptionalMoodText } from '#lib/utils/mood.js';
 import type { MoodValue } from '#lib/utils/mood.js';
 
-export interface MoodLogInput {
+interface MoodLogInput {
 	date: string;
 	mood: MoodValue;
 	customMood?: string | null;

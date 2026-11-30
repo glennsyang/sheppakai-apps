@@ -1,6 +1,6 @@
 import type { Expense } from '#lib/types.js';
 
-export type ExpenseSummary = {
+type ExpenseSummary = {
 	monthlyTotal: number;
 	yearlyTotal: number;
 };

@@ -29,7 +29,7 @@ type ActionForm<T> = {
 	message?: App.Superforms.Message;
 };
 
-export type ActionOutcome<T = unknown> = {
+type ActionOutcome<T = unknown> = {
 	status?: number;
 	data?: { form: ActionForm<T> };
 	form?: ActionForm<T>;

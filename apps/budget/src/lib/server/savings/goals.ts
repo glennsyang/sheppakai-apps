@@ -28,7 +28,7 @@ import { formatDateForStorage, getAppTodayDate } from '#lib/utils/dates.js';
  * Refusals throw `ApiWriteError`, so the API and the form banner answer with the same text.
  */
 
-export type SavingsGoalInput = {
+type SavingsGoalInput = {
 	name: string;
 	description?: string;
 	targetAmount: number;

@@ -14,7 +14,7 @@ type PeriodProgressKind = 'month' | 'year';
 type PeriodProgressStatus = 'past' | 'current' | 'future';
 type PeriodProgressUnit = 'day' | 'month';
 
-export interface PeriodProgress {
+interface PeriodProgress {
 	kind: PeriodProgressKind;
 	elapsedUnits: number;
 	totalUnits: number;

@@ -15,7 +15,7 @@ import { logger } from '#lib/server/logger.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-export interface PasskeyRow {
+interface PasskeyRow {
 	id: string;
 	/** The user's label, or `null` when they never named it. */
 	name: string | null;

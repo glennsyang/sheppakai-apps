@@ -14,7 +14,7 @@ import type { z } from 'zod';
 import { mealEstimateResultSchema } from '#lib/schemas/fitness.js';
 import { logger } from '#lib/server/logger.js';
 
-export type MealEstimate = z.infer<typeof mealEstimateResultSchema>;
+type MealEstimate = z.infer<typeof mealEstimateResultSchema>;
 
 export const MAX_MEAL_NOTE_LENGTH = 500;
 

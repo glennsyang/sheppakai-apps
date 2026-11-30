@@ -17,15 +17,15 @@ export type JobContext = { db: Db; clock: JobClock };
  * - `'pacific-day'`: until the next Pacific day.
  * - `{ days: n }`: until n Pacific days have passed (sent on day D → may resend on D + n).
  */
-export type DedupePolicy = 'pacific-day' | { days: number };
+type DedupePolicy = 'pacific-day' | { days: number };
 
-export type JobRecipient = { id: string; email: string; name: string };
+type JobRecipient = { id: string; email: string; name: string };
 
 /**
  * What to deliver for one candidate. `logSubject` is written to the notification log.
  * A message with neither `email` nor `push` is logged only, which still blocks repeats.
  */
-export type JobMessage = {
+type JobMessage = {
 	logSubject: string;
 	email?: EmailContent;
 	push?: PushMessage;
@@ -48,7 +48,7 @@ export type NotificationJob<Candidate> = {
 	message(candidate: Candidate, ctx: JobContext): Promise<JobMessage | null> | JobMessage | null;
 };
 
-export type JobRunResult = { sent: number; failed: number };
+type JobRunResult = { sent: number; failed: number };
 
 function dedupeDays(policy: DedupePolicy): number {
 	return policy === 'pacific-day' ? 1 : policy.days;

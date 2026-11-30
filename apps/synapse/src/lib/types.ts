@@ -23,7 +23,7 @@ export type SidebarNav = {
 	}[];
 };
 
-export type JournalEntry = {
+type JournalEntry = {
 	id: string;
 	userId: string;
 	date: string;

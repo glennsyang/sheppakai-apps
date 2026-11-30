@@ -50,7 +50,7 @@ export function buildDateRanges(today: string): DashboardDateRanges {
 	};
 }
 
-export type AgendaTrendEntry = {
+type AgendaTrendEntry = {
 	id: string;
 	date: string;
 	completed: boolean;
@@ -59,7 +59,7 @@ export type AgendaTrendEntry = {
 	sortOrder: number;
 };
 
-export type AgendaItemStat = {
+type AgendaItemStat = {
 	title: string;
 	completionPct: number;
 	prevCompletionPct: number;

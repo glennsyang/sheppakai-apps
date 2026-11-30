@@ -151,7 +151,7 @@ export interface GoalEtaInput {
 	today: string;
 }
 
-export interface GoalEta {
+interface GoalEta {
 	monthlyRate: number;
 	etaDate: string | null;
 	onTrack: boolean | null;

@@ -5,7 +5,7 @@ import { morningDigestSettings } from '#lib/server/db/schema/index.js';
 
 import { DEFAULT_MORNING_DIGEST_TIME } from './digest/morning-digest';
 
-export type MorningDigestSettings = {
+type MorningDigestSettings = {
 	enabled: boolean;
 	sendTime: string;
 };

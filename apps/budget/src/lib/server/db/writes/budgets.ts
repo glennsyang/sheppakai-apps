@@ -1,7 +1,7 @@
 import { getDb } from '#lib/server/db/index.js';
 import { budget } from '#lib/server/db/schema/index.js';
 
-export type SaveBudgetInput = {
+type SaveBudgetInput = {
 	amount: number;
 	month: string;
 	year: string;

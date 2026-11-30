@@ -45,7 +45,7 @@ export interface FitnessInsightsInput {
 	today: string;
 }
 
-export type WeighInDirection = 'up' | 'down' | 'stable';
+type WeighInDirection = 'up' | 'down' | 'stable';
 
 export interface WeeklyFrequency {
 	weekStart: string;
@@ -55,7 +55,7 @@ export interface WeeklyFrequency {
 	byType: Record<string, number>;
 }
 
-export interface MomentumDay {
+interface MomentumDay {
 	date: string;
 	label: string;
 	initial: string;
@@ -65,7 +65,7 @@ export interface MomentumDay {
 	calories: number | null;
 }
 
-export interface CalorieDay {
+interface CalorieDay {
 	date: string;
 	day: string;
 	calories: number;

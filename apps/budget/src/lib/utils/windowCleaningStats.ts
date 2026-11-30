@@ -21,7 +21,7 @@ export type RecleanDue = {
 	overdueDays: number;
 };
 
-export type CustomerRates = {
+type CustomerRates = {
 	/** (charged + tip) per hour over the jobs that logged a duration; null when none did. */
 	hourlyRate: number | null;
 	/** Tips as a fraction of the amount charged; null when nothing was charged. */

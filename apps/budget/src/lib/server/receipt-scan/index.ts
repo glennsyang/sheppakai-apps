@@ -16,7 +16,7 @@ import { logger } from '#lib/server/logger.js';
 
 import { buildReceiptPrompt, receiptOutputSchemas, type ScanCategory } from './prompt';
 
-export type ReceiptScanResult = z.infer<typeof receiptScanResultSchema>;
+type ReceiptScanResult = z.infer<typeof receiptScanResultSchema>;
 
 const providers: Record<
 	typeof RECEIPT_SCAN_PROVIDER,

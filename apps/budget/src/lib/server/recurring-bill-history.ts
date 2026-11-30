@@ -9,8 +9,8 @@ import { getAppTodayDate, padMonth } from '#lib/utils/dates.js';
 
 type Cadence = 'Monthly' | 'Yearly';
 
-export type BillPriceRange = { effectiveFrom: string; effectiveTo: string | null };
-export type BillPriceAmount = { amount: number; cadence: Cadence };
+type BillPriceRange = { effectiveFrom: string; effectiveTo: string | null };
+type BillPriceAmount = { amount: number; cadence: Cadence };
 
 export function toMonthKey(month: number, year: number): string {
 	return `${year}-${padMonth(month)}`;

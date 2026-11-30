@@ -58,7 +58,7 @@ type Db = ReturnType<typeof getDb>;
 /** A transaction handle, for writes that must commit together with others (see `planDinner`). */
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
-export interface NewRecipe {
+interface NewRecipe {
 	name: string;
 	description: string;
 	ingredientsJson: Ingredient[];

@@ -45,7 +45,7 @@ export type TopicFields = {
 	publicationLinks: PublicationLink[];
 };
 
-export type Topic = Omit<TopicRow, 'publicationLinks'> & { publicationLinks: PublicationLink[] };
+type Topic = Omit<TopicRow, 'publicationLinks'> & { publicationLinks: PublicationLink[] };
 
 type WriteOptions = { now?: Date };
 
@@ -123,7 +123,7 @@ export function getTopicQueue(db: Db, userId: string): Topic[] {
 		.map(toTopic);
 }
 
-export type TopicQueueReorderResult = { ok: true } | { ok: false; reason: 'stale_queue' };
+type TopicQueueReorderResult = { ok: true } | { ok: false; reason: 'stale_queue' };
 
 function activeTopicIds(db: DbClient, userId: string): string[] {
 	return db
@@ -169,7 +169,7 @@ export function reorderTopicQueue(
 	}, IMMEDIATE);
 }
 
-export type TopicResult = { ok: true } | { ok: false; reason: 'not_found' };
+type TopicResult = { ok: true } | { ok: false; reason: 'not_found' };
 
 function ownedTopic(userId: string, topicId: string) {
 	return and(eq(familyWorshipTopics.id, topicId), eq(familyWorshipTopics.userId, userId));
@@ -249,9 +249,9 @@ export function getArchivedTopics(db: Db, userId: string): Topic[] {
 }
 
 /** Fields left `undefined` keep their stored value; `null` clears a nullable one. */
-export type TopicPatch = Partial<TopicFields>;
+type TopicPatch = Partial<TopicFields>;
 
-export type TopicUpdateResult = { ok: true; topic: Topic } | { ok: false; reason: 'not_found' };
+type TopicUpdateResult = { ok: true; topic: Topic } | { ok: false; reason: 'not_found' };
 
 /** Edits a topic's fields. Its place in the Topic Queue (or its archived state) is unchanged. */
 export function updateTopic(
@@ -282,7 +282,7 @@ export function updateTopic(
 	return row ? { ok: true, topic: toTopic(row) } : { ok: false, reason: 'not_found' };
 }
 
-export type TopicDeleteResult = { ok: true } | { ok: false; reason: 'not_found' | 'has_sessions' };
+type TopicDeleteResult = { ok: true } | { ok: false; reason: 'not_found' | 'has_sessions' };
 
 /** Whether any Family Worship Session covers the topic. */
 function topicHasSessions(db: DbClient, topicId: string): boolean {
@@ -470,7 +470,7 @@ function setPlan(
 	if (existing) returnUnstudied(db, userId, existing.topicId, weekStart, now);
 }
 
-export type PlanOptions = {
+type PlanOptions = {
 	/** Today's date (YYYY-MM-DD, Pacific). */
 	today: string;
 	/** This week plus this many minus one upcoming weeks. */
@@ -686,14 +686,14 @@ export function unskipWeek(db: Db, userId: string, weekStart: string): WeekResul
 	return { ok: true };
 }
 
-export type SessionFields = {
+type SessionFields = {
 	/** YYYY-MM-DD (Pacific). */
 	date: string;
 	topicId: string;
 	note: string | null;
 };
 
-export type LogSessionInput = SessionFields & {
+type LogSessionInput = SessionFields & {
 	/** Logging into a Skipped Week removes the skip, but only when confirmed. */
 	confirmUnskip?: boolean;
 	/** Plan the same topic for the following week. */
@@ -930,7 +930,7 @@ export function listSessions(
 		.map(toSessionEntry);
 }
 
-export type TopicHistory = {
+type TopicHistory = {
 	topic: Topic;
 	sessions: SessionEntry[];
 	count: number;
@@ -952,11 +952,11 @@ export function getTopicHistory(db: Db, userId: string, topicId: string): TopicH
 	};
 }
 
-export type HistoryEntry =
+type HistoryEntry =
 	| ({ kind: 'session' } & SessionEntry)
 	| { kind: 'skip'; weekStart: string; date: string; reason: string | null };
 
-export type HistoryMonth = { month: string; entries: HistoryEntry[] };
+type HistoryMonth = { month: string; entries: HistoryEntry[] };
 
 /**
  * Sessions and Skipped Weeks, newest first, grouped by month (`YYYY-MM`). Filtering by topic shows

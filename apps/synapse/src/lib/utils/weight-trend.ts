@@ -1,10 +1,10 @@
-export interface WeightEntryLike {
+interface WeightEntryLike {
 	date: string;
 	time: string | null;
 	weightLbs: number;
 }
 
-export interface WeightPoint {
+interface WeightPoint {
 	date: Date;
 	weight: number;
 	trend: number;

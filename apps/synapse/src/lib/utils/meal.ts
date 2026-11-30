@@ -84,7 +84,7 @@ export function sumCalories(meals: DayMeal[]): number {
 	return meals.reduce((sum, meal) => sum + (meal.caloriesEstimate ?? 0), 0);
 }
 
-export interface TodayMealSlot {
+interface TodayMealSlot {
 	type: MealType;
 	/** The slot's meals joined with ", ", or null when nothing is logged for it. */
 	description: string | null;

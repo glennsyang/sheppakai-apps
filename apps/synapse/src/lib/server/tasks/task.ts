@@ -30,13 +30,13 @@ export type TaskFields = {
 	state: TaskState;
 };
 
-export type TaskPatch = Partial<TaskFields>;
+type TaskPatch = Partial<TaskFields>;
 
 export type TaskWriteResult =
 	| { ok: true; task: Task }
 	| { ok: false; reason: 'duplicate_title' | 'not_found' };
 
-export type TaskMoveResult =
+type TaskMoveResult =
 	| { ok: true; fromState: TaskState; toState: TaskState }
 	| { ok: false; reason: 'not_found' };
 
