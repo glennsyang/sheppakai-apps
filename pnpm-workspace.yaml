@@ -29,7 +29,7 @@ catalog:
   '@types/d3-scale': ^4.0.9
   '@types/d3-shape': ^3.2.0
   '@types/node': ^26.6.6
-  '@vitest/coverage-v8': ^5.1.1
+  '@vitest/coverage-v8': ^5.1.2
   better-auth: ^1.7.27
   better-sqlite3: ^13.2.0
   bits-ui: ^2.22.0
