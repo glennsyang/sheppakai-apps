@@ -34,3 +34,78 @@ jobs:
     uses: ./.github/workflows/checks.yml
     with:
       projects: ${{ needs.changes.outputs.projects }}
+
+  # Synapse Playwright specs against a throwaway DB. PR-only: fly-deploy.yml calls checks.yml,
+  # not this job. Every value below is a non-secret CI-only fixture; the test user exists only
+  # in this job's database.
+  e2e:
+    name: Synapse e2e (Playwright)
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.projects), 'apps/synapse')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/synapse
+    env:
+      DATABASE_URL: ${{ github.workspace }}/e2e-data/e2e.db
+      # Must match the host/port Playwright's webServer starts the dev server on (better-auth
+      # checks the request origin).
+      BETTER_AUTH_BASE_URL: http://localhost:5173
+      BETTER_AUTH_SECRET: e2e_ci_only_secret_at_least_32_characters
+      CRON_SECRET: e2e_ci_only_cron_secret_at_least_32_characters
+      ADMIN_USER_IDS: e2e_no_admin
+      ALLOWED_EMAILS: e2e@example.com
+      E2E_USER_EMAIL: e2e@example.com
+      E2E_USER_PASSWORD: e2e-ci-only-password-1234
+      BREVO_API_KEY: e2e_ci_only_brevo_key
+      BREVO_FROM_ADDRESS: e2e@example.com
+      # Unreachable on purpose: alert pings fail fast and are caught by sendNtfy.
+      AUTH_ALERTS_URL: http://127.0.0.1:9/e2e-auth-alerts
+      REMINDER_ALERTS_URL: http://127.0.0.1:9/e2e-reminder-alerts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Apply migrations to a fresh database
+        run: |
+          mkdir -p "$(dirname "$DATABASE_URL")"
+          pnpm run db:migrate
+
+      - name: Seed the e2e user
+        run: pnpm run e2e:seed
+
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install Chromium system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+
+      - name: Run e2e specs
+        run: pnpm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synapse-playwright-report
+          path: |
+            apps/synapse/playwright-report/
+            apps/synapse/test-results/
+          retention-days: 7

@@ -23,6 +23,7 @@
 		"check:dead-code": "fallow dead-code --format human",
 		"check:all": "pnpm run fmt && pnpm run lint && pnpm run test",
 		"test:e2e": "playwright test",
+		"e2e:seed": "node scripts/seed-e2e-user.mjs",
 		"test": "pnpm run test:unit -- --run",
 		"test:unit": "vitest",
 		"test:ci": "pnpm run test:unit -- --run && pnpm run test:coverage",
