@@ -30,7 +30,7 @@ catalog:
   '@types/d3-shape': ^3.2.0
   '@types/node': ^26.6.6
   '@vitest/coverage-v8': ^5.1.1
-  better-auth: ^1.7.27
+  better-auth: ^1.7.28
   better-sqlite3: ^13.2.0
   bits-ui: ^2.22.0
   canvas-confetti: ^1.9.4
