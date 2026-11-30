@@ -9,7 +9,7 @@
  * Kept free of `$app/state` imports so it stays unit-testable.
  */
 
-export type NavigationKind = 'idle' | 'same-route' | 'cross-route';
+type NavigationKind = 'idle' | 'same-route' | 'cross-route';
 
 /**
  * Classify an in-flight navigation.

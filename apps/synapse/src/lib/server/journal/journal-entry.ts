@@ -14,7 +14,7 @@ import { safeParse } from '#lib/server/json.js';
 
 type Db = ReturnType<typeof getDb>;
 
-export type JournalEntry = typeof journalEntries.$inferSelect;
+type JournalEntry = typeof journalEntries.$inferSelect;
 
 export type JournalEntryFields = {
 	date: string;
@@ -25,7 +25,7 @@ export type JournalEntryFields = {
 };
 
 /** Fields left `undefined` keep their stored value; `null` clears a nullable one. */
-export type JournalEntryPatch = Partial<JournalEntryFields>;
+type JournalEntryPatch = Partial<JournalEntryFields>;
 
 /**
  * Temperature and condition share one `weather` JSON column, so patching one of them keeps the

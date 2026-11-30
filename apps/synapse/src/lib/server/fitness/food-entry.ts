@@ -13,7 +13,7 @@ import {
 
 type Db = ReturnType<typeof getDb>;
 
-export type FoodEntry = typeof mealLogs.$inferSelect;
+type FoodEntry = typeof mealLogs.$inferSelect;
 
 export type FoodEntryFields = {
 	date: string;
@@ -23,7 +23,7 @@ export type FoodEntryFields = {
 };
 
 /** Fields left `undefined` keep their stored value; `null` clears a nullable one. */
-export type FoodEntryPatch = Partial<FoodEntryFields>;
+type FoodEntryPatch = Partial<FoodEntryFields>;
 
 export function createFoodEntry(
 	db: Db,

@@ -39,7 +39,7 @@ function ordinalSuffix(day: number): string {
 	return 'th';
 }
 
-export type ColumnMode =
+type ColumnMode =
 	| { kind: 'current' }
 	| { kind: 'past'; monthKey: string; periodLabel: string }
 	| { kind: 'future' };

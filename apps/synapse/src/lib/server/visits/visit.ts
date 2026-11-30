@@ -17,7 +17,7 @@ import {
 
 type Db = ReturnType<typeof getDb>;
 
-export type Visit = typeof visits.$inferSelect;
+type Visit = typeof visits.$inferSelect;
 
 export type VisitFields = {
 	date: string;
@@ -29,7 +29,7 @@ export type VisitFields = {
 };
 
 /** Fields left `undefined` keep their stored value; `null` clears a nullable one. */
-export type VisitPatch = Partial<VisitFields>;
+type VisitPatch = Partial<VisitFields>;
 
 function companionsToJson(companions: string[] | null | undefined): string | null | undefined {
 	if (companions === undefined) return undefined;

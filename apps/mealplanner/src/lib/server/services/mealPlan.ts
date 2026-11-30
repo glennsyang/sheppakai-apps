@@ -91,7 +91,7 @@ export class RecipeNotFoundError extends Error {
  * there is one, else saved as a `suggested` Recipe) or a written-in dinner (saved as a `custom`
  * Recipe with no ingredients or steps).
  */
-export type Dinner =
+type Dinner =
 	| { recipeId: string }
 	| { suggestion: Suggestion }
 	| { custom: { name: string; notes?: string | null } };

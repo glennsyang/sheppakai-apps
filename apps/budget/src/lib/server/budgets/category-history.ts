@@ -7,7 +7,7 @@ import { padMonth } from '#lib/utils/dates.js';
  * amounts built on it.
  */
 
-export type MonthEntry = { month: string; year: string; date: Date };
+type MonthEntry = { month: string; year: string; date: Date };
 type MonthKey = { month: string; year: string };
 
 export type PresetType = 'lastMonth' | 'lastMonthBudget' | 'average' | 'custom';

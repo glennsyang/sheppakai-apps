@@ -24,7 +24,7 @@ type CallerResult =
 	| { ok: true; rateLimitKey: string; logContext: Record<string, string>; respond: Respond }
 	| { ok: false; response: Response };
 
-export type AiCaller = (event: RequestEvent) => Promise<CallerResult>;
+type AiCaller = (event: RequestEvent) => Promise<CallerResult>;
 
 export const sessionCaller: AiCaller = async ({ locals }) => {
 	if (!locals.user) {

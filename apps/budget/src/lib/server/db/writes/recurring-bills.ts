@@ -18,7 +18,7 @@ import type { RecurringBill } from '#lib/types.js';
  * one exception is `setRecurringBillAmountForMonth`, an explicit one-month correction of the past.
  */
 
-export type RecurringBillInput = {
+type RecurringBillInput = {
 	merchant: string;
 	description: string;
 	cadence: RecurringBill['cadence'];
@@ -112,7 +112,7 @@ export function updateRecurringBill(
 	});
 }
 
-export type PastAmountResult = 'updated' | 'not-found' | 'not-past';
+type PastAmountResult = 'updated' | 'not-found' | 'not-past';
 
 /**
  * Correct a bill's amount for one past month only. The price in effect that month is split

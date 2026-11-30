@@ -54,7 +54,7 @@ export type StandingItemVersion = Pick<
 >;
 
 /** A Standing Item entry a day is missing, before it gets an id, user and timestamps. */
-export type ExpandedStandingItemEntry = {
+type ExpandedStandingItemEntry = {
 	templateId: string;
 	templateGroupId: string;
 	date: string;

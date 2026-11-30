@@ -123,7 +123,7 @@ export const AISLES = [
 	'Pantry',
 	'Other'
 ] as const;
-export type Aisle = (typeof AISLES)[number];
+type Aisle = (typeof AISLES)[number];
 
 // First match wins, so more specific aisles come before broad ones ("frozen peas" → Frozen,
 // "coconut milk" → Pantry before "milk" → Dairy).
@@ -266,13 +266,13 @@ export function aisleFor(name: string): Aisle {
 // Always in the kitchen; matches the staples gemini.ts tells the model to assume.
 const SKIPPED = new Set(['salt', 'black pepper', 'pepper', 'water', 'salt and pepper']);
 
-export interface PantryStock {
+interface PantryStock {
 	name: string;
 	quantity: number | null;
 	unit: string | null;
 }
 
-export interface ShoppingNeed {
+interface ShoppingNeed {
 	/** Stable per week: normalized name + unit group. */
 	key: string;
 	name: string;

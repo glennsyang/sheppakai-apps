@@ -31,7 +31,7 @@ import {
 /** Customers show in the re-clean list once they are this close to their due date. */
 const RECLEAN_LOOKAHEAD_DAYS = 14;
 
-export type WindowCleaningCustomerInput = {
+type WindowCleaningCustomerInput = {
 	name: string;
 	address: string;
 	city: string;
