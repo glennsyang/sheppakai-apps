@@ -61,7 +61,7 @@ export function verifyCronAuthorization(
 
 /** Sentry Cron Monitoring config; see `docs/SENTRY.md` ("Cron monitors"). */
 export type CronMonitor = {
-	/** Sentry monitor slug, e.g. `synapse-email-notifications`. */
+	/** Sentry monitor slug, e.g. `<app>-<job>`. */
 	slug: string;
 	/** Crontab in UTC. Must match the `cron:` line in the app's `.github/workflows/*-cron.yml`. */
 	schedule: string;

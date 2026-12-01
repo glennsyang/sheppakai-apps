@@ -67,12 +67,12 @@ monitor and sends `in_progress` → `ok` / `error` check-ins (timezone `Etc/UTC`
   at the other.
 - `checkinMargin` is 30 min because GitHub Actions scheduled runs are often 10–30 min late.
 
-| App     | Route                           | Workflow                         | Slug                          |
-| ------- | ------------------------------- | -------------------------------- | ----------------------------- |
-| synapse | `/api/cron/email-notifications` | `synapse-notifications-cron.yml` | `synapse-email-notifications` |
+| App | Route | Workflow | Slug |
+| --- | ----- | -------- | ---- |
 
-Budget's weekly summary has no monitor: the Sentry plan includes one cron monitor, and Synapse's
-high-frequency job uses it. GitHub's failed-workflow email covers Budget's failed runs.
+The table is empty for now. The Sentry plan includes one cron monitor, and it belongs to invest's Daily
+update; its row is added when invest ships. Synapse's email notifications and Budget's weekly summary have
+no monitor: GitHub's failed-workflow email covers their failed runs.
 
 **Manual step:** in the Sentry UI (Crons → monitor → Alerts), make sure each monitor's alert notifies by
 email or push.
