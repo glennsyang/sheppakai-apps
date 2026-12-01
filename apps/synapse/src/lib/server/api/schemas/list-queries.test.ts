@@ -9,6 +9,7 @@ import { apiMeditationListQuerySchema } from './meditation';
 import { apiMoodListQuerySchema } from './mood';
 import { apiTaskListQuerySchema } from './tasks';
 import { apiVisitListQuerySchema } from './visits';
+import { apiWeighInListQuerySchema } from './weigh-ins';
 import { apiWorkoutListQuerySchema } from './workouts';
 
 describe('list query schemas', () => {
@@ -19,6 +20,7 @@ describe('list query schemas', () => {
 		['meditation', apiMeditationListQuerySchema],
 		['tasks', apiTaskListQuerySchema],
 		['visits', apiVisitListQuerySchema],
+		['weigh-ins', apiWeighInListQuerySchema],
 		['workouts', apiWorkoutListQuerySchema]
 	])('%s pages with the shared limit', (_name, schema) => {
 		expect(schema.parse({})).toMatchObject({ limit: 50 });
@@ -30,6 +32,7 @@ describe('list query schemas', () => {
 		['meals', apiMealListQuerySchema],
 		['meditation', apiMeditationListQuerySchema],
 		['mood', apiMoodListQuerySchema],
+		['weigh-ins', apiWeighInListQuerySchema],
 		['workouts', apiWorkoutListQuerySchema]
 	])('%s refuses a one-sided date range', (_name, schema) => {
 		expect(schema.safeParse({ startDate: '2026-08-01', endDate: '2026-08-31' }).success).toBe(true);

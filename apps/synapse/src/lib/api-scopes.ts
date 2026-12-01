@@ -21,7 +21,9 @@ export const API_SCOPES = [
 	'meditation:read',
 	'agenda:read',
 	'family-worship:read',
-	'family-worship:write'
+	'family-worship:write',
+	'weigh-ins:read',
+	'weigh-ins:write'
 ] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];

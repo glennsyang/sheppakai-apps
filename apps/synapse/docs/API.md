@@ -34,6 +34,8 @@ synapse.
 | `agenda:read`          | `GET /api/v1/agenda`                                                                                                                                                                      |
 | `family-worship:read`  | `GET /api/v1/family-worship/topics`, `GET /api/v1/family-worship/plan`, `GET /api/v1/family-worship/sessions`                                                                             |
 | `family-worship:write` | `PUT`/`DELETE /api/v1/family-worship/plan/{weekStart}`, `POST /api/v1/family-worship/sessions`, `PATCH /api/v1/family-worship/sessions/{id}`, `POST /api/v1/family-worship/skipped-weeks` |
+| `weigh-ins:read`       | `GET /api/v1/weigh-ins`                                                                                                                                                                   |
+| `weigh-ins:write`      | `POST /api/v1/weigh-ins`                                                                                                                                                                  |
 
 `people:read` exists mainly to resolve a `personId` for the visits endpoints — a visit is tied to an
 existing person record, not a free-text name.
@@ -185,6 +187,41 @@ curl -X POST -H "Authorization: Bearer sk_live_xxx" -H "Content-Type: applicatio
 ```
 
 `PATCH /api/v1/journal/{id}` — requires `journal:write`.
+
+### Weigh-ins
+
+`GET /api/v1/weigh-ins` — requires `weigh-ins:read`. Returns the key owner's Weigh-ins, newest first
+(by `date`, then `time`), the same list the Fitness page shows, plus their Goal Weight. Query
+params: `startDate`/`endDate` (`YYYY-MM-DD`, must be given together; filters `weighIns` only),
+`limit` (1-200, default 50). Weights are in pounds. `goalWeight` is `null` when no goal is set:
+
+```json
+{
+	"data": {
+		"weighIns": [
+			{
+				"id": "abc123",
+				"date": "2026-12-01",
+				"time": "07:30",
+				"weightLbs": 182,
+				"createdAt": "2026-12-01T15:30:00.000Z",
+				"updatedAt": "2026-12-01T15:30:00.000Z"
+			}
+		],
+		"goalWeight": { "targetWeightLbs": 175, "setDate": "2026-10-01" }
+	}
+}
+```
+
+`POST /api/v1/weigh-ins` — requires `weigh-ins:write`. Several Weigh-ins per day are allowed (unlike
+`/mood`, this always creates a new Weigh-in rather than upserting) and returns it with `201`. `time`
+(`HH:MM`) is optional. Body:
+
+```bash
+curl -X POST -H "Authorization: Bearer sk_live_xxx" -H "Content-Type: application/json" \
+  -d '{ "date": "2026-12-01", "time": "07:30", "weightLbs": 182 }' \
+  "https://synapse.example.com/api/v1/weigh-ins"
+```
 
 ### Meditation
 
