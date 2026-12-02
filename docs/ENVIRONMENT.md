@@ -4,6 +4,7 @@ What every app shares, plus the GitHub Actions secrets used by the root-level wo
 app's own runtime variables are in its `docs/ENVIRONMENT.md`:
 
 - [apps/budget/docs/ENVIRONMENT.md](../apps/budget/docs/ENVIRONMENT.md)
+- [apps/invest/docs/ENVIRONMENT.md](../apps/invest/docs/ENVIRONMENT.md)
 - [apps/synapse/docs/ENVIRONMENT.md](../apps/synapse/docs/ENVIRONMENT.md)
 - [apps/mealplanner/docs/ENVIRONMENT.md](../apps/mealplanner/docs/ENVIRONMENT.md)
 

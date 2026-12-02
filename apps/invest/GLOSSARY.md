@@ -1,129 +1,121 @@
 # Invest
 
-Personal investment tracking: what securities are held across accounts, what they're worth in the reporting currency, how they've performed, and which securities are being watched before buying. Daily-close data, not a trading terminal.
+Personal investment tracking: what securities are held across accounts, what they're worth in the
+reporting currency, how they've performed, and which securities are being watched before buying.
+Daily-close data, not a trading terminal.
 
 ## Language
 
 ### Holdings
 
-**Account**:
-A named container for investments with a type (e.g. TFSA, RRSP, non-registered, US brokerage) and a base currency.
-_Avoid_: Portfolio (when meaning one account), wallet
+**Account**: A named container for investments with a type (e.g. TFSA, RRSP, non-registered, US
+brokerage) and a base currency. _Avoid_: Portfolio (when meaning one account), wallet
 
-**Portfolio**:
-Everything the user holds across all accounts, rolled up in the reporting currency.
+**Portfolio**: Everything the user holds across all accounts, rolled up in the reporting currency.
 _Avoid_: Account
 
-**Security**:
-A tradable instrument (stock or ETF) as listed on one market, identified by its ticker and market, independently of any data provider's symbol format. The same company listed on two markets is two securities.
-_Avoid_: Stock (when ETFs are included), ticker, symbol (as the identity)
+**Security**: A tradable instrument (stock or ETF) as listed on one market, identified by its ticker
+and market, independently of any data provider's symbol format. The same company listed on two
+markets is two securities. _Avoid_: Stock (when ETFs are included), ticker, symbol (as the identity)
 
-**Market**:
-The exchange group a security is listed on: TSX or US. Fixes the security's native currency.
-_Avoid_: Exchange (when meaning NYSE vs NASDAQ), MIC, venue
+**Market**: The exchange group a security is listed on: TSX or US. Fixes the security's native
+currency. _Avoid_: Exchange (when meaning NYSE vs NASDAQ), MIC, venue
 
-**Transaction**:
-A dated event in an account that changes a holding or records income: a buy, a sell, or a dividend. Nothing else; there is no cash balance, deposit, withdrawal, or transfer between accounts.
-_Avoid_: Trade, order
+**Transaction**: A dated event in an account that changes a holding or records income: a buy, a
+sell, or a dividend. Nothing else; there is no cash balance, deposit, withdrawal, or transfer
+between accounts. _Avoid_: Trade, order
 
-**Buy** / **Sell**:
-A transaction that adds or removes a quantity (fractions allowed) of a security at a price per share, less or plus any commission. A sell can never take a holding below zero.
+**Buy** / **Sell**: A transaction that adds or removes a quantity (fractions allowed) of a security
+at a price per share, less or plus any commission. A sell can never take a holding below zero.
 _Avoid_: Purchase, sale, short
 
-**Commission**:
-The broker's fee on a buy or sell, in the native currency; part of the cost of a buy, deducted from the proceeds of a sell.
-_Avoid_: Fee (unqualified), brokerage
+**Commission**: The broker's fee on a buy or sell, in the native currency; part of the cost of a
+buy, deducted from the proceeds of a sell. _Avoid_: Fee (unqualified), brokerage
 
-**Withholding tax**:
-Tax deducted at source from a dividend, recorded for information alongside it; not counted in total return.
-_Avoid_: Foreign tax credit
+**Withholding tax**: Tax deducted at source from a dividend, recorded for information alongside it;
+not counted in total return. _Avoid_: Foreign tax credit
 
-**Holding**:
-The current position in one security within one account, derived from its transactions; never entered directly.
-_Avoid_: Position (as a stored record), lot
+**Holding**: The current position in one security within one account, derived from its transactions;
+never entered directly. _Avoid_: Position (as a stored record), lot
 
-**Split**:
-A change in a security's share count from an ex-date, by a ratio of new shares to old; a **consolidation** is a split with fewer new shares than old. Belongs to the security, not to any account or transaction: every holding in it multiplies its quantity by the ratio and divides its average cost by it, leaving its cost unchanged. Transactions before the ex-date stay in the old share count. Prices compared across the ex-date (closes, alert prices, target prices) are put in the same share terms first.
-_Avoid_: Reverse split (say consolidation), stock dividend, corporate action
+**Split**: A change in a security's share count from an ex-date, by a ratio of new shares to old; a
+**consolidation** is a split with fewer new shares than old. Belongs to the security, not to any
+account or transaction: every holding in it multiplies its quantity by the ratio and divides its
+average cost by it, leaving its cost unchanged. Transactions before the ex-date stay in the old
+share count. Prices compared across the ex-date (closes, alert prices, target prices) are put in the
+same share terms first. _Avoid_: Reverse split (say consolidation), stock dividend, corporate action
 
-**Pending split**:
-A split reported by the market data provider with a ratio that isn't whole numbers on both sides (often a spin-off in disguise); it has no effect until the user accepts it, or is dismissed.
-_Avoid_: Unconfirmed split, spin-off
+**Pending split**: A split reported by the market data provider with a ratio that isn't whole
+numbers on both sides (often a spin-off in disguise); it has no effect until the user accepts it, or
+is dismissed. _Avoid_: Unconfirmed split, spin-off
 
-**Dividend**:
-A transaction recording cash actually received from a security, entered by hand, net of any withholding tax recorded alongside it.
-_Avoid_: Distribution, income
+**Dividend**: A transaction recording cash actually received from a security, entered by hand, net
+of any withholding tax recorded alongside it. _Avoid_: Distribution, income
 
 ### Money and performance
 
-**Reporting currency**:
-The single currency (CAD) the portfolio is rolled up and reported in.
+**Reporting currency**: The single currency (CAD) the portfolio is rolled up and reported in.
 _Avoid_: Base currency (reserved for an account's own currency), home currency
 
-**Native currency**:
-The currency a security is priced in on its exchange.
-_Avoid_: Trading currency, local currency
+**Native currency**: The currency a security is priced in on its exchange. _Avoid_: Trading
+currency, local currency
 
-**FX rate**:
-The number of reporting-currency units one unit of a native currency buys on a given date; for a date with no published rate, the latest rate before it. Every transaction carries its own FX rate, fixed when it happened, including any broker conversion fee.
-_Avoid_: Exchange rate (when meaning a stored snapshot), conversion
+**FX rate**: The number of reporting-currency units one unit of a native currency buys on a given
+date; for a date with no published rate, the latest rate before it. Every transaction carries its
+own FX rate, fixed when it happened, including any broker conversion fee. _Avoid_: Exchange rate
+(when meaning a stored snapshot), conversion
 
-**Cost**:
-What was paid for a holding, in its native currency and, separately, in the reporting currency at each transaction's own FX rate; never revalued at today's rate.
-_Avoid_: Book value, ACB
+**Cost**: What was paid for a holding, in its native currency and, separately, in the reporting
+currency at each transaction's own FX rate; never revalued at today's rate. _Avoid_: Book value, ACB
 
-**Average cost**:
-A holding's cost divided by its quantity, kept separately per account; a sell removes the shares sold at this average, leaving the average unchanged.
-_Avoid_: ACB, FIFO, lot cost
+**Average cost**: A holding's cost divided by its quantity, kept separately per account; a sell
+removes the shares sold at this average, leaving the average unchanged. _Avoid_: ACB, FIFO, lot cost
 
-**Realized gain**:
-A sell's proceeds (after commission) minus the average cost of the shares sold, in the native currency and, separately, in the reporting currency at the sell's own FX rate.
+**Realized gain**: A sell's proceeds (after commission) minus the average cost of the shares sold,
+in the native currency and, separately, in the reporting currency at the sell's own FX rate.
 _Avoid_: Capital gain, profit
 
-**Total return**:
-Market value plus realized gains plus dividends, minus cost, divided by cost; not annualized. Shown twice for a foreign holding: in its native currency (price only) and in the reporting currency (price plus currency effect).
-_Avoid_: Performance, ROI, yield
+**Total return**: Market value plus realized gains plus dividends, minus cost, divided by cost; not
+annualized. Shown twice for a foreign holding: in its native currency (price only) and in the
+reporting currency (price plus currency effect). _Avoid_: Performance, ROI, yield
 
-**Daily change**:
-The difference in value between the latest close and the close before it, adjusted for any split between them.
-_Avoid_: Day gain, today's P&L
+**Daily change**: The difference in value between the latest close and the close before it, adjusted
+for any split between them. _Avoid_: Day gain, today's P&L
 
 ### Watching
 
-**Watchlist**:
-Securities the user is considering buying, each with an optional target price and note.
-_Avoid_: Wishlist, tracker
+**Watchlist**: Securities the user is considering buying, each with an optional target price and
+note. _Avoid_: Wishlist, tracker
 
-**Alert**:
-A condition on a security (held, watched or neither) that its close is at or above, or at or below, a price; checked at each daily update. Belongs to the security, not to a watchlist entry.
+**Alert**: A condition on a security (held, watched or neither) that its close is at or above, or at
+or below, a price; checked at each daily update. Belongs to the security, not to a watchlist entry.
 _Avoid_: Notification (the delivery, not the condition), trigger
 
-**Target price**:
-The price a watchlist entry is waiting for, shown as the distance from the latest close; not itself an alert.
-_Avoid_: Alert price, limit
+**Target price**: The price a watchlist entry is waiting for, shown as the distance from the latest
+close; not itself an alert. _Avoid_: Alert price, limit
 
-**Armed** / **Fired**:
-An armed alert is still being checked. When its condition is met it fires once, records the date and close, and stops being checked until the user re-arms it.
-_Avoid_: Active / triggered, enabled / disabled
+**Armed** / **Fired**: An armed alert is still being checked. When its condition is met it fires
+once, records the date and close, and stops being checked until the user re-arms it. _Avoid_: Active
+/ triggered, enabled / disabled
 
 ### Data
 
-**Market data provider**:
-The external source of closing prices and FX rates (EODHD initially), replaceable without changing the domain.
-_Avoid_: API, feed, vendor
+**Market data provider**: The external source of closing prices and FX rates (EODHD initially),
+replaceable without changing the domain. _Avoid_: API, feed, vendor
 
-**Latest close**:
-The most recent stored closing price for a security, used for its value; shown with its date when older than the most recent trading day for its market (the newest close stored for any security on that market). A security with no close yet is awaiting price, never valued at zero.
-_Avoid_: Current price, live price, quote
+**Latest close**: The most recent stored closing price for a security, used for its value; shown
+with its date when older than the most recent trading day for its market (the newest close stored
+for any security on that market). A security with no close yet is awaiting price, never valued at
+zero. _Avoid_: Current price, live price, quote
 
-**Tracked security**:
-A security that is held, on the watchlist, or has an armed alert: the set the daily update fetches prices for. Capped at a small number because the market data provider limits calls per day.
-_Avoid_: Active security, followed security
+**Tracked security**: A security that is held, on the watchlist, or has an armed alert: the set the
+daily update fetches prices for. Capped at a small number because the market data provider limits
+calls per day. _Avoid_: Active security, followed security
 
-**Daily update**:
-The once-a-day job, run every evening after the US close, that fetches closing prices and FX rates (and, once a week, splits) for every tracked security, catching up any days missed since the last stored close, then fires any alert whose condition is met by any close stored since that alert was last checked.
-_Avoid_: Sync, refresh, poll
+**Daily update**: The once-a-day job, run every evening after the US close, that fetches closing
+prices and FX rates (and, once a week, splits) for every tracked security, catching up any days
+missed since the last stored close, then fires any alert whose condition is met by any close stored
+since that alert was last checked. _Avoid_: Sync, refresh, poll
 
-**Backfill**:
-Fetching all the price or FX history the provider offers for a series the first time it is needed, so later updates only add new days.
-_Avoid_: Import, seed
+**Backfill**: Fetching all the price or FX history the provider offers for a series the first time
+it is needed, so later updates only add new days. _Avoid_: Import, seed

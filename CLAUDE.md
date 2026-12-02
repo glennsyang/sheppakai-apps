@@ -1,14 +1,15 @@
 # sheppakai-apps — Claude Code Guide
 
-pnpm monorepo with three SvelteKit (Svelte 5 runes) apps and two shared workspace packages. Each app has its own `CLAUDE.md` with app-specific guidance; this file holds what applies to all of them.
+pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace packages. Each app has its own `CLAUDE.md` with app-specific guidance; this file holds what applies to all of them.
 
 | Path               | What it is                                                                 |
 | ------------------ | -------------------------------------------------------------------------- |
 | `apps/budget`      | Household budget and side-business bookkeeping                             |
+| `apps/invest`      | Personal investment tracker (TSX/US holdings valued in CAD)                |
 | `apps/mealplanner` | Pantry-driven dinner planning (Gemini + Claude suggestions)                |
 | `apps/synapse`     | Personal life management (tasks, journal, fitness, meditation, visits)     |
 | `packages/logger`  | Structured logger (`@sheppakai/logger`)                                    |
-| `packages/shared`  | Server/client modules shared by all three apps (`@sheppakai/shared/<mod>`) |
+| `packages/shared`  | Server/client modules shared by all four apps (`@sheppakai/shared/<mod>`) |
 | `scripts/`         | Repo-level scripts (`check-redirect-throws.mjs`, `migrate.js`, `start.sh`) |
 | `docs/`            | Cross-app policies: auth, API, CSP, Sentry, errors, env, backups           |
 
@@ -38,6 +39,7 @@ Before writing server code that every app needs, check `packages/shared/src/`. S
 | synapse     | **camelCase** (`emailVerified`, `userId`, `createdAt`)       |
 | budget      | **snake_case** (Drizzle fields stay camelCase in TypeScript) |
 | mealplanner | **snake_case** (Drizzle fields stay camelCase in TypeScript) |
+| invest      | **snake_case** (Drizzle fields stay camelCase in TypeScript) |
 
 Don't port one app's convention into another.
 
@@ -83,4 +85,4 @@ Default five: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`
 
 ### Domain docs
 
-Multi-context: one context per app (`apps/budget`, `apps/mealplanner`, `apps/synapse`). Repo-wide ADRs go in `docs/adr/`. See `docs/agents/domain.md`.
+Multi-context: one context per app (`apps/budget`, `apps/invest`, `apps/mealplanner`, `apps/synapse`). Repo-wide ADRs go in `docs/adr/`. See `docs/agents/domain.md`.
