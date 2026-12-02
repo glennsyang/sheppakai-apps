@@ -66,11 +66,15 @@ describe('makeColumns', () => {
 		const role = column('role');
 		expect(role.cell(cellCtx(makeUser()))).toEqual({
 			component: 'RoleBadge',
-			props: { role: 'admin' }
+			props: { role: 'admin', envAdmin: false }
 		});
 		expect(role.cell(cellCtx(makeUser({ role: undefined })))).toEqual({
 			component: 'RoleBadge',
-			props: { role: 'user' }
+			props: { role: 'user', envAdmin: false }
+		});
+		expect(role.cell(cellCtx(makeUser({ role: 'user', envAdmin: true })))).toEqual({
+			component: 'RoleBadge',
+			props: { role: 'user', envAdmin: true }
 		});
 	});
 

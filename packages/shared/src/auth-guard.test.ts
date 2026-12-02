@@ -7,9 +7,21 @@ type Handler = (event: unknown, user: unknown) => Promise<string>;
 
 const event = (user: Locals['user']) => ({ locals: { user } }) as never;
 
-const { isAdminUser, requireAdmin, assertAdmin } = createAdminGuards(
+const { isAdminUser, isEnvAdmin, requireAdmin, assertAdmin } = createAdminGuards(
 	() => ' env-admin-1 ,env-admin-2,, '
 );
+
+describe('isEnvAdmin', () => {
+	it('accepts an id listed in ADMIN_USER_IDS', () => {
+		expect(isEnvAdmin({ id: 'env-admin-1' })).toBe(true);
+		expect(isEnvAdmin({ id: 'env-admin-2' })).toBe(true);
+	});
+
+	it('rejects a DB admin who is not listed, and an empty id', () => {
+		expect(isEnvAdmin({ id: 'u1' })).toBe(false);
+		expect(isEnvAdmin({ id: '' })).toBe(false);
+	});
+});
 
 const contact = { email: 'user@example.com', name: 'User' };
 describe('isAdminUser', () => {

@@ -1,5 +1,11 @@
 <script lang="ts">
-	let { role }: { role: string } = $props();
+	// `envAdmin`: listed in ADMIN_USER_IDS, so an admin whatever `role` says.
+	let { role, envAdmin = false }: { role: string; envAdmin?: boolean } = $props();
+
+	const admin = $derived(envAdmin || role === 'admin');
 </script>
 
-<span class="marker {role === 'admin' ? 'ink-blue' : 'ink-soft'}">{role}</span>
+<span
+	class="marker {admin ? 'ink-blue' : 'ink-soft'}"
+	title={envAdmin ? 'Admin via ADMIN_USER_IDS' : undefined}>{admin ? 'admin' : role}</span
+>

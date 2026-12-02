@@ -22,10 +22,12 @@ export const columns: ColumnDef<Features, UserWithSessions>[] = [
 		accessorKey: 'role',
 		header: 'Role',
 		cell: ({ row }) => {
-			const role = row.original.role ?? 'user';
+			const { role, envAdmin } = row.original;
+			const admin = role === 'admin' || envAdmin;
 			return badgeCell({
-				label: role === 'admin' ? 'Admin' : 'User',
-				tone: role === 'admin' ? 'neutral' : 'muted'
+				label: admin ? 'Admin' : 'User',
+				tone: admin ? 'neutral' : 'muted',
+				title: envAdmin ? 'Admin via ADMIN_USER_IDS' : undefined
 			});
 		},
 		meta: { mobile: 'detail' }

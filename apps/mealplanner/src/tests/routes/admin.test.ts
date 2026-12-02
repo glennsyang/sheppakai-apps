@@ -29,7 +29,7 @@ vi.mock('#lib/server/notifications/index.js', () => ({ sendAuthAlerts: alertsMoc
 vi.mock('$app/env/private', () => ({
 	BETTER_AUTH_BASE_URL: 'https://app.example.com',
 	FLY_APP_NAME: 'mealplanner-test',
-	ADMIN_USER_IDS: ''
+	ADMIN_USER_IDS: 'env_admin'
 }));
 
 import { isHttpError } from '@sveltejs/kit';
@@ -68,9 +68,27 @@ describe('admin load', () => {
 
 		const result = await load(loadCtx());
 
-		expect(result).toMatchObject({ users: [PLAIN, LISTED], allowlistedIds: [LISTED.id] });
+		expect(result).toMatchObject({
+			users: [
+				{ ...PLAIN, envAdmin: false },
+				{ ...LISTED, envAdmin: false }
+			],
+			allowlistedIds: [LISTED.id]
+		});
 		expect(result).toHaveProperty('createForm');
 		expect(result).not.toHaveProperty('allowlist');
+	});
+
+	it('flags a user listed in ADMIN_USER_IDS as an env admin whatever their role (#478)', async () => {
+		const envAdmin = { id: 'env_admin', name: 'Env', email: 'env@example.com', role: 'user' };
+		apiMock.listUsers.mockResolvedValueOnce({ users: [envAdmin, ADMIN], total: 2 });
+
+		const result = (await load(loadCtx())) as { users: { id: string; envAdmin: boolean }[] };
+
+		expect(result.users.map((u) => [u.id, u.envAdmin])).toEqual([
+			['env_admin', true],
+			['admin_1', false]
+		]);
 	});
 
 	it('throws 403 for a non-admin before calling the API', async () => {
