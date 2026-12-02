@@ -26,6 +26,9 @@ apps/mealplanner:
 apps/budget:
   - *shared
   - 'apps/budget/**'
+apps/invest:
+  - *shared
+  - 'apps/invest/**'
 packages/logger:
   - *shared
 packages/shared:
