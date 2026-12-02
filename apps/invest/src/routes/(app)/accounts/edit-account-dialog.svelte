@@ -1,0 +1,89 @@
+<script lang="ts">
+	import { toast } from 'svelte-sonner';
+	import { defaults, superForm } from 'sveltekit-superforms';
+	import { zod4Client } from 'sveltekit-superforms/adapters';
+	import type { z } from 'zod';
+
+	import type { AccountType, BaseCurrency } from '#lib/accounts.js';
+	import FormMessage from '#lib/components/FormMessage.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { updateAccountSchema } from '#lib/formSchemas/index.js';
+
+	import AccountFields from './account-fields.svelte';
+
+	interface Props {
+		open: boolean;
+		/** The Account being edited; `null` until one is picked. */
+		account: { id: string; name: string; type: AccountType; baseCurrency: BaseCurrency } | null;
+	}
+
+	let { open = $bindable(), account }: Props = $props();
+
+	const validators = zod4Client(updateAccountSchema);
+	const blank: z.infer<typeof updateAccountSchema> = {
+		id: '',
+		name: '',
+		type: 'tfsa',
+		baseCurrency: 'CAD'
+	};
+
+	const { form, errors, message, enhance, submitting } = superForm(defaults(blank, validators), {
+		id: 'updateAccount',
+		validators,
+		// An edit form: keep what was typed if the server refuses it.
+		resetForm: false,
+		onUpdate: ({ form }) => {
+			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			if (form.message?.type !== 'success') return;
+			toast.success(form.message.text);
+			open = false;
+		},
+		onError: ({ result }) => {
+			toast.error(`Failed to save account: ${result.error.message}`);
+		}
+	});
+
+	// Seed the form each time the dialog opens on an Account.
+	$effect(() => {
+		if (open && account) {
+			$form = { ...account };
+			$errors = {};
+			$message = undefined;
+		}
+	});
+</script>
+
+<Dialog.Root bind:open>
+	<Dialog.Content>
+		<Dialog.Header>
+			<Dialog.Title>Edit account</Dialog.Title>
+			<Dialog.Description>
+				Base currency is a label only; values are always worked out in CAD.
+			</Dialog.Description>
+		</Dialog.Header>
+
+		<form class="space-y-4" method="POST" action="?/updateAccount" use:enhance>
+			{#if $message?.type === 'error'}
+				<FormMessage type="error" text={$message.text} />
+			{/if}
+
+			<input type="hidden" name="id" value={$form.id} />
+
+			<AccountFields
+				idPrefix="edit-account"
+				bind:name={$form.name}
+				bind:type={$form.type}
+				bind:baseCurrency={$form.baseCurrency}
+				errors={$errors}
+			/>
+
+			<Dialog.Footer>
+				<Dialog.Close><Button type="reset" variant="outline">Cancel</Button></Dialog.Close>
+				<Button type="submit" disabled={$submitting}>
+					{$submitting ? 'Saving...' : 'Save'}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

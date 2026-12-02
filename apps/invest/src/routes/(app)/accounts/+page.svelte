@@ -1,8 +1,96 @@
 <script lang="ts">
-	import ComingSoon from '#lib/components/ComingSoon.svelte';
+	import LandmarkIcon from '@lucide/svelte/icons/landmark';
+
+	import { ACCOUNT_TYPE_LABELS } from '#lib/accounts.js';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
+	import PageShell from '#lib/components/PageShell.svelte';
+	import RowActionsMenu from '#lib/components/RowActionsMenu.svelte';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+
+	import type { PageProps } from './$types';
+	import CreateAccountDialog from './create-account-dialog.svelte';
+	import EditAccountDialog from './edit-account-dialog.svelte';
+
+	let { data }: PageProps = $props();
+
+	type Account = PageProps['data']['accounts'][number];
+
+	let editing = $state<Account | null>(null);
+	let editOpen = $state(false);
+	let deleting = $state<Account | null>(null);
+	let deleteOpen = $state(false);
+
+	function startEdit(account: Account) {
+		editing = account;
+		editOpen = true;
+	}
+
+	function startDelete(account: Account) {
+		deleting = account;
+		deleteOpen = true;
+	}
 </script>
 
-<ComingSoon
+<PageShell
 	title="Accounts"
-	description="Your TFSA, RRSP, FHSA, non-registered and other accounts will be listed here."
+	subtitle="Where your holdings live, grouped the way your broker groups them."
+>
+	{#snippet actions()}
+		<CreateAccountDialog data={data.createForm} />
+	{/snippet}
+
+	{#if data.loadError}
+		<LoadErrorBanner message={data.loadError} />
+	{:else if data.accounts.length === 0}
+		<Card.Root>
+			<Card.Content class="flex flex-col items-center gap-2 py-10 text-center">
+				<LandmarkIcon class="text-muted-foreground size-8" aria-hidden="true" />
+				<p class="font-medium">No accounts yet</p>
+				<p class="text-muted-foreground text-sm">
+					Add your TFSA, RRSP, FHSA or other accounts to start recording transactions.
+				</p>
+			</Card.Content>
+		</Card.Root>
+	{:else}
+		<Card.Root class="py-0">
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Name</Table.Head>
+						<Table.Head>Type</Table.Head>
+						<Table.Head>Base currency</Table.Head>
+						<Table.Head class="w-12"><span class="sr-only">Actions</span></Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each data.accounts as account (account.id)}
+						<Table.Row>
+							<Table.Cell class="font-medium">{account.name}</Table.Cell>
+							<Table.Cell>{ACCOUNT_TYPE_LABELS[account.type]}</Table.Cell>
+							<Table.Cell>{account.baseCurrency}</Table.Cell>
+							<Table.Cell class="text-right">
+								<RowActionsMenu
+									onEdit={() => startEdit(account)}
+									onDelete={() => startDelete(account)}
+								/>
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</Card.Root>
+	{/if}
+</PageShell>
+
+<EditAccountDialog bind:open={editOpen} account={editing} />
+
+<ConfirmModal
+	bind:open={deleteOpen}
+	title="Delete account"
+	message={`Delete ${deleting?.name ?? 'this account'}? This can't be undone.`}
+	confirmButtonText="Delete"
+	id={deleting?.id}
+	actionUrl="?/deleteAccount"
 />
