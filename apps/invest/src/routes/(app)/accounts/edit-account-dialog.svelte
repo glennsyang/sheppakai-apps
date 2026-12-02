@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import { defaults, superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
@@ -79,7 +80,11 @@
 			/>
 
 			<Dialog.Footer>
-				<Dialog.Close><Button type="reset" variant="outline">Cancel</Button></Dialog.Close>
+				<Dialog.Close>
+					{#snippet child({ props }: { props: Record<string, unknown> })}
+						<Button {...props} variant="outline">Cancel</Button>
+					{/snippet}
+				</Dialog.Close>
 				<Button type="submit" disabled={$submitting}>
 					{$submitting ? 'Saving...' : 'Save'}
 				</Button>

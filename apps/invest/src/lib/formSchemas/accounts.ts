@@ -6,7 +6,7 @@ const accountName = z
 	.string()
 	.trim()
 	.min(1, 'Give the account a name')
-	.max(ACCOUNT_NAME_MAX, `Keep it under ${ACCOUNT_NAME_MAX} characters`);
+	.max(ACCOUNT_NAME_MAX, `Keep it to ${ACCOUNT_NAME_MAX} characters or fewer`);
 
 export const createAccountSchema = z.object({
 	name: accountName,

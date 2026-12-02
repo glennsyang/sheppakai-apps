@@ -63,7 +63,11 @@
 			/>
 
 			<Dialog.Footer>
-				<Dialog.Close><Button type="reset" variant="outline">Cancel</Button></Dialog.Close>
+				<Dialog.Close>
+					{#snippet child({ props }: { props: Record<string, unknown> })}
+						<Button {...props} variant="outline">Cancel</Button>
+					{/snippet}
+				</Dialog.Close>
 				<Button type="submit" disabled={$submitting}>
 					{$submitting ? 'Adding...' : 'Add account'}
 				</Button>

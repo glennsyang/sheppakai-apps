@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { AccountValues } from '../../../accounts';
 import { getDb } from '../index';
@@ -6,7 +6,7 @@ import { investmentAccount } from '../schema';
 import { withUpdatedAt } from '../utils';
 
 export const investmentAccountQueries = {
-	/** The user's Accounts, by name. */
+	/** The user's Accounts, by name (ignoring case). */
 	listByUserId: (userId: string) =>
 		getDb()
 			.select({
@@ -17,7 +17,7 @@ export const investmentAccountQueries = {
 			})
 			.from(investmentAccount)
 			.where(eq(investmentAccount.userId, userId))
-			.orderBy(asc(investmentAccount.name)),
+			.orderBy(sql`${investmentAccount.name} collate nocase`),
 
 	create: async (userId: string, values: AccountValues) => {
 		getDb()

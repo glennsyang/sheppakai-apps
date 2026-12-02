@@ -83,6 +83,18 @@ async function createAccount(name: string, user = TEST_USER) {
 	return account;
 }
 
+describe('load', () => {
+	it('lists Accounts by name, ignoring case', async () => {
+		await createAccount('Wealthsimple RRSP');
+		await createAccount('questrade TFSA');
+
+		expect((await loadAccounts()).map((a) => a.name)).toEqual([
+			'questrade TFSA',
+			'Wealthsimple RRSP'
+		]);
+	});
+});
+
 describe('updateAccount', () => {
 	it('renames the Account and corrects its type and currency', async () => {
 		const account = await createAccount('RRSP');

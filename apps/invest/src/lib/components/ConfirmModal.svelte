@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { actionMessage } from '@sheppakai/shared/action-message';
 	import { toast } from 'svelte-sonner';
 
@@ -52,6 +53,8 @@
 
 					// Stay on this page even when the action lives on another route (SvelteKit 3 navigates by default).
 					await update({ navigate: false });
+					// A 404 means the row is already gone: reload so the stale row disappears.
+					if (result.type === 'failure' && result.status === 404) await invalidateAll();
 				};
 			}}
 		>
