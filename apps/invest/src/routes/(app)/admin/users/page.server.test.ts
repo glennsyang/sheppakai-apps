@@ -143,6 +143,23 @@ describe('admin users load: sessions', () => {
 		]);
 	});
 
+	it('flags a user listed in ADMIN_USER_IDS as an env admin whatever their role (#478)', async () => {
+		api.listUsers.mockResolvedValueOnce({
+			users: [
+				{ id: 'env-admin', name: 'Env', email: 'env@example.com', role: 'user' },
+				{ id: 'u2', name: 'Two', email: 'two@example.com', role: 'admin' }
+			]
+		});
+		findSessionSummariesMock.mockResolvedValueOnce([]);
+
+		const result = (await load(loadEvent)) as LoadResult;
+
+		expect(result.usersWithSessions.map((u) => [u.id, u.envAdmin])).toEqual([
+			['env-admin', true],
+			['u2', false]
+		]);
+	});
+
 	it.each(['UNAUTHORIZED', 'FORBIDDEN'] as const)(
 		'throws 403 when the admin plugin rejects listUsers with %s (#141)',
 		async (status) => {

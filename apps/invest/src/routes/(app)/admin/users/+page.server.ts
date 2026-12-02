@@ -13,7 +13,7 @@ import {
 	setRoleSchema
 } from '#lib/formSchemas/index.js';
 import { adminFormAction } from '#lib/server/actions/admin-guard.js';
-import { assertAdmin, isAdminUser } from '#lib/server/actions/auth-guard.js';
+import { assertAdmin, isAdminUser, isEnvAdmin } from '#lib/server/actions/auth-guard.js';
 import { allowedEmails, auth } from '#lib/server/auth.js';
 import { sendWelcome } from '#lib/server/auth/welcome.js';
 import { sessionQueries } from '#lib/server/db/queries/index.js';
@@ -65,6 +65,7 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 
 		const usersWithSessions: UserWithSessions[] = users.map((user) => ({
 			...user,
+			envAdmin: isEnvAdmin(user),
 			sessions: sessionsByUser.get(user.id) ?? []
 		}));
 
