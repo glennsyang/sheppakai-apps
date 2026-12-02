@@ -15,6 +15,10 @@ pre-commit:
       root: apps/budget/
       glob: 'apps/budget/**'
       run: pnpm exec lint-staged --config lint-staged.config.ts
+    lint-staged-invest:
+      root: apps/invest/
+      glob: 'apps/invest/**'
+      run: pnpm exec lint-staged --config lint-staged.config.ts
     lint-staged-packages:
       glob: 'packages/**'
       run: pnpm --filter './packages/**' fmt
