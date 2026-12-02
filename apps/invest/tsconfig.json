@@ -1,0 +1,10 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"rewriteRelativeImportExtensions": true,
+		"sourceMap": true,
+		"strict": true
+	},
+	"exclude": ["src/lib/components/ui"],
+	"include": ["src", "vite.config.ts", "drizzle.config.ts"]
+}

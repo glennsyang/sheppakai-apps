@@ -1,0 +1,66 @@
+import { building } from '$app/env';
+import { cronSecretEnvVar, sharedEnvVars } from '@sheppakai/shared/env';
+import { defineEnvVars } from '@sveltejs/kit/env';
+import { z } from 'zod';
+
+/** A whole number above zero, or `fallback` when unset. */
+function positiveInt(name: string, fallback: number) {
+	return (value: string | undefined): number => {
+		if (value === undefined || value === '') return fallback;
+		const parsed = Number(value);
+		if (!Number.isInteger(parsed) || parsed < 1) {
+			throw new Error(`${name} must be a whole number above 0, got "${value}"`);
+		}
+		return parsed;
+	};
+}
+
+// `EODHD_API_KEY` is required only when `MARKET_DATA_PROVIDER=eodhd`. Each validator here sees
+// only its own value, so that rule runs at startup in `src/hooks.server.ts` (`init`), through
+// `resolveMarketDataConfig` in `#lib/server/market-data/config.ts`.
+export const variables = defineEnvVars({
+	// DATABASE_URL, BETTER_AUTH_*, BREVO_*, ADMIN_USER_IDS, ALLOWED_EMAILS, AUTH_ALERTS_URL,
+	// NODE_ENV, LOG_LEVEL and APP_TIME_ZONE, with the build-time placeholder guards.
+	...sharedEnvVars(building),
+	// For the Daily update cron route.
+	...cronSecretEnvVar(building),
+	MARKET_DATA_PROVIDER: {
+		description:
+			'Market data provider for prices, USD/CAD and splits: fake (canned data, no network) ' +
+			'or eodhd. Defaults to fake.',
+		schema: z.enum(['fake', 'eodhd']).default('fake')
+	},
+	EODHD_API_KEY: {
+		description: 'EODHD API key. Required when MARKET_DATA_PROVIDER=eodhd, ignored otherwise.',
+		schema: z
+			.string()
+			.optional()
+			.transform((value) => value || undefined)
+	},
+	INVEST_ALERTS_URL: {
+		description:
+			'Ntfy.sh URL for price Alert push notifications. Defaults to a non-resolving .invalid ' +
+			'host so pushes are off until set.',
+		schema: z.url().default('https://invest-alerts.invalid')
+	},
+	MARKET_DATA_DAILY_CALL_LIMIT: {
+		description:
+			'Provider calls the app allows itself per day (search and Daily update together). ' +
+			'Defaults to 20, the EODHD free plan.',
+		schema: positiveInt('MARKET_DATA_DAILY_CALL_LIMIT', 20)
+	},
+	MAX_TRACKED_SECURITIES: {
+		description:
+			'Most Tracked securities (held, watched or alerted) at once, so the Daily update fits ' +
+			'in the daily call limit. Defaults to 6.',
+		schema: positiveInt('MAX_TRACKED_SECURITIES', 6)
+	},
+	SENTRY_DSN: {
+		description:
+			'Sentry DSN, sent to the browser to initialize error tracking client-side. Not a ' +
+			'secret. Optional: Sentry stays off until a project DSN is set.',
+		public: true,
+		static: true,
+		schema: z.url().optional()
+	}
+});
