@@ -29,11 +29,11 @@ describe('classifyNavigation', () => {
 });
 
 describe('matchNavUrl', () => {
-	const urls = ['/dashboard', '/window-cleaning', '/window-cleaning/jobs', '/savings', undefined];
+	const urls = ['/dashboard', '/parent', '/parent/child', '/savings', undefined];
 
 	it('prefers the longest matching URL', () => {
-		expect(matchNavUrl('/window-cleaning/jobs', urls)).toBe('/window-cleaning/jobs');
-		expect(matchNavUrl('/window-cleaning', urls)).toBe('/window-cleaning');
+		expect(matchNavUrl('/parent/child', urls)).toBe('/parent/child');
+		expect(matchNavUrl('/parent', urls)).toBe('/parent');
 	});
 
 	it('matches child paths but not prefixes of other words', () => {

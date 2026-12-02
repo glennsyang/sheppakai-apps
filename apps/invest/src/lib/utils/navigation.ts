@@ -32,7 +32,7 @@ export function classifyNavigation(
 
 /**
  * The nav URL a path belongs to: the longest URL that is the path itself or a
- * parent of it, so /window-cleaning/jobs doesn't also light up /window-cleaning.
+ * parent of it, so /parent/child doesn't also light up /parent.
  */
 export function matchNavUrl(path: string, urls: (string | undefined)[]): string | null {
 	return (
