@@ -140,7 +140,14 @@
 </script>
 
 <RowActionsMenu onDelete={() => (openDeleteModal = true)} deleteLabel="Delete User">
-	<DropdownMenu.Item onclick={() => (openSetRoleDialog = true)}>Set Role</DropdownMenu.Item>
+	<!-- An ADMIN_USER_IDS admin's access doesn't come from `role`, so there's nothing to set. -->
+	<DropdownMenu.Item
+		disabled={user.envAdmin}
+		title={user.envAdmin ? 'Admin via ADMIN_USER_IDS' : undefined}
+		onclick={() => (openSetRoleDialog = true)}
+	>
+		Set Role{user.envAdmin ? ' (via ADMIN_USER_IDS)' : ''}
+	</DropdownMenu.Item>
 	<DropdownMenu.Item onclick={() => (openSetPasswordDialog = true)}>Set Password</DropdownMenu.Item>
 	{#if user.banned}
 		<DropdownMenu.Item onclick={() => (openUnbanDialog = true)}>Unban User</DropdownMenu.Item>

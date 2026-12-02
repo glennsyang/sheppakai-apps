@@ -148,10 +148,18 @@
 				<MailIcon class="size-4" />
 				Send welcome email
 			</DropdownMenu.Item>
-			<DropdownMenu.Item onclick={() => open('setRole')}>
-				<ShieldIcon class="size-4" />
-				{nextRole === 'admin' ? 'Make admin' : 'Make user'}
-			</DropdownMenu.Item>
+			{#if user.envAdmin}
+				<!-- Their access comes from ADMIN_USER_IDS, not `role`, so there's nothing to change. -->
+				<DropdownMenu.Item disabled title="Admin via ADMIN_USER_IDS">
+					<ShieldIcon class="size-4" />
+					Admin via ADMIN_USER_IDS
+				</DropdownMenu.Item>
+			{:else}
+				<DropdownMenu.Item onclick={() => open('setRole')}>
+					<ShieldIcon class="size-4" />
+					{nextRole === 'admin' ? 'Make admin' : 'Make user'}
+				</DropdownMenu.Item>
+			{/if}
 			<DropdownMenu.Separator />
 			{#if user.banned}
 				<DropdownMenu.Item onclick={() => open('unbanUser')}>

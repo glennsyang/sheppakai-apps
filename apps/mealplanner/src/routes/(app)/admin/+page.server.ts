@@ -6,7 +6,7 @@ import { isHttpError } from '@sveltejs/kit';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
-import { assertAdmin, isAdminUser } from '#lib/server/actions/auth-guard.js';
+import { assertAdmin, isAdminUser, isEnvAdmin } from '#lib/server/actions/auth-guard.js';
 import { apiKeyStore } from '#lib/server/api/api-key-store.js';
 import { allowedEmails, auth } from '#lib/server/auth/index.js';
 import { sendWelcome } from '#lib/server/auth/welcome.js';
@@ -21,10 +21,12 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 
 	const createForm = await superValidate(zod4(createUserSchema));
 	try {
-		const users = await listAdminUsers(auth, request.headers, {
-			sortBy: 'createdAt',
-			sortDirection: 'desc'
-		});
+		const users = (
+			await listAdminUsers(auth, request.headers, {
+				sortBy: 'createdAt',
+				sortDirection: 'desc'
+			})
+		).map((user) => ({ ...user, envAdmin: isEnvAdmin(user) }));
 		const allowlistedIds = users
 			.filter((u) => isEmailAllowed(allowedEmails, u.email))
 			.map((u) => u.id);

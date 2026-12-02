@@ -10,7 +10,12 @@ import { scopesToPermissions } from '#lib/api-scopes.js';
 import { createUserSchema } from '#lib/schemas/admin-user.js';
 import { createApiKeySchema } from '#lib/schemas/api-key.js';
 import { unarchivePersonSchema } from '#lib/schemas/visits.js';
-import { assertAdmin, isAdminUser, requireAdmin } from '#lib/server/actions/auth-guard.js';
+import {
+	assertAdmin,
+	isAdminUser,
+	isEnvAdmin,
+	requireAdmin
+} from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { apiKeyStore } from '#lib/server/api/api-key-store.js';
 import { listApiAuditEntries } from '#lib/server/api/audit-log.js';
@@ -70,7 +75,7 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 		]);
 
 		return {
-			users,
+			users: users.map((user) => ({ ...user, envAdmin: isEnvAdmin(user) })),
 			archivedPeople,
 			apiKeys,
 			apiLogs,
