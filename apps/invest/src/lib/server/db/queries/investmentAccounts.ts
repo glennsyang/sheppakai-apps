@@ -1,10 +1,9 @@
 import { and, asc, eq } from 'drizzle-orm';
 
-import type { AccountType, BaseCurrency } from '../../../accounts';
+import type { AccountValues } from '../../../accounts';
 import { getDb } from '../index';
 import { investmentAccount } from '../schema';
-
-type AccountValues = { name: string; type: AccountType; baseCurrency: BaseCurrency };
+import { withUpdatedAt } from '../utils';
 
 export const investmentAccountQueries = {
 	/** The user's Accounts, by name. */
@@ -31,7 +30,7 @@ export const investmentAccountQueries = {
 	update: async (userId: string, id: string, values: AccountValues) =>
 		getDb()
 			.update(investmentAccount)
-			.set({ ...values, updatedAt: new Date() })
+			.set(withUpdatedAt(values))
 			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
 			.run().changes > 0,
 

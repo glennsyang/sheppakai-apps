@@ -11,7 +11,8 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 
-	// The name, type and base-currency fields shared by the add and edit dialogs.
+	// The name, type and base-currency fields shared by the add and edit dialogs. Type and
+	// currency always hold a value: a new Account starts as TFSA / CAD.
 	interface Props {
 		/** Prefix for the inputs' ids, unique per dialog. */
 		idPrefix: string;
@@ -51,7 +52,7 @@
 		<Label for="{idPrefix}-type">Type</Label>
 		<Select.Root type="single" bind:value={type}>
 			<Select.Trigger id="{idPrefix}-type" class="w-full">
-				{type ? ACCOUNT_TYPE_LABELS[type] : 'Choose a type'}
+				{ACCOUNT_TYPE_LABELS[type]}
 			</Select.Trigger>
 			<Select.Content>
 				{#each ACCOUNT_TYPES as option (option)}
@@ -59,7 +60,7 @@
 				{/each}
 			</Select.Content>
 		</Select.Root>
-		<input type="hidden" name="type" value={type ?? ''} />
+		<input type="hidden" name="type" value={type} />
 		{#if errors.type}
 			<p class="text-destructive text-sm">{errors.type}</p>
 		{/if}
@@ -69,7 +70,7 @@
 		<Label for="{idPrefix}-currency">Base currency</Label>
 		<Select.Root type="single" bind:value={baseCurrency}>
 			<Select.Trigger id="{idPrefix}-currency" class="w-full">
-				{baseCurrency || 'Choose a currency'}
+				{baseCurrency}
 			</Select.Trigger>
 			<Select.Content>
 				{#each BASE_CURRENCIES as option (option)}
@@ -77,7 +78,7 @@
 				{/each}
 			</Select.Content>
 		</Select.Root>
-		<input type="hidden" name="baseCurrency" value={baseCurrency ?? ''} />
+		<input type="hidden" name="baseCurrency" value={baseCurrency} />
 		{#if errors.baseCurrency}
 			<p class="text-destructive text-sm">{errors.baseCurrency}</p>
 		{/if}

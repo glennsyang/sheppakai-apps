@@ -1,7 +1,7 @@
 <script lang="ts">
 	import LandmarkIcon from '@lucide/svelte/icons/landmark';
 
-	import { ACCOUNT_TYPE_LABELS } from '#lib/accounts.js';
+	import { ACCOUNT_TYPE_LABELS, type Account } from '#lib/accounts.js';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -14,8 +14,6 @@
 	import EditAccountDialog from './edit-account-dialog.svelte';
 
 	let { data }: PageProps = $props();
-
-	type Account = PageProps['data']['accounts'][number];
 
 	let editing = $state<Account | null>(null);
 	let editOpen = $state(false);

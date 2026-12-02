@@ -4,7 +4,7 @@
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 	import type { z } from 'zod';
 
-	import type { AccountType, BaseCurrency } from '#lib/accounts.js';
+	import type { Account } from '#lib/accounts.js';
 	import FormMessage from '#lib/components/FormMessage.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -15,7 +15,7 @@
 	interface Props {
 		open: boolean;
 		/** The Account being edited; `null` until one is picked. */
-		account: { id: string; name: string; type: AccountType; baseCurrency: BaseCurrency } | null;
+		account: Account | null;
 	}
 
 	let { open = $bindable(), account }: Props = $props();

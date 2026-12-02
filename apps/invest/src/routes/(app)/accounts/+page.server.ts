@@ -14,8 +14,25 @@ import { logger } from '#lib/server/logger.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-/** The user has no Account with the posted id (deleted in another tab, or not theirs). */
-function accountNotFound<T extends Record<string, unknown>>(form: SuperValidated<T>) {
+/**
+ * `handleDomainAction` for a write to one of the user's Accounts. `write` returns `false` when
+ * the user has no Account with the posted id (deleted in another tab, or not theirs), which
+ * answers 404 in place of the success message.
+ */
+async function handleAccountWrite<T extends Record<string, unknown>>(
+	form: SuperValidated<T>,
+	write: () => Promise<boolean>,
+	options: Parameters<typeof handleDomainAction>[2]
+) {
+	let found = true;
+	const result = await handleDomainAction(
+		form,
+		async () => {
+			found = await write();
+		},
+		options
+	);
+	if (found) return result;
 	return message(
 		form,
 		{ type: 'error', text: 'That account no longer exists. Refresh the page.' },
@@ -56,21 +73,13 @@ export const actions: Actions = {
 		const form = await superValidate(request, zod4(updateAccountSchema));
 		if (!form.valid) return invalidForm(form);
 
-		let found = true;
-		const result = await handleDomainAction(
-			form,
-			async () => {
-				const { id, ...values } = form.data;
-				found = await investmentAccountQueries.update(user.id, id, values);
-			},
-			{
-				loggerContext: 'Failed to update account',
-				fallbackMessage: 'Could not save that account. Please try again.',
-				successMessage: `${form.data.name} saved.`,
-				logFields: { userId: user.id, accountId: form.data.id }
-			}
-		);
-		return found ? result : accountNotFound(form);
+		const { id, ...values } = form.data;
+		return handleAccountWrite(form, () => investmentAccountQueries.update(user.id, id, values), {
+			loggerContext: 'Failed to update account',
+			fallbackMessage: 'Could not save that account. Please try again.',
+			successMessage: `${form.data.name} saved.`,
+			logFields: { userId: user.id, accountId: id }
+		});
 	}),
 	// TODO(#468): refuse to delete an Account that has Transactions, with a clear
 	// message. There is no Transactions table yet, so nothing to guard.
@@ -78,19 +87,11 @@ export const actions: Actions = {
 		const form = await superValidate(request, zod4(deleteAccountSchema));
 		if (!form.valid) return invalidForm(form);
 
-		let found = true;
-		const result = await handleDomainAction(
-			form,
-			async () => {
-				found = await investmentAccountQueries.delete(user.id, form.data.id);
-			},
-			{
-				loggerContext: 'Failed to delete account',
-				fallbackMessage: 'Could not delete that account. Please try again.',
-				successMessage: 'Account deleted.',
-				logFields: { userId: user.id, accountId: form.data.id }
-			}
-		);
-		return found ? result : accountNotFound(form);
+		return handleAccountWrite(form, () => investmentAccountQueries.delete(user.id, form.data.id), {
+			loggerContext: 'Failed to delete account',
+			fallbackMessage: 'Could not delete that account. Please try again.',
+			successMessage: 'Account deleted.',
+			logFields: { userId: user.id, accountId: form.data.id }
+		});
 	})
 };

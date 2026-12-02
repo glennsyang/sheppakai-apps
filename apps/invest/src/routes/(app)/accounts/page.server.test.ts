@@ -100,18 +100,18 @@ describe('updateAccount', () => {
 		]);
 	});
 
-	it('refuses a type outside the list with a 400 and leaves the Account alone', async () => {
+	it.each([
+		['type', { name: 'RRSP', type: 'margin', baseCurrency: 'USD' }],
+		['baseCurrency', { name: 'RRSP', type: 'rrsp', baseCurrency: 'GBP' }],
+		['name', { name: '  ', type: 'rrsp', baseCurrency: 'USD' }]
+	])('refuses a bad %s with a 400 and leaves the Account alone', async (field, fields) => {
 		const account = await createAccount('RRSP');
 
-		const result = await post('updateAccount', {
-			id: account.id,
-			name: 'RRSP',
-			type: 'margin',
-			baseCurrency: 'USD'
-		});
+		const result = await post('updateAccount', { id: account.id, ...fields });
 
 		expect(result.status).toBe(400);
-		expect(await loadAccounts()).toMatchObject([{ type: 'rrsp' }]);
+		expect(result.data?.form.errors[field]).toBeDefined();
+		expect(await loadAccounts()).toMatchObject([{ name: 'RRSP', type: 'rrsp' }]);
 	});
 
 	it("refuses another user's Account with a 404", async () => {
@@ -126,6 +126,28 @@ describe('updateAccount', () => {
 
 		expect(result).toMatchObject({ status: 404, data: { form: { message: { type: 'error' } } } });
 		expect(await loadAccounts(OTHER_USER)).toMatchObject([{ name: 'Their RRSP' }]);
+	});
+});
+
+describe.each(['updateAccount', 'deleteAccount'] as const)('%s', (action) => {
+	it('answers 404 for an Account id that does not exist', async () => {
+		const result = await post(action, {
+			id: 'no-such-account',
+			name: 'Gone',
+			type: 'tfsa',
+			baseCurrency: 'CAD'
+		});
+
+		expect(result).toMatchObject({ status: 404, data: { form: { message: { type: 'error' } } } });
+	});
+
+	it('refuses a post with no id with a 400', async () => {
+		const account = await createAccount('RRSP');
+
+		const result = await post(action, { name: 'RRSP', type: 'rrsp', baseCurrency: 'USD' });
+
+		expect(result.status).toBe(400);
+		expect(await loadAccounts()).toMatchObject([{ id: account.id, name: 'RRSP' }]);
 	});
 });
 
