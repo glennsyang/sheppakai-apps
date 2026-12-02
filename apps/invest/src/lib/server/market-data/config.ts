@@ -1,3 +1,6 @@
+/** Market data providers `MARKET_DATA_PROVIDER` accepts. */
+export const MARKET_DATA_PROVIDERS = ['fake', 'eodhd'] as const;
+
 /**
  * Which Market data provider the app talks to, with what it needs to do so. `fake` serves
  * canned data and needs nothing, so local dev and tests never reach EODHD.
@@ -5,7 +8,7 @@
 type MarketDataConfig = { provider: 'fake' } | { provider: 'eodhd'; apiKey: string };
 
 type MarketDataEnv = {
-	MARKET_DATA_PROVIDER: 'fake' | 'eodhd';
+	MARKET_DATA_PROVIDER: (typeof MARKET_DATA_PROVIDERS)[number];
 	EODHD_API_KEY: string | undefined;
 };
 

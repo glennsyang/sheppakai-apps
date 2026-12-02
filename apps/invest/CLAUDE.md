@@ -46,21 +46,9 @@ Same stack as `apps/budget`; this app started as a copy of budget's auth and adm
 
 ## Environment
 
-Declared in `src/env.ts` with `defineEnvVars` (the shared set from `@sheppakai/shared/env`, plus
-`CRON_SECRET`):
-
-| Variable                       | Default                         | Notes                                         |
-| ------------------------------ | ------------------------------- | --------------------------------------------- |
-| `MARKET_DATA_PROVIDER`         | `fake`                          | `fake` (canned data, no network) or `eodhd`   |
-| `EODHD_API_KEY`                | unset                           | Required only when the provider is `eodhd`    |
-| `INVEST_ALERTS_URL`            | `https://invest-alerts.invalid` | ntfy topic for price Alerts; `.invalid` = off |
-| `MARKET_DATA_DAILY_CALL_LIMIT` | `20`                            | Provider calls per day (EODHD free plan)      |
-| `MAX_TRACKED_SECURITIES`       | `6`                             | Most Tracked securities at once               |
-| `SENTRY_DSN`                   | unset                           | Public. Sentry is off without it              |
-
-Each SvelteKit env validator sees only its own value, so the cross-variable rule (`eodhd` needs a
-key) lives in `resolveMarketDataConfig` (`src/lib/server/market-data/config.ts`) and runs from the
-`init` hook in `src/hooks.server.ts`: a bad combination stops the server starting.
+Invest-only variables are in `docs/ENVIRONMENT.md`. `EODHD_API_KEY` is required only for the `eodhd`
+provider; that cross-variable rule runs from the `init` hook in `src/hooks.server.ts`
+(`resolveMarketDataConfig`), so a bad combination stops the server starting.
 
 ---
 

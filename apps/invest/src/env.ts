@@ -3,7 +3,12 @@ import { cronSecretEnvVar, sharedEnvVars } from '@sheppakai/shared/env';
 import { defineEnvVars } from '@sveltejs/kit/env';
 import { z } from 'zod';
 
-/** A whole number above zero, or `fallback` when unset. */
+import { MARKET_DATA_PROVIDERS } from './lib/server/market-data/config';
+
+/**
+ * A whole number above zero, or `fallback` when unset. A function validator, not
+ * `z.coerce.number()`, whose `unknown` input type doesn't fit SvelteKit's `string | undefined`.
+ */
 function positiveInt(name: string, fallback: number) {
 	return (value: string | undefined): number => {
 		if (value === undefined || value === '') return fallback;
@@ -28,7 +33,7 @@ export const variables = defineEnvVars({
 		description:
 			'Market data provider for prices, USD/CAD and splits: fake (canned data, no network) ' +
 			'or eodhd. Defaults to fake.',
-		schema: z.enum(['fake', 'eodhd']).default('fake')
+		schema: z.enum(MARKET_DATA_PROVIDERS).default('fake')
 	},
 	EODHD_API_KEY: {
 		description: 'EODHD API key. Required when MARKET_DATA_PROVIDER=eodhd, ignored otherwise.',
