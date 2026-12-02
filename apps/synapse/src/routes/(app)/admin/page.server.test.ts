@@ -15,6 +15,8 @@ function selectChain(): unknown {
 }
 
 vi.mock('#lib/server/db/index.js', () => ({ getDb: mockGetDb }));
+// Archived members come from a ranked-visits subquery the select stand-in can't build.
+vi.mock('#lib/server/group-status.js', () => ({ loadArchivedMembers: async () => [] }));
 
 const mockCreateUser = vi.hoisted(() =>
 	vi.fn<
@@ -31,7 +33,7 @@ const mockSendAuthAlerts = vi.hoisted(() => vi.fn<(message: string) => Promise<b
 vi.mock('$app/env/private', () => ({
 	BETTER_AUTH_BASE_URL: 'https://synapse.example.com',
 	FLY_APP_NAME: 'synapse-test',
-	ADMIN_USER_IDS: ''
+	ADMIN_USER_IDS: 'env-admin'
 }));
 
 const mockAdminApi = vi.hoisted(() => ({
@@ -120,6 +122,25 @@ describe('admin page load — role check', () => {
 		expect(mockGetDb).toHaveBeenCalled();
 		expect(data).toMatchObject({ users: [], archivedPeople: [], apiKeys: [], apiLogs: [] });
 		expect(data).toHaveProperty('createApiKeyForm');
+	});
+
+	it('flags a user listed in ADMIN_USER_IDS as an env admin whatever their role (#478)', async () => {
+		mockAdminApi.listUsers.mockResolvedValueOnce({
+			users: [
+				{ id: 'env-admin', email: 'env@example.com', role: 'user' },
+				{ id: 'admin-a', email: 'admin@example.com', role: 'admin' }
+			],
+			total: 2
+		});
+		const locals = { user: { id: 'admin-a', role: 'admin' } } as App.Locals;
+
+		const data = (await runLoad(locals)) as { users: { id: string; envAdmin: boolean }[] };
+
+		expect(data).not.toHaveProperty('loadError');
+		expect(data.users.map((u) => [u.id, u.envAdmin])).toEqual([
+			['env-admin', true],
+			['admin-a', false]
+		]);
 	});
 });
 

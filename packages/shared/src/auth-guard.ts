@@ -67,13 +67,18 @@ type RoleFields = { id: string; role?: string | null };
  *   `$app/env/private` without it keep working).
  */
 export function createAdminGuards(getAdminUserIds: () => string) {
-	function isAdminUser(user: RoleFields): boolean {
-		if (user.role === 'admin') {
-			return true;
-		}
+	/**
+	 * Whether `ADMIN_USER_IDS` lists this user, so they are an admin whatever their stored
+	 * `role`. Admin pages use it to show such users as admins and to lock their role control.
+	 */
+	function isEnvAdmin(user: { id: string }): boolean {
 		return getAdminUserIds()
 			.split(',')
 			.some((id) => id.trim() !== '' && id.trim() === user.id);
+	}
+
+	function isAdminUser(user: RoleFields): boolean {
+		return user.role === 'admin' || isEnvAdmin(user);
 	}
 
 	/**
@@ -117,5 +122,5 @@ export function createAdminGuards(getAdminUserIds: () => string) {
 		return user;
 	}
 
-	return { isAdminUser, requireAdmin, assertAdmin };
+	return { isAdminUser, isEnvAdmin, requireAdmin, assertAdmin };
 }

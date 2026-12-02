@@ -29,7 +29,11 @@ export function makeColumns(currentUserId: string): ColumnDef<Features, AdminUse
 		{
 			accessorKey: 'role',
 			header: 'Role',
-			cell: ({ row }) => renderComponent(RoleBadge, { role: row.original.role ?? 'user' })
+			cell: ({ row }) =>
+				renderComponent(RoleBadge, {
+					role: row.original.role ?? 'user',
+					envAdmin: row.original.envAdmin ?? false
+				})
 		},
 		{
 			accessorKey: 'status',

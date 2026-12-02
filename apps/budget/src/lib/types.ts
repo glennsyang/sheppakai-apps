@@ -37,6 +37,8 @@ export type AdminSessionSummary = Awaited<
 >[number];
 
 export type UserWithSessions = UserWithRole & {
+	/** Listed in ADMIN_USER_IDS: an admin whatever `role` says. */
+	envAdmin: boolean;
 	sessions: AdminSessionSummary[];
 };
 

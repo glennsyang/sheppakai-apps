@@ -8,6 +8,8 @@ export interface AdminUser {
 	emailVerified: boolean;
 	image?: string | null;
 	role?: string | null;
+	/** Listed in ADMIN_USER_IDS: an admin whatever `role` says. Set by the admin load. */
+	envAdmin?: boolean;
 	banned?: boolean | null;
 	banReason?: string | null;
 	banExpires?: Date | string | null;

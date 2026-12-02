@@ -13,10 +13,15 @@
 	// keys rows by index and would otherwise hand this instance a different user after a sort.
 	let { user, disabled = false }: { user: AdminUser; disabled?: boolean } = $props();
 
-	const savedRole = $derived((user.role ?? 'user') as UserRole);
+	// An ADMIN_USER_IDS admin is an admin whatever `role` says: show that, and lock the select
+	// so an unchanged save can't look like a demotion.
+	const savedRole = $derived((user.envAdmin ? 'admin' : (user.role ?? 'user')) as UserRole);
 
 	// svelte-ignore state_referenced_locally — superForm is intentionally initialized once from props
-	const initial = { userId: user.id, role: (user.role ?? 'user') as UserRole };
+	const initial = {
+		userId: user.id,
+		role: (user.envAdmin ? 'admin' : (user.role ?? 'user')) as UserRole
+	};
 
 	const { form, enhance, submitting, submit } = superForm(
 		defaults(initial, zod4Client(setRoleSchema)),
@@ -60,7 +65,8 @@
 		class="w-24"
 		size="sm"
 		value={$form.role}
-		disabled={disabled || $submitting}
+		disabled={disabled || user.envAdmin || $submitting}
+		title={user.envAdmin ? 'Admin via ADMIN_USER_IDS' : undefined}
 		onchange={(e) => {
 			$form.role = e.currentTarget.value as UserRole;
 			submit();
