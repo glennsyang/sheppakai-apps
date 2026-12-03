@@ -9,7 +9,7 @@ import {
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { handleDomainAction } from '#lib/server/actions/domain-action.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
-import { investmentAccountQueries } from '#lib/server/db/queries/index.js';
+import { investmentAccountQueries, transactionQueries } from '#lib/server/db/queries/index.js';
 import { logger } from '#lib/server/logger.js';
 
 import type { Actions, PageServerLoad } from './$types';
@@ -81,17 +81,33 @@ export const actions: Actions = {
 			logFields: { userId: user.id, accountId: id }
 		});
 	}),
-	// TODO(#468): refuse to delete an Account that has Transactions, with a clear
-	// message. There is no Transactions table yet, so nothing to guard.
 	deleteAccount: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(deleteAccountSchema));
 		if (!form.valid) return invalidForm(form);
 
-		return handleAccountWrite(form, () => investmentAccountQueries.delete(user.id, form.data.id), {
-			loggerContext: 'Failed to delete account',
-			fallbackMessage: 'Could not delete that account. Please try again.',
-			successMessage: 'Account deleted.',
-			logFields: { userId: user.id, accountId: form.data.id }
-		});
+		// Holdings are derived from Transactions, so an Account that has any can't go quietly.
+		let hasTransactions = false;
+		const result = await handleAccountWrite(
+			form,
+			async () => {
+				hasTransactions = await transactionQueries.existsForAccount(user.id, form.data.id);
+				return hasTransactions || investmentAccountQueries.delete(user.id, form.data.id);
+			},
+			{
+				loggerContext: 'Failed to delete account',
+				fallbackMessage: 'Could not delete that account. Please try again.',
+				successMessage: 'Account deleted.',
+				logFields: { userId: user.id, accountId: form.data.id }
+			}
+		);
+		if (!hasTransactions) return result;
+		return message(
+			form,
+			{
+				type: 'error',
+				text: 'This account has transactions. Delete them first, then delete the account.'
+			},
+			{ status: 409 }
+		);
 	})
 };

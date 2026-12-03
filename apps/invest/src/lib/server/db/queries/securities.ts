@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { Security, SecurityValues } from '../../../securities';
 import { getDb } from '../index';
 import { security } from '../schema';
+import type { SyncDb } from './transactions';
 
 const columns = {
 	id: security.id,
@@ -21,6 +22,10 @@ export const securityQueries = {
 			.select(columns)
 			.from(security)
 			.orderBy(sql`${security.ticker} collate nocase`, security.market),
+
+	/** The Security with this id, or `undefined`. */
+	findById: (db: SyncDb, id: string): Security | undefined =>
+		db.select(columns).from(security).where(eq(security.id, id)).get(),
 
 	/**
 	 * The Security for `{ticker, market}`, created from `values` if there is none yet (ADR 0002:

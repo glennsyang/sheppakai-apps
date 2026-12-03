@@ -39,6 +39,7 @@
 		"@sheppakai/shared": "workspace:*",
 		"better-auth": "catalog:",
 		"better-sqlite3": "catalog:",
+		"big.js": "catalog:",
 		"drizzle-orm": "catalog:",
 		"sveltekit-rate-limiter": "catalog:"
 	},
@@ -53,6 +54,7 @@
 		"@tanstack/svelte-table": "catalog:",
 		"@tanstack/table-core": "catalog:",
 		"@types/better-sqlite3": "catalog:",
+		"@types/big.js": "catalog:",
 		"@types/node": "catalog:",
 		"@vitest/coverage-v8": "catalog:",
 		"bits-ui": "catalog:",

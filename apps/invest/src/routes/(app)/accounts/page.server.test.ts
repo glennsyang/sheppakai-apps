@@ -11,7 +11,7 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
-import { user as userTable } from '#lib/server/db/schema/index.js';
+import { investmentTransaction, security, user as userTable } from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
 
@@ -172,6 +172,33 @@ describe('deleteAccount', () => {
 
 		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
 		expect(await loadAccounts()).toMatchObject([{ id: keep.id }]);
+	});
+
+	it('refuses an Account that has Transactions with a 409 and a reason, and keeps it', async () => {
+		const account = await createAccount('TFSA');
+		const db = state.db as ReturnType<typeof createTestDb>;
+		db.insert(security)
+			.values({ id: 'vti', ticker: 'VTI', market: 'US', name: 'VTI', type: 'etf', currency: 'USD' })
+			.run();
+		db.insert(investmentTransaction)
+			.values({
+				userId: TEST_USER.id,
+				accountId: account.id,
+				securityId: 'vti',
+				type: 'buy',
+				date: '2024-01-01',
+				entryOrder: 1,
+				quantity: '1',
+				price: '1',
+				fxRate: '1'
+			})
+			.run();
+
+		const result = await post('deleteAccount', { id: account.id });
+
+		expect(result).toMatchObject({ status: 409, data: { form: { message: { type: 'error' } } } });
+		expect(result.data?.form.message?.text).toMatch(/transactions/i);
+		expect(await loadAccounts()).toMatchObject([{ id: account.id }]);
 	});
 
 	it("refuses another user's Account with a 404 and never lists it", async () => {

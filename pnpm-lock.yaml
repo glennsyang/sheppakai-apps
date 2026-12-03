@@ -48,6 +48,9 @@ catalogs:
     '@types/better-sqlite3':
       specifier: ^9.6.0
       version: 9.6.0
+    '@types/big.js':
+      specifier: ^7.0.0
+      version: 7.0.0
     '@types/canvas-confetti':
       specifier: ^1.9.0
       version: 1.9.0
@@ -69,6 +72,9 @@ catalogs:
     better-sqlite3:
       specifier: ^13.2.0
       version: 13.2.0
+    big.js:
+      specifier: ^7.0.1
+      version: 7.0.1
     bits-ui:
       specifier: ^2.22.0
       version: 2.22.0
@@ -351,6 +357,9 @@ importers:
       better-sqlite3:
         specifier: 'catalog:'
         version: 13.2.0
+      big.js:
+        specifier: 'catalog:'
+        version: 7.0.1
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)(kysely@0.29.9)
@@ -388,6 +397,9 @@ importers:
       '@types/better-sqlite3':
         specifier: 'catalog:'
         version: 9.6.0
+      '@types/big.js':
+        specifier: 'catalog:'
+        version: 7.0.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -2565,6 +2577,9 @@ packages:
   '@types/better-sqlite3@9.6.0':
     resolution: {integrity: sha512-ZEEwBSgMu7GYJOynoagg5X9JbxfL6dTJDsgViJIqh67jV44kyOr9RXfmFjLK5rzC4MWssP06t9hu/JwGDnUbCg==}
 
+  '@types/big.js@7.0.0':
+    resolution: {integrity: sha512-WfAGp7IbJvyB8EmWK4tJD24rJRAL6uVbw3LV/hJntFNam+os9KWKj0PzXo8rRRpjupYK8U0M8FoBB8dBhWF2dg==}
+
   '@types/canvas-confetti@1.9.0':
     resolution: {integrity: sha512-aBGj/dULrimR1XDZLtG9JwxX1b4HPRF6CX9Yfwh3NvstZEm1ZL7RBnel4keCPSqs1ANRu1u2Aoz9R+VmtjYuTg==}
 
@@ -2774,6 +2789,9 @@ packages:
   better-sqlite3@13.2.0:
     resolution: {integrity: sha512-Z8Q/9x/uNyKxA1v4FNodyItRVRw1TeKBrmj32JhxhR0ceNcBY+wMobt/Bv7M7TzwPAXjnZRtNaEsATnUZSKWZQ==}
     engines: {node: '>=22'}
+
+  big.js@7.0.1:
+    resolution: {integrity: sha512-iFgV784tD8kq4ccF1xtNMZnXeZzVuXWWM+ERFzKQjv+A5G9HC8CY3DuV45vgzFFcW+u2tIvmF95+AzWgs6BjCg==}
 
   bits-ui@2.22.0:
     resolution: {integrity: sha512-NTQJBYKGdqd8QrnwZcOcGs90Ybt1aFe3xF+rrq7RXNAJPo01VCfTZctKQ27RVloDyb/pQhw4CvnEoce1JFZ8Mg==}
@@ -5058,6 +5076,8 @@ snapshots:
     dependencies:
       '@types/node': 26.6.11
 
+  '@types/big.js@7.0.0': {}
+
   '@types/canvas-confetti@1.9.0': {}
 
   '@types/chai@5.2.3':
@@ -5239,6 +5259,8 @@ snapshots:
   better-sqlite3@13.2.0:
     dependencies:
       node-addon-api: 8.9.2
+
+  big.js@7.0.1: {}
 
   bits-ui@2.22.0(@internationalized/date@3.12.4)(@sveltejs/kit@3.4.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.2(svelte@5.59.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.59.2)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.59.2):
     dependencies:

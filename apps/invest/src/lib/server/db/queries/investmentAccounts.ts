@@ -4,6 +4,7 @@ import type { AccountValues } from '../../../accounts';
 import { getDb } from '../index';
 import { investmentAccount } from '../schema';
 import { withUpdatedAt } from '../utils';
+import type { SyncDb } from './transactions';
 
 export const investmentAccountQueries = {
 	/** The user's Accounts, by name (ignoring case). */
@@ -18,6 +19,14 @@ export const investmentAccountQueries = {
 			.from(investmentAccount)
 			.where(eq(investmentAccount.userId, userId))
 			.orderBy(sql`${investmentAccount.name} collate nocase`),
+
+	/** The user's Account's name; `undefined` when they have no Account with that id. */
+	findNameForUser: (db: SyncDb, userId: string, id: string) =>
+		db
+			.select({ name: investmentAccount.name })
+			.from(investmentAccount)
+			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
+			.get()?.name,
 
 	create: async (userId: string, values: AccountValues) => {
 		getDb()
