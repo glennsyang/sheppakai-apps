@@ -1,0 +1,21 @@
+import { z } from 'zod';
+
+import { ACCOUNT_NAME_MAX, ACCOUNT_TYPES, BASE_CURRENCIES } from '../accounts';
+
+const accountName = z
+	.string()
+	.trim()
+	.min(1, 'Give the account a name')
+	.max(ACCOUNT_NAME_MAX, `Keep it to ${ACCOUNT_NAME_MAX} characters or fewer`);
+
+export const createAccountSchema = z.object({
+	name: accountName,
+	type: z.enum(ACCOUNT_TYPES, { error: 'Choose an account type' }),
+	baseCurrency: z.enum(BASE_CURRENCIES, { error: 'Choose CAD or USD' })
+});
+
+const accountId = z.string().min(1, 'Account ID is required');
+
+export const updateAccountSchema = createAccountSchema.extend({ id: accountId });
+
+export const deleteAccountSchema = z.object({ id: accountId });

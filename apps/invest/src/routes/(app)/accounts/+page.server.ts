@@ -1,0 +1,97 @@
+import { message, superValidate, type SuperValidated } from 'sveltekit-superforms';
+import { zod4 } from 'sveltekit-superforms/adapters';
+
+import {
+	createAccountSchema,
+	deleteAccountSchema,
+	updateAccountSchema
+} from '#lib/formSchemas/index.js';
+import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
+import { handleDomainAction } from '#lib/server/actions/domain-action.js';
+import { invalidForm } from '#lib/server/actions/form-responses.js';
+import { investmentAccountQueries } from '#lib/server/db/queries/index.js';
+import { logger } from '#lib/server/logger.js';
+
+import type { Actions, PageServerLoad } from './$types';
+
+/**
+ * `handleDomainAction` for a write to one of the user's Accounts. `write` returns `false` when
+ * the user has no Account with the posted id (deleted in another tab, or not theirs), which
+ * answers 404 in place of the success message.
+ */
+async function handleAccountWrite<T extends Record<string, unknown>>(
+	form: SuperValidated<T>,
+	write: () => Promise<boolean>,
+	options: Parameters<typeof handleDomainAction>[2]
+) {
+	let found = true;
+	const result = await handleDomainAction(
+		form,
+		async () => {
+			found = await write();
+		},
+		options
+	);
+	if (found) return result;
+	return message(
+		form,
+		{ type: 'error', text: 'That account no longer exists. Refresh the page.' },
+		{ status: 404 }
+	);
+}
+
+export const load: PageServerLoad = async ({ locals }) => {
+	const user = getUser(locals);
+	const createForm = await superValidate(zod4(createAccountSchema));
+
+	try {
+		const accounts = await investmentAccountQueries.listByUserId(user.id);
+		return { accounts, createForm };
+	} catch (error) {
+		logger.error('Failed to load accounts:', error, { userId: user.id });
+		return {
+			accounts: [],
+			createForm,
+			loadError: 'Failed to load your accounts. Please try refreshing the page.'
+		};
+	}
+};
+
+export const actions: Actions = {
+	createAccount: requireAuth(async ({ request }, user) => {
+		const form = await superValidate(request, zod4(createAccountSchema));
+		if (!form.valid) return invalidForm(form);
+
+		return handleDomainAction(form, () => investmentAccountQueries.create(user.id, form.data), {
+			loggerContext: 'Failed to create account',
+			fallbackMessage: 'Could not create that account. Please try again.',
+			successMessage: `${form.data.name} added.`,
+			logFields: { userId: user.id }
+		});
+	}),
+	updateAccount: requireAuth(async ({ request }, user) => {
+		const form = await superValidate(request, zod4(updateAccountSchema));
+		if (!form.valid) return invalidForm(form);
+
+		const { id, ...values } = form.data;
+		return handleAccountWrite(form, () => investmentAccountQueries.update(user.id, id, values), {
+			loggerContext: 'Failed to update account',
+			fallbackMessage: 'Could not save that account. Please try again.',
+			successMessage: `${form.data.name} saved.`,
+			logFields: { userId: user.id, accountId: id }
+		});
+	}),
+	// TODO(#468): refuse to delete an Account that has Transactions, with a clear
+	// message. There is no Transactions table yet, so nothing to guard.
+	deleteAccount: requireAuth(async ({ request }, user) => {
+		const form = await superValidate(request, zod4(deleteAccountSchema));
+		if (!form.valid) return invalidForm(form);
+
+		return handleAccountWrite(form, () => investmentAccountQueries.delete(user.id, form.data.id), {
+			loggerContext: 'Failed to delete account',
+			fallbackMessage: 'Could not delete that account. Please try again.',
+			successMessage: 'Account deleted.',
+			logFields: { userId: user.id, accountId: form.data.id }
+		});
+	})
+};
