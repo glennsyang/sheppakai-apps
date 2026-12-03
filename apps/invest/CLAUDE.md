@@ -70,6 +70,22 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 
 ---
 
+## Transactions and Holdings
+
+- Amounts are decimal strings in TEXT columns, handled only through `#lib/decimal.ts` (big.js):
+  quantity 6 dp, price and commission 4 dp, FX rate 6 dp. Round to cents only for display
+  (`formatMoney`). Never do arithmetic on a JS number.
+- `src/lib/server/holdings/derive.ts` (`deriveHoldings`) turns Transactions into Holdings, in date
+  order then `entry_order`. It is pure and never stored; a Split will join its timeline as its own
+  event (see the comment there).
+- Every Transaction write goes through `writeTransaction` (`src/lib/server/transactions.ts`), which
+  runs in one SQLite transaction and refuses a change that takes a Holding below zero at any point
+  or breaks the Tracked securities cap (`src/lib/server/tracked-securities.ts`, which Watchlist and
+  Alerts will reuse).
+- An Account with Transactions can't be deleted (409 from `deleteAccount`).
+
+---
+
 ## Auth
 
 - `src/lib/server/auth.ts` — `createAppAuth` from `@sheppakai/shared/auth-config` (invite-only,

@@ -25,12 +25,14 @@ catalog:
   '@tanstack/svelte-table': ^9.3.2
   '@tanstack/table-core': ^9.3.1
   '@types/better-sqlite3': ^9.6.0
+  '@types/big.js': ^7.0.0
   '@types/canvas-confetti': ^1.9.0
   '@types/d3-scale': ^4.0.9
   '@types/d3-shape': ^3.2.0
   '@types/node': ^26.6.11
   '@vitest/coverage-v8': ^5.1.2
   better-auth: ^1.7.29
+  big.js: ^7.0.1
   better-sqlite3: ^13.2.0
   bits-ui: ^2.22.0
   canvas-confetti: ^1.9.4

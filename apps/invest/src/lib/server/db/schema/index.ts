@@ -7,3 +7,4 @@ export { default as verification } from './verification';
 export { default as investmentAccount, investmentAccountRelations } from './investmentAccount';
 export { default as providerCallCount } from './providerCallCount';
 export { default as security } from './security';
+export { default as investmentTransaction } from './investmentTransaction';

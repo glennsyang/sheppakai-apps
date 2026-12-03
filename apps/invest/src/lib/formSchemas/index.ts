@@ -10,3 +10,8 @@ export {
 export { PASSKEY_NAME_MAX, removePasskeySchema, renamePasskeySchema } from './passkeys';
 export { createAccountSchema, deleteAccountSchema, updateAccountSchema } from './accounts';
 export { pickSecuritySchema, searchSecuritiesSchema } from './securities';
+export {
+	createTransactionSchema,
+	deleteTransactionSchema,
+	updateTransactionSchema
+} from './transactions';

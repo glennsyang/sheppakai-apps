@@ -1,0 +1,31 @@
+// The Tracked securities cap. A Security is tracked while it is held in any Account, on the
+// Watchlist, or has an armed Alert; the Daily update fetches each one, so `MAX_TRACKED_SECURITIES`
+// keeps it inside the provider's daily call limit. Every write that can start tracking a Security
+// (a Buy now; Watchlist and Alerts later) works out the tracked set before and after its change
+// and asks this module.
+
+type TrackedCapResult = { ok: true } | { ok: false; reason: string };
+
+/**
+ * Refuses a change that would track more than `max` securities and starts tracking one that
+ * wasn't tracked before. A change that adds nothing new is never refused, so being over the cap
+ * (after `max` is lowered) never blocks selling, editing or deleting.
+ */
+export function checkTrackedCap({
+	before,
+	after,
+	max
+}: {
+	before: ReadonlySet<string>;
+	after: ReadonlySet<string>;
+	max: number;
+}): TrackedCapResult {
+	const addsOne = [...after].some((id) => !before.has(id));
+	if (!addsOne || after.size <= max) return { ok: true };
+	return {
+		ok: false,
+		reason:
+			`You already track ${max} securities, the most the Daily update can fetch each day. ` +
+			'Sell out of one (or take it off the watchlist and its alerts) before adding another.'
+	};
+}

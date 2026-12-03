@@ -5,7 +5,7 @@ import { logger } from '#lib/server/logger.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// A simple Securities list showing the shared picker, until Transactions exist (#468).
+// Every Security picked so far, with the shared picker to add more.
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
