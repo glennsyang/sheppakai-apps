@@ -10,8 +10,8 @@ const accountName = z
 
 export const createAccountSchema = z.object({
 	name: accountName,
-	type: z.enum(ACCOUNT_TYPES, 'Choose an account type'),
-	baseCurrency: z.enum(BASE_CURRENCIES, 'Choose CAD or USD')
+	type: z.enum(ACCOUNT_TYPES, { error: 'Choose an account type' }),
+	baseCurrency: z.enum(BASE_CURRENCIES, { error: 'Choose CAD or USD' })
 });
 
 const accountId = z.string().min(1, 'Account ID is required');
