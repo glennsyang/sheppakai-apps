@@ -55,10 +55,14 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 ## Market data
 
 - `getMarketData()` (`src/lib/server/market-data/index.ts`) is the only way to reach the provider.
-  It wraps the adapter `MARKET_DATA_PROVIDER` names (`fake.ts`; EODHD is #467) in `seam.ts`, which
+  It wraps the adapter `MARKET_DATA_PROVIDER` names (`fake.ts` or `eodhd.ts`) in `seam.ts`, which
   never throws (results are `ok | notSupported | rateLimited | authFailed | unavailable`), filters
   search to TSX / US, CAD / USD, stock / ETF, and spends the local call budget
   (`provider_call_count`, one row per UTC day, capped at `MARKET_DATA_DAILY_CALL_LIMIT`).
+- `eodhd.ts` derives symbols from `{ticker, market}` (`BRK.B` + `US` → `BRK-B.US`, USD/CAD →
+  `USDCAD.FOREX`) and maps HTTP 401 → `authFailed`, 402 / 429 → `rateLimited`, 403 / 404 →
+  `notSupported`, anything else → `unavailable`. Result `detail`s are logged, so they never carry
+  the API key. Its tests replay recorded payloads from `market-data/fixtures/eodhd/`; no live calls.
 - The shared security picker is `#lib/components/SecurityPicker.svelte`. A page that shows it
   spreads `securityPickerActions` into its actions and `await loadSecurityPicker()` into its load
   (`src/lib/server/actions/security-picker.ts`). Picking dedupes on `{ticker, market}` and calls

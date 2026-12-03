@@ -7,19 +7,10 @@ import {
 import { providerCallCountQueries } from '#lib/server/db/queries/index.js';
 
 import { resolveMarketDataConfig } from './config';
+import { createEodhdAdapter } from './eodhd';
 import { createFakeAdapter } from './fake';
 import { createMarketData } from './seam';
-import type { MarketData, MarketDataAdapter } from './types';
-
-/**
- * Placeholder until the EODHD adapter lands: every call answers `notSupported`.
- * TODO(#467): replace with the real EODHD adapter.
- */
-function createPendingEodhdAdapter(): MarketDataAdapter {
-	const notYet = async () =>
-		({ kind: 'notSupported', detail: 'EODHD adapter not built yet' }) as const;
-	return { search: notYet, getCloses: notYet, getFxRates: notYet, getSplits: notYet };
-}
+import type { MarketData } from './types';
 
 let marketData: MarketData | undefined;
 
@@ -28,7 +19,10 @@ export function getMarketData(): MarketData {
 	if (!marketData) {
 		const config = resolveMarketDataConfig({ MARKET_DATA_PROVIDER, EODHD_API_KEY });
 		marketData = createMarketData({
-			adapter: config.provider === 'fake' ? createFakeAdapter() : createPendingEodhdAdapter(),
+			adapter:
+				config.provider === 'fake'
+					? createFakeAdapter()
+					: createEodhdAdapter({ apiKey: config.apiKey }),
 			dailyLimit: MARKET_DATA_DAILY_CALL_LIMIT,
 			counter: providerCallCountQueries
 		});
