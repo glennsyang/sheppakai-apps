@@ -73,8 +73,8 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 ## Transactions and Holdings
 
 - Amounts are decimal strings in TEXT columns, handled only through `#lib/decimal.ts` (big.js):
-  quantity 6 dp, price and commission 4 dp, FX rate 6 dp. Round to cents only for display
-  (`formatMoney`). Never do arithmetic on a JS number.
+  quantity 6 dp, price, commission and dividend amounts 4 dp, FX rate 6 dp. Round to cents only for
+  display (`formatMoney`). Never do arithmetic on a JS number.
 - `src/lib/server/holdings/derive.ts` (`deriveHoldings`) turns Transactions into Holdings, in date
   order then `entry_order`. It is pure and never stored; a Split will join its timeline as its own
   event (see the comment there).

@@ -17,8 +17,8 @@
 </script>
 
 <PageShell title="Dashboard" subtitle="What you hold in each account, at cost, and what it pays.">
-	{#if data.loadError || !data.dividends}
-		<LoadErrorBanner message={data.loadError ?? 'Failed to load your dashboard.'} />
+	{#if data.loadError !== undefined || !data.dividends}
+		<LoadErrorBanner message={data.loadError ?? ''} />
 	{:else}
 		<Tabs.Root value="holdings" class="gap-4">
 			<Tabs.List>

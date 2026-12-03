@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return {
 			holdings: [],
 			dividends: null,
-			loadError: 'Failed to load your holdings. Please try refreshing the page.'
+			loadError: 'Failed to load your holdings and dividends. Please try refreshing the page.'
 		};
 	}
 };

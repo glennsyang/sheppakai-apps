@@ -45,13 +45,15 @@ const note = z
 	.max(TRANSACTION_NOTE_MAX, `Keep it to ${TRANSACTION_NOTE_MAX} characters or fewer`);
 
 const transactionId = z.string().min(1, 'Transaction ID is required');
+const accountId = z.string().min(1, 'Choose an account');
+const securityId = z.string().min(1, 'Pick a security');
 
 /** A Buy or Sell. */
 export const createTransactionSchema = z.object({
 	type: z.enum(TRADE_TYPES, { error: 'Choose buy or sell' }),
 	date: isoDate,
-	accountId: z.string().min(1, 'Choose an account'),
-	securityId: z.string().min(1, 'Pick a security'),
+	accountId,
+	securityId,
 	quantity: decimalField('quantity', QUANTITY_DP),
 	price: decimalField('price per share', PRICE_DP, { positive: false }),
 	commission: decimalField('commission', PRICE_DP, { positive: false, optional: true }),
@@ -64,8 +66,8 @@ export const updateTransactionSchema = createTransactionSchema.extend({ id: tran
 /** A Dividend: the net amount received on its payment date, and any withholding tax (info only). */
 export const createDividendSchema = z.object({
 	date: isoDate,
-	accountId: z.string().min(1, 'Choose an account'),
-	securityId: z.string().min(1, 'Pick a security'),
+	accountId,
+	securityId,
 	amount: decimalField('amount received', AMOUNT_DP),
 	withholdingTax: decimalField('withholding tax', AMOUNT_DP, { positive: false, optional: true }),
 	fxRate: decimalField('FX rate', FX_RATE_DP),

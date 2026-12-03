@@ -18,14 +18,14 @@ import { checkTrackedCap } from './tracked-securities';
 // at any point in date order, leave a Dividend with no Buy on or before its date in its Account,
 // or start tracking one Security too many.
 
-type Common = Pick<TransactionValues, 'date' | 'accountId' | 'securityId' | 'fxRate'> & {
+type InputBase = Pick<TransactionValues, 'date' | 'accountId' | 'securityId' | 'fxRate'> & {
 	note: string;
 };
 
 /** A Transaction as its form posts it: decimal strings not yet canonical, blanks allowed. */
 type TransactionInput =
-	| (Common & { type: TradeType; quantity: string; price: string; commission: string })
-	| (Common & { type: 'dividend'; amount: string; withholdingTax: string });
+	| (InputBase & { type: TradeType; quantity: string; price: string; commission: string })
+	| (InputBase & { type: 'dividend'; amount: string; withholdingTax: string });
 
 export type TransactionChange =
 	| { kind: 'create'; values: TransactionInput }
@@ -130,7 +130,10 @@ export function writeTransaction(
 		if (change.kind !== 'delete') {
 			// Each form edits its own kind: a Dividend can't become a Buy or Sell, nor the reverse.
 			if (existing && (existing.type === 'dividend') !== (change.values.type === 'dividend')) {
-				return refuse(404, 'That transaction no longer exists. Refresh the page.');
+				return refuse(
+					409,
+					"A dividend can't become a buy or sell, or the reverse. Delete it and add a new one."
+				);
 			}
 			const resolved = resolveValues(db, userId, change.values);
 			if ('ok' in resolved) return resolved;

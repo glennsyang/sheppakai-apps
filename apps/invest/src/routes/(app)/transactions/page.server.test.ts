@@ -610,7 +610,7 @@ describe('dividends', () => {
 		['updateDividend', { amount: '1', withholdingTax: '' }],
 		['updateTransaction', { type: 'buy', quantity: '1', price: '1', commission: '' }]
 	] as const)(
-		"%s won't switch a Transaction between Dividend and Buy/Sell",
+		'%s refuses switching a Transaction between Dividend and Buy/Sell',
 		async (action, fields) => {
 			await buy();
 			await dividend();
@@ -626,7 +626,8 @@ describe('dividends', () => {
 				...fields
 			});
 
-			expect(result.status).toBe(404);
+			expect(result.status).toBe(409);
+			expect(result.data?.form.message?.text).toMatch(/can't become a buy or sell/);
 		}
 	);
 
