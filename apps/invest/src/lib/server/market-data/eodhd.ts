@@ -21,7 +21,9 @@ const STATUS_KIND: Record<number, MarketDataFailure> = {
 	401: 'authFailed',
 	402: 'rateLimited',
 	429: 'rateLimited',
-	403: 'notSupported'
+	403: 'notSupported',
+	// "Ticker Not Found.": an unknown symbol, so retrying won't help.
+	404: 'notSupported'
 };
 
 const MARKET_SUFFIX = { TSX: 'TO', US: 'US' } as const;

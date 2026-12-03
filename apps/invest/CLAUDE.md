@@ -60,9 +60,9 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   search to TSX / US, CAD / USD, stock / ETF, and spends the local call budget
   (`provider_call_count`, one row per UTC day, capped at `MARKET_DATA_DAILY_CALL_LIMIT`).
 - `eodhd.ts` derives symbols from `{ticker, market}` (`BRK.B` + `US` → `BRK-B.US`, USD/CAD →
-  `USDCAD.FOREX`) and maps HTTP 401 → `authFailed`, 402 / 429 → `rateLimited`, 403 → `notSupported`,
-  anything else → `unavailable`. Result `detail`s are logged, so they never carry the API key. Its
-  tests replay recorded payloads from `market-data/fixtures/eodhd/`; no live calls.
+  `USDCAD.FOREX`) and maps HTTP 401 → `authFailed`, 402 / 429 → `rateLimited`, 403 / 404 →
+  `notSupported`, anything else → `unavailable`. Result `detail`s are logged, so they never carry
+  the API key. Its tests replay recorded payloads from `market-data/fixtures/eodhd/`; no live calls.
 - The shared security picker is `#lib/components/SecurityPicker.svelte`. A page that shows it
   spreads `securityPickerActions` into its actions and `await loadSecurityPicker()` into its load
   (`src/lib/server/actions/security-picker.ts`). Picking dedupes on `{ticker, market}` and calls

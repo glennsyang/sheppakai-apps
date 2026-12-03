@@ -231,7 +231,8 @@ describe('EODHD adapter', () => {
 			[402, 'rateLimited'],
 			[429, 'rateLimited'],
 			[403, 'notSupported'],
-			[404, 'unavailable'],
+			// EODHD answers 404 "Ticker Not Found." for an unknown symbol: retrying won't help.
+			[404, 'notSupported'],
 			[500, 'unavailable'],
 			[503, 'unavailable']
 		])('maps HTTP %i to %s', async (status, kind) => {
