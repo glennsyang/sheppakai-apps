@@ -25,7 +25,7 @@ Same stack as `apps/budget`; this app started as a copy of budget's auth and adm
 | UI         | shadcn-svelte (bits-ui) + Tailwind CSS v4                             |
 | Data table | `@tanstack/svelte-table`                                              |
 | Forms      | sveltekit-superforms v3 + Zod v4                                      |
-| Errors     | Sentry (`@sentry/sveltekit`), off until `SENTRY_DSN` is set           |
+| Errors     | Sentry (`@sentry/sveltekit`), project `sheppakai-invest`, off in dev  |
 | Testing    | Vitest v5, colocated `*.test.ts`; DB tests use `test-db.ts`           |
 | Linting    | oxlint + oxfmt, `fallow dead-code`                                    |
 
@@ -75,6 +75,16 @@ pnpm dev                        # http://localhost:5173 (BETTER_AUTH_BASE_URL mu
 
 Public sign-up is off. Add the first user from another app's flow or by seeding the DB, and put
 their email in `ALLOWED_EMAILS`.
+
+---
+
+## Production
+
+Fly app `sheppakai-invest` (`fly.toml`, region `yyz`, volume `sheppakai_invest_data` at `/data`, DB
+`/data/sheppakaiinvest.db`), deployed by the root `fly-deploy.yml` and backed up by
+`backup-database.yml` (`app=invest`). Secrets live in Fly and in the GitHub `invest` environment.
+`scripts/provision-prod.sh` (run from the repo root) is the one-time wizard that set them up; read
+it to see where each value came from.
 
 ---
 

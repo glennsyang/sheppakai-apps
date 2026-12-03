@@ -13,7 +13,7 @@ ZIP_ARG=""
 
 usage() {
   cat <<'EOF'
-Usage: restore-db-backup.sh --app <budget|synapse|mealplanner> [--zip <path>] [--yes]
+Usage: restore-db-backup.sh --app <budget|invest|synapse|mealplanner> [--zip <path>] [--yes]
 
   --app    Which app's local dev db (apps/<app>) to restore into.
   --zip    Path to the backup zip. Defaults to downloading the latest
@@ -44,8 +44,8 @@ if [ -z "$APP" ]; then
 fi
 
 case "$APP" in
-  budget|synapse|mealplanner) ;;
-  *) echo "Error: unrecognized --app '$APP' (expected budget, synapse or mealplanner)." >&2; exit 1 ;;
+  budget|invest|synapse|mealplanner) ;;
+  *) echo "Error: unrecognized --app '$APP' (expected budget, invest, synapse or mealplanner)." >&2; exit 1 ;;
 esac
 REPO_PATH="$MONO_ROOT/apps/$APP"
 REPO_NAME="$APP"

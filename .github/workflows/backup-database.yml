@@ -11,6 +11,7 @@ on:
           - synapse
           - mealplanner
           - budget
+          - invest
 
 permissions:
   contents: read
@@ -35,6 +36,7 @@ jobs:
             synapse) echo "FLY_APP=synapse-dev" >> "$GITHUB_ENV"; echo "DB_PATH=/data/synapse.db" >> "$GITHUB_ENV" ;;
             mealplanner) echo "FLY_APP=sheppakai-mealplanner" >> "$GITHUB_ENV"; echo "DB_PATH=/data/db.sqlite" >> "$GITHUB_ENV" ;;
             budget) echo "FLY_APP=sheppakai-budget" >> "$GITHUB_ENV"; echo "DB_PATH=/data/sheppakaibudget.db" >> "$GITHUB_ENV" ;;
+            invest) echo "FLY_APP=sheppakai-invest" >> "$GITHUB_ENV"; echo "DB_PATH=/data/sheppakaiinvest.db" >> "$GITHUB_ENV" ;;
             *) echo "Unknown app: $APP" >&2; exit 1 ;;
           esac
 

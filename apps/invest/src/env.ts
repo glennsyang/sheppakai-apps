@@ -63,9 +63,13 @@ export const variables = defineEnvVars({
 	SENTRY_DSN: {
 		description:
 			'Sentry DSN, sent to the browser to initialize error tracking client-side. Not a ' +
-			'secret. Optional: Sentry stays off until a project DSN is set.',
+			'secret — defaults to the project DSN so no config is required.',
 		public: true,
 		static: true,
-		schema: z.url().optional()
+		schema: z
+			.url()
+			.default(
+				'https://55ce6165848ff01d624fda832e19805f@o4510809399492608.ingest.us.sentry.io/4512533790523392'
+			)
 	}
 });

@@ -1,10 +1,23 @@
 # Sentry Wiring Strategy
 
 Single source of truth for how Sentry is wired into `hooks.server.ts` /
-`hooks.client.ts` across the three apps (`apps/synapse`, `apps/budget`,
-`apps/mealplanner`).
+`hooks.client.ts` across the four apps (`apps/synapse`, `apps/budget`,
+`apps/mealplanner`, `apps/invest`).
 
-## `sentryHandle()` — used in all three
+## Projects
+
+One Sentry project per app in the `sheppakai` org. The project slug is set in the app's
+`vite.config.ts` (`sentrySvelteKit`, for source-map upload); the public DSN is the `SENTRY_DSN`
+default in the app's `src/env.ts`.
+
+| App           | Sentry project          |
+| ------------- | ----------------------- |
+| `budget`      | `sheppakai-budget`      |
+| `invest`      | `sheppakai-invest`      |
+| `mealplanner` | `sheppakai-mealplanner` |
+| `synapse`     | `synapse`               |
+
+## `sentryHandle()` — used in all four
 
 `hooks.server.ts` wires `Sentry.sentryHandle()` first in the `handle` sequence:
 
@@ -18,7 +31,7 @@ export const handle = sequence(
 `createServerHandle` and `createHandleError` live in `packages/shared/src/server-handle.ts`;
 `Sentry.init` stays in each app's `hooks.server.ts`.
 
-All three apps already set `tracesSampleRate: 1.0` in their server `Sentry.init`, and
+All four apps already set `tracesSampleRate: 1.0` in their server `Sentry.init`, and
 `sentryHandle()` is what actually turns that into per-request tracing spans and
 distributed-trace header propagation server-side; it also lets Sentry read the same
 per-request CSP nonce SvelteKit generates (see [CSP.md](./CSP.md)). Without it, the
@@ -34,14 +47,14 @@ calls `logger.error('Unhandled server error', ...)` on every unhandled error, so
 `handleError` itself with `Sentry.handleErrorWithSentry()` would double-report every one
 of them. `createHandleError` documents this with a comment directly above it.
 
-**Client-side is different and unaffected**: `hooks.client.ts` in all three apps uses
+**Client-side is different and unaffected**: `hooks.client.ts` in all four apps uses
 `export const handleError = handleErrorWithSentry();` — there is no structured logger
 running in the browser to cause double-reporting, so this is the correct, unchanged
 pattern client-side.
 
 ## `Sentry.init` options
 
-All three apps are on SDK v11 (one version, pinned in the `pnpm-workspace.yaml` catalog) and share the same options.
+All four apps are on SDK v11 (one version, pinned in the `pnpm-workspace.yaml` catalog) and share the same options.
 
 | option             | client                 | server                 | why                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------ | ---------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

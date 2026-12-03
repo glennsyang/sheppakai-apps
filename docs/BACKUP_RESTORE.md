@@ -1,7 +1,7 @@
 # Database Backup and Restore
 
-How to back up and restore the production SQLite database of any of the three apps
-(`budget`, `synapse`, `mealplanner`).
+How to back up and restore the production SQLite database of any of the four apps
+(`budget`, `invest`, `synapse`, `mealplanner`).
 
 ## Quick reference
 
@@ -19,6 +19,7 @@ How to back up and restore the production SQLite database of any of the three ap
 | `app`         | Fly app                 | DB path in the container   |
 | ------------- | ----------------------- | -------------------------- |
 | `budget`      | `sheppakai-budget`      | `/data/sheppakaibudget.db` |
+| `invest`      | `sheppakai-invest`      | `/data/sheppakaiinvest.db` |
 | `synapse`     | `synapse-dev`           | `/data/synapse.db`         |
 | `mealplanner` | `sheppakai-mealplanner` | `/data/db.sqlite`          |
 
@@ -27,7 +28,7 @@ table.
 
 ## How backups work
 
-One workflow, `.github/workflows/backup-database.yml`, serves all three apps.
+One workflow, `.github/workflows/backup-database.yml`, serves all four apps.
 
 - **Trigger**: manual only (`workflow_dispatch`), with a required `app` input. There is no
   schedule, so trigger one before deployments or big data changes.
@@ -40,8 +41,8 @@ One workflow, `.github/workflows/backup-database.yml`, serves all three apps.
 
 ### Required secrets
 
-Both are secrets on the app's **GitHub Actions environment** (`budget`, `synapse` or
-`mealplanner`). They are not Fly secrets and not app runtime env vars. See
+Both are secrets on the app's **GitHub Actions environment** (`budget`, `invest`,
+`synapse` or `mealplanner`). They are not Fly secrets and not app runtime env vars. See
 [ENVIRONMENT.md](./ENVIRONMENT.md).
 
 - `FLY_API_TOKEN`: lets `flyctl` pull the dump off the production machine.

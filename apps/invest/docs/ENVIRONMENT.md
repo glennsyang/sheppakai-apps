@@ -10,14 +10,14 @@ Shared variables (`DATABASE_URL`, `BETTER_AUTH_*`, `BREVO_*`, `ADMIN_USER_IDS`, 
 Declared in `src/env.ts` with `defineEnvVars` (the shared set from `@sheppakai/shared/env`, plus
 `CRON_SECRET`):
 
-| Variable                       | Default                         | Notes                                         |
-| ------------------------------ | ------------------------------- | --------------------------------------------- |
-| `MARKET_DATA_PROVIDER`         | `fake`                          | `fake` (canned data, no network) or `eodhd`   |
-| `EODHD_API_KEY`                | unset                           | Required only when the provider is `eodhd`    |
-| `INVEST_ALERTS_URL`            | `https://invest-alerts.invalid` | ntfy topic for price Alerts; `.invalid` = off |
-| `MARKET_DATA_DAILY_CALL_LIMIT` | `20`                            | Provider calls per day (EODHD free plan)      |
-| `MAX_TRACKED_SECURITIES`       | `6`                             | Most Tracked securities at once               |
-| `SENTRY_DSN`                   | unset                           | Public. Sentry is off without it              |
+| Variable                       | Default                         | Notes                                              |
+| ------------------------------ | ------------------------------- | -------------------------------------------------- |
+| `MARKET_DATA_PROVIDER`         | `fake`                          | `fake` (canned data) or `eodhd` (prod, `fly.toml`) |
+| `EODHD_API_KEY`                | unset                           | Required only when the provider is `eodhd`         |
+| `INVEST_ALERTS_URL`            | `https://invest-alerts.invalid` | ntfy topic for price Alerts; `.invalid` = off      |
+| `MARKET_DATA_DAILY_CALL_LIMIT` | `20`                            | Provider calls per day (EODHD free plan)           |
+| `MAX_TRACKED_SECURITIES`       | `6`                             | Most Tracked securities at once                    |
+| `SENTRY_DSN`                   | `sheppakai-invest` project DSN  | Public. Sentry is off in dev                       |
 
 Each SvelteKit env validator sees only its own value, so the cross-variable rule (`eodhd` needs a
 key) lives in `resolveMarketDataConfig` (`src/lib/server/market-data/config.ts`) and runs from the
