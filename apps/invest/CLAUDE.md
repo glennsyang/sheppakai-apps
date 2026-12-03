@@ -52,6 +52,20 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 
 ---
 
+## Market data
+
+- `getMarketData()` (`src/lib/server/market-data/index.ts`) is the only way to reach the provider.
+  It wraps the adapter `MARKET_DATA_PROVIDER` names (`fake.ts`; EODHD is #467) in `seam.ts`, which
+  never throws (results are `ok | notSupported | rateLimited | authFailed | unavailable`), filters
+  search to TSX / US, CAD / USD, stock / ETF, and spends the local call budget
+  (`provider_call_count`, one row per UTC day, capped at `MARKET_DATA_DAILY_CALL_LIMIT`).
+- The shared security picker is `#lib/components/SecurityPicker.svelte`. A page that shows it
+  spreads `securityPickerActions` into its actions and `await loadSecurityPicker()` into its load
+  (`src/lib/server/actions/security-picker.ts`). Picking dedupes on `{ticker, market}` and calls
+  `backfillNewSecurity` (`market-data/backfill.ts`, wired up in #470) only for a new Security.
+
+---
+
 ## Auth
 
 - `src/lib/server/auth.ts` — `createAppAuth` from `@sheppakai/shared/auth-config` (invite-only,
