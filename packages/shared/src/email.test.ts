@@ -261,6 +261,50 @@ describe('createAuthEmails', () => {
 		expect(sent().html).toContain('<p>Solo</p>');
 	});
 
+	it('uses the purple fallback when no theme is passed', async () => {
+		await emails.sendPasswordResetEmail('user@example.com', 'User', 'https://app/reset');
+
+		expect(sent().html).toContain('linear-gradient(135deg, #667eea 0%, #764ba2 100%)');
+	});
+
+	it('uses the custom theme for the header and every button', async () => {
+		const themed = createAuthEmails({
+			mailer,
+			appName: 'Themed',
+			theme: {
+				headerAccent: '#111111 0%, #222222 100%',
+				buttonAccent: '#333333 0%, #444444 100%',
+				linkColor: '#555555'
+			}
+		});
+		const sends = [
+			() => themed.sendVerificationEmail('a@b.c', 'A', 'https://app/verify'),
+			() => themed.sendPasswordResetEmail('a@b.c', 'A', 'https://app/reset'),
+			() =>
+				themed.sendPasskeyAddedEmail({
+					to: 'a@b.c',
+					name: 'A',
+					deviceName: null,
+					addedAt: new Date(0),
+					profileUrl: 'https://app/profile'
+				})
+		];
+
+		for (const send of sends) {
+			mailer.send.mockClear();
+			await send();
+			const { html } = sent();
+			expect(html).toContain(
+				'<div style="background: linear-gradient(135deg, #111111 0%, #222222 100%);'
+			);
+			expect(html).toContain(
+				'style="background: linear-gradient(135deg, #333333 0%, #444444 100%); color: white;'
+			);
+			expect(html).not.toContain('#667eea');
+			expect(html).not.toContain('#764ba2');
+		}
+	});
+
 	it('rethrows a mailer failure', async () => {
 		mailer.send.mockRejectedValueOnce(new Error('network down'));
 

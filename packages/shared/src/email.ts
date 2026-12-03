@@ -14,7 +14,22 @@ export function escapeHtml(value: string): string {
 	return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 }
 
-const DEFAULT_ACCENT = '#667eea 0%, #764ba2 100%';
+/** An app's email colours, defined once in its email module so every email matches its icon. */
+export interface EmailTheme {
+	/** Header gradient color stops, e.g. `'#ea580c 0%, #c2410c 100%'`. */
+	headerAccent: string;
+	/** Button gradient color stops. Dark enough for white 16px bold text (4.5:1). */
+	buttonAccent: string;
+	/** Inline link color. */
+	linkColor: string;
+}
+
+/** Fallback for callers that pass no theme. Every app passes its own. */
+const DEFAULT_THEME: EmailTheme = {
+	headerAccent: '#667eea 0%, #764ba2 100%',
+	buttonAccent: '#667eea 0%, #764ba2 100%',
+	linkColor: '#667eea'
+};
 
 export interface EmailLayoutOptions {
 	/** `<title>` text. Plain text, escaped. */
@@ -41,7 +56,7 @@ export function renderEmailLayout({
 	subheading,
 	body,
 	footer,
-	accent = DEFAULT_ACCENT,
+	accent = DEFAULT_THEME.headerAccent,
 	headingColor = 'white',
 	maxWidth = '600px'
 }: EmailLayoutOptions): string {
@@ -133,8 +148,10 @@ export function createMailer({ apiKey, from, appName, logger }: MailerOptions) {
 
 export type Mailer = ReturnType<typeof createMailer>;
 
-export const EMAIL_BUTTON_STYLE =
-	'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block; font-size: 16px;';
+/** Inline style for an email call-to-action button with a gradient from `accent` color stops. */
+export function emailButtonStyle(accent: string): string {
+	return `background: linear-gradient(135deg, ${accent}); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block; font-size: 16px;`;
+}
 
 export interface PasswordChangedEmailPayload {
 	to: string;
@@ -163,6 +180,8 @@ export interface AuthEmailsOptions {
 	appName: string;
 	/** Footer line. Defaults to `appName`. */
 	footer?: string;
+	/** The app's email colours. Defaults to the shared fallback. */
+	theme?: EmailTheme;
 }
 
 /**
@@ -174,11 +193,17 @@ export interface AuthEmailsOptions {
  * The expiry lines must match `createAppAuth` in `./auth-config`: verification links
  * last 1 hour and reset links 10 minutes.
  */
-export function createAuthEmails({ mailer, appName, footer = appName }: AuthEmailsOptions) {
+export function createAuthEmails({
+	mailer,
+	appName,
+	footer = appName,
+	theme = DEFAULT_THEME
+}: AuthEmailsOptions) {
 	const app = escapeHtml(appName);
 	const subject = (text: string) => `[${appName}] ${text}`;
 	const layout = (title: string, heading: string, body: string) =>
-		renderEmailLayout({ title, heading, body, footer });
+		renderEmailLayout({ title, heading, body, footer, accent: theme.headerAccent });
+	const buttonStyle = emailButtonStyle(theme.buttonAccent);
 
 	async function sendVerificationEmail(to: string, name: string, verificationUrl: string) {
 		await mailer.send({
@@ -195,7 +220,7 @@ export function createAuthEmails({ mailer, appName, footer = appName }: AuthEmai
 			Please verify your email address to get started with ${app}.
 		</p>
 		<div style="text-align: center; margin: 30px 0;">
-			<a href="${escapeHtml(verificationUrl)}" style="${EMAIL_BUTTON_STYLE}">Verify Email Address</a>
+			<a href="${escapeHtml(verificationUrl)}" style="${buttonStyle}">Verify Email Address</a>
 		</div>
 		<p style="font-size: 14px; color: #6b7280; margin-top: 30px;">
 			If you weren't expecting this, you can safely ignore this email.
@@ -222,7 +247,7 @@ export function createAuthEmails({ mailer, appName, footer = appName }: AuthEmai
 			We received a request to reset your ${app} password. Click the button below to choose a new one.
 		</p>
 		<div style="text-align: center; margin: 30px 0;">
-			<a href="${escapeHtml(resetUrl)}" style="${EMAIL_BUTTON_STYLE}">Reset Password</a>
+			<a href="${escapeHtml(resetUrl)}" style="${buttonStyle}">Reset Password</a>
 		</div>
 		<p style="font-size: 14px; color: #6b7280; margin-top: 30px;">
 			If you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.
@@ -293,7 +318,7 @@ export function createAuthEmails({ mailer, appName, footer = appName }: AuthEmai
 		<p style="font-size: 14px; margin-bottom: 8px;"><strong>Passkey:</strong> ${deviceName}</p>
 		<p style="font-size: 14px; margin-bottom: 20px;"><strong>When:</strong> ${addedAtText}</p>
 		<div style="text-align: center; margin: 30px 0;">
-			<a href="${escapeHtml(payload.profileUrl)}" style="${EMAIL_BUTTON_STYLE}">View your passkeys</a>
+			<a href="${escapeHtml(payload.profileUrl)}" style="${buttonStyle}">View your passkeys</a>
 		</div>
 		<p style="font-size: 14px; color: #6b7280; margin-top: 20px;">
 			Didn't do this? Reset your password now (choose <strong>Forgot password</strong> on the sign-in page). A reset signs out every device and removes every passkey, including this one.

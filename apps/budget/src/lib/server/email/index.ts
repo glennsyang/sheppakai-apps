@@ -2,9 +2,10 @@ import { BREVO_API_KEY, BREVO_FROM_ADDRESS } from '$app/env/private';
 import {
 	createAuthEmails,
 	createMailer,
-	EMAIL_BUTTON_STYLE,
+	emailButtonStyle,
 	escapeHtml,
-	renderEmailLayout
+	renderEmailLayout,
+	type EmailTheme
 } from '@sheppakai/shared/email';
 import type { WelcomeEmailPayload } from '@sheppakai/shared/welcome';
 
@@ -30,16 +31,29 @@ const invoiceMailer = createMailer({
 
 const FOOTER = 'Sheppakai Budget - Your Personal Finance Companion';
 
+/** Colours of the app icon (teal). Every email this app sends uses them, except the ones with their own accent. */
+const EMAIL_THEME: EmailTheme = {
+	headerAccent: '#2ea49b 0%, #206a7f 100%',
+	buttonAccent: '#206a7f 0%, #17505f 100%',
+	linkColor: '#206a7f'
+};
+
 export const {
 	sendVerificationEmail,
 	sendPasswordResetEmail,
 	sendPasswordChangedEmail,
 	sendPasskeyAddedEmail,
 	sendNewUserEmail
-} = createAuthEmails({ mailer, appName: 'Sheppakai Budget', footer: FOOTER });
+} = createAuthEmails({ mailer, theme: EMAIL_THEME, appName: 'Sheppakai Budget', footer: FOOTER });
 
 function layout(title: string, heading: string, body: string): string {
-	return renderEmailLayout({ title, heading, body, footer: FOOTER });
+	return renderEmailLayout({
+		title,
+		heading,
+		body,
+		accent: EMAIL_THEME.headerAccent,
+		footer: FOOTER
+	});
 }
 
 export type WeeklySummaryCategory = {
@@ -154,6 +168,7 @@ export async function sendWeeklySummaryEmail(payload: WeeklySummaryEmailPayload)
 			heading: 'Weekly Budget Summary',
 			subheading: `${payload.monthLabel} (month-to-date)`,
 			footer: 'Sheppakai Budget',
+			accent: EMAIL_THEME.headerAccent,
 			maxWidth: '720px',
 			body: `
 		<p style="font-size: 16px; margin: 0 0 18px;">Hi ${escapeHtml(payload.name)},</p>
@@ -256,11 +271,11 @@ export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
 			An account has been created for you on Sheppakai Budget. To get started, choose your own password (at least 12 characters):
 		</p>
 		<div style="text-align: center; margin: 30px 0;">
-			<a href="${setPasswordUrl}" style="${EMAIL_BUTTON_STYLE}">Set Your Password</a>
+			<a href="${setPasswordUrl}" style="${emailButtonStyle(EMAIL_THEME.buttonAccent)}">Set Your Password</a>
 		</div>
 		<p style="font-size: 14px; margin-bottom: 8px;"><strong>Then sign in:</strong></p>
 		<ol style="font-size: 14px; margin: 0 0 20px; padding-left: 20px;">
-			<li>Go to <a href="${signInUrl}">${signInUrl}</a> and sign in with your email and new password.</li>
+			<li>Go to <a href="${signInUrl}" style="color: ${EMAIL_THEME.linkColor};">${signInUrl}</a> and sign in with your email and new password.</li>
 			<li>On your first sign-in you'll get a verification email. Click the link in it to finish signing in.</li>
 			<li>You can change your password any time from your Profile page.</li>
 		</ol>
