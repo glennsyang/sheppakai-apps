@@ -1,11 +1,11 @@
 ---
 name: restore-db-backup
-description: Restore a Database Backup GitHub Actions artifact (a zip containing a gpg-encrypted SQL dump) into the local dev SQLite database for the budget, synapse, or mealplanner app. Use when the user has downloaded a db-backup-<app>-*.zip and wants to restore/reset their local dev db from it, or asks to "restore the backup", "load prod data locally", or similar for any of these three apps.
+description: Restore a Database Backup GitHub Actions artifact (a zip containing a gpg-encrypted SQL dump) into the local dev SQLite database for the budget, invest, synapse, or mealplanner app. Use when the user has downloaded a db-backup-<app>-*.zip and wants to restore/reset their local dev db from it, or asks to "restore the backup", "load prod data locally", or similar for any of these four apps.
 ---
 
 # Restore DB backup
 
-All three apps share one `Database Backup` GitHub Actions workflow
+All four apps share one `Database Backup` GitHub Actions workflow
 (`.github/workflows/backup-database.yml`, dispatched with an `app` input): it dumps that
 app's production SQLite db, gzips it, and GPG-encrypts it with the app environment's
 `BACKUP_ENCRYPTION_PASSPHRASE` before uploading it as a `db-backup-<app>-<timestamp>`
@@ -18,7 +18,7 @@ app's local dev db in one step.
 ## Running it
 
 ```bash
-<skill-dir>/scripts/restore-db-backup.sh --app <budget|synapse|mealplanner> [--zip <path>]
+<skill-dir>/scripts/restore-db-backup.sh --app <budget|invest|synapse|mealplanner> [--zip <path>]
 ```
 
 Replace `<skill-dir>` with this skill's own base directory (shown when the skill loads).
@@ -46,7 +46,7 @@ With `--yes`, it backs up the existing local db alongside itself
 (`<db>.backup-<timestamp>`) before replacing it — never deletes without a copy — then
 restores the dump into a fresh db file, runs `PRAGMA integrity_check`, and prints a row
 count per table so you can eyeball that the restore looks sane. Table names come from
-`sqlite_master` at runtime rather than being hardcoded, since the three apps have
+`sqlite_master` at runtime rather than being hardcoded, since the four apps have
 different schemas.
 
 ## Where things come from
@@ -62,7 +62,7 @@ fast with a clear error rather than guessing.
 The dump contains full production data — password hashes, live session tokens, all
 financial/personal records. It's written unencrypted to
 `~/Downloads/SheppakaiBudget-Backups/<app>-backup-<timestamp>.sql` (that folder name is
-intentionally shared across all three apps, each file prefixed by app name). Don't
+intentionally shared across all four apps, each file prefixed by app name). Don't
 upload, paste, or otherwise move that file anywhere else. It's fine to periodically clear
 out old ones — the underlying encrypted `.zip` in `~/Downloads` is what to keep for
 long-term retention.

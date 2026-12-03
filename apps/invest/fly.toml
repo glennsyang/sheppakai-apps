@@ -1,0 +1,35 @@
+app = 'sheppakai-invest'
+primary_region = 'yyz'
+
+[build]
+
+[env]
+  # Fly's proxy terminates TCP, so the socket address is the proxy's, not the
+  # client's. Make getClientAddress() (used by the auth rate limiter) read the
+  # real client IP from the header Fly sets on every proxied request.
+  ADDRESS_HEADER = 'Fly-Client-IP'
+  # Real prices from EODHD (the default, fake, serves canned data). EODHD_API_KEY is a Fly secret.
+  MARKET_DATA_PROVIDER = 'eodhd'
+
+[[mounts]]
+  source = 'sheppakai_invest_data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = '1m0s'
+    timeout = '5s'
+    grace_period = '30s'
+    method = 'get'
+    path = '/api/healthz'
+
+[[vm]]
+  memory = '512mb'
+  cpu_kind = 'shared'
+  cpus = 1

@@ -16,8 +16,8 @@ import { resolveMarketDataConfig } from '#lib/server/market-data/config.js';
 
 Sentry.init({
 	dsn: SENTRY_DSN,
-	// Off in dev, and off everywhere until invest has a Sentry project DSN (SENTRY_DSN).
-	enabled: !dev && SENTRY_DSN !== undefined,
+	// Dev gets the same project DSN (the env.ts default); keep dev errors out of the Sentry feed.
+	enabled: !dev,
 	tracesSampleRate: 1.0,
 	// Same restrictive baseline as hooks.client.ts. Loosening it server-side would let Sentry
 	// capture cookies, bodies and full headers — including the auth session cookie — which the
