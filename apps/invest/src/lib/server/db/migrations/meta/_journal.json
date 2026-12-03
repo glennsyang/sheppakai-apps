@@ -15,6 +15,13 @@
 			"when": 1796253697043,
 			"tag": "0001_investment_account",
 			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "6",
+			"when": 1796328425796,
+			"tag": "0002_security_and_call_budget",
+			"breakpoints": true
 		}
 	]
 }
