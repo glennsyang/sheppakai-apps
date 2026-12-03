@@ -83,6 +83,13 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   or breaks the Tracked securities cap (`src/lib/server/tracked-securities.ts`, which Watchlist and
   Alerts will reuse).
 - An Account with Transactions can't be deleted (409 from `deleteAccount`).
+- A Dividend is an `investment_transaction` row of type `dividend`: net `amount` received and
+  `withholding_tax` (info only), with quantity / price / commission at zero. It has its own form
+  (`createDividend` / `updateDividend`, `dividend-dialog.svelte`); the write guard refuses one with
+  no Buy of its Security in its Account on or before its date, and `deriveHoldings` adds its net
+  amount to the Holding's `dividendsNative` / `dividendsCad` (total return inputs).
+- The dashboard's Dividends tab comes from `dividendsForUser` (`src/lib/server/dividends.ts`) and
+  the pure `summarizeDividends` (`src/lib/dividends.ts`), as of today in `APP_TIME_ZONE`.
 
 ---
 

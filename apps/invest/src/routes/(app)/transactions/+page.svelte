@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
+	import CoinsIcon from '@lucide/svelte/icons/coins';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
@@ -10,29 +11,54 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { formatMoney } from '#lib/decimal.js';
-	import { TRANSACTION_TYPE_LABELS } from '#lib/transactions.js';
+	import { type TradeType, TRANSACTION_TYPE_LABELS } from '#lib/transactions.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageProps } from './$types';
+	import DividendDialog from './dividend-dialog.svelte';
 	import TransactionDialog from './transaction-dialog.svelte';
 
 	let { data }: PageProps = $props();
 
 	type Row = (typeof data.transactions)[number];
+	type TradeRow = Row & { type: TradeType };
 
-	let editing = $state<Row | null>(null);
+	let editing = $state<TradeRow | null>(null);
 	let dialogOpen = $state(false);
+	let editingDividend = $state<Row | null>(null);
+	let dividendOpen = $state(false);
 	let deleting = $state<Row | null>(null);
 	let deleteOpen = $state(false);
+
+	let buys = $derived(data.transactions.filter((row) => row.type === 'buy'));
 
 	function startAdd() {
 		editing = null;
 		dialogOpen = true;
 	}
 
+	function startAddDividend() {
+		editingDividend = null;
+		dividendOpen = true;
+	}
+
 	function startEdit(row: Row) {
-		editing = row;
-		dialogOpen = true;
+		if (row.type === 'dividend') {
+			editingDividend = row;
+			dividendOpen = true;
+		} else {
+			editing = row as TradeRow;
+			dialogOpen = true;
+		}
+	}
+
+	function deleteMessage(row: Row) {
+		const date = formatLocalTimestamp(row.date);
+		const what =
+			row.type === 'dividend'
+				? `${row.ticker} dividend of ${formatMoney(row.amount)} ${row.currency}`
+				: `${row.type} of ${row.quantity} ${row.ticker}`;
+		return `Delete the ${what} on ${date}? Holdings are worked out again without it.`;
 	}
 
 	function startDelete(row: Row) {
@@ -43,9 +69,13 @@
 
 <PageShell
 	title="Transactions"
-	subtitle="Buys and sells in every account. Holdings are worked out from these."
+	subtitle="Buys, sells and dividends in every account. Holdings are worked out from these."
 >
 	{#snippet actions()}
+		<Button variant="outline" onclick={startAddDividend} disabled={buys.length === 0}>
+			<CoinsIcon class="size-4" />
+			Add dividend
+		</Button>
 		<Button onclick={startAdd} disabled={data.accounts.length === 0}>
 			<PlusIcon class="size-4" />
 			Add transaction
@@ -79,9 +109,9 @@
 						<Table.Head>Security</Table.Head>
 						<Table.Head class="text-right">Quantity</Table.Head>
 						<Table.Head class="text-right">Price</Table.Head>
-						<Table.Head class="text-right">Commission</Table.Head>
+						<Table.Head class="text-right">Commission / withheld</Table.Head>
 						<Table.Head class="text-right">FX rate</Table.Head>
-						<Table.Head class="text-right">Realized gain</Table.Head>
+						<Table.Head class="text-right">Realized gain / received</Table.Head>
 						<Table.Head class="w-12"><span class="sr-only">Actions</span></Table.Head>
 					</Table.Row>
 				</Table.Header>
@@ -98,15 +128,33 @@
 									<p class="text-muted-foreground max-w-48 truncate text-xs">{row.note}</p>
 								{/if}
 							</Table.Cell>
-							<Table.Cell class="text-right tabular-nums">{row.quantity}</Table.Cell>
-							<Table.Cell class="text-right tabular-nums">
-								{formatMoney(row.price)}
-								<span class="text-muted-foreground text-xs">{row.currency}</span>
-							</Table.Cell>
-							<Table.Cell class="text-right tabular-nums">{formatMoney(row.commission)}</Table.Cell>
+							{#if row.type === 'dividend'}
+								<Table.Cell class="text-muted-foreground text-right">—</Table.Cell>
+								<Table.Cell class="text-muted-foreground text-right">—</Table.Cell>
+								<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+									{#if row.withholdingTax !== '0'}
+										{formatMoney(row.withholdingTax)}
+										<span class="text-muted-foreground text-xs">{row.currency}</span>
+									{:else}
+										<span class="text-muted-foreground">—</span>
+									{/if}
+								</Table.Cell>
+							{:else}
+								<Table.Cell class="text-right tabular-nums">{row.quantity}</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{formatMoney(row.price)}
+									<span class="text-muted-foreground text-xs">{row.currency}</span>
+								</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{formatMoney(row.commission)}
+								</Table.Cell>
+							{/if}
 							<Table.Cell class="text-right tabular-nums">{row.fxRate}</Table.Cell>
 							<Table.Cell class="text-right whitespace-nowrap tabular-nums">
-								{#if row.realizedNative !== null && row.realizedCad !== null}
+								{#if row.type === 'dividend'}
+									{formatMoney(row.amount)}
+									<span class="text-muted-foreground text-xs">{row.currency}</span>
+								{:else if row.realizedNative !== null && row.realizedCad !== null}
 									{formatMoney(row.realizedNative)}
 									<span class="text-muted-foreground text-xs">{row.currency}</span>
 									{#if row.currency !== 'CAD'}
@@ -138,12 +186,18 @@
 	callsLeft={data.callsLeft}
 />
 
+<DividendDialog
+	bind:open={dividendOpen}
+	dividend={editingDividend}
+	accounts={data.accounts}
+	securities={data.securities}
+	{buys}
+/>
+
 <ConfirmModal
 	bind:open={deleteOpen}
 	title="Delete transaction"
-	message={deleting
-		? `Delete the ${deleting.type} of ${deleting.quantity} ${deleting.ticker} on ${formatLocalTimestamp(deleting.date)}? Holdings are worked out again without it.`
-		: 'Delete this transaction?'}
+	message={deleting ? deleteMessage(deleting) : 'Delete this transaction?'}
 	confirmButtonText="Delete"
 	id={deleting?.id}
 	actionUrl="?/deleteTransaction"

@@ -6,7 +6,7 @@ import investmentAccount from './investmentAccount';
 import security from './security';
 import user from './user';
 
-// A glossary **Transaction** (Buy or Sell for now; Dividend later). Named `investment_transaction`
+// A glossary **Transaction**: a Buy, Sell or Dividend. Named `investment_transaction`
 // to match `investment_account` and stay clear of the SQL keyword. Amounts are decimal strings
 // (`#lib/decimal.ts`), never REAL. Holdings are derived from these rows and never stored.
 const investmentTransaction = sqliteTable(
@@ -32,6 +32,10 @@ const investmentTransaction = sqliteTable(
 		quantity: text('quantity').notNull(),
 		price: text('price').notNull(),
 		commission: text('commission').notNull().default('0'),
+		// A Dividend's net amount received (native, total) and the withholding tax deducted (info
+		// only). Zero on a Buy or Sell, whose quantity, price and commission are zero on a Dividend.
+		amount: text('amount').notNull().default('0'),
+		withholdingTax: text('withholding_tax').notNull().default('0'),
 		fxRate: text('fx_rate').notNull(),
 		note: text('note'),
 		createdAt: integer('created_at', { mode: 'timestamp' })

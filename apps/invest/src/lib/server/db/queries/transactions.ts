@@ -21,6 +21,7 @@ const derivationColumns = {
 	quantity: investmentTransaction.quantity,
 	price: investmentTransaction.price,
 	commission: investmentTransaction.commission,
+	amount: investmentTransaction.amount,
 	fxRate: investmentTransaction.fxRate
 };
 
@@ -31,6 +32,7 @@ export const transactionQueries = {
 			.select({
 				...derivationColumns,
 				note: investmentTransaction.note,
+				withholdingTax: investmentTransaction.withholdingTax,
 				accountName: investmentAccount.name,
 				ticker: security.ticker,
 				market: security.market,
@@ -45,6 +47,29 @@ export const transactionQueries = {
 	/** What the derivation needs, for every user's Transactions (the tracked cap counts them all). */
 	allForDerivation: (db: SyncDb): HoldingTransaction[] =>
 		db.select(derivationColumns).from(investmentTransaction).all(),
+
+	/** The user's Dividends with their Account and Security, newest first. */
+	dividendsByUserId: (userId: string) =>
+		getDb()
+			.select({
+				id: investmentTransaction.id,
+				date: investmentTransaction.date,
+				amount: investmentTransaction.amount,
+				withholdingTax: investmentTransaction.withholdingTax,
+				fxRate: investmentTransaction.fxRate,
+				accountName: investmentAccount.name,
+				ticker: security.ticker,
+				market: security.market,
+				currency: security.currency
+			})
+			.from(investmentTransaction)
+			.innerJoin(investmentAccount, eq(investmentAccount.id, investmentTransaction.accountId))
+			.innerJoin(security, eq(security.id, investmentTransaction.securityId))
+			.where(
+				and(eq(investmentTransaction.userId, userId), eq(investmentTransaction.type, 'dividend'))
+			)
+			.orderBy(desc(investmentTransaction.date), desc(investmentTransaction.entryOrder))
+			.all(),
 
 	/** What the derivation needs, for the user's Transactions. */
 	forDerivationByUserId: (userId: string): HoldingTransaction[] =>

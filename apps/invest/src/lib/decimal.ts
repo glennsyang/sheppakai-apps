@@ -1,7 +1,8 @@
 import BigConstructor, { type Big } from 'big.js';
 
 // The one decimal module. Amounts are stored as decimal strings in TEXT columns and never pass
-// through a JS number for arithmetic: quantity 6 dp, price and commission 4 dp, FX rate 6 dp.
+// through a JS number for arithmetic: quantity 6 dp, price, commission and dividend amounts 4 dp,
+// FX rate 6 dp.
 // Derived figures keep full precision and are rounded to cents only for display.
 
 export type Decimal = Big;
@@ -13,6 +14,8 @@ D.RM = D.roundHalfUp;
 
 export const QUANTITY_DP = 6;
 export const PRICE_DP = 4;
+/** A Dividend's amount received and withholding tax. */
+export const AMOUNT_DP = 4;
 export const FX_RATE_DP = 6;
 
 export const ZERO: Decimal = D(0);

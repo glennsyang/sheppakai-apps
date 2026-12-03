@@ -22,15 +22,21 @@ function tx(
 		quantity,
 		price,
 		commission: '0',
+		amount: '0',
 		fxRate: '1',
 		...extra
 	};
 }
 
+/** A Dividend of `amount` received (net, native) in the TFSA's VTI. */
+function dividend(date: string, amount: string, extra: Partial<HoldingTransaction> = {}) {
+	return tx('buy', date, '0', '0', { type: 'dividend', amount, ...extra });
+}
+
 /** The one holding's figures as plain strings (full precision). */
 function only(transactions: HoldingTransaction[]) {
 	const result = deriveHoldings(transactions);
-	if (!result.ok) throw new Error(`unexpected below-zero at ${result.belowZero.transaction.id}`);
+	if (!result.ok) throw new Error('unexpected refusal');
 	expect(result.holdings).toHaveLength(1);
 	const h = result.holdings[0];
 	return {
@@ -40,7 +46,9 @@ function only(transactions: HoldingTransaction[]) {
 		averageCostNative: h.averageCostNative?.toFixed(4) ?? null,
 		averageCostCad: h.averageCostCad?.toFixed(4) ?? null,
 		realizedNative: h.realizedNative.toString(),
-		realizedCad: h.realizedCad.toString()
+		realizedCad: h.realizedCad.toString(),
+		dividendsNative: h.dividendsNative.toString(),
+		dividendsCad: h.dividendsCad.toString()
 	};
 }
 
@@ -55,7 +63,9 @@ describe('deriveHoldings', () => {
 			averageCostNative: '100.5000',
 			averageCostCad: '135.6750',
 			realizedNative: '0',
-			realizedCad: '0'
+			realizedCad: '0',
+			dividendsNative: '0',
+			dividendsCad: '0'
 		});
 	});
 
@@ -70,7 +80,7 @@ describe('deriveHoldings', () => {
 		tx('sell', '2024-03-10', '5', '130', { commission: '10', fxRate: '1.35' });
 
 	it('removes qty × average on a partial sell and leaves the average unchanged', () => {
-		expect(only([...buys(), partialSell()])).toEqual({
+		expect(only([...buys(), partialSell()])).toMatchObject({
 			quantity: '15',
 			costNative: '1650',
 			costCad: '2235',
@@ -105,7 +115,7 @@ describe('deriveHoldings', () => {
 				tx('sell', '2024-04-10', '15', '100', { fxRate: '1.25' }),
 				tx('buy', '2024-05-10', '4', '50', { fxRate: '1.5' })
 			])
-		).toEqual({
+		).toMatchObject({
 			quantity: '4',
 			costNative: '200',
 			costCad: '300',
@@ -149,7 +159,7 @@ describe('deriveHoldings', () => {
 describe('the below-zero guard', () => {
 	function belowZeroAt(transactions: HoldingTransaction[]) {
 		const result = deriveHoldings(transactions);
-		return result.ok ? null : result.belowZero;
+		return 'belowZero' in result ? result.belowZero : null;
 	}
 
 	it('applies Transactions in date order, whatever order they arrive in', () => {
@@ -196,5 +206,64 @@ describe('the below-zero guard', () => {
 				tx('sell', '2024-01-02', '0.333333', '100')
 			])
 		).toBeNull();
+	});
+});
+
+describe('dividends', () => {
+	it('adds each net amount to the holding, in native and in CAD at its own rate', () => {
+		expect(
+			only([
+				tx('buy', '2024-01-10', '10', '100', { fxRate: '1.35' }),
+				dividend('2024-03-15', '12.34', { fxRate: '1.36' }),
+				dividend('2024-06-15', '12.5', { fxRate: '1.4' })
+			])
+		).toMatchObject({
+			quantity: '10',
+			costNative: '1000',
+			dividendsNative: '24.84',
+			dividendsCad: '34.2824'
+		});
+	});
+
+	it('leaves quantity, cost and average cost alone', () => {
+		expect(
+			only([tx('buy', '2024-01-10', '10', '100'), dividend('2024-03-15', '8.5')])
+		).toMatchObject({
+			quantity: '10',
+			costNative: '1000',
+			averageCostNative: '100.0000',
+			dividendsNative: '8.5'
+		});
+	});
+
+	it('keeps dividends received before a sell-out', () => {
+		expect(
+			only([
+				tx('buy', '2024-01-10', '10', '100'),
+				dividend('2024-03-15', '5'),
+				tx('sell', '2024-04-01', '10', '100'),
+				dividend('2024-04-15', '5')
+			])
+		).toMatchObject({ quantity: '0', dividendsNative: '10' });
+	});
+
+	function noPriorBuyAt(transactions: HoldingTransaction[]) {
+		const result = deriveHoldings(transactions);
+		return 'noPriorBuy' in result ? result.noPriorBuy : null;
+	}
+
+	it('refuses a dividend with no buy of the security in that account', () => {
+		const paid = dividend('2024-03-15', '5');
+		expect(noPriorBuyAt([tx('buy', '2024-01-10', '10', '100', { accountId: 'rrsp' }), paid])).toBe(
+			paid
+		);
+	});
+
+	it('refuses a dividend dated before the first buy, and allows one on the same date', () => {
+		const early = dividend('2024-01-09', '5');
+		expect(noPriorBuyAt([tx('buy', '2024-01-10', '10', '100'), early])).toBe(early);
+
+		const sameDay = dividend('2024-01-10', '5');
+		expect(noPriorBuyAt([sameDay, tx('buy', '2024-01-10', '10', '100')])).toBeNull();
 	});
 });

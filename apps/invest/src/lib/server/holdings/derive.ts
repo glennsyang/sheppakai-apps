@@ -17,6 +17,8 @@ export type HoldingTransaction = {
 	quantity: string;
 	price: string;
 	commission: string;
+	/** A Dividend's net amount received (native, total); zero on a Buy or Sell. */
+	amount: string;
 	/** CAD per unit of the Security's native currency, fixed on the Transaction (ADR 0001). */
 	fxRate: string;
 };
@@ -33,6 +35,9 @@ type Holding = {
 	/** Realized gain of every sell so far, including sells before a sell-out and re-buy. */
 	realizedNative: Decimal;
 	realizedCad: Decimal;
+	/** Net dividends received so far (withholding tax is not counted), a Total return input. */
+	dividendsNative: Decimal;
+	dividendsCad: Decimal;
 };
 
 /** A sell's realized gain: proceeds after commission minus the average cost of the shares sold. */
@@ -48,7 +53,9 @@ type DeriveResult =
 			/** Realized gain of each sell, by Transaction id. */
 			realized: Map<string, RealizedGain>;
 	  }
-	| { ok: false; belowZero: BelowZero };
+	| { ok: false; belowZero: BelowZero }
+	/** The first Dividend, in date order, with no Buy on or before its date in its Account. */
+	| { ok: false; noPriorBuy: HoldingTransaction };
 
 /** A Holding while the timeline is being applied, before its averages are worked out. */
 type RunningHolding = Omit<Holding, 'averageCostNative' | 'averageCostCad'>;
@@ -88,6 +95,21 @@ function applySell(holding: RunningHolding, t: HoldingTransaction): RealizedGain
 	return gain;
 }
 
+function applyDividend(holding: RunningHolding, t: HoldingTransaction) {
+	holding.dividendsNative = holding.dividendsNative.plus(t.amount);
+	holding.dividendsCad = holding.dividendsCad.plus(dec(t.amount).times(t.fxRate));
+}
+
+/** The date of the first Buy of each Account and Security. */
+function firstBuyDates(transactions: HoldingTransaction[]) {
+	const dates = new Map<string, string>();
+	for (const t of transactions) {
+		const first = dates.get(key(t));
+		if (t.type === 'buy' && (first === undefined || t.date < first)) dates.set(key(t), t.date);
+	}
+	return dates;
+}
+
 /** Date order, then entry order for Transactions on the same date. */
 function byDateThenEntry(a: HoldingTransaction, b: HoldingTransaction) {
 	if (a.date !== b.date) return a.date < b.date ? -1 : 1;
@@ -96,7 +118,9 @@ function byDateThenEntry(a: HoldingTransaction, b: HoldingTransaction) {
 
 /**
  * Derives every Holding from `transactions` (in any order), applying them in date order then
- * entry order. Fails at the first sell that would take a holding below zero at that point.
+ * entry order. Fails at the first sell that would take a holding below zero at that point, or at
+ * the first Dividend with no Buy of its Security in its Account on or before its date (the
+ * quantity held then is not checked).
  *
  * Seam for Splits (a later ticket): a Split belongs to the Security, not a Transaction. It will
  * join this timeline as its own event on its ex-date (multiplying each holding's quantity by the
@@ -105,6 +129,7 @@ function byDateThenEntry(a: HoldingTransaction, b: HoldingTransaction) {
 export function deriveHoldings(transactions: HoldingTransaction[]): DeriveResult {
 	const running = new Map<string, RunningHolding>();
 	const realized = new Map<string, RealizedGain>();
+	const firstBuy = firstBuyDates(transactions);
 
 	for (const t of transactions.toSorted(byDateThenEntry)) {
 		let holding = running.get(key(t));
@@ -116,12 +141,18 @@ export function deriveHoldings(transactions: HoldingTransaction[]): DeriveResult
 				costNative: ZERO,
 				costCad: ZERO,
 				realizedNative: ZERO,
-				realizedCad: ZERO
+				realizedCad: ZERO,
+				dividendsNative: ZERO,
+				dividendsCad: ZERO
 			};
 			running.set(key(t), holding);
 		}
 		if (t.type === 'buy') applyBuy(holding, t);
-		else if (dec(t.quantity).gt(holding.quantity)) {
+		else if (t.type === 'dividend') {
+			const bought = firstBuy.get(key(t));
+			if (bought === undefined || bought > t.date) return { ok: false, noPriorBuy: t };
+			applyDividend(holding, t);
+		} else if (dec(t.quantity).gt(holding.quantity)) {
 			return { ok: false, belowZero: { transaction: t, held: holding.quantity } };
 		} else realized.set(t.id, applySell(holding, t));
 	}
@@ -135,11 +166,11 @@ export function deriveHoldings(transactions: HoldingTransaction[]): DeriveResult
 }
 
 /**
- * `deriveHoldings` for Transactions already stored, which the write guard keeps at or above zero;
- * throws if they somehow aren't.
+ * `deriveHoldings` for Transactions already stored, which the write guard keeps at or above zero
+ * and with a Buy before every Dividend; throws if they somehow aren't.
  */
 export function deriveStoredHoldings(transactions: HoldingTransaction[]) {
 	const result = deriveHoldings(transactions);
-	if (!result.ok) throw new Error('Stored transactions take a holding below zero');
+	if (!result.ok) throw new Error('Stored transactions fail the write guard');
 	return result;
 }
