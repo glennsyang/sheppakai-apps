@@ -58,7 +58,14 @@ fi
 
 read_env_var() {
   local key="$1"
-  grep -m1 "^${key}=" "$ENV_FILE" | cut -d= -f2- || true
+  local val
+  val="$(grep -m1 "^${key}=" "$ENV_FILE" | cut -d= -f2- || true)"
+  # Strip one pair of surrounding quotes (dotenv allows KEY="value" / KEY='value').
+  case "$val" in
+    \"*\") val="${val#\"}"; val="${val%\"}" ;;
+    \'*\') val="${val#\'}"; val="${val%\'}" ;;
+  esac
+  printf '%s' "$val"
 }
 
 DATABASE_URL="$(read_env_var DATABASE_URL)"
@@ -139,7 +146,11 @@ echo "Decrypting $(basename "$GPG_FILE")..."
 # appears in the process list. printf is a bash builtin, so no process gets it in argv.
 printf '%s' "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
   --passphrase-fd 0 \
-  --decrypt --output "$GZ_FILE" "$GPG_FILE" 2>/dev/null
+  --decrypt --output "$GZ_FILE" "$GPG_FILE" 2>"$WORKDIR/gpg.err" || {
+  echo "Error: gpg could not decrypt $(basename "$GPG_FILE") (wrong BACKUP_ENCRYPTION_PASSPHRASE?):" >&2
+  cat "$WORKDIR/gpg.err" >&2
+  exit 1
+}
 
 SQL_FILE="${GZ_FILE%.gz}"
 echo "Decompressing..."
