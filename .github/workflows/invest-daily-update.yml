@@ -1,0 +1,21 @@
+name: Invest Daily Update
+
+on:
+  schedule:
+    # 03:00 UTC every day, weekends included (after the US close; a weekend run catches up a
+    # failed Friday). Must match the Sentry monitor schedule in
+    # apps/invest/src/routes/api/cron/daily-update/+server.ts.
+    - cron: '0 3 * * *'
+  workflow_dispatch: # Allow manual trigger
+
+permissions: {}
+
+jobs:
+  daily-update:
+    uses: ./.github/workflows/cron-trigger.yml
+    secrets: inherit
+    with:
+      environment: invest
+      path: /api/cron/daily-update
+      # A run the provider cut short (rate limit or a refused API key) fails the workflow.
+      jq-check: '.result.stoppedBy == null'

@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import type { Security, SecurityValues } from '../../../securities';
 import { getDb } from '../index';
@@ -22,6 +22,17 @@ export const securityQueries = {
 			.select(columns)
 			.from(security)
 			.orderBy(sql`${security.ticker} collate nocase`, security.market),
+
+	/** The Securities with these ids, by ticker then market. */
+	listByIds: (ids: string[]): Security[] =>
+		ids.length === 0
+			? []
+			: getDb()
+					.select(columns)
+					.from(security)
+					.where(inArray(security.id, ids))
+					.orderBy(sql`${security.ticker} collate nocase`, security.market)
+					.all(),
 
 	/** The Security with this id, or `undefined`. */
 	findById: (db: SyncDb, id: string): Security | undefined =>

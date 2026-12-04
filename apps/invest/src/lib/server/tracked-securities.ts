@@ -4,6 +4,12 @@
 // (a Buy now; Watchlist and Alerts later) works out the tracked set before and after its change
 // and asks this module.
 
+import type { Security } from '#lib/securities.js';
+
+import { getDb } from './db/index';
+import { securityQueries, transactionQueries } from './db/queries';
+import { deriveStoredHoldings, type HoldingTransaction } from './holdings/derive';
+
 type TrackedCapResult = { ok: true } | { ok: false; reason: string };
 
 /**
@@ -28,4 +34,16 @@ export function checkTrackedCap({
 			`You already track ${max} securities, the most the Daily update can fetch each day. ` +
 			'Sell out of one (or take it off the watchlist and its alerts) before adding another.'
 	};
+}
+
+/** Securities held (above zero) in any Account. Stored Transactions never go below zero. */
+export function heldSecurityIds(transactions: HoldingTransaction[]): Set<string> {
+	const result = deriveStoredHoldings(transactions);
+	return new Set(result.holdings.filter((h) => h.quantity.gt(0)).map((h) => h.securityId));
+}
+
+/** The Tracked securities, by ticker: held in any Account (Watchlist and armed Alerts join later). */
+export function trackedSecurities(): Security[] {
+	const ids = heldSecurityIds(transactionQueries.allForDerivation(getDb()));
+	return securityQueries.listByIds([...ids]);
 }

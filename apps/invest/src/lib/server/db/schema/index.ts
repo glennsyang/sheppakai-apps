@@ -8,3 +8,6 @@ export { default as investmentAccount, investmentAccountRelations } from './inve
 export { default as providerCallCount } from './providerCallCount';
 export { default as security } from './security';
 export { default as investmentTransaction } from './investmentTransaction';
+export { default as securityClose } from './securityClose';
+export { default as fxRate } from './fxRate';
+export { default as dailyUpdateRun } from './dailyUpdateRun';

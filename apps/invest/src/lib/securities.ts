@@ -5,7 +5,7 @@ export const MARKETS = ['TSX', 'US'] as const;
 type Market = (typeof MARKETS)[number];
 
 export const CURRENCIES = ['CAD', 'USD'] as const;
-type Currency = (typeof CURRENCIES)[number];
+export type Currency = (typeof CURRENCIES)[number];
 
 export const SECURITY_TYPES = ['stock', 'etf'] as const;
 type SecurityType = (typeof SECURITY_TYPES)[number];

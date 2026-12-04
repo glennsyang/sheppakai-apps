@@ -16,6 +16,7 @@ import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/s
 import {
 	investmentAccountQueries,
 	securityQueries,
+	priceQueries,
 	transactionQueries
 } from '#lib/server/db/queries/index.js';
 import { realizedGainsForUser } from '#lib/server/holdings/index.js';
@@ -67,7 +68,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			...picker,
 			transactions,
 			accounts: await investmentAccountQueries.listByUserId(user.id),
-			securities: await securityQueries.list()
+			securities: await securityQueries.list(),
+			usdCadRates: priceQueries.fxRates('USD')
 		};
 	} catch (error) {
 		logger.error('Failed to load transactions:', error, { userId: user.id });
@@ -76,6 +78,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			transactions: [],
 			accounts: [],
 			securities: [],
+			usdCadRates: [],
 			loadError: 'Failed to load your transactions. Please try refreshing the page.'
 		};
 	}

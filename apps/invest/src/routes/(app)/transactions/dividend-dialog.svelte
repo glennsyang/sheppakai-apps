@@ -14,6 +14,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { createDividendSchema } from '#lib/formSchemas/index.js';
+	import { createFxPrefill, type StoredFxRate } from '#lib/fx.js';
 	import type { Security } from '#lib/securities.js';
 	import { TRANSACTION_NOTE_MAX, type TransactionValues } from '#lib/transactions.js';
 
@@ -27,12 +28,14 @@
 		/** The Dividend being edited, or `null` to add one. */
 		dividend: (TransactionValues & { id: string }) | null;
 		accounts: Account[];
+		/** Stored USD/CAD, oldest first, for the FX rate pre-fill. */
+		usdCadRates: StoredFxRate[];
 		securities: Security[];
 		/** The Account and Security of every Buy, to offer only Securities bought in an Account. */
 		buys: { accountId: string; securityId: string }[];
 	}
 
-	let { open = $bindable(), dividend, accounts, securities, buys }: Props = $props();
+	let { open = $bindable(), dividend, accounts, usdCadRates, securities, buys }: Props = $props();
 
 	const validators = zod4Client(createDividendSchema);
 
@@ -80,12 +83,13 @@
 		}
 	}
 
+	// Pre-fills the FX rate from stored USD/CAD (1 for a CAD Security); a typed rate is kept.
+	const fxPrefill = createFxPrefill(() => usdCadRates);
+
 	function chooseSecurity(id: string) {
 		$form.securityId = id;
 		const security = securities.find((s) => s.id === id);
-		// A CAD Security's rate to CAD is always 1 (the server stores 1 whatever is posted).
-		if (security?.currency === 'CAD') $form.fxRate = '1';
-		else if ($form.fxRate === '1') $form.fxRate = '';
+		$form.fxRate = fxPrefill.next($form.fxRate, security?.currency, $form.date);
 	}
 
 	// Seed the form each time the dialog opens, and only then.
@@ -106,6 +110,7 @@
 				: blank();
 			$errors = {};
 			$message = undefined;
+			fxPrefill.reset();
 		});
 	});
 
@@ -144,6 +149,12 @@
 						name="date"
 						type="date"
 						bind:value={$form.date}
+						onchange={(event) =>
+							($form.fxRate = fxPrefill.next(
+								$form.fxRate,
+								chosen?.currency,
+								event.currentTarget.value
+							))}
 						aria-invalid={$errors.date ? 'true' : undefined}
 						required
 					/>

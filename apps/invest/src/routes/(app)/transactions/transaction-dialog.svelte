@@ -15,6 +15,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { createTransactionSchema, type searchSecuritiesSchema } from '#lib/formSchemas/index.js';
+	import { createFxPrefill, type StoredFxRate } from '#lib/fx.js';
 	import type { Security } from '#lib/securities.js';
 	import {
 		TRADE_TYPES,
@@ -35,6 +36,8 @@
 		/** The Buy or Sell being edited, or `null` to add one. */
 		transaction: (TransactionValues & { id: string; type: TradeType }) | null;
 		accounts: Account[];
+		/** Stored USD/CAD, oldest first, for the FX rate pre-fill. */
+		usdCadRates: StoredFxRate[];
 		securities: Security[];
 		searchForm: SuperValidated<z.infer<typeof searchSecuritiesSchema>>;
 		callsLeft: number | null;
@@ -44,6 +47,7 @@
 		open = $bindable(),
 		transaction,
 		accounts,
+		usdCadRates,
 		securities,
 		searchForm,
 		callsLeft
@@ -92,12 +96,13 @@
 	let chosen = $derived(choices.find((s) => s.id === $form.securityId));
 	let isCad = $derived(chosen?.currency === 'CAD');
 
+	// Pre-fills the FX rate from stored USD/CAD (1 for a CAD Security); a typed rate is kept.
+	const fxPrefill = createFxPrefill(() => usdCadRates);
+
 	function chooseSecurity(id: string) {
 		$form.securityId = id;
 		const security = choices.find((s) => s.id === id);
-		// A CAD Security's rate to CAD is always 1 (the server stores 1 whatever is posted).
-		if (security?.currency === 'CAD') $form.fxRate = '1';
-		else if ($form.fxRate === '1') $form.fxRate = '';
+		$form.fxRate = fxPrefill.next($form.fxRate, security?.currency, $form.date);
 	}
 
 	function onPick(security: Security) {
@@ -126,6 +131,7 @@
 				: blank();
 			$errors = {};
 			$message = undefined;
+			fxPrefill.reset();
 		});
 	});
 
@@ -185,6 +191,12 @@
 						name="date"
 						type="date"
 						bind:value={$form.date}
+						onchange={(event) =>
+							($form.fxRate = fxPrefill.next(
+								$form.fxRate,
+								chosen?.currency,
+								event.currentTarget.value
+							))}
 						aria-invalid={$errors.date ? 'true' : undefined}
 						required
 					/>

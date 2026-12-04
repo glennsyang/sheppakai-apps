@@ -3,12 +3,11 @@ import { message, setMessage, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
 import { pickSecuritySchema, searchSecuritiesSchema } from '#lib/formSchemas/index.js';
-import type { Security } from '#lib/securities.js';
 import { requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
+import { backfillNewSecurity } from '#lib/server/daily-update.js';
 import { securityQueries } from '#lib/server/db/queries/index.js';
 import { logger } from '#lib/server/logger.js';
-import { backfillNewSecurity } from '#lib/server/market-data/backfill.js';
 import { getMarketData } from '#lib/server/market-data/index.js';
 import type { MarketDataFailure } from '#lib/server/market-data/types.js';
 
@@ -42,17 +41,6 @@ async function readCallsLeft(): Promise<number | null> {
 	} catch (error) {
 		logger.error('Failed to read the market data call budget:', error);
 		return null;
-	}
-}
-
-/** Fire-and-forget: a failed backfill must never fail the pick, which has already saved. */
-function startBackfill(security: Security) {
-	try {
-		backfillNewSecurity(security);
-	} catch (error) {
-		logger.error('Failed to start backfill for picked security', error, {
-			securityId: security.id
-		});
 	}
 }
 
@@ -97,7 +85,7 @@ export const securityPickerActions = {
 		const label = `${form.data.ticker} (${form.data.market})`;
 		try {
 			const { security, created } = await securityQueries.findOrCreate(form.data);
-			if (created) startBackfill(security);
+			if (created) void backfillNewSecurity(security);
 			setMessage(form, {
 				type: 'success',
 				text: created ? `${label} added.` : `${label} is already in your securities.`

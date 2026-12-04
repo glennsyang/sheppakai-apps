@@ -3,6 +3,7 @@
 
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
+	import PricesUpdated from '#lib/components/PricesUpdated.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
@@ -32,6 +33,9 @@
 				<DividendsTab dividends={data.dividends} />
 			</Tabs.Content>
 		</Tabs.Root>
+	{/if}
+	{#if data.lastDailyUpdate !== undefined}
+		<PricesUpdated run={data.lastDailyUpdate} />
 	{/if}
 </PageShell>
 

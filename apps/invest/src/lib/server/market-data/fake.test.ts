@@ -56,6 +56,13 @@ describe('fake adapter', () => {
 		expect(rates.every((row) => /^1\.\d{6}$/.test(row.rate))).toBe(true);
 	});
 
+	it('offers one year of history, like the EODHD free plan', async () => {
+		const rates = await value(fake.getFxRates('USD', 'CAD', '2000-01-01', '2026-12-03'));
+
+		expect(rates[0]?.date).toBe('2025-12-03');
+		expect(rates.at(-1)?.date).toBe('2026-12-03');
+	});
+
 	it('serves splits on or after the since date', async () => {
 		const aapl = { ticker: 'AAPL', market: 'US' } as const;
 

@@ -118,6 +118,17 @@ function* days(from: string, to: string): Generator<{ date: string; weekday: num
 	}
 }
 
+/**
+ * Like EODHD's free plan, history goes back one year before `to`, so a Backfill from a far-off
+ * floor gets a year of rows.
+ */
+function offered(from: string, to: string): string {
+	const yearBefore = new Date(Date.parse(`${to}T00:00:00Z`) - 365 * 86_400_000)
+		.toISOString()
+		.slice(0, 10);
+	return from > yearBefore ? from : yearBefore;
+}
+
 /** `units` ten-thousandths (or millionths, with `places` 6) as a decimal string. */
 function decimal(units: number, places: number): string {
 	const scale = 10 ** places;
@@ -143,7 +154,7 @@ export function createFakeAdapter(): MarketDataAdapter {
 			// A base price of $20–$320, moving up to ±5% a day around it.
 			const base = 200_000 + (hash(key(security)) % 3_000_000);
 			const closes = [];
-			for (const { date, weekday } of days(from, to)) {
+			for (const { date, weekday } of days(offered(from, to), to)) {
 				if (weekday === 0 || weekday === 6) continue;
 				const move = (hash(`${key(security)}:${date}`) % 1001) - 500;
 				closes.push({ date, close: decimal(base + Math.round((base * move) / 10_000), 4) });
@@ -152,7 +163,7 @@ export function createFakeAdapter(): MarketDataAdapter {
 		},
 
 		async getFxRates(_base, _quote, from, to) {
-			const rates = [...days(from, to)].map(({ date }) => ({
+			const rates = [...days(offered(from, to), to)].map(({ date }) => ({
 				date,
 				// 1.30–1.40 CAD per USD.
 				rate: decimal(1_300_000 + (hash(`USDCAD:${date}`) % 100_000), 6)
