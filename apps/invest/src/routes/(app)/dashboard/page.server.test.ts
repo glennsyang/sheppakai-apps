@@ -195,6 +195,24 @@ describe('dashboard load', () => {
 		expect(vfv?.latestClose).toEqual({ date: '2026-12-01', close: '120', stale: true });
 	});
 
+	it('counts shares bought on the latest close date from their price in Today', async () => {
+		// 10 more XEQT at 32.50 on the 2nd: the first 10 move 32 → 33, the new 10 move 32.50 → 33.
+		transaction({
+			accountId: 'tfsa',
+			securityId: 'xeqt',
+			type: 'buy',
+			date: '2026-12-02',
+			quantity: '10',
+			price: '32.5'
+		});
+
+		const data = await loadDashboard();
+		if (!data.valuation) throw new Error(`no valuation: ${data.loadError}`);
+		const xeqt = data.valuation.rows.find((r: { ticker: string }) => r.ticker === 'XEQT');
+		expect(xeqt).toMatchObject({ quantity: '20', todayCad: '15' });
+		expect(data.valuation.portfolio.todayCad).toBe('151.8'); // 136.8 VTI + 15
+	});
+
 	it('gives an Account whose Holdings all await a price no CAD value, never 0', async () => {
 		(state.db as ReturnType<typeof createTestDb>)
 			.insert(investmentAccount)

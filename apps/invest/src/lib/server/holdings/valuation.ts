@@ -9,10 +9,13 @@ import type { Holding } from './derive';
 // percentages are fractions (`'0.05'` is 5%).
 //
 // - Value: latest close × the newest stored USD/CAD (1 for CAD).
-// - Daily change compares the portfolio's two newest close dates, D and the one before, D′: each
-//   Holding's close on or before D × FX on or before D, minus its close on or before D′ × FX on or
-//   before D′. On a normal day that is its latest close against the one before; on a US-only
-//   holiday a US Holding's close is the same on both dates, so only the currency move shows.
+// - Daily change compares the portfolio's two newest close dates, D and the one before, D′. Each
+//   position is valued as it stood after each date's Transactions: quantity × its close on or
+//   before that date × FX on or before it. The change is the difference in (value − cost +
+//   realized gains) between the two, so shares bought in between count from their price, and
+//   shares sold count to theirs. With no Transactions in between, that is the quantity × the move
+//   in close × FX; on a US-only holiday a US close is the same on both dates, so only the currency
+//   move shows. Its percentage is on the value at D′ plus what was bought in between.
 // - Total return: (value + realized gains + net dividends − cost) ÷ what every buy cost (shares
 //   since sold included, so selling a winner doesn't inflate it), not annualized, in native (price
 //   only) and CAD (price plus currency effect, ADR 0001).
@@ -27,6 +30,8 @@ type StoredClose = { date: string; close: string };
 export type ValuationInput = {
 	/** Every derived Holding, sold-out ones included (their realized gains and dividends count). */
 	holdings: Holding[];
+	/** The Holdings derived from Transactions dated on or before D, and on or before D′. */
+	holdingsOn: { latest: Holding[]; previous: Holding[] };
 	securities: Map<string, { currency: Currency; market: Market }>;
 	/** Each Security's newest stored closes, newest first; the two newest are enough. */
 	recentCloses: Map<string, StoredClose[]>;
@@ -80,6 +85,32 @@ function closeOn(closes: StoredClose[], date: string | undefined) {
 
 const ratio = (amount: Decimal, base: Decimal) => (base.gt(0) ? amount.div(base).toString() : null);
 
+const keyOf = (h: { accountId: string; securityId: string }) =>
+	`${h.accountId}\u0000${h.securityId}`;
+
+/** A Holding's figures in one currency: native, or CAD at each Transaction's own rate. */
+const inNative = (h: Holding) => ({
+	cost: h.costNative,
+	realized: h.realizedNative,
+	bought: h.boughtNative
+});
+const inCad = (h: Holding) => ({ cost: h.costCad, realized: h.realizedCad, bought: h.boughtCad });
+
+/** What a position stood at after one date's Transactions: its value, and its gain before dividends. */
+function standing(
+	h: Holding | undefined,
+	figures: (h: Holding) => { cost: Decimal; realized: Decimal; bought: Decimal },
+	close: StoredClose | undefined,
+	rate: Decimal | undefined
+) {
+	if (!h) return { value: ZERO, gain: ZERO, bought: ZERO };
+	const { cost, realized, bought } = figures(h);
+	if (h.quantity.eq(0)) return { value: ZERO, gain: realized.minus(cost), bought };
+	if (!close || !rate) return undefined;
+	const value = h.quantity.times(close.close).times(rate);
+	return { value, gain: value.minus(cost).plus(realized), bought };
+}
+
 function totalReturn(value: Decimal, realized: Decimal, dividends: Decimal, cost: Decimal) {
 	return value.plus(realized).plus(dividends).minus(cost);
 }
@@ -98,11 +129,33 @@ export function valueHoldings(input: ValuationInput): {
 	};
 	const latestUsdCad = usdCadOn('USD', input.usdCad.at(-1)?.date);
 
+	const latestOn = new Map(input.holdingsOn.latest.map((h) => [keyOf(h), h]));
+	const previousOn = new Map(input.holdingsOn.previous.map((h) => [keyOf(h), h]));
+
+	/** One position's daily change, native or CAD; `null` when a close or rate it needs is missing. */
+	const dailyChange = (key: string, securityId: string, cad: boolean) => {
+		const security = input.securities.get(securityId);
+		if (!security || day === undefined || dayBefore === undefined) return null;
+		const closes = input.recentCloses.get(securityId) ?? [];
+		const figures = cad ? inCad : inNative;
+		const rateOn = (date: string) => (cad ? usdCadOn(security.currency, date) : dec(1));
+		const now = standing(latestOn.get(key), figures, closeOn(closes, day), rateOn(day));
+		const before = standing(
+			previousOn.get(key),
+			figures,
+			closeOn(closes, dayBefore),
+			rateOn(dayBefore)
+		);
+		if (!now || !before) return null;
+		return {
+			amount: now.gain.minus(before.gain),
+			base: before.value.plus(now.bought.minus(before.bought))
+		};
+	};
+
 	let valueCad = ZERO;
 	let investedCad = ZERO;
 	let returnCad = ZERO;
-	let todayCad: Decimal | null = null;
-	let previousCad = ZERO;
 	let awaitingPrice = 0;
 	let awaitingUsdCad = 0;
 	let valued = 0;
@@ -147,19 +200,15 @@ export function valueHoldings(input: ValuationInput): {
 			h.dividendsNative,
 			h.costNative
 		);
-		const now = closeOn(closes, day);
-		const before = closeOn(closes, dayBefore);
-		const nowNative = now && h.quantity.times(now.close);
-		const beforeNative = before && h.quantity.times(before.close);
-		const todayNative = nowNative && beforeNative && nowNative.minus(beforeNative);
+		const todayNative = dailyChange(keyOf(h), h.securityId, false);
 
 		row.latestClose = {
 			...latest,
 			stale: latest.date < (input.marketLatest.get(security.market) ?? '')
 		};
 		row.valueNative = valueNative.toString();
-		row.todayNative = todayNative?.toString() ?? null;
-		row.todayPctNative = todayNative && beforeNative ? ratio(todayNative, beforeNative) : null;
+		row.todayNative = todayNative?.amount.toString() ?? null;
+		row.todayPctNative = todayNative ? ratio(todayNative.amount, todayNative.base) : null;
 		row.totalReturnNative = {
 			amount: returnNative.toString(),
 			pct: ratio(returnNative, h.boughtNative)
@@ -173,27 +222,34 @@ export function valueHoldings(input: ValuationInput): {
 		}
 		const value = valueNative.times(rate);
 		const holdingReturnCad = totalReturn(value, h.realizedCad, h.dividendsCad, h.costCad);
-		const nowRate = usdCadOn(security.currency, day);
-		const beforeRate = usdCadOn(security.currency, dayBefore);
-		const beforeCad = beforeRate && beforeNative?.times(beforeRate);
-		const today = nowRate && beforeCad && nowNative?.times(nowRate).minus(beforeCad);
+		const today = dailyChange(keyOf(h), h.securityId, true);
 
 		valued += 1;
 		valueCad = valueCad.plus(value);
 		investedCad = investedCad.plus(h.boughtCad);
 		returnCad = returnCad.plus(holdingReturnCad);
-		if (today && beforeCad) {
-			todayCad = (todayCad ?? ZERO).plus(today);
-			previousCad = previousCad.plus(beforeCad);
-		}
 
 		row.valueCad = value.toString();
-		row.todayCad = today?.toString() ?? null;
-		row.todayPctCad = today && beforeCad ? ratio(today, beforeCad) : null;
+		row.todayCad = today?.amount.toString() ?? null;
+		row.todayPctCad = today ? ratio(today.amount, today.base) : null;
 		row.totalReturnCad = {
 			amount: holdingReturnCad.toString(),
 			pct: ratio(holdingReturnCad, h.boughtCad)
 		};
+	}
+
+	// The portfolio's daily change takes in every position held at either date, so one sold on D
+	// (no row now) still counts.
+	let todayCad: Decimal | null = null;
+	let todayBase = ZERO;
+	const positions = new Map(
+		[...input.holdingsOn.previous, ...input.holdingsOn.latest].map((h) => [keyOf(h), h.securityId])
+	);
+	for (const [key, securityId] of positions) {
+		const change = dailyChange(key, securityId, true);
+		if (!change) continue;
+		todayCad = (todayCad ?? ZERO).plus(change.amount);
+		todayBase = todayBase.plus(change.base);
 	}
 
 	// Sold-out gains alone would read as the whole portfolio's return while what is held has no value.
@@ -205,7 +261,7 @@ export function valueHoldings(input: ValuationInput): {
 			// `null`, never 0, while no held Holding has a CAD value.
 			valueCad: valued > 0 ? valueCad.toString() : null,
 			todayCad: todayCad?.toString() ?? null,
-			todayPct: todayCad ? ratio(todayCad, previousCad) : null,
+			todayPct: todayCad ? ratio(todayCad, todayBase) : null,
 			investedCad: investedCad.toString(),
 			totalReturnCad: hasReturn ? returnCad.toString() : null,
 			totalReturnPct: hasReturn ? ratio(returnCad, investedCad) : null,

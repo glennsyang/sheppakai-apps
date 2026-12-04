@@ -115,9 +115,12 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 - The dashboard's tiles and Holdings table come from `valuationForUser`
   (`src/lib/server/holdings/index.ts`) and the pure `valueHoldings`
   (`src/lib/server/holdings/valuation.ts`, rules in its header comment). Daily change compares the
-  portfolio's two newest close dates, so on a US-only holiday a US Holding shows only the currency
-  move. A Holding with no close is awaiting price and left out of the totals, never valued at 0; a
-  USD one with a close but no stored USD/CAD keeps its native figures and shows "awaiting USD/CAD".
+  portfolio's two newest close dates, each position as derived from the Transactions up to that
+  date, so shares bought or sold in between count from or to their own price, and on a US-only
+  holiday a US Holding shows only the currency move. The Backfill on pick stops at the newest close
+  already stored, so a new Security never moves those dates ahead of the rest. A Holding with no
+  close is awaiting price and left out of the totals, never valued at 0; a USD one with a close but
+  no stored USD/CAD keeps its native figures and shows "awaiting USD/CAD".
 - The dashboard's Dividends tab comes from `dividendsForUser` (`src/lib/server/dividends.ts`) and
   the pure `summarizeDividends` (`src/lib/dividends.ts`), as of today in `APP_TIME_ZONE`.
 

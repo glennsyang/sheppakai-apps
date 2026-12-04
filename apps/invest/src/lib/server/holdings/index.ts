@@ -29,12 +29,24 @@ export async function valuationForUser(userId: string, today: string) {
 	const accountNames = new Map(accounts.map((a) => [a.id, a.name]));
 	const securities = new Map((await securityQueries.list()).map((s) => [s.id, s]));
 
-	const held = new Set(holdings.filter((h) => h.quantity.gt(0)).map((h) => h.securityId));
+	// The Daily change values each position as it stood on the two newest close dates.
+	const tradingDates = priceQueries.tradingDates();
+	const holdingsOn = (date: string | undefined) =>
+		date === undefined
+			? []
+			: deriveStoredHoldings(transactions.filter((t) => t.date <= date)).holdings;
+	const latest = holdingsOn(tradingDates.latest);
+	const previous = holdingsOn(tradingDates.previous);
+
+	const held = new Set(
+		[...holdings, ...latest, ...previous].filter((h) => h.quantity.gt(0)).map((h) => h.securityId)
+	);
 	const { holdings: valued, portfolio } = valueHoldings({
 		holdings,
+		holdingsOn: { latest, previous },
 		securities,
 		recentCloses: priceQueries.recentCloses([...held]),
-		tradingDates: priceQueries.tradingDates(),
+		tradingDates,
 		marketLatest: priceQueries.latestCloseDateByMarket(),
 		usdCad: priceQueries.fxRates('USD')
 	});

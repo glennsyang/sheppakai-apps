@@ -36,9 +36,12 @@ function holding(
 	};
 }
 
+/** No Transactions between the two trading dates unless `holdingsOn` says otherwise. */
 function input(overrides: Partial<ValuationInput>): ValuationInput {
+	const holdings = overrides.holdings ?? [];
 	return {
-		holdings: [],
+		holdings,
+		holdingsOn: { latest: holdings, previous: holdings },
 		securities: SECURITIES,
 		recentCloses: new Map(),
 		tradingDates: { latest: undefined, previous: undefined },
@@ -47,6 +50,17 @@ function input(overrides: Partial<ValuationInput>): ValuationInput {
 		...overrides
 	};
 }
+
+const XEQT_CLOSES = new Map([
+	[
+		'xeqt',
+		[
+			{ date: '2026-12-02', close: '32' },
+			{ date: '2026-12-01', close: '31' }
+		]
+	]
+]);
+const TRADING_DATES = { latest: '2026-12-02', previous: '2026-12-01' };
 
 describe('valueHoldings', () => {
 	it('values a CAD holding at its latest close and its daily change against the close before', () => {
@@ -315,5 +329,43 @@ describe('valueHoldings', () => {
 			totalReturnCad: null,
 			totalReturnPct: null
 		});
+	});
+
+	it('counts shares bought on the latest close date from their price, not from the close before', () => {
+		// Bought 100 at 31.50 on the 2nd; it closed at 31 the day before and 32 that day.
+		const bought = holding('xeqt', '100', '3150');
+		const result = valueHoldings(
+			input({
+				holdings: [bought],
+				holdingsOn: { latest: [bought], previous: [] },
+				recentCloses: XEQT_CLOSES,
+				tradingDates: TRADING_DATES
+			})
+		);
+
+		expect(result.holdings[0]).toMatchObject({ todayNative: '50', todayCad: '50' });
+		expect(dec(result.holdings[0]?.todayPctCad ?? '0').toFixed(6)).toBe('0.015873'); // 50 ÷ 3150
+		expect(result.portfolio.todayCad).toBe('50');
+	});
+
+	it('keeps the daily change of shares sold on the latest close date, measured to their sale price', () => {
+		// Held 100 (cost 3000) at the close of the 1st, 31; sold them all at 33 on the 2nd.
+		const sold = holding('xeqt', '0', '0', {
+			realizedNative: '300',
+			realizedCad: '300',
+			boughtNative: '3000',
+			boughtCad: '3000'
+		});
+		const result = valueHoldings(
+			input({
+				holdings: [sold],
+				holdingsOn: { latest: [sold], previous: [holding('xeqt', '100', '3000')] },
+				recentCloses: XEQT_CLOSES,
+				tradingDates: TRADING_DATES
+			})
+		);
+
+		expect(result.holdings).toEqual([]);
+		expect(result.portfolio.todayCad).toBe('200'); // 100 × (33 − 31)
 	});
 });
