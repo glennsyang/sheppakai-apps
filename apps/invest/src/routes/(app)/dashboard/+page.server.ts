@@ -1,7 +1,7 @@
 import { getUser } from '#lib/server/actions/auth-guard.js';
 import { dailyUpdateRunQueries } from '#lib/server/db/queries/index.js';
 import { dividendsForUser } from '#lib/server/dividends.js';
-import { valuationForUser } from '#lib/server/holdings/index.js';
+import { valuationForUser, valueHistoryForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
 import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
@@ -27,7 +27,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 		const today = todayInAppTimeZone();
 		return {
 			lastDailyUpdate,
+			today,
 			valuation: await valuationForUser(user.id, today),
+			valueHistory: valueHistoryForUser(user.id, today),
 			dividends: dividendsForUser(user.id, today)
 		};
 	} catch (error) {
@@ -35,6 +37,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return {
 			lastDailyUpdate,
 			valuation: null,
+			valueHistory: null,
 			dividends: null,
 			loadError: 'Failed to load your holdings and dividends. Please try refreshing the page.'
 		};

@@ -49,6 +49,24 @@ export const priceQueries = {
 			.orderBy(asc(securityClose.date))
 			.all(),
 
+	/** Each Security's stored closes, oldest first, in one query; every id is in the result. */
+	closesFor: (securityIds: string[]): Map<string, { date: string; close: string }[]> => {
+		const result = new Map(securityIds.map((id) => [id, [] as { date: string; close: string }[]]));
+		if (securityIds.length === 0) return result;
+		const rows = getDb()
+			.select({
+				securityId: securityClose.securityId,
+				date: securityClose.date,
+				close: securityClose.close
+			})
+			.from(securityClose)
+			.where(inArray(securityClose.securityId, securityIds))
+			.orderBy(asc(securityClose.securityId), asc(securityClose.date))
+			.all();
+		for (const { securityId, ...close } of rows) result.get(securityId)?.push(close);
+		return result;
+	},
+
 	/**
 	 * Each Security's two newest closes, newest first, in one query: what the dashboard's daily
 	 * change needs. Every id is in the result, with an empty list when it has no close.

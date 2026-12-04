@@ -121,6 +121,12 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   already stored, so a new Security never moves those dates ahead of the rest. A Holding with no
   close is awaiting price and left out of the totals, never valued at 0; a USD one with a close but
   no stored USD/CAD keeps its native figures and shows "awaiting USD/CAD".
+- The dashboard's Portfolio value chart (`value-chart.svelte`) comes from `valueHistoryForUser` and
+  the pure `buildValueHistory` (`src/lib/server/holdings/value-history.ts`, rules in its header
+  comment): CAD Value and Cost on each stored close date, recomputed at load, never stored. The load
+  sends daily points for the last year and weekly ones for everything; `pointsForRange`
+  (`#lib/value-chart.ts`) slices them per range on the client. A Holding with no close (or USD/CAD)
+  that old is left out of both lines.
 - The dashboard's Dividends tab comes from `dividendsForUser` (`src/lib/server/dividends.ts`) and
   the pure `summarizeDividends` (`src/lib/dividends.ts`), as of today in `APP_TIME_ZONE`.
 

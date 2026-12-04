@@ -186,6 +186,22 @@ describe('dashboard load', () => {
 		expect(data.dividends?.thisYear).toBe('5');
 	});
 
+	it('charts Value and Cost on each close date from the Transactions, closes and USD/CAD', async () => {
+		const data = await loadDashboard();
+
+		// 11-30: VTI has no USD/CAD that old and XEQT no close, so nothing is valued and no point.
+		// Cost is VTI's 2720 left after the March sell plus XEQT's 300; VFV never has a close.
+		expect(data.valueHistory).toEqual({
+			daily: [
+				{ date: '2026-12-01', value: 3680, cost: 3020 }, // 8 × 300 × 1.4 + 10 × 32
+				{ date: '2026-12-02', value: 3826.8, cost: 3020 } // the Value tile
+			],
+			weekly: [{ date: '2026-12-02', value: 3826.8, cost: 3020 }],
+			// The first Transaction (2025-02-01) is older than the first stored close.
+			earlierHistoryNotCharted: true
+		});
+	});
+
 	it('marks a close older than the newest on its Market as stale', async () => {
 		priceQueries.upsertCloses('vfv', [{ date: '2026-12-01', close: '120' }]);
 
@@ -229,5 +245,55 @@ describe('dashboard load', () => {
 
 		const data = await loadDashboard();
 		expect(data.valuation?.accounts).toContainEqual({ id: 'fhsa', name: 'FHSA', valueCad: null });
+	});
+
+	it('stays fast with a year of daily closes for 6 Securities and weekly Transactions', async () => {
+		const db = state.db as ReturnType<typeof createTestDb>;
+		const ids = ['s1', 's2', 's3', 's4', 's5', 's6'];
+		db.insert(security)
+			.values(
+				ids.map((id, i) => ({
+					id,
+					ticker: id.toUpperCase(),
+					market: i % 2 === 0 ? ('TSX' as const) : ('US' as const),
+					name: id,
+					type: 'stock' as const,
+					currency: i % 2 === 0 ? ('CAD' as const) : ('USD' as const)
+				}))
+			)
+			.run();
+		const days = Array.from({ length: 365 }, (_, i) =>
+			new Date(Date.UTC(2025, 11, 3 + i)).toISOString().slice(0, 10)
+		);
+		for (const id of ids) {
+			priceQueries.upsertCloses(
+				id,
+				days.map((date, i) => ({ date, close: String(100 + (i % 17)) }))
+			);
+			// A Buy every week of the year, in the TFSA.
+			for (let i = 0; i < days.length; i += 7) {
+				const date = days[i];
+				if (date)
+					transaction({
+						accountId: 'tfsa',
+						securityId: id,
+						type: 'buy',
+						date,
+						quantity: '1',
+						price: '100'
+					});
+			}
+		}
+		priceQueries.upsertFxRates(
+			'USD',
+			days.map((date) => ({ date, rate: '1.4' }))
+		);
+
+		const started = performance.now();
+		const data = await loadDashboard();
+		const elapsed = performance.now() - started;
+
+		expect(data.valueHistory?.daily).toHaveLength(365);
+		expect(elapsed).toBeLessThan(1000);
 	});
 });

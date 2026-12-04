@@ -400,6 +400,12 @@ importers:
       '@types/big.js':
         specifier: 'catalog:'
         version: 7.0.0
+      '@types/d3-scale':
+        specifier: 'catalog:'
+        version: 4.0.9
+      '@types/d3-shape':
+        specifier: 'catalog:'
+        version: 3.2.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -412,12 +418,21 @@ importers:
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
+      d3-scale:
+        specifier: 'catalog:'
+        version: 4.0.3
+      d3-shape:
+        specifier: 'catalog:'
+        version: 3.2.1
       drizzle-kit:
         specifier: 'catalog:'
         version: 0.31.11
       fallow:
         specifier: 'catalog:'
         version: 3.51.0
+      layerchart:
+        specifier: 'catalog:'
+        version: 2.14.0(svelte@5.59.2)
       lint-staged:
         specifier: 'catalog:'
         version: 17.6.3
