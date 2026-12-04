@@ -50,7 +50,7 @@
 			{/if}
 		</Card.Header>
 		{#if portfolio.todayPct !== null}
-			<Card.Content class="px-4 text-xs tabular-nums {tone(portfolio.todayPct)}">
+			<Card.Content class="px-4 text-xs tabular-nums {tone(portfolio.todayPct, 3)}">
 				{formatPercent(portfolio.todayPct)}
 			</Card.Content>
 		{/if}
@@ -62,7 +62,7 @@
 			{#if portfolio.totalReturnPct === null}
 				<Card.Title class="text-muted-foreground text-2xl">—</Card.Title>
 			{:else}
-				<Card.Title class="text-2xl tabular-nums {tone(portfolio.totalReturnPct)}">
+				<Card.Title class="text-2xl tabular-nums {tone(portfolio.totalReturnPct, 3)}">
 					{formatPercent(portfolio.totalReturnPct)}
 				</Card.Title>
 			{/if}

@@ -64,7 +64,7 @@ type PortfolioValuation = {
 	todayPct: string | null;
 	/** What every buy cost in CAD, shares since sold included: the Total return base. */
 	investedCad: string;
-	/** `null` while nothing has a cost to measure it against. */
+	/** `null` while nothing has a cost to measure it against, or nothing held has a CAD value. */
 	totalReturnCad: string | null;
 	totalReturnPct: string | null;
 	/** Held Holdings left out of every figure above: no close yet (or an unknown Security)… */
@@ -196,6 +196,9 @@ export function valueHoldings(input: ValuationInput): {
 		};
 	}
 
+	// Sold-out gains alone would read as the whole portfolio's return while what is held has no value.
+	const awaiting = awaitingPrice + awaitingUsdCad;
+	const hasReturn = investedCad.gt(0) && (valued > 0 || awaiting === 0);
 	return {
 		holdings,
 		portfolio: {
@@ -204,8 +207,8 @@ export function valueHoldings(input: ValuationInput): {
 			todayCad: todayCad?.toString() ?? null,
 			todayPct: todayCad ? ratio(todayCad, previousCad) : null,
 			investedCad: investedCad.toString(),
-			totalReturnCad: investedCad.gt(0) ? returnCad.toString() : null,
-			totalReturnPct: ratio(returnCad, investedCad),
+			totalReturnCad: hasReturn ? returnCad.toString() : null,
+			totalReturnPct: hasReturn ? ratio(returnCad, investedCad) : null,
 			awaitingPrice,
 			awaitingUsdCad
 		}

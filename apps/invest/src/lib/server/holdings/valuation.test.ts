@@ -299,4 +299,21 @@ describe('valueHoldings', () => {
 			awaitingPrice: 1
 		});
 	});
+
+	it('gives no total return while every held Holding awaits a price, even with sold-out gains', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [
+					holding('vti', '10', '2500'),
+					holding('xeqt', '0', '0', { realizedCad: '40', boughtCad: '200' })
+				]
+			})
+		);
+
+		expect(result.portfolio).toMatchObject({
+			valueCad: null,
+			totalReturnCad: null,
+			totalReturnPct: null
+		});
+	});
 });
