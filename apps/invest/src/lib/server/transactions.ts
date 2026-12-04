@@ -5,13 +5,8 @@ import { formatLocalTimestamp } from '#lib/utils/dates.js';
 import { getDb } from './db/index';
 import { investmentAccountQueries, securityQueries } from './db/queries';
 import { type SyncDb, transactionQueries } from './db/queries/transactions';
-import {
-	type BelowZero,
-	deriveHoldings,
-	deriveStoredHoldings,
-	type HoldingTransaction
-} from './holdings/derive';
-import { checkTrackedCap } from './tracked-securities';
+import { type BelowZero, deriveHoldings, type HoldingTransaction } from './holdings/derive';
+import { checkTrackedCap, heldSecurityIds } from './tracked-securities';
 
 // Creating, editing and deleting a Transaction. Each write works out the Holdings before and
 // after its change and is refused, with a reason, when the change would take a Holding below zero
@@ -45,12 +40,6 @@ function canonical(input: string, dp: number) {
 }
 
 const refuse = (status: 404 | 409, text: string): WriteResult => ({ ok: false, status, text });
-
-/** Securities held (above zero) in any Account. Stored Transactions never go below zero. */
-function heldSecurityIds(transactions: HoldingTransaction[]) {
-	const result = deriveStoredHoldings(transactions);
-	return new Set(result.holdings.filter((h) => h.quantity.gt(0)).map((h) => h.securityId));
-}
 
 function belowZeroText(db: SyncDb, userId: string, { transaction, held }: BelowZero) {
 	const accountName = investmentAccountQueries.findNameForUser(db, userId, transaction.accountId);

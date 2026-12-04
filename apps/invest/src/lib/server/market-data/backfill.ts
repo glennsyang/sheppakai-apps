@@ -1,17 +1,22 @@
 import type { Security } from '#lib/securities.js';
-import { logger } from '#lib/server/logger.js';
+
+import { backfillSecurity } from '../daily-update';
+import { logger } from '../logger';
+import { getMarketData } from './index';
 
 /**
- * Called once when picking a result creates a Security, so its closes and splits arrive straight
- * away rather than at the next Daily update. Fire-and-forget: must never throw or block the pick.
- *
- * TODO(#470): fetch the Security's closes (backfill) and splits through `getMarketData()` here.
- * Until then the next Daily update fills them in.
+ * Called once when picking a result creates a Security, so its closes arrive straight away rather
+ * than at the next Daily update (splits on first add join with the splits ticket). Fire-and-forget:
+ * the caller doesn't await it, and it never rejects; if it fails, the next Daily update finds no
+ * closes and backfills them.
  */
-export function backfillNewSecurity(security: Security): void {
-	logger.info('Security added; backfill waits for the Daily update', {
-		securityId: security.id,
-		ticker: security.ticker,
-		market: security.market
-	});
+export async function backfillNewSecurity(security: Security): Promise<void> {
+	let marketData;
+	try {
+		marketData = getMarketData();
+	} catch (error) {
+		logger.error('Backfill of new security failed', error, { securityId: security.id });
+		return;
+	}
+	await backfillSecurity(marketData, security, new Date());
 }

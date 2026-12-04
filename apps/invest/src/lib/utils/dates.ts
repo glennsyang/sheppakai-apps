@@ -20,3 +20,12 @@ export function formatLocalTimestamp(timestamp: string): string {
 export function todayInAppTimeZone(now: Date = new Date()): string {
 	return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE }).format(now);
 }
+
+/** A moment as e.g. `Dec 3, 2026, 7:04 p.m.` in the app time zone, the same on server and client. */
+export function formatAppDateTime(moment: Date): string {
+	return new Intl.DateTimeFormat('en-CA', {
+		timeZone: APP_TIME_ZONE,
+		dateStyle: 'medium',
+		timeStyle: 'short'
+	}).format(moment);
+}

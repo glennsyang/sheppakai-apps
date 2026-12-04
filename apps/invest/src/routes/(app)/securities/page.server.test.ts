@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => state.marketData }));
 vi.mock('#lib/server/market-data/backfill.js', () => ({
-	backfillNewSecurity: vi.fn<() => void>()
+	backfillNewSecurity: vi.fn<() => Promise<void>>(() => Promise.resolve())
 }));
 vi.mock('#lib/server/logger.js', () => ({
 	logger: {
@@ -169,10 +169,8 @@ describe('pickSecurity', () => {
 		expect((await runLoad()).securities).toMatchObject([{ ticker: 'SHOP', market: 'TSX' }]);
 	});
 
-	it('still answers success when starting the backfill fails', async () => {
-		vi.mocked(backfillNewSecurity).mockImplementationOnce(() => {
-			throw new Error('backfill broke');
-		});
+	it('answers without waiting for the backfill to finish', async () => {
+		vi.mocked(backfillNewSecurity).mockImplementationOnce(() => new Promise(() => {}));
 
 		expect(await pick()).toMatchObject({ form: { message: { type: 'success' } } });
 		expect((await runLoad()).securities).toHaveLength(1);

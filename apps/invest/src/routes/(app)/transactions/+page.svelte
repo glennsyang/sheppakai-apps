@@ -181,6 +181,7 @@
 	bind:open={dialogOpen}
 	transaction={editing}
 	accounts={data.accounts}
+	usdCadRates={data.usdCadRates}
 	securities={data.securities}
 	searchForm={data.searchForm}
 	callsLeft={data.callsLeft}
@@ -190,6 +191,7 @@
 	bind:open={dividendOpen}
 	dividend={editingDividend}
 	accounts={data.accounts}
+	usdCadRates={data.usdCadRates}
 	securities={data.securities}
 	{buys}
 />

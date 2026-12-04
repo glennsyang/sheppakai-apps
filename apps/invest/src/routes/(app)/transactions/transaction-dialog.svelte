@@ -15,6 +15,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { createTransactionSchema, type searchSecuritiesSchema } from '#lib/formSchemas/index.js';
+	import { fxRateOn, type StoredFxRate } from '#lib/fx.js';
 	import type { Security } from '#lib/securities.js';
 	import {
 		TRADE_TYPES,
@@ -35,6 +36,8 @@
 		/** The Buy or Sell being edited, or `null` to add one. */
 		transaction: (TransactionValues & { id: string; type: TradeType }) | null;
 		accounts: Account[];
+		/** Stored USD/CAD, oldest first, for the FX rate pre-fill. */
+		usdCadRates: StoredFxRate[];
 		securities: Security[];
 		searchForm: SuperValidated<z.infer<typeof searchSecuritiesSchema>>;
 		callsLeft: number | null;
@@ -44,6 +47,7 @@
 		open = $bindable(),
 		transaction,
 		accounts,
+		usdCadRates,
 		securities,
 		searchForm,
 		callsLeft
@@ -96,8 +100,24 @@
 		$form.securityId = id;
 		const security = choices.find((s) => s.id === id);
 		// A CAD Security's rate to CAD is always 1 (the server stores 1 whatever is posted).
-		if (security?.currency === 'CAD') $form.fxRate = '1';
-		else if ($form.fxRate === '1') $form.fxRate = '';
+		if (security?.currency === 'CAD') {
+			$form.fxRate = '1';
+			return;
+		}
+		if ($form.fxRate === '1') $form.fxRate = '';
+		prefillFx(security, $form.date);
+	}
+
+	// The FX rate pre-fill (ADR 0001): stored USD/CAD on or before the date. A rate the user typed
+	// (or the stored one of a Transaction being edited) is never overwritten, only an empty field
+	// or the last rate this dialog pre-filled.
+	let prefilled: string | undefined;
+
+	function prefillFx(security: Security | undefined, date: string) {
+		if (security?.currency !== 'USD') return;
+		if ($form.fxRate !== '' && $form.fxRate !== prefilled) return;
+		prefilled = fxRateOn(usdCadRates, date) ?? '';
+		$form.fxRate = prefilled;
 	}
 
 	function onPick(security: Security) {
@@ -126,6 +146,7 @@
 				: blank();
 			$errors = {};
 			$message = undefined;
+			prefilled = undefined;
 		});
 	});
 
@@ -185,6 +206,7 @@
 						name="date"
 						type="date"
 						bind:value={$form.date}
+						onchange={(event) => prefillFx(chosen, event.currentTarget.value)}
 						aria-invalid={$errors.date ? 'true' : undefined}
 						required
 					/>

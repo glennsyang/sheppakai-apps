@@ -66,7 +66,27 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 - The shared security picker is `#lib/components/SecurityPicker.svelte`. A page that shows it
   spreads `securityPickerActions` into its actions and `await loadSecurityPicker()` into its load
   (`src/lib/server/actions/security-picker.ts`). Picking dedupes on `{ticker, market}` and calls
-  `backfillNewSecurity` (`market-data/backfill.ts`, wired up in #470) only for a new Security.
+  `backfillNewSecurity` (`market-data/backfill.ts`, fire-and-forget, never rejects) only for a new
+  Security.
+
+---
+
+## Daily update
+
+- `POST /api/cron/daily-update` (`createCronHandler`, owns the account's single Sentry cron monitor)
+  runs `runDailyUpdate` (`src/lib/server/daily-update.ts`); `invest-daily-update.yml` calls it at
+  03:00 UTC through `cron-trigger.yml`, whose jq-check fails on `stoppedBy`.
+- Order: USD/CAD, then the closes of each Tracked security. Each series goes from its newest stored
+  date (inclusive) to today (UTC); an empty series backfills from a 2000-01-01 floor and keeps
+  whatever the provider offers (the fake, like EODHD's free plan, offers one year).
+- No retries. `notSupported` / `unavailable` skip the series; `rateLimited` and `authFailed` stop
+  provider calls for the rest of the run (`authFailed` is `logger.error`, so Sentry). Splits and
+  Alerts slot in after the closes (see the comment in the run).
+- Each run writes a `daily_update_run` row (`ok | partial | failed`, failed-series count) and prunes
+  rows older than 30 days. The dashboard's footer (`PricesUpdated.svelte`) shows the latest.
+- Stored data: `security_close` and `fx_rate` (`priceQueries`). Transaction and Dividend dialogs
+  pre-fill a USD Security's FX rate with `fxRateOn` (`#lib/fx.ts`): the latest stored rate on or
+  before the date. A typed rate is never overwritten.
 
 ---
 
