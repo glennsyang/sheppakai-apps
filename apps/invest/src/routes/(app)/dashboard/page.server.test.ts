@@ -16,10 +16,16 @@ vi.mock('#lib/utils/dates.js', async (importOriginal) => ({
 }));
 
 import { priceQueries } from '#lib/server/db/queries/index.js';
-import { investmentAccount, investmentTransaction, security } from '#lib/server/db/schema/index.js';
+import {
+	investmentAccount,
+	investmentTransaction,
+	security,
+	securitySplit
+} from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
+import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
 
-import { load } from './+page.server';
+import { actions, load } from './+page.server';
 
 type Loaded = Exclude<Awaited<ReturnType<typeof load>>, void>;
 
@@ -297,5 +303,109 @@ describe('dashboard load', () => {
 
 		expect(data.valueHistory?.daily).toHaveLength(365);
 		expect(elapsed).toBeLessThan(1000);
+	});
+});
+
+describe('pending split cards', () => {
+	/** A provider split of XEQT, pending unless `status` says otherwise. */
+	function providerSplit(
+		id: string,
+		exDate: string,
+		numerator: string,
+		denominator: string,
+		status: 'pending' | 'applied' = 'pending'
+	) {
+		(state.db as ReturnType<typeof createTestDb>)
+			.insert(securitySplit)
+			.values({
+				id,
+				securityId: 'xeqt',
+				exDate,
+				numerator,
+				denominator,
+				source: 'provider',
+				status
+			})
+			.run();
+	}
+
+	const post = (action: 'acceptSplit' | 'dismissSplit', id: string) =>
+		runAction(actions[action], actionEvent('/dashboard', action, { id }, { user: TEST_USER }));
+
+	const xeqtQuantity = async () => {
+		const data = await loadDashboard();
+		return data.valuation?.rows.find((r: { ticker: string }) => r.ticker === 'XEQT')?.quantity;
+	};
+
+	it('shows each pending split, which has no effect until accepted', async () => {
+		providerSplit('odd', '2026-06-02', '1.05', '1');
+
+		const data = await loadDashboard();
+
+		expect(data.pendingSplits).toEqual([
+			expect.objectContaining({
+				id: 'odd',
+				ticker: 'XEQT',
+				market: 'TSX',
+				exDate: '2026-06-02',
+				numerator: '1.05',
+				denominator: '1'
+			})
+		]);
+		expect(await xeqtQuantity()).toBe('10');
+	});
+
+	it('applies an accepted split to the Holdings and drops its card', async () => {
+		providerSplit('odd', '2026-06-02', '1.05', '1');
+
+		expect(await post('acceptSplit', 'odd')).toMatchObject({
+			form: { message: { type: 'success' } }
+		});
+
+		expect(await xeqtQuantity()).toBe('10.5');
+		expect((await loadDashboard()).pendingSplits).toEqual([]);
+	});
+
+	it('drops a dismissed split’s card, leaving the Holdings as they were', async () => {
+		providerSplit('odd', '2026-06-02', '1.05', '1');
+
+		expect(await post('dismissSplit', 'odd')).toMatchObject({
+			form: { message: { type: 'success' } }
+		});
+
+		expect(await xeqtQuantity()).toBe('10');
+		expect((await loadDashboard()).pendingSplits).toEqual([]);
+	});
+
+	it('refuses to accept a split that would take a Holding below zero', async () => {
+		// 10 XEQT bought in January, 1-for-10 in June (1 held), then a sell of 5 in July.
+		transaction({
+			accountId: 'tfsa',
+			securityId: 'xeqt',
+			type: 'sell',
+			date: '2026-07-02',
+			quantity: '5',
+			price: '30'
+		});
+		providerSplit('consolidation', '2026-06-02', '1', '10');
+
+		const result = await post('acceptSplit', 'consolidation');
+
+		expect(result).toMatchObject({ status: 409 });
+		expect(await xeqtQuantity()).toBe('5');
+	});
+
+	it('answers 404 for a split that no longer exists', async () => {
+		expect(await post('dismissSplit', 'gone')).toMatchObject({ status: 404 });
+	});
+
+	it('values a held Security across an applied split', async () => {
+		// XEQT 2-for-1 on the latest close date: 20 shares × 33, against 10 × 32 the day before.
+		providerSplit('two', '2026-12-02', '2', '1', 'applied');
+
+		const data = await loadDashboard();
+		const xeqt = data.valuation?.rows.find((r: { ticker: string }) => r.ticker === 'XEQT');
+
+		expect(xeqt).toMatchObject({ quantity: '20', valueCad: '660', todayCad: '340' });
 	});
 });

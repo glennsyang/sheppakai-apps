@@ -28,7 +28,7 @@ function decimalField(label: string, dp: number, { positive = true, optional = f
 		});
 }
 
-const isoDate = z
+export const isoDate = z
 	.string()
 	.trim()
 	.refine((value) => {

@@ -1,20 +1,27 @@
 import { ZERO } from '#lib/decimal.js';
 
+import { getDb } from '../db/index';
 import {
 	investmentAccountQueries,
 	priceQueries,
 	securityQueries,
+	splitQueries,
 	transactionQueries
 } from '../db/queries';
-import { deriveStoredHoldings } from './derive';
+import { deriveStoredHoldings, type HoldingSplit } from './derive';
 import { valueHoldings } from './valuation';
 import { buildValueHistory } from './value-history';
 
 /** A sell's realized gain as a page shows it, by Transaction id. */
 type RealizedRow = { native: string; cad: string };
 
+const appliedSplits = () => splitQueries.applied(getDb());
+
+/** The Splits with an ex-date on or before `date`. */
+const splitsUpTo = (splits: HoldingSplit[], date: string) => splits.filter((s) => s.exDate <= date);
+
 const deriveForUser = (userId: string) =>
-	deriveStoredHoldings(transactionQueries.forDerivationByUserId(userId));
+	deriveStoredHoldings(transactionQueries.forDerivationByUserId(userId), appliedSplits());
 
 const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
@@ -25,17 +32,22 @@ const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensiti
  */
 export async function valuationForUser(userId: string, today: string) {
 	const transactions = transactionQueries.forDerivationByUserId(userId);
-	const { holdings, realized } = deriveStoredHoldings(transactions);
+	const splits = appliedSplits();
+	// A Split with a future ex-date doesn't apply yet: today's close is in today's share terms.
+	const { holdings, realized } = deriveStoredHoldings(transactions, splitsUpTo(splits, today));
 	const accounts = await investmentAccountQueries.listByUserId(userId);
 	const accountNames = new Map(accounts.map((a) => [a.id, a.name]));
 	const securities = new Map((await securityQueries.list()).map((s) => [s.id, s]));
 
-	// The Daily change values each position as it stood on the two newest close dates.
+	// The Daily change values each position as it stood on the two newest close dates, Splits included.
 	const tradingDates = priceQueries.tradingDates();
 	const holdingsOn = (date: string | undefined) =>
 		date === undefined
 			? []
-			: deriveStoredHoldings(transactions.filter((t) => t.date <= date)).holdings;
+			: deriveStoredHoldings(
+					transactions.filter((t) => t.date <= date),
+					splitsUpTo(splits, date)
+				).holdings;
 	const latest = holdingsOn(tradingDates.latest);
 	const previous = holdingsOn(tradingDates.previous);
 
@@ -49,7 +61,9 @@ export async function valuationForUser(userId: string, today: string) {
 		recentCloses: priceQueries.recentCloses([...held]),
 		tradingDates,
 		marketLatest: priceQueries.latestCloseDateByMarket(),
-		usdCad: priceQueries.fxRates('USD')
+		usdCad: priceQueries.fxRates('USD'),
+		splits,
+		today
 	});
 
 	const costs = new Map(holdings.map((h) => [`${h.accountId}\u0000${h.securityId}`, h]));
@@ -103,6 +117,7 @@ export function valueHistoryForUser(userId: string, today: string) {
 		currencies: new Map(securityQueries.listByIds(securityIds).map((s) => [s.id, s.currency])),
 		closes: priceQueries.closesFor(securityIds),
 		usdCad: priceQueries.fxRates('USD'),
+		splits: appliedSplits(),
 		today
 	});
 }

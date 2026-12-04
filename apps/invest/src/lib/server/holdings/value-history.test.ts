@@ -37,6 +37,7 @@ function input(overrides: Partial<ValueHistoryInput>): ValueHistoryInput {
 		currencies: CURRENCIES,
 		closes: new Map(),
 		usdCad: [],
+		splits: [],
 		today: '2026-12-02',
 		...overrides
 	};
@@ -291,5 +292,66 @@ describe('buildValueHistory', () => {
 			})
 		);
 		expect(noCloses).toEqual({ daily: [], weekly: [], earlierHistoryNotCharted: false });
+	});
+
+	describe('across a split', () => {
+		const split = { securityId: 'xeqt', exDate: '2026-11-03', numerator: '2', denominator: '1' };
+		const buyTen = tx({
+			securityId: 'xeqt',
+			type: 'buy',
+			date: '2026-11-02',
+			quantity: '10',
+			price: '100'
+		});
+
+		it('values each date in its own share terms, so the ex-date is no cliff; cost is unchanged', () => {
+			const history = buildValueHistory(
+				input({
+					transactions: [buyTen],
+					closes: new Map([
+						[
+							'xeqt',
+							closes([
+								['2026-11-02', '100'],
+								['2026-11-03', '51'],
+								['2026-11-04', '52']
+							])
+						]
+					]),
+					splits: [split]
+				})
+			);
+
+			expect(history.daily).toEqual([
+				{ date: '2026-11-02', value: 1000, cost: 1000 },
+				{ date: '2026-11-03', value: 1020, cost: 1000 },
+				{ date: '2026-11-04', value: 1040, cost: 1000 }
+			]);
+		});
+
+		it('divides a close from before the ex-date by the ratio when it stands in for a later date', () => {
+			// VFV has a close on the ex-date; XEQT doesn't, so its pre-split 100 stands in as 50.
+			const history = buildValueHistory(
+				input({
+					transactions: [
+						buyTen,
+						tx({ securityId: 'vfv', type: 'buy', date: '2026-11-02', quantity: '1', price: '10' })
+					],
+					closes: new Map([
+						['xeqt', closes([['2026-11-02', '100']])],
+						[
+							'vfv',
+							closes([
+								['2026-11-02', '10'],
+								['2026-11-03', '10']
+							])
+						]
+					]),
+					splits: [split]
+				})
+			);
+
+			expect(history.daily.map((p) => p.value)).toEqual([1010, 1010]);
+		});
 	});
 });

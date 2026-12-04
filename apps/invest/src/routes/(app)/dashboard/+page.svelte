@@ -7,6 +7,7 @@
 	import type { PageProps } from './$types';
 	import DividendsTab from './dividends-tab.svelte';
 	import HoldingsTab from './holdings-tab.svelte';
+	import PendingSplits from './pending-splits.svelte';
 	import StatTiles from './stat-tiles.svelte';
 	import ValueChart from './value-chart.svelte';
 
@@ -20,6 +21,7 @@
 	{#if data.loadError !== undefined || !data.dividends || !data.valuation || !data.valueHistory}
 		<LoadErrorBanner message={data.loadError ?? ''} />
 	{:else}
+		<PendingSplits splits={data.pendingSplits} />
 		<StatTiles valuation={data.valuation} dividendsThisYear={data.dividends.thisYear} />
 		<ValueChart history={data.valueHistory} today={data.today} />
 		<Tabs.Root value="holdings" class="gap-4">

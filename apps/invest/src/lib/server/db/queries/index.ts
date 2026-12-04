@@ -5,3 +5,4 @@ export { securityQueries } from './securities';
 export { transactionQueries } from './transactions';
 export { dailyUpdateRunQueries } from './dailyUpdateRuns';
 export { priceQueries } from './prices';
+export { splitQueries } from './splits';

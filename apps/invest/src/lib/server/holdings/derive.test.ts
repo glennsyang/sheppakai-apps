@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deriveHoldings, type HoldingTransaction } from './derive';
+import { deriveHoldings, type HoldingSplit, type HoldingTransaction } from './derive';
 
 let order = 0;
 
@@ -34,8 +34,8 @@ function dividend(date: string, amount: string, extra: Partial<HoldingTransactio
 }
 
 /** The one holding's figures as plain strings (full precision). */
-function only(transactions: HoldingTransaction[]) {
-	const result = deriveHoldings(transactions);
+function only(transactions: HoldingTransaction[], splits: HoldingSplit[] = []) {
+	const result = deriveHoldings(transactions, splits);
 	if (!result.ok) throw new Error('unexpected refusal');
 	expect(result.holdings).toHaveLength(1);
 	const h = result.holdings[0];
@@ -100,7 +100,7 @@ describe('deriveHoldings', () => {
 		// Sells the other 15 at 100 at 1.25: 1,500 USD / 1,875 CAD against 1,650 USD / 2,235 CAD.
 		const sellOut = tx('sell', '2024-04-10', '15', '100', { fxRate: '1.25' });
 
-		const result = deriveHoldings([...buys(), sell, sellOut]);
+		const result = deriveHoldings([...buys(), sell, sellOut], []);
 
 		if (!result.ok) throw new Error('unexpected below-zero');
 		const gain = (id: string) => {
@@ -148,10 +148,13 @@ describe('deriveHoldings', () => {
 	});
 
 	it('keeps a separate holding per account', () => {
-		const result = deriveHoldings([
-			tx('buy', '2024-01-10', '10', '100'),
-			tx('buy', '2024-01-10', '3', '90', { accountId: 'rrsp' })
-		]);
+		const result = deriveHoldings(
+			[
+				tx('buy', '2024-01-10', '10', '100'),
+				tx('buy', '2024-01-10', '3', '90', { accountId: 'rrsp' })
+			],
+			[]
+		);
 
 		if (!result.ok) throw new Error('unexpected below-zero');
 		expect(result.holdings.map((h) => [h.accountId, h.quantity.toString()])).toEqual([
@@ -173,7 +176,7 @@ describe('deriveHoldings', () => {
 
 describe('the below-zero guard', () => {
 	function belowZeroAt(transactions: HoldingTransaction[]) {
-		const result = deriveHoldings(transactions);
+		const result = deriveHoldings(transactions, []);
 		return 'belowZero' in result ? result.belowZero : null;
 	}
 
@@ -263,7 +266,7 @@ describe('dividends', () => {
 	});
 
 	function noPriorBuyAt(transactions: HoldingTransaction[]) {
-		const result = deriveHoldings(transactions);
+		const result = deriveHoldings(transactions, []);
 		return 'noPriorBuy' in result ? result.noPriorBuy : null;
 	}
 
@@ -280,5 +283,77 @@ describe('dividends', () => {
 
 		const sameDay = dividend('2024-01-10', '5');
 		expect(noPriorBuyAt([sameDay, tx('buy', '2024-01-10', '10', '100')])).toBeNull();
+	});
+});
+
+/** A Split of the TSX's VTI: `numerator` new shares for every `denominator` old ones. */
+function split(exDate: string, numerator: string, denominator: string): HoldingSplit {
+	return { securityId: 'vti', exDate, numerator, denominator };
+}
+
+describe('splits', () => {
+	// Worked by hand: 10 shares costing 1,000 USD / 1,300 CAD (avg 100 / 130).
+	const bought = () => tx('buy', '2024-01-10', '10', '100', { fxRate: '1.30' });
+
+	it('multiplies quantity and divides average cost from the ex-date, leaving cost unchanged', () => {
+		expect(only([bought()], [split('2024-06-10', '2', '1')])).toMatchObject({
+			quantity: '20',
+			costNative: '1000',
+			costCad: '1300',
+			averageCostNative: '50.0000',
+			averageCostCad: '65.0000',
+			realizedNative: '0',
+			boughtNative: '1000'
+		});
+	});
+
+	it('consolidates, keeping a fraction of a share', () => {
+		expect(
+			only([tx('buy', '2024-01-10', '15', '10')], [split('2024-06-10', '1', '10')])
+		).toMatchObject({ quantity: '1.5', costNative: '150', averageCostNative: '100.0000' });
+	});
+
+	it('keeps a consolidation fraction to 6 dp, rounded down', () => {
+		expect(
+			only([tx('buy', '2024-01-10', '10', '3')], [split('2024-06-10', '1', '3')])
+		).toMatchObject({ quantity: '3.333333', costNative: '30' });
+	});
+
+	it('leaves Transactions before the ex-date in pre-split shares, and applies before those on it', () => {
+		// A buy of 10 pre-split, a 3-for-2 split (15), then a buy of 5 on the ex-date in new shares.
+		expect(
+			only(
+				[bought(), tx('buy', '2024-06-10', '5', '40', { fxRate: '1.30' })],
+				[split('2024-06-10', '3', '2')]
+			)
+		).toMatchObject({ quantity: '20', costNative: '1200' });
+	});
+
+	it('has no effect on a holding of another security, or before the holding exists', () => {
+		const other = { ...split('2024-06-10', '2', '1'), securityId: 'vfv' };
+		const early = split('2023-01-10', '4', '1');
+		expect(only([bought()], [other, early])).toMatchObject({ quantity: '10' });
+	});
+
+	it('applies to every account holding the security', () => {
+		const result = deriveHoldings(
+			[bought(), tx('buy', '2024-01-11', '4', '100', { accountId: 'rrsp' })],
+			[split('2024-06-10', '2', '1')]
+		);
+		expect(result.ok && result.holdings.map((h) => h.quantity.toString())).toEqual(['20', '8']);
+	});
+
+	it('lets a sell after a split sell the post-split shares', () => {
+		expect(
+			only([bought(), tx('sell', '2024-07-01', '20', '60')], [split('2024-06-10', '2', '1')])
+		).toMatchObject({ quantity: '0', realizedNative: '200' });
+	});
+
+	it('refuses a sell after a consolidation that sells more than the consolidated holding', () => {
+		const sell = tx('sell', '2024-07-01', '2', '1000');
+		const result = deriveHoldings([bought(), sell], [split('2024-06-10', '1', '10')]);
+		if (!('belowZero' in result)) throw new Error('expected a refusal');
+		expect(result.belowZero.transaction).toBe(sell);
+		expect(result.belowZero.held.toString()).toBe('1');
 	});
 });
