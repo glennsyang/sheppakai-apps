@@ -124,7 +124,7 @@ describe('buildValueHistory', () => {
 		]);
 	});
 
-	it('leaves a Holding out of Value and Cost until it has a close (or USD/CAD) that old', () => {
+	it('leaves a Holding out of Value until it has a close (or USD/CAD) that old, but always counts its Cost', () => {
 		const history = buildValueHistory(
 			input({
 				transactions: [
@@ -154,7 +154,8 @@ describe('buildValueHistory', () => {
 		);
 
 		expect(history.daily).toEqual([
-			{ date: '2026-11-02', value: 30, cost: 30 },
+			// Cost steps only on buys and sells: VFV and VTI count from the day they're bought.
+			{ date: '2026-11-02', value: 30, cost: 180 },
 			{ date: '2026-11-03', value: 203.4, cost: 180 }
 		]);
 	});

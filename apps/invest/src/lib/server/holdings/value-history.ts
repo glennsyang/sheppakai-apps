@@ -16,9 +16,10 @@ import {
 // - The points are the dates any charted Security has a stored close (its trading days), up to
 //   today. On each, every Holding is as derived from the Transactions dated on or before it.
 // - Value: quantity × the latest close on or before the date × USD/CAD on or before it (1 for CAD).
-//   Cost: the Holdings' CAD Cost, so it steps only on buys and sells. A Holding with no close (or,
-//   if USD, no rate) that old is left out of both, so the gap stays its unrealized gain; a date
-//   when something is held but nothing can be valued has no point (never a 0).
+//   Cost: every held Holding's CAD Cost, so it steps only on buys and sells. A Holding with no
+//   close (or, if USD, no rate) that old is left out of Value only, so until it has one the gap
+//   understates the unrealized gain. A date when something is held but nothing can be valued has
+//   no point (never a 0 Value).
 // - Daily points for the last year (every range up to 1Y); weekly points, the last trading day of
 //   each Monday-to-Sunday week, from the start (5Y and All).
 // - The start is the first Transaction, or the first stored close if later: closes before that
@@ -97,13 +98,13 @@ export function buildValueHistory(input: ValueHistoryInput): ValueHistory {
 		for (const h of holdings) {
 			if (h.quantity.eq(0)) continue;
 			held += 1;
+			cost = cost.plus(h.costCad);
 			const close = latestOnOrBefore(input.closes.get(h.securityId) ?? [], date)?.close;
 			const rate =
 				input.currencies.get(h.securityId) === 'CAD' ? '1' : fxRateOn(input.usdCad, date);
 			if (close === undefined || rate === undefined) continue;
 			valued += 1;
 			value = value.plus(h.quantity.times(close).times(rate));
-			cost = cost.plus(h.costCad);
 		}
 		// Something held but nothing valued yet: no point, never a 0 (sold out is a true 0).
 		if (held > 0 && valued === 0) continue;

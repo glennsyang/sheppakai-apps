@@ -190,13 +190,14 @@ describe('dashboard load', () => {
 		const data = await loadDashboard();
 
 		// 11-30: VTI has no USD/CAD that old and XEQT no close, so nothing is valued and no point.
-		// Cost is VTI's 2720 left after the March sell plus XEQT's 300; VFV never has a close.
+		// Cost is VTI's 2720 left after the March sell, XEQT's 300 and VFV's 400, though VFV never
+		// has a close.
 		expect(data.valueHistory).toEqual({
 			daily: [
-				{ date: '2026-12-01', value: 3680, cost: 3020 }, // 8 × 300 × 1.4 + 10 × 32
-				{ date: '2026-12-02', value: 3826.8, cost: 3020 } // the Value tile
+				{ date: '2026-12-01', value: 3680, cost: 3420 }, // 8 × 300 × 1.4 + 10 × 32
+				{ date: '2026-12-02', value: 3826.8, cost: 3420 } // the Value tile
 			],
-			weekly: [{ date: '2026-12-02', value: 3826.8, cost: 3020 }],
+			weekly: [{ date: '2026-12-02', value: 3826.8, cost: 3420 }],
 			// The first Transaction (2025-02-01) is older than the first stored close.
 			earlierHistoryNotCharted: true
 		});
