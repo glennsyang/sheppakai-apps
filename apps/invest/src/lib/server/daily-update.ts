@@ -138,8 +138,8 @@ export async function runDailyUpdate({
 }
 
 /**
- * The Backfill on pick: called once when picking a result creates a Security, so its closes arrive
- * straight away rather than at the next Daily update (splits on first add join with the splits
+ * The Backfill on pick: called once when picking a result creates a Security, so its closes up to
+ * the newest one stored for any Security arrive straight away rather than at the next Daily update (splits on first add join with the splits
  * ticket). Fire-and-forget: the caller doesn't await it, and it never rejects; if it fails, the
  * next Daily update finds no closes and backfills them.
  */
@@ -148,11 +148,12 @@ export async function backfillNewSecurity(
 	marketData: () => MarketData = getMarketData
 ): Promise<void> {
 	try {
-		const kind = await updateSeries(
-			marketData(),
-			{ kind: 'closes', security },
-			utcDate(new Date())
-		);
+		// Only up to the newest close already stored (today if none is): a close for a later day
+		// would move the dashboard's latest trading date for every Holding before the Daily update
+		// had fetched it for the rest. The next Daily update brings this Security up to date with
+		// the others.
+		const to = priceQueries.tradingDates().latest ?? utcDate(new Date());
+		const kind = await updateSeries(marketData(), { kind: 'closes', security }, to);
 		if (kind === 'ok') logger.info('Backfilled new security', { securityId: security.id });
 	} catch (error) {
 		logger.error('Backfill of new security failed', error, { securityId: security.id });

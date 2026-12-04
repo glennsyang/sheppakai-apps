@@ -305,6 +305,17 @@ describe('backfillNewSecurity', () => {
 		expect(priceQueries.closes(SHOP.id).length).toBeGreaterThan(200);
 	});
 
+	it('stops at the newest close already stored, so the new Security never gets ahead of the rest', async () => {
+		// Picked after the US close but before the next Daily update: the others still end on the
+		// 27th, and a close for any later day would move the dashboard's latest trading date for all.
+		db().insert(schema.security).values([SHOP, AAPL]).run();
+		priceQueries.upsertCloses(AAPL.id, [{ date: '2026-11-27', close: '230' }]);
+
+		await backfillNewSecurity(SHOP, fakeMarketData);
+
+		expect(priceQueries.lastCloseDate(SHOP.id)).toBe('2026-11-27');
+	});
+
 	it('never rejects, even when storing fails', async () => {
 		// No `security` row: the close insert breaks its foreign key.
 		await expect(backfillNewSecurity(SHOP, fakeMarketData)).resolves.toBeUndefined();
