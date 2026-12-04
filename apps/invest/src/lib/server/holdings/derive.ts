@@ -24,7 +24,7 @@ export type HoldingTransaction = {
 };
 
 /** One Security in one Account. Average cost is `null` while nothing is held. */
-type Holding = {
+export type Holding = {
 	accountId: string;
 	securityId: string;
 	quantity: Decimal;
@@ -38,6 +38,9 @@ type Holding = {
 	/** Net dividends received so far (withholding tax is not counted), a Total return input. */
 	dividendsNative: Decimal;
 	dividendsCad: Decimal;
+	/** What every buy cost, shares since sold included: the Total return base. */
+	boughtNative: Decimal;
+	boughtCad: Decimal;
 };
 
 /** A sell's realized gain: proceeds after commission minus the average cost of the shares sold. */
@@ -67,6 +70,8 @@ function applyBuy(holding: RunningHolding, t: HoldingTransaction) {
 	holding.quantity = holding.quantity.plus(t.quantity);
 	holding.costNative = holding.costNative.plus(amount);
 	holding.costCad = holding.costCad.plus(amount.times(t.fxRate));
+	holding.boughtNative = holding.boughtNative.plus(amount);
+	holding.boughtCad = holding.boughtCad.plus(amount.times(t.fxRate));
 }
 
 function applySell(holding: RunningHolding, t: HoldingTransaction): RealizedGain {
@@ -143,7 +148,9 @@ export function deriveHoldings(transactions: HoldingTransaction[]): DeriveResult
 				realizedNative: ZERO,
 				realizedCad: ZERO,
 				dividendsNative: ZERO,
-				dividendsCad: ZERO
+				dividendsCad: ZERO,
+				boughtNative: ZERO,
+				boughtCad: ZERO
 			};
 			running.set(key(t), holding);
 		}

@@ -1,18 +1,13 @@
-import { investmentAccountQueries, securityQueries, transactionQueries } from '../db/queries';
-import { deriveStoredHoldings } from './derive';
+import { ZERO } from '#lib/decimal.js';
 
-/** A Holding with something held, as a page shows it. Amounts are full-precision decimal strings. */
-type HoldingRow = {
-	accountName: string;
-	ticker: string;
-	market: string;
-	currency: string;
-	quantity: string;
-	averageCostNative: string;
-	averageCostCad: string;
-	costNative: string;
-	costCad: string;
-};
+import {
+	investmentAccountQueries,
+	priceQueries,
+	securityQueries,
+	transactionQueries
+} from '../db/queries';
+import { deriveStoredHoldings } from './derive';
+import { valueHoldings } from './valuation';
 
 /** A sell's realized gain as a page shows it, by Transaction id. */
 type RealizedRow = { native: string; cad: string };
@@ -20,35 +15,82 @@ type RealizedRow = { native: string; cad: string };
 const deriveForUser = (userId: string) =>
 	deriveStoredHoldings(transactionQueries.forDerivationByUserId(userId));
 
-/** The user's Holdings with anything held, by account name then ticker. */
-export async function holdingsForUser(userId: string): Promise<HoldingRow[]> {
-	const { holdings } = deriveForUser(userId);
-	const accounts = new Map(
-		(await investmentAccountQueries.listByUserId(userId)).map((a) => [a.id, a.name])
-	);
+const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+
+/**
+ * The dashboard's figures for the user as of `today` (`YYYY-MM-DD`): one row per Holding with
+ * anything held (by account name then ticker), each Account's CAD value, the portfolio roll-up,
+ * and this calendar year's realized gains in CAD. See `valuation.ts` for the rules.
+ */
+export async function valuationForUser(userId: string, today: string) {
+	const transactions = transactionQueries.forDerivationByUserId(userId);
+	const { holdings, realized } = deriveStoredHoldings(transactions);
+	const accounts = await investmentAccountQueries.listByUserId(userId);
+	const accountNames = new Map(accounts.map((a) => [a.id, a.name]));
 	const securities = new Map((await securityQueries.list()).map((s) => [s.id, s]));
 
-	return holdings
-		.filter((h) => h.quantity.gt(0))
-		.map((h) => {
-			const held = securities.get(h.securityId);
+	// The Daily change values each position as it stood on the two newest close dates.
+	const tradingDates = priceQueries.tradingDates();
+	const holdingsOn = (date: string | undefined) =>
+		date === undefined
+			? []
+			: deriveStoredHoldings(transactions.filter((t) => t.date <= date)).holdings;
+	const latest = holdingsOn(tradingDates.latest);
+	const previous = holdingsOn(tradingDates.previous);
+
+	const held = new Set(
+		[...holdings, ...latest, ...previous].filter((h) => h.quantity.gt(0)).map((h) => h.securityId)
+	);
+	const { holdings: valued, portfolio } = valueHoldings({
+		holdings,
+		holdingsOn: { latest, previous },
+		securities,
+		recentCloses: priceQueries.recentCloses([...held]),
+		tradingDates,
+		marketLatest: priceQueries.latestCloseDateByMarket(),
+		usdCad: priceQueries.fxRates('USD')
+	});
+
+	const costs = new Map(holdings.map((h) => [`${h.accountId}\u0000${h.securityId}`, h]));
+	const rows = valued
+		.map((v) => {
+			const security = securities.get(v.securityId);
+			const holding = costs.get(`${v.accountId}\u0000${v.securityId}`);
 			return {
-				accountName: accounts.get(h.accountId) ?? '',
-				ticker: held?.ticker ?? '',
-				market: held?.market ?? '',
-				currency: held?.currency ?? '',
-				quantity: h.quantity.toString(),
-				averageCostNative: h.averageCostNative?.toString() ?? '0',
-				averageCostCad: h.averageCostCad?.toString() ?? '0',
-				costNative: h.costNative.toString(),
-				costCad: h.costCad.toString()
+				...v,
+				accountName: accountNames.get(v.accountId) ?? '',
+				ticker: security?.ticker ?? '',
+				market: security?.market ?? '',
+				currency: security?.currency ?? 'CAD',
+				costNative: holding?.costNative.toString() ?? '0',
+				costCad: holding?.costCad.toString() ?? '0'
 			};
 		})
-		.toSorted(
-			(a, b) =>
-				a.accountName.localeCompare(b.accountName, undefined, { sensitivity: 'base' }) ||
-				a.ticker.localeCompare(b.ticker)
-		);
+		.toSorted((a, b) => byName(a.accountName, b.accountName) || a.ticker.localeCompare(b.ticker));
+
+	const accountValues = accounts
+		.filter((a) => rows.some((r) => r.accountId === a.id))
+		.map((a) => {
+			// `null`, never 0, while none of the Account's Holdings has a CAD value yet.
+			const values = rows.flatMap((r) =>
+				r.accountId === a.id && r.valueCad !== null ? [r.valueCad] : []
+			);
+			return {
+				id: a.id,
+				name: a.name,
+				valueCad:
+					values.length === 0 ? null : values.reduce((sum, v) => sum.plus(v), ZERO).toString()
+			};
+		})
+		.toSorted((a, b) => byName(a.name, b.name));
+
+	const yearStart = `${today.slice(0, 4)}-01-01`;
+	const realizedCadThisYear = transactions
+		.filter((t) => t.type === 'sell' && t.date >= yearStart && t.date <= today)
+		.reduce((sum, t) => sum.plus(realized.get(t.id)?.cad ?? ZERO), ZERO)
+		.toString();
+
+	return { rows, accounts: accountValues, portfolio, realizedCadThisYear };
 }
 
 /** The realized gain of each of the user's sells. */

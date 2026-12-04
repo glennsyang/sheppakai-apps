@@ -48,7 +48,9 @@ function only(transactions: HoldingTransaction[]) {
 		realizedNative: h.realizedNative.toString(),
 		realizedCad: h.realizedCad.toString(),
 		dividendsNative: h.dividendsNative.toString(),
-		dividendsCad: h.dividendsCad.toString()
+		dividendsCad: h.dividendsCad.toString(),
+		boughtNative: h.boughtNative.toString(),
+		boughtCad: h.boughtCad.toString()
 	};
 }
 
@@ -65,7 +67,9 @@ describe('deriveHoldings', () => {
 			realizedNative: '0',
 			realizedCad: '0',
 			dividendsNative: '0',
-			dividendsCad: '0'
+			dividendsCad: '0',
+			boughtNative: '1005',
+			boughtCad: '1356.75'
 		});
 	});
 
@@ -124,6 +128,17 @@ describe('deriveHoldings', () => {
 			realizedNative: '-60',
 			realizedCad: '-241'
 		});
+	});
+
+	it('keeps what every buy cost, shares since sold included (the Total return base)', () => {
+		expect(
+			only([
+				...buys(),
+				partialSell(),
+				tx('sell', '2024-04-10', '15', '100', { fxRate: '1.25' }),
+				tx('buy', '2024-05-10', '4', '50', { fxRate: '1.5' })
+			])
+		).toMatchObject({ costNative: '200', boughtNative: '2400', boughtCad: '3280' });
 	});
 
 	it('has no average cost once sold out', () => {
