@@ -1,8 +1,9 @@
 import {
-	EMAIL_BUTTON_STYLE,
+	emailButtonStyle,
 	escapeHtml,
 	renderEmailLayout,
-	type EmailLayoutOptions
+	type EmailLayoutOptions,
+	type EmailTheme
 } from '@sheppakai/shared/email';
 
 import type { EmailContent } from '#lib/server/notification-jobs/notifier.js';
@@ -25,6 +26,13 @@ import {
 
 export const SYNAPSE_EMAIL_FOOTER = 'Synapse - Your Personal Second Brain';
 
+/** Colours of the app icon (navy). Reminders and digests pass their own header `accent`. */
+export const SYNAPSE_EMAIL_THEME: EmailTheme = {
+	headerAccent: '#273e6f 0%, #16274b 100%',
+	buttonAccent: '#273e6f 0%, #16274b 100%',
+	linkColor: '#273e6f'
+};
+
 const FLOCK_QUOTE = `
 		<div style="background: #e5e7eb; padding: 20px; border-radius: 8px; margin: 20px 0;">
 			<p style="margin: 0; font-size: 14px; color: #6b7280;">
@@ -38,7 +46,14 @@ export function layout(
 	body: string,
 	options: Pick<EmailLayoutOptions, 'accent' | 'headingColor'> = {}
 ): string {
-	return renderEmailLayout({ title, heading, body, footer: SYNAPSE_EMAIL_FOOTER, ...options });
+	return renderEmailLayout({
+		title,
+		heading,
+		body,
+		footer: SYNAPSE_EMAIL_FOOTER,
+		accent: SYNAPSE_EMAIL_THEME.headerAccent,
+		...options
+	});
 }
 
 export function buildWorkoutReminderEmail(
@@ -225,7 +240,7 @@ const FAMILY_WORSHIP_ACCENT = '#f6d365 0%, #fda085 100%';
 function familyWorshipButton(url: string, label: string): string {
 	return `
 		<div style="text-align: center; margin: 30px 0;">
-			<a href="${escapeHtml(url)}" style="${EMAIL_BUTTON_STYLE}">${escapeHtml(label)}</a>
+			<a href="${escapeHtml(url)}" style="${emailButtonStyle(SYNAPSE_EMAIL_THEME.buttonAccent)}">${escapeHtml(label)}</a>
 		</div>`;
 }
 

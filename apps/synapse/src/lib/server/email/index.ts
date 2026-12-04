@@ -2,14 +2,14 @@ import { BREVO_API_KEY, BREVO_FROM_ADDRESS } from '$app/env/private';
 import {
 	createAuthEmails,
 	createMailer,
-	EMAIL_BUTTON_STYLE,
+	emailButtonStyle,
 	escapeHtml
 } from '@sheppakai/shared/email';
 import type { WelcomeEmailPayload } from '@sheppakai/shared/welcome';
 
 import { logger } from '#lib/server/logger.js';
 
-import { layout, SYNAPSE_EMAIL_FOOTER } from './templates';
+import { layout, SYNAPSE_EMAIL_FOOTER, SYNAPSE_EMAIL_THEME } from './templates';
 
 /** Brevo mailer. Notification jobs reach it through the production Notifier. */
 export const mailer = createMailer({
@@ -25,7 +25,12 @@ export const {
 	sendPasswordChangedEmail,
 	sendPasskeyAddedEmail,
 	sendNewUserEmail
-} = createAuthEmails({ mailer, appName: 'Synapse', footer: SYNAPSE_EMAIL_FOOTER });
+} = createAuthEmails({
+	mailer,
+	appName: 'Synapse',
+	footer: SYNAPSE_EMAIL_FOOTER,
+	theme: SYNAPSE_EMAIL_THEME
+});
 
 /**
  * Sent when an admin creates an account, with a 24-hour set-password link. Unlike the other
@@ -52,11 +57,11 @@ export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
 			(at least 12 characters):
 		</p>
 		<div style="text-align: center; margin: 30px 0;">
-			<a href="${setPasswordUrl}" style="${EMAIL_BUTTON_STYLE}">Set your password</a>
+			<a href="${setPasswordUrl}" style="${emailButtonStyle(SYNAPSE_EMAIL_THEME.buttonAccent)}">Set your password</a>
 		</div>
 		<p style="font-size: 16px; margin-bottom: 10px;"><strong>Then sign in:</strong></p>
 		<ol style="font-size: 16px; margin: 0 0 20px; padding-left: 20px;">
-			<li>Go to <a href="${signInUrl}" style="color: #667eea;">${signInUrl}</a> and sign in with your email and new password.</li>
+			<li>Go to <a href="${signInUrl}" style="color: ${SYNAPSE_EMAIL_THEME.linkColor};">${signInUrl}</a> and sign in with your email and new password.</li>
 			<li>The first time, we'll send you a verification email &mdash; click the link in it to finish setting up your account.</li>
 			<li>You can change your password any time from your profile page.</li>
 		</ol>

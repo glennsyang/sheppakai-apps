@@ -2,9 +2,10 @@ import { BREVO_API_KEY, BREVO_FROM_ADDRESS } from '$app/env/private';
 import {
 	createAuthEmails,
 	createMailer,
-	EMAIL_BUTTON_STYLE,
+	emailButtonStyle,
 	escapeHtml,
-	renderEmailLayout
+	renderEmailLayout,
+	type EmailTheme
 } from '@sheppakai/shared/email';
 import type { WelcomeEmailPayload } from '@sheppakai/shared/welcome';
 
@@ -19,16 +20,29 @@ const mailer = createMailer({
 	logger
 });
 
+/** Colours of the app icon (green). Every email this app sends uses them, except the ones with their own accent. */
+const EMAIL_THEME: EmailTheme = {
+	headerAccent: '#4e9f88 0%, #1d625a 100%',
+	buttonAccent: '#287366 0%, #1d625a 100%',
+	linkColor: '#287366'
+};
+
 export const {
 	sendVerificationEmail,
 	sendPasswordResetEmail,
 	sendPasswordChangedEmail,
 	sendPasskeyAddedEmail,
 	sendNewUserEmail
-} = createAuthEmails({ mailer, appName: APP_NAME });
+} = createAuthEmails({ mailer, theme: EMAIL_THEME, appName: APP_NAME });
 
 function layout(title: string, heading: string, body: string): string {
-	return renderEmailLayout({ title, heading, body, footer: APP_NAME });
+	return renderEmailLayout({
+		title,
+		heading,
+		body,
+		accent: EMAIL_THEME.headerAccent,
+		footer: APP_NAME
+	});
 }
 
 /**
@@ -57,11 +71,11 @@ export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
 			(at least 12 characters):
 		</p>
 		<div style="text-align: center; margin: 30px 0;">
-			<a href="${setPasswordUrl}" style="${EMAIL_BUTTON_STYLE}">Set your password</a>
+			<a href="${setPasswordUrl}" style="${emailButtonStyle(EMAIL_THEME.buttonAccent)}">Set your password</a>
 		</div>
 		<p style="font-size: 16px; margin-bottom: 8px;"><strong>Then sign in:</strong></p>
 		<ol style="font-size: 16px; margin-bottom: 20px; padding-left: 20px;">
-			<li>Go to <a href="${signInUrl}">${signInUrl}</a> and sign in with your email and new password.</li>
+			<li>Go to <a href="${signInUrl}" style="color: ${EMAIL_THEME.linkColor};">${signInUrl}</a> and sign in with your email and new password.</li>
 			<li>The first time, you'll get a verification email. Click the link in it to finish signing in.</li>
 			<li>You can change your password any time from your profile page.</li>
 		</ol>

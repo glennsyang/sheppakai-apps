@@ -126,6 +126,21 @@ describe('sendWeeklySummaryEmail', () => {
 		expect(html).not.toContain('14:22:05');
 	});
 
+	it('uses the Budget teal header', async () => {
+		await sendWeeklySummaryEmail({
+			to: 'user@example.com',
+			name: 'Glenn',
+			monthLabel: 'August 2026',
+			overBudgetCategories: [],
+			nearLimitCategories: [],
+			excludedExpenses: []
+		});
+
+		const html = sentHtml();
+		expect(html).toContain('linear-gradient(135deg, #2ea49b 0%, #206a7f 100%)');
+		expect(html).not.toContain('#667eea');
+	});
+
 	it('shows an empty state when nothing was excluded', async () => {
 		await sendWeeklySummaryEmail({
 			to: 'user@example.com',
@@ -163,6 +178,16 @@ describe('sendWelcomeEmail', () => {
 		expect(html).toContain('Forgot password');
 		expect(html).not.toContain('<script>alert(1)</script>');
 		expect(html).toContain('&lt;script&gt;');
+	});
+
+	it('uses the Budget teal colours for the header, button and link', async () => {
+		await sendWelcomeEmail(payload);
+
+		const html = sentHtml();
+		expect(html).toContain('linear-gradient(135deg, #2ea49b 0%, #206a7f 100%)');
+		expect(html).toContain('linear-gradient(135deg, #206a7f 0%, #17505f 100%)');
+		expect(html).toContain('style="color: #206a7f;"');
+		expect(html).not.toContain('#667eea');
 	});
 
 	it('throws when Brevo fails so the caller can surface it', async () => {
