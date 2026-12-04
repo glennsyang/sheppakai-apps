@@ -22,9 +22,14 @@
 			<Card.Description>Value (CAD)</Card.Description>
 			<Card.Title class="text-2xl tabular-nums">{formatMoney(portfolio.valueCad)}</Card.Title>
 		</Card.Header>
-		{#if portfolio.awaitingPrice > 0}
+		{#if portfolio.awaitingPrice > 0 || portfolio.awaitingUsdCad > 0}
 			<Card.Content class="text-muted-foreground px-4 text-xs">
-				{portfolio.awaitingPrice} awaiting price, not included
+				{#if portfolio.awaitingPrice > 0}
+					<div>{portfolio.awaitingPrice} awaiting price, not included</div>
+				{/if}
+				{#if portfolio.awaitingUsdCad > 0}
+					<div>{portfolio.awaitingUsdCad} awaiting USD/CAD, not included</div>
+				{/if}
 			</Card.Content>
 		{/if}
 	</Card.Root>

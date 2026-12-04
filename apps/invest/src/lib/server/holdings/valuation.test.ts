@@ -237,4 +237,49 @@ describe('valueHoldings', () => {
 		});
 		expect(dec(result.portfolio.totalReturnPct ?? '0').toFixed(4)).toBe('0.3097');
 	});
+
+	it('shows a USD holding’s close and native figures while no USD/CAD is stored, left out of the CAD totals', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [holding('vti', '10', '2500', { costCad: '3400' }), holding('xeqt', '10', '300')],
+				recentCloses: new Map([
+					['vti', [{ date: '2026-12-01', close: '300' }]],
+					['xeqt', [{ date: '2026-12-01', close: '32' }]]
+				]),
+				tradingDates: { latest: '2026-12-01', previous: undefined },
+				marketLatest: new Map([
+					['US', '2026-12-01'],
+					['TSX', '2026-12-01']
+				]),
+				usdCad: []
+			})
+		);
+
+		expect(result.holdings[0]).toMatchObject({
+			latestClose: { date: '2026-12-01', close: '300', stale: false },
+			valueNative: '3000',
+			valueCad: null,
+			totalReturnNative: { amount: '500', pct: '0.2' },
+			totalReturnCad: null
+		});
+		expect(result.portfolio).toMatchObject({
+			valueCad: '320',
+			costCad: '300',
+			awaitingPrice: 0,
+			awaitingUsdCad: 1
+		});
+	});
+
+	it('treats a Holding whose Security is unknown as awaiting price, not as USD', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [holding('gone', '10', '300')],
+				recentCloses: new Map([['gone', [{ date: '2026-12-01', close: '32' }]]]),
+				usdCad: [{ date: '2026-12-01', rate: '1.4' }]
+			})
+		);
+
+		expect(result.holdings[0]).toMatchObject({ latestClose: null, valueCad: null });
+		expect(result.portfolio).toMatchObject({ valueCad: '0', awaitingPrice: 1 });
+	});
 });

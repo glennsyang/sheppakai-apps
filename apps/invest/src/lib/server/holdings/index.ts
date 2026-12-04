@@ -1,4 +1,4 @@
-import { dec, ZERO } from '#lib/decimal.js';
+import { ZERO } from '#lib/decimal.js';
 
 import {
 	investmentAccountQueries,
@@ -58,20 +58,24 @@ export async function valuationForUser(userId: string, today: string) {
 
 	const accountValues = accounts
 		.filter((a) => rows.some((r) => r.accountId === a.id))
-		.map((a) => ({
-			id: a.id,
-			name: a.name,
-			valueCad: rows
-				.filter((r) => r.accountId === a.id && r.valueCad !== null)
-				.reduce((sum, r) => sum.plus(r.valueCad ?? 0), ZERO)
-				.toString()
-		}))
+		.map((a) => {
+			// `null`, never 0, while none of the Account's Holdings has a CAD value yet.
+			const values = rows.flatMap((r) =>
+				r.accountId === a.id && r.valueCad !== null ? [r.valueCad] : []
+			);
+			return {
+				id: a.id,
+				name: a.name,
+				valueCad:
+					values.length === 0 ? null : values.reduce((sum, v) => sum.plus(v), ZERO).toString()
+			};
+		})
 		.toSorted((a, b) => byName(a.name, b.name));
 
 	const yearStart = `${today.slice(0, 4)}-01-01`;
 	const realizedCadThisYear = transactions
 		.filter((t) => t.type === 'sell' && t.date >= yearStart && t.date <= today)
-		.reduce((sum, t) => sum.plus(realized.get(t.id)?.cad ?? ZERO), dec(0))
+		.reduce((sum, t) => sum.plus(realized.get(t.id)?.cad ?? ZERO), ZERO)
 		.toString();
 
 	return { rows, accounts: accountValues, portfolio, realizedCadThisYear };

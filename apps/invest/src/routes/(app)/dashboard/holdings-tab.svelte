@@ -76,7 +76,7 @@
 	</Table.Head>
 {/snippet}
 
-{#snippet chip(label: string, id: string | null, valueCad?: string)}
+{#snippet chip(label: string, id: string | null, valueCad?: string | null)}
 	<Button
 		size="sm"
 		variant={accountFilter === id ? 'default' : 'outline'}
@@ -85,7 +85,9 @@
 		onclick={() => (accountFilter = id)}
 	>
 		{label}
-		{#if valueCad !== undefined}
+		{#if valueCad === null}
+			<span class="text-xs opacity-70">awaiting price</span>
+		{:else if valueCad !== undefined}
 			<span class="tabular-nums opacity-70">{formatMoney(valueCad)}</span>
 		{/if}
 	</Button>
@@ -165,7 +167,9 @@
 								{/if}
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">
-								{#if value === null}
+								{#if value === null && row.valueNative !== null}
+									<span class="text-muted-foreground text-xs italic">awaiting USD/CAD</span>
+								{:else if value === null}
 									<span class="text-muted-foreground">—</span>
 								{:else}
 									{formatMoney(value)}
@@ -188,13 +192,20 @@
 								{/if}
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">
-								{#if row.totalReturnCad === null}
+								{#if row.totalReturnCad === null && row.totalReturnNative === null}
 									<span class="text-muted-foreground">—</span>
 								{:else}
-									<div class={tone(row.totalReturnCad.amount)}>
-										{row.totalReturnCad.pct === null ? '—' : formatPercent(row.totalReturnCad.pct)}
-										<span class="text-xs">{formatSignedMoney(row.totalReturnCad.amount)} CAD</span>
-									</div>
+									{#if row.totalReturnCad === null}
+										<div class="text-muted-foreground text-xs italic">awaiting USD/CAD</div>
+									{:else}
+										<div class={tone(row.totalReturnCad.amount)}>
+											{row.totalReturnCad.pct === null
+												? '—'
+												: formatPercent(row.totalReturnCad.pct)}
+											<span class="text-xs">{formatSignedMoney(row.totalReturnCad.amount)} CAD</span
+											>
+										</div>
+									{/if}
 									{#if row.currency !== 'CAD' && row.totalReturnNative}
 										<div class="text-xs {tone(row.totalReturnNative.amount)}">
 											{row.totalReturnNative.pct === null

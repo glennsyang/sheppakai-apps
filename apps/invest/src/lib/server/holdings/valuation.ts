@@ -15,8 +15,9 @@ import type { Holding } from './derive';
 //   holiday a US Holding's close is the same on both dates, so only the currency move shows.
 // - Total return: (value + realized gains + net dividends − cost) ÷ cost, not annualized, in native
 //   (price only) and CAD (price plus currency effect, ADR 0001).
-// - A Holding with no close, or a USD one with no stored USD/CAD, is awaiting price: no value, and
-//   left out of the portfolio's figures rather than counted as worth nothing.
+// - A Holding with no close is awaiting price: no figures, and left out of the portfolio's rather
+//   than counted as worth nothing. A USD one with a close but no stored USD/CAD keeps its native
+//   figures and is left out of the CAD ones.
 //
 // Splits (a later ticket) will need the closes compared across an ex-date in the same share terms.
 
@@ -42,7 +43,7 @@ type HoldingValuation = {
 	accountId: string;
 	securityId: string;
 	quantity: string;
-	/** `null` while awaiting price. */
+	/** `null` while awaiting price; the CAD figures are also `null` while awaiting USD/CAD. */
 	latestClose: { date: string; close: string; stale: boolean } | null;
 	valueNative: string | null;
 	valueCad: string | null;
@@ -62,8 +63,10 @@ type PortfolioValuation = {
 	costCad: string;
 	totalReturnCad: string;
 	totalReturnPct: string | null;
-	/** Holdings left out of every figure above because they have no price yet. */
+	/** Held Holdings left out of every figure above: no close yet (or an unknown Security)… */
 	awaitingPrice: number;
+	/** …or a USD close but no stored USD/CAD (their native figures still show). */
+	awaitingUsdCad: number;
 };
 
 /** The newest of `closes` (newest first) on or before `date`. */
@@ -83,13 +86,13 @@ export function valueHoldings(input: ValuationInput): {
 	portfolio: PortfolioValuation;
 } {
 	const { latest: day, previous: dayBefore } = input.tradingDates;
-	const usdCadOn = (currency: Currency | undefined, date: string | undefined) => {
+	const usdCadOn = (currency: Currency, date: string | undefined) => {
 		if (currency === 'CAD') return dec(1);
 		if (date === undefined) return undefined;
 		const rate = fxRateOn(input.usdCad, date);
 		return rate === undefined ? undefined : dec(rate);
 	};
-	const latestUsdCad = input.usdCad.at(-1)?.rate;
+	const latestUsdCad = usdCadOn('USD', input.usdCad.at(-1)?.date);
 
 	let valueCad = ZERO;
 	let costCad = ZERO;
@@ -97,6 +100,7 @@ export function valueHoldings(input: ValuationInput): {
 	let todayCad: Decimal | null = null;
 	let previousCad = ZERO;
 	let awaitingPrice = 0;
+	let awaitingUsdCad = 0;
 
 	const holdings: HoldingValuation[] = [];
 	for (const h of input.holdings) {
@@ -105,51 +109,68 @@ export function valueHoldings(input: ValuationInput): {
 			returnCad = returnCad.plus(h.realizedCad).plus(h.dividendsCad);
 			continue;
 		}
+		const row: HoldingValuation = {
+			accountId: h.accountId,
+			securityId: h.securityId,
+			quantity: h.quantity.toString(),
+			latestClose: null,
+			valueNative: null,
+			valueCad: null,
+			todayNative: null,
+			todayPctNative: null,
+			todayCad: null,
+			todayPctCad: null,
+			totalReturnNative: null,
+			totalReturnCad: null
+		};
+		holdings.push(row);
+
 		const security = input.securities.get(h.securityId);
-		const currency = security?.currency;
 		const closes = input.recentCloses.get(h.securityId) ?? [];
 		const latest = closes[0];
-		const rate =
-			currency === 'CAD' ? dec(1) : latestUsdCad === undefined ? undefined : dec(latestUsdCad);
-
-		if (!latest || !rate) {
+		if (!security || !latest) {
 			awaitingPrice += 1;
-			holdings.push({
-				accountId: h.accountId,
-				securityId: h.securityId,
-				quantity: h.quantity.toString(),
-				latestClose: null,
-				valueNative: null,
-				valueCad: null,
-				todayNative: null,
-				todayPctNative: null,
-				todayCad: null,
-				todayPctCad: null,
-				totalReturnNative: null,
-				totalReturnCad: null
-			});
 			continue;
 		}
 
+		// Native figures need only the closes.
 		const valueNative = h.quantity.times(latest.close);
-		const value = valueNative.times(rate);
 		const returnNative = totalReturn(
 			valueNative,
 			h.realizedNative,
 			h.dividendsNative,
 			h.costNative
 		);
-		const holdingReturnCad = totalReturn(value, h.realizedCad, h.dividendsCad, h.costCad);
-
 		const now = closeOn(closes, day);
 		const before = closeOn(closes, dayBefore);
-		const nowRate = usdCadOn(currency, day);
-		const beforeRate = usdCadOn(currency, dayBefore);
+		const nowNative = now && h.quantity.times(now.close);
 		const beforeNative = before && h.quantity.times(before.close);
-		const todayNative = now && beforeNative && h.quantity.times(now.close).minus(beforeNative);
+		const todayNative = nowNative && beforeNative && nowNative.minus(beforeNative);
+
+		row.latestClose = {
+			...latest,
+			stale: latest.date < (input.marketLatest.get(security.market) ?? '')
+		};
+		row.valueNative = valueNative.toString();
+		row.todayNative = todayNative?.toString() ?? null;
+		row.todayPctNative = todayNative && beforeNative ? ratio(todayNative, beforeNative) : null;
+		row.totalReturnNative = {
+			amount: returnNative.toString(),
+			pct: ratio(returnNative, h.costNative)
+		};
+
+		// CAD figures also need USD/CAD for a USD Security.
+		const rate = security.currency === 'CAD' ? dec(1) : latestUsdCad;
+		if (!rate) {
+			awaitingUsdCad += 1;
+			continue;
+		}
+		const value = valueNative.times(rate);
+		const holdingReturnCad = totalReturn(value, h.realizedCad, h.dividendsCad, h.costCad);
+		const nowRate = usdCadOn(security.currency, day);
+		const beforeRate = usdCadOn(security.currency, dayBefore);
 		const beforeCad = beforeRate && beforeNative?.times(beforeRate);
-		const today =
-			now && nowRate && beforeCad && h.quantity.times(now.close).times(nowRate).minus(beforeCad);
+		const today = nowRate && beforeCad && nowNative?.times(nowRate).minus(beforeCad);
 
 		valueCad = valueCad.plus(value);
 		costCad = costCad.plus(h.costCad);
@@ -159,41 +180,26 @@ export function valueHoldings(input: ValuationInput): {
 			previousCad = previousCad.plus(beforeCad);
 		}
 
-		const stale =
-			security !== undefined && latest.date < (input.marketLatest.get(security.market) ?? '');
-		holdings.push({
-			accountId: h.accountId,
-			securityId: h.securityId,
-			quantity: h.quantity.toString(),
-			latestClose: { ...latest, stale },
-			valueNative: valueNative.toString(),
-			valueCad: value.toString(),
-			todayNative: todayNative?.toString() ?? null,
-			todayPctNative: todayNative && beforeNative ? ratio(todayNative, beforeNative) : null,
-			todayCad: today?.toString() ?? null,
-			todayPctCad: today && beforeCad ? ratio(today, beforeCad) : null,
-			totalReturnNative: {
-				amount: returnNative.toString(),
-				pct: ratio(returnNative, h.costNative)
-			},
-			totalReturnCad: {
-				amount: holdingReturnCad.toString(),
-				pct: ratio(holdingReturnCad, h.costCad)
-			}
-		});
+		row.valueCad = value.toString();
+		row.todayCad = today?.toString() ?? null;
+		row.todayPctCad = today && beforeCad ? ratio(today, beforeCad) : null;
+		row.totalReturnCad = {
+			amount: holdingReturnCad.toString(),
+			pct: ratio(holdingReturnCad, h.costCad)
+		};
 	}
 
-	const today = todayCad;
 	return {
 		holdings,
 		portfolio: {
 			valueCad: valueCad.toString(),
-			todayCad: today?.toString() ?? null,
-			todayPct: today ? ratio(today, previousCad) : null,
+			todayCad: todayCad?.toString() ?? null,
+			todayPct: todayCad ? ratio(todayCad, previousCad) : null,
 			costCad: costCad.toString(),
 			totalReturnCad: returnCad.toString(),
 			totalReturnPct: ratio(returnCad, costCad),
-			awaitingPrice
+			awaitingPrice,
+			awaitingUsdCad
 		}
 	};
 }

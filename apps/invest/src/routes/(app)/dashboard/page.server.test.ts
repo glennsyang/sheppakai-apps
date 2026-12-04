@@ -194,4 +194,22 @@ describe('dashboard load', () => {
 		const vfv = data.valuation.rows.find((r: { ticker: string }) => r.ticker === 'VFV');
 		expect(vfv?.latestClose).toEqual({ date: '2026-12-01', close: '120', stale: true });
 	});
+
+	it('gives an Account whose Holdings all await a price no CAD value, never 0', async () => {
+		(state.db as ReturnType<typeof createTestDb>)
+			.insert(investmentAccount)
+			.values({ id: 'fhsa', userId: TEST_USER.id, name: 'FHSA', type: 'fhsa', baseCurrency: 'CAD' })
+			.run();
+		transaction({
+			accountId: 'fhsa',
+			securityId: 'vfv',
+			type: 'buy',
+			date: '2026-02-01',
+			quantity: '1',
+			price: '100'
+		});
+
+		const data = await loadDashboard();
+		expect(data.valuation?.accounts).toContainEqual({ id: 'fhsa', name: 'FHSA', valueCad: null });
+	});
 });
