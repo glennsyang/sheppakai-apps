@@ -237,7 +237,8 @@ describe('runDailyUpdate', () => {
 		// logger.error reports to Sentry.
 		expect(reported).toHaveBeenCalledWith(
 			'Market data provider refused our API key',
-			expect.objectContaining({ kind: 'authFailed' })
+			undefined,
+			expect.objectContaining({ series: 'USD/CAD', kind: 'authFailed' })
 		);
 		expect(calls).toEqual(['USDCAD 2000-01-01..2026-12-03']);
 		expect(summary).toEqual({

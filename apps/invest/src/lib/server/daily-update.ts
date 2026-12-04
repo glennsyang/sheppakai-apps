@@ -68,7 +68,7 @@ function logFailure(series: Series, result: { kind: MarketDataFailure; detail?: 
 	const fields = { series: seriesName(series), kind: result.kind, detail: result.detail };
 	// authFailed needs a person (a revoked or mistyped key): `error` reports it to Sentry.
 	if (result.kind === 'authFailed')
-		logger.error('Market data provider refused our API key', fields);
+		logger.error('Market data provider refused our API key', undefined, fields);
 	else logger.warn('Daily update skipped a series', fields);
 	return result.kind;
 }
