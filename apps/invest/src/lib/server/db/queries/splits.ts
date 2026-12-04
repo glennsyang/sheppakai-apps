@@ -56,16 +56,9 @@ export const splitQueries = {
 			.orderBy(asc(securitySplit.exDate))
 			.all(),
 
-	/** The ex-dates the Security has any row for, dismissed ones included. */
-	exDates: (db: SyncDb, securityId: string): Set<string> =>
-		new Set(
-			db
-				.select({ exDate: securitySplit.exDate })
-				.from(securitySplit)
-				.where(eq(securitySplit.securityId, securityId))
-				.all()
-				.map((row) => row.exDate)
-		),
+	/** Every row of the Security, dismissed ones included. */
+	forSecurity: (db: SyncDb, securityId: string) =>
+		db.select(columns).from(securitySplit).where(eq(securitySplit.securityId, securityId)).all(),
 
 	/** Whether the Security has an applied or pending Split on `exDate`, other than `exceptId`. */
 	liveOn: (db: SyncDb, securityId: string, exDate: string, exceptId?: string): boolean =>

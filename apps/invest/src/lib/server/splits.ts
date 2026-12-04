@@ -93,15 +93,34 @@ export function writeSplit(userId: string, change: SplitChange): WriteResult {
 }
 
 /**
- * Stores the provider's Splits of `security` for every ex-date that has no row yet (so nothing the
- * user changed comes back). A whole-number ratio applies itself unless that would take a Holding
- * below zero; any other ratio, or that one, waits as a Pending split.
+ * How far apart two ex-dates of one Security can be and still be the same split, its date moved
+ * after it was announced.
+ */
+const MOVE_WINDOW_DAYS = 30;
+
+const daysApart = (a: string, b: string) =>
+	Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
+
+/**
+ * Stores the provider's Splits of `security` (its whole history) for every ex-date that has no row
+ * yet, so nothing the user changed comes back. A whole-number ratio applies itself unless that
+ * would take a Holding below zero; any other ratio, or that one, waits as a Pending split.
+ *
+ * A new ex-date within `MOVE_WINDOW_DAYS` of a stored one is the same split moved:
+ * - near an untouched provider row the provider no longer reports, it replaces that row (an empty
+ *   or partial answer removes nothing, since only a replacement does);
+ * - near an applied or pending row the user entered, it waits as pending, never applying twice.
  */
 export function storeProviderSplits(security: Security, splits: ProviderSplit[]): void {
 	getDb().transaction((db) => {
-		const known = splitQueries.exDates(db, security.id);
+		const rows = splitQueries.forSecurity(db, security.id);
+		const reported = new Set(splits.map((s) => s.exDate));
+		const known = new Set(rows.map((r) => r.exDate));
 		const transactions = transactionQueries.allForDerivation(db);
-		const applied = splitQueries.applied(db);
+		let applied = splitQueries.applied(db);
+		const near = (exDate: string, row: (typeof rows)[number]) =>
+			row.status !== 'dismissed' && daysApart(row.exDate, exDate) <= MOVE_WINDOW_DAYS;
+
 		for (const split of splits) {
 			if (known.has(split.exDate)) continue;
 			known.add(split.exDate);
@@ -111,9 +130,24 @@ export function storeProviderSplits(security: Security, splits: ProviderSplit[])
 				numerator: dec(split.numerator).toString(),
 				denominator: dec(split.denominator).toString()
 			};
+
+			const moved = rows.find(
+				(r) => r.source === 'provider' && !reported.has(r.exDate) && near(split.exDate, r)
+			);
+			const userNear = rows.some((r) => r.source === 'user' && near(split.exDate, r));
+			// The applied Splits once the moved row is gone.
+			const without = moved ? applied.filter((s) => !sameSplit(moved)(s)) : applied;
+
 			const fits =
+				!userNear &&
 				isWholeRatio(values.numerator, values.denominator) &&
-				deriveHoldings(transactions, [...applied, values]).ok;
+				deriveHoldings(transactions, [...without, values]).ok;
+			// The moved row goes unless the Holdings need it (post-split sells entered against it).
+			if (moved && (fits || deriveHoldings(transactions, without).ok)) {
+				splitQueries.delete(db, moved.id);
+				rows.splice(rows.indexOf(moved), 1);
+				applied = without;
+			}
 			if (fits) applied.push(values);
 			splitQueries.insert(db, {
 				...values,

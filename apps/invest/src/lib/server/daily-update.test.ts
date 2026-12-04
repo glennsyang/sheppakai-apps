@@ -451,6 +451,116 @@ describe('splits in the Daily update', () => {
 		]);
 	});
 
+	describe('a split whose ex-date the provider moves', () => {
+		const NEXT_SUNDAY = new Date('2026-12-13T03:00:00Z');
+		const twoForOne = (exDate: string) => ({ exDate, numerator: 2, denominator: 1 });
+
+		it('replaces the one stored at the old date, so it applies once', async () => {
+			hold(SHOP);
+			await run(adapter({ getSplits: splitsOf([twoForOne('2026-12-10')]) }).adapter, {
+				now: SUNDAY
+			});
+
+			await run(adapter({ getSplits: splitsOf([twoForOne('2026-12-17')]) }).adapter, {
+				now: NEXT_SUNDAY
+			});
+
+			expect(stored(SHOP)).toEqual(['2026-12-17 2/1 provider applied']);
+		});
+
+		it('keeps the old row, holding the new one as pending, when sells entered since depend on it', async () => {
+			hold(SHOP);
+			await run(adapter({ getSplits: splitsOf([twoForOne('2026-12-10')]) }).adapter, {
+				now: SUNDAY
+			});
+			// 20 held after the split; a sell of 15 before the new date would go below zero.
+			db()
+				.insert(schema.investmentTransaction)
+				.values({
+					userId: TEST_USER.id,
+					accountId: 'acct',
+					securityId: SHOP.id,
+					type: 'sell',
+					date: '2026-12-11',
+					entryOrder: 9,
+					quantity: '15',
+					price: '50',
+					fxRate: '1'
+				})
+				.run();
+
+			await run(adapter({ getSplits: splitsOf([twoForOne('2026-12-17')]) }).adapter, {
+				now: NEXT_SUNDAY
+			});
+
+			expect(stored(SHOP)).toEqual([
+				'2026-12-10 2/1 provider applied',
+				'2026-12-17 2/1 provider pending'
+			]);
+		});
+
+		it('keeps a stored split the provider stops reporting with nothing near it to replace it', async () => {
+			hold(SHOP);
+			await run(adapter({ getSplits: splitsOf([twoForOne('2026-12-10')]) }).adapter, {
+				now: SUNDAY
+			});
+
+			await run(adapter({ getSplits: splitsOf([]) }).adapter, { now: NEXT_SUNDAY });
+			await run(adapter({ getSplits: splitsOf([twoForOne('2027-03-01')]) }).adapter, {
+				now: new Date('2026-12-20T03:00:00Z')
+			});
+
+			expect(stored(SHOP)).toEqual([
+				'2026-12-10 2/1 provider applied',
+				'2027-03-01 2/1 provider applied'
+			]);
+		});
+
+		it('holds one near a split the user entered as pending, never applying the same split twice', async () => {
+			hold(SHOP);
+			writeSplit(TEST_USER.id, {
+				kind: 'create',
+				values: { securityId: SHOP.id, exDate: '2026-12-10', numerator: '2', denominator: '1' }
+			});
+
+			await run(adapter({ getSplits: splitsOf([twoForOne('2026-12-17')]) }).adapter, {
+				now: SUNDAY
+			});
+
+			expect(stored(SHOP)).toEqual([
+				'2026-12-10 2/1 user applied',
+				'2026-12-17 2/1 provider pending'
+			]);
+		});
+
+		it('leaves a split the user dismissed alone when the provider moves it', async () => {
+			hold(SHOP);
+			await run(
+				adapter({
+					getSplits: splitsOf([{ exDate: '2026-12-10', numerator: 1.05, denominator: 1 }])
+				}).adapter,
+				{
+					now: SUNDAY
+				}
+			);
+			const [pending] = splitQueries.forSecurities();
+			if (!pending) throw new Error('expected a pending split');
+			writeSplit(TEST_USER.id, { kind: 'dismiss', id: pending.id });
+
+			await run(
+				adapter({
+					getSplits: splitsOf([{ exDate: '2026-12-17', numerator: 1.05, denominator: 1 }])
+				}).adapter,
+				{ now: NEXT_SUNDAY }
+			);
+
+			expect(stored(SHOP)).toEqual([
+				'2026-12-10 1.05/1 provider dismissed',
+				'2026-12-17 1.05/1 provider pending'
+			]);
+		});
+	});
+
 	it('stores a newly picked Security’s splits with its closes', async () => {
 		db().insert(schema.security).values(SHOP).run();
 
