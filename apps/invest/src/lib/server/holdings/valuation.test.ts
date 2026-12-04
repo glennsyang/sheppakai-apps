@@ -1,0 +1,240 @@
+import { describe, expect, it } from 'vitest';
+
+import { dec } from '#lib/decimal.js';
+import type { Currency, Market } from '#lib/securities.js';
+
+import type { Holding } from './derive';
+import { valueHoldings, type ValuationInput } from './valuation';
+
+const SECURITIES = new Map<string, { currency: Currency; market: Market }>([
+	['xeqt', { currency: 'CAD', market: 'TSX' }],
+	['vti', { currency: 'USD', market: 'US' }]
+]);
+
+/** A Holding of `quantity` at a total cost (CAD cost defaults to the native cost). */
+function holding(
+	securityId: string,
+	quantity: string,
+	costNative: string,
+	extra: Partial<Record<keyof Holding, string>> = {}
+): Holding {
+	const d = (key: keyof Holding, fallback: string) => dec(extra[key] ?? fallback);
+	return {
+		accountId: extra.accountId ?? 'tfsa',
+		securityId,
+		quantity: dec(quantity),
+		costNative: dec(costNative),
+		costCad: d('costCad', costNative),
+		averageCostNative: null,
+		averageCostCad: null,
+		realizedNative: d('realizedNative', '0'),
+		realizedCad: d('realizedCad', '0'),
+		dividendsNative: d('dividendsNative', '0'),
+		dividendsCad: d('dividendsCad', '0')
+	};
+}
+
+function input(overrides: Partial<ValuationInput>): ValuationInput {
+	return {
+		holdings: [],
+		securities: SECURITIES,
+		recentCloses: new Map(),
+		tradingDates: { latest: undefined, previous: undefined },
+		marketLatest: new Map(),
+		usdCad: [],
+		...overrides
+	};
+}
+
+describe('valueHoldings', () => {
+	it('values a CAD holding at its latest close and its daily change against the close before', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [holding('xeqt', '10', '300')],
+				recentCloses: new Map([
+					[
+						'xeqt',
+						[
+							{ date: '2026-12-02', close: '32.5' },
+							{ date: '2026-12-01', close: '32' }
+						]
+					]
+				]),
+				tradingDates: { latest: '2026-12-02', previous: '2026-12-01' },
+				marketLatest: new Map([['TSX', '2026-12-02']])
+			})
+		);
+
+		expect(result.holdings).toEqual([
+			expect.objectContaining({
+				securityId: 'xeqt',
+				latestClose: { date: '2026-12-02', close: '32.5', stale: false },
+				valueNative: '325',
+				valueCad: '325',
+				todayNative: '5',
+				todayCad: '5',
+				todayPctCad: '0.015625'
+			})
+		]);
+		expect(result.portfolio).toMatchObject({
+			valueCad: '325',
+			todayCad: '5',
+			todayPct: '0.015625'
+		});
+	});
+
+	it('values a USD holding at the latest USD/CAD, and its daily change at the FX on or before each close date', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [holding('vti', '10', '2500', { costCad: '3400' })],
+				// Monday's close against Friday's, after a weekend.
+				recentCloses: new Map([
+					[
+						'vti',
+						[
+							{ date: '2026-11-30', close: '300' },
+							{ date: '2026-11-27', close: '290' }
+						]
+					]
+				]),
+				tradingDates: { latest: '2026-11-30', previous: '2026-11-27' },
+				marketLatest: new Map([['US', '2026-11-30']]),
+				// No rate on Friday the 27th: Thursday's applies. A rate after the close is the latest.
+				usdCad: [
+					{ date: '2026-11-26', rate: '1.4' },
+					{ date: '2026-11-30', rate: '1.42' },
+					{ date: '2026-12-01', rate: '1.43' }
+				]
+			})
+		);
+
+		const [vti] = result.holdings;
+		expect(vti).toMatchObject({
+			valueNative: '3000',
+			valueCad: '4290',
+			todayNative: '100',
+			// 10 × (300 × 1.42 − 290 × 1.4)
+			todayCad: '200'
+		});
+		expect(dec(vti?.todayPctCad ?? '0').toFixed(6)).toBe('0.049261'); // 200 ÷ 4060
+		expect(result.portfolio).toMatchObject({ valueCad: '4290', todayCad: '200' });
+	});
+
+	it('shows only the currency move for a US holding on a US-only holiday', () => {
+		// US Thanksgiving: the TSX traded on the 26th, US markets didn't.
+		const result = valueHoldings(
+			input({
+				holdings: [holding('vti', '10', '2500'), holding('xeqt', '10', '300')],
+				recentCloses: new Map([
+					[
+						'vti',
+						[
+							{ date: '2026-11-25', close: '300' },
+							{ date: '2026-11-24', close: '295' }
+						]
+					],
+					[
+						'xeqt',
+						[
+							{ date: '2026-11-26', close: '33' },
+							{ date: '2026-11-25', close: '32' }
+						]
+					]
+				]),
+				tradingDates: { latest: '2026-11-26', previous: '2026-11-25' },
+				marketLatest: new Map([
+					['US', '2026-11-25'],
+					['TSX', '2026-11-26']
+				]),
+				usdCad: [
+					{ date: '2026-11-25', rate: '1.4' },
+					{ date: '2026-11-26', rate: '1.41' }
+				]
+			})
+		);
+
+		const [vti, xeqt] = result.holdings;
+		expect(vti).toMatchObject({
+			latestClose: { date: '2026-11-25', close: '300', stale: false },
+			todayNative: '0',
+			todayCad: '30' // 10 × 300 × (1.41 − 1.4)
+		});
+		expect(xeqt).toMatchObject({ todayCad: '10' });
+		expect(result.portfolio.todayCad).toBe('40');
+	});
+
+	it('marks a close older than its Market’s newest as stale, and a never-priced Security as awaiting price', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [
+					holding('vti', '10', '2500'),
+					holding('xeqt', '10', '300'),
+					holding('vfv', '5', '500')
+				],
+				securities: new Map([...SECURITIES, ['vfv', { currency: 'CAD', market: 'TSX' }]]),
+				recentCloses: new Map([
+					['vti', [{ date: '2026-11-30', close: '300' }]],
+					['xeqt', [{ date: '2026-11-27', close: '32' }]]
+				]),
+				tradingDates: { latest: '2026-12-01', previous: '2026-11-30' },
+				marketLatest: new Map([
+					['US', '2026-11-30'],
+					['TSX', '2026-12-01']
+				]),
+				usdCad: [{ date: '2026-12-01', rate: '1.4' }]
+			})
+		);
+
+		const [vti, xeqt, vfv] = result.holdings;
+		expect(vti?.latestClose).toEqual({ date: '2026-11-30', close: '300', stale: false });
+		expect(xeqt?.latestClose).toEqual({ date: '2026-11-27', close: '32', stale: true });
+		expect(vfv).toMatchObject({
+			latestClose: null,
+			valueNative: null,
+			valueCad: null,
+			todayCad: null,
+			totalReturnCad: null
+		});
+		expect(result.portfolio).toMatchObject({ valueCad: '4520', awaitingPrice: 1 });
+	});
+
+	it('counts realized gains and net dividends in total return, native and CAD, sold-out holdings included', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [
+					holding('vti', '10', '2500', {
+						costCad: '3400',
+						realizedNative: '100',
+						realizedCad: '135',
+						dividendsNative: '50',
+						dividendsCad: '68'
+					}),
+					// Sold out: no row, but its realized gain and dividends are part of the return.
+					holding('xeqt', '0', '0', { realizedCad: '40', dividendsCad: '10' }),
+					// Awaiting price: left out of the return rather than counted as worth nothing.
+					holding('vfv', '5', '500')
+				],
+				securities: new Map([...SECURITIES, ['vfv', { currency: 'CAD', market: 'TSX' }]]),
+				recentCloses: new Map([['vti', [{ date: '2026-12-01', close: '300' }]]]),
+				tradingDates: { latest: '2026-12-01', previous: undefined },
+				usdCad: [{ date: '2026-12-01', rate: '1.4' }]
+			})
+		);
+
+		expect(result.holdings.map((h) => h.securityId)).toEqual(['vti', 'vfv']);
+		expect(result.holdings[0]).toMatchObject({
+			// 3000 + 100 + 50 − 2500, on 2500
+			totalReturnNative: { amount: '650', pct: '0.26' },
+			// 4200 + 135 + 68 − 3400, on 3400
+			totalReturnCad: { amount: '1003', pct: '0.295' },
+			todayCad: null
+		});
+		expect(result.portfolio).toMatchObject({
+			valueCad: '4200',
+			costCad: '3400',
+			totalReturnCad: '1053',
+			todayCad: null
+		});
+		expect(dec(result.portfolio.totalReturnPct ?? '0').toFixed(4)).toBe('0.3097');
+	});
+});

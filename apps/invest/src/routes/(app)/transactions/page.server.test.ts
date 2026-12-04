@@ -55,8 +55,6 @@ type HoldingRow = {
 	market: string;
 	currency: string;
 	quantity: string;
-	averageCostNative: string;
-	averageCostCad: string;
 	costNative: string;
 	costCad: string;
 };
@@ -83,8 +81,8 @@ async function listTransactions(user = TEST_USER) {
 async function listHoldings(user = TEST_USER) {
 	const run = loadDashboard as unknown as (
 		e: unknown
-	) => Promise<{ holdings: HoldingRow[]; loadError?: string }>;
-	return (await run(loadEvent('/dashboard', user))).holdings;
+	) => Promise<{ valuation: { rows: HoldingRow[] } | null; loadError?: string }>;
+	return (await run(loadEvent('/dashboard', user))).valuation?.rows ?? [];
 }
 
 function post(action: keyof typeof actions, fields: Record<string, string>, user = TEST_USER) {
@@ -200,17 +198,15 @@ describe('createTransaction', () => {
 			{ type: 'buy', date: '2024-01-10', accountName: 'TFSA', ticker: 'VTI', quantity: '10' }
 		]);
 		expect(await listHoldings()).toEqual([
-			{
+			expect.objectContaining({
 				accountName: 'TFSA',
 				ticker: 'VTI',
 				market: 'US',
 				currency: 'USD',
 				quantity: '10',
-				averageCostNative: '100.5',
-				averageCostCad: '135.675',
 				costNative: '1005',
 				costCad: '1356.75'
-			}
+			})
 		]);
 	});
 
@@ -381,7 +377,7 @@ describe('editing and deleting', () => {
 			{ type: 'buy', price: '110', note: 'corrected' }
 		]);
 		expect(await listHoldings()).toMatchObject([
-			{ quantity: '6', averageCostNative: '110', costNative: '660', costCad: '858' }
+			{ quantity: '6', costNative: '660', costCad: '858' }
 		]);
 	});
 

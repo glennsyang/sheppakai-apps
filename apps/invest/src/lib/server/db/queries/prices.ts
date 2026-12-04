@@ -1,8 +1,8 @@
-import { asc, eq, max, sql } from 'drizzle-orm';
+import { asc, desc, eq, max, sql } from 'drizzle-orm';
 
-import type { Currency } from '../../../securities';
+import type { Currency, Market } from '../../../securities';
 import { getDb } from '../index';
-import { fxRate, securityClose } from '../schema';
+import { fxRate, security, securityClose } from '../schema';
 
 // Stored closes and FX rates: written by the Daily update and the Backfill on pick, read by pages.
 // Pages never call the Market data provider for these.
@@ -48,6 +48,39 @@ export const priceQueries = {
 			.where(eq(securityClose.securityId, securityId))
 			.orderBy(asc(securityClose.date))
 			.all(),
+
+	/** The Security's two newest closes, newest first: what the dashboard's daily change needs. */
+	recentCloses: (securityId: string): { date: string; close: string }[] =>
+		getDb()
+			.select({ date: securityClose.date, close: securityClose.close })
+			.from(securityClose)
+			.where(eq(securityClose.securityId, securityId))
+			.orderBy(desc(securityClose.date))
+			.limit(2)
+			.all(),
+
+	/** The newest close date of any Security, and the newest one before it. */
+	tradingDates: (): { latest: string | undefined; previous: string | undefined } => {
+		const [latest, previous] = getDb()
+			.selectDistinct({ date: securityClose.date })
+			.from(securityClose)
+			.orderBy(desc(securityClose.date))
+			.limit(2)
+			.all();
+		return { latest: latest?.date, previous: previous?.date };
+	},
+
+	/** The newest close date of any Security on each Market that has one. */
+	latestCloseDateByMarket: (): Map<Market, string> =>
+		new Map(
+			getDb()
+				.select({ market: security.market, date: max(securityClose.date) })
+				.from(securityClose)
+				.innerJoin(security, eq(security.id, securityClose.securityId))
+				.groupBy(security.market)
+				.all()
+				.flatMap((row) => (row.date === null ? [] : [[row.market, row.date] as const]))
+		),
 
 	/** The date of the newest stored rate for `currency`, or `undefined` when there is none. */
 	lastFxDate: (currency: Currency): string | undefined =>

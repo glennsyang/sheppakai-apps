@@ -1,13 +1,11 @@
 import { getUser } from '#lib/server/actions/auth-guard.js';
 import { dailyUpdateRunQueries } from '#lib/server/db/queries/index.js';
 import { dividendsForUser } from '#lib/server/dividends.js';
-import { holdingsForUser } from '#lib/server/holdings/index.js';
+import { valuationForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
 import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
 import type { PageServerLoad } from './$types';
-
-// A basic Holdings table until the dashboard valuation ticket adds prices and returns.
 
 /**
  * The last Daily update, for the footer: `null` before the first run, `undefined` if it can't be
@@ -26,16 +24,17 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
 	const lastDailyUpdate = lastRun();
 	try {
+		const today = todayInAppTimeZone();
 		return {
 			lastDailyUpdate,
-			holdings: await holdingsForUser(user.id),
-			dividends: dividendsForUser(user.id, todayInAppTimeZone())
+			valuation: await valuationForUser(user.id, today),
+			dividends: dividendsForUser(user.id, today)
 		};
 	} catch (error) {
 		logger.error('Failed to load dashboard:', error, { userId: user.id });
 		return {
 			lastDailyUpdate,
-			holdings: [],
+			valuation: null,
 			dividends: null,
 			loadError: 'Failed to load your holdings and dividends. Please try refreshing the page.'
 		};

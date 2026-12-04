@@ -112,6 +112,11 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   (`createDividend` / `updateDividend`, `dividend-dialog.svelte`); the write guard refuses one with
   no Buy of its Security in its Account on or before its date, and `deriveHoldings` adds its net
   amount to the Holding's `dividendsNative` / `dividendsCad` (total return inputs).
+- The dashboard's tiles and Holdings table come from `valuationForUser`
+  (`src/lib/server/holdings/index.ts`) and the pure `valueHoldings`
+  (`src/lib/server/holdings/valuation.ts`, rules in its header comment). Daily change compares the
+  portfolio's two newest close dates, so on a US-only holiday a US Holding shows only the currency
+  move. A Holding with no close is awaiting price and left out of the totals, never valued at 0.
 - The dashboard's Dividends tab comes from `dividendsForUser` (`src/lib/server/dividends.ts`) and
   the pure `summarizeDividends` (`src/lib/dividends.ts`), as of today in `APP_TIME_ZONE`.
 

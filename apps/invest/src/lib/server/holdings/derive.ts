@@ -24,7 +24,7 @@ export type HoldingTransaction = {
 };
 
 /** One Security in one Account. Average cost is `null` while nothing is held. */
-type Holding = {
+export type Holding = {
 	accountId: string;
 	securityId: string;
 	quantity: Decimal;

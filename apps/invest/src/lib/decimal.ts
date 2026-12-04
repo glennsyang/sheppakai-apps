@@ -48,3 +48,22 @@ export function formatMoney(value: string): string {
 	// Round with big.js first; the number is then exact to the cent for the formatter.
 	return money.format(Number(D(value).round(2).toFixed(2)));
 }
+
+/** `formatMoney` with an explicit sign: `'12.5'` → `'+12.50'`, `'-3'` → `'−3.00'`, zero unsigned. */
+export function formatSignedMoney(value: string): string {
+	const rounded = D(value).round(2);
+	if (rounded.eq(0)) return formatMoney('0');
+	return `${rounded.gt(0) ? '+' : '−'}${formatMoney(rounded.abs().toString())}`;
+}
+
+/** A fraction as a signed percentage to 1 dp: `'0.0523'` → `'+5.2%'`. */
+export function formatPercent(fraction: string): string {
+	const pct = D(fraction).times(100).round(1);
+	if (pct.eq(0)) return '0.0%';
+	return `${pct.gt(0) ? '+' : '−'}${pct.abs().toFixed(1)}%`;
+}
+
+/** `share ÷ total` as an unsigned percentage to 1 dp, or `'—'` when `total` is zero. */
+export function formatShare(share: string, total: string): string {
+	return D(total).gt(0) ? `${D(share).div(total).times(100).toFixed(1)}%` : '—';
+}

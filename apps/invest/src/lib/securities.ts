@@ -2,7 +2,7 @@
 // form schemas and the pages. A Security is `{ticker, market}` (ADR 0002).
 
 export const MARKETS = ['TSX', 'US'] as const;
-type Market = (typeof MARKETS)[number];
+export type Market = (typeof MARKETS)[number];
 
 export const CURRENCIES = ['CAD', 'USD'] as const;
 export type Currency = (typeof CURRENCIES)[number];
