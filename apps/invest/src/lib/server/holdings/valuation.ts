@@ -13,8 +13,9 @@ import type { Holding } from './derive';
 //   Holding's close on or before D × FX on or before D, minus its close on or before D′ × FX on or
 //   before D′. On a normal day that is its latest close against the one before; on a US-only
 //   holiday a US Holding's close is the same on both dates, so only the currency move shows.
-// - Total return: (value + realized gains + net dividends − cost) ÷ cost, not annualized, in native
-//   (price only) and CAD (price plus currency effect, ADR 0001).
+// - Total return: (value + realized gains + net dividends − cost) ÷ what every buy cost (shares
+//   since sold included, so selling a winner doesn't inflate it), not annualized, in native (price
+//   only) and CAD (price plus currency effect, ADR 0001).
 // - A Holding with no close is awaiting price: no figures, and left out of the portfolio's rather
 //   than counted as worth nothing. A USD one with a close but no stored USD/CAD keeps its native
 //   figures and is left out of the CAD ones.
@@ -60,7 +61,8 @@ type PortfolioValuation = {
 	/** `null` until two close dates are stored. */
 	todayCad: string | null;
 	todayPct: string | null;
-	costCad: string;
+	/** What every buy cost in CAD, shares since sold included: the Total return base. */
+	investedCad: string;
 	totalReturnCad: string;
 	totalReturnPct: string | null;
 	/** Held Holdings left out of every figure above: no close yet (or an unknown Security)… */
@@ -95,7 +97,7 @@ export function valueHoldings(input: ValuationInput): {
 	const latestUsdCad = usdCadOn('USD', input.usdCad.at(-1)?.date);
 
 	let valueCad = ZERO;
-	let costCad = ZERO;
+	let investedCad = ZERO;
 	let returnCad = ZERO;
 	let todayCad: Decimal | null = null;
 	let previousCad = ZERO;
@@ -105,8 +107,9 @@ export function valueHoldings(input: ValuationInput): {
 	const holdings: HoldingValuation[] = [];
 	for (const h of input.holdings) {
 		if (h.quantity.eq(0)) {
-			// Sold out: nothing to value, but what it earned is part of the portfolio's return.
+			// Sold out: nothing to value, but what it cost and earned is part of the portfolio's return.
 			returnCad = returnCad.plus(h.realizedCad).plus(h.dividendsCad);
+			investedCad = investedCad.plus(h.boughtCad);
 			continue;
 		}
 		const row: HoldingValuation = {
@@ -156,7 +159,7 @@ export function valueHoldings(input: ValuationInput): {
 		row.todayPctNative = todayNative && beforeNative ? ratio(todayNative, beforeNative) : null;
 		row.totalReturnNative = {
 			amount: returnNative.toString(),
-			pct: ratio(returnNative, h.costNative)
+			pct: ratio(returnNative, h.boughtNative)
 		};
 
 		// CAD figures also need USD/CAD for a USD Security.
@@ -173,7 +176,7 @@ export function valueHoldings(input: ValuationInput): {
 		const today = nowRate && beforeCad && nowNative?.times(nowRate).minus(beforeCad);
 
 		valueCad = valueCad.plus(value);
-		costCad = costCad.plus(h.costCad);
+		investedCad = investedCad.plus(h.boughtCad);
 		returnCad = returnCad.plus(holdingReturnCad);
 		if (today && beforeCad) {
 			todayCad = (todayCad ?? ZERO).plus(today);
@@ -185,7 +188,7 @@ export function valueHoldings(input: ValuationInput): {
 		row.todayPctCad = today && beforeCad ? ratio(today, beforeCad) : null;
 		row.totalReturnCad = {
 			amount: holdingReturnCad.toString(),
-			pct: ratio(holdingReturnCad, h.costCad)
+			pct: ratio(holdingReturnCad, h.boughtCad)
 		};
 	}
 
@@ -195,9 +198,9 @@ export function valueHoldings(input: ValuationInput): {
 			valueCad: valueCad.toString(),
 			todayCad: todayCad?.toString() ?? null,
 			todayPct: todayCad ? ratio(todayCad, previousCad) : null,
-			costCad: costCad.toString(),
+			investedCad: investedCad.toString(),
 			totalReturnCad: returnCad.toString(),
-			totalReturnPct: ratio(returnCad, costCad),
+			totalReturnPct: ratio(returnCad, investedCad),
 			awaitingPrice,
 			awaitingUsdCad
 		}

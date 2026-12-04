@@ -153,7 +153,7 @@ describe('dashboard load', () => {
 				valueCad: '3496.8', // 2480 × 1.41
 				todayNative: '80',
 				todayCad: '136.8', // 8 × (310 × 1.41 − 300 × 1.4)
-				totalReturnNative: { amount: '540', pct: '0.27' }, // 2480 + 60 − 2000
+				totalReturnNative: { amount: '540', pct: '0.216' }, // 2480 + 60 − 2000, on 2500 bought
 				totalReturnCad: expect.objectContaining({ amount: '880.8' }) // 3496.8 + 104 − 2720
 			}),
 			expect.objectContaining({
@@ -177,7 +177,7 @@ describe('dashboard load', () => {
 		expect(portfolio).toMatchObject({
 			valueCad: '3826.8',
 			todayCad: '146.8',
-			costCad: '3020',
+			investedCad: '3700', // 3400 VTI + 300 XEQT bought; VFV awaits a price
 			totalReturnCad: '915.8',
 			awaitingPrice: 1
 		});

@@ -64,7 +64,7 @@
 			{/if}
 		</Card.Header>
 		<Card.Content class="text-muted-foreground px-4 text-xs tabular-nums">
-			{formatSignedMoney(portfolio.totalReturnCad)} CAD on {formatMoney(portfolio.costCad)}
+			{formatSignedMoney(portfolio.totalReturnCad)} CAD on {formatMoney(portfolio.investedCad)} invested
 		</Card.Content>
 	</Card.Root>
 

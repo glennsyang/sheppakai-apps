@@ -30,7 +30,9 @@ function holding(
 		realizedNative: d('realizedNative', '0'),
 		realizedCad: d('realizedCad', '0'),
 		dividendsNative: d('dividendsNative', '0'),
-		dividendsCad: d('dividendsCad', '0')
+		dividendsCad: d('dividendsCad', '0'),
+		boughtNative: d('boughtNative', costNative),
+		boughtCad: d('boughtCad', extra.costCad ?? costNative)
 	};
 }
 
@@ -198,7 +200,7 @@ describe('valueHoldings', () => {
 		expect(result.portfolio).toMatchObject({ valueCad: '4520', awaitingPrice: 1 });
 	});
 
-	it('counts realized gains and net dividends in total return, native and CAD, sold-out holdings included', () => {
+	it('counts realized gains and net dividends in total return, on the cost of every share bought, sold-out holdings included', () => {
 		const result = valueHoldings(
 			input({
 				holdings: [
@@ -207,10 +209,13 @@ describe('valueHoldings', () => {
 						realizedNative: '100',
 						realizedCad: '135',
 						dividendsNative: '50',
-						dividendsCad: '68'
+						dividendsCad: '68',
+						// Shares since sold cost 750 USD / 612 CAD more.
+						boughtNative: '3250',
+						boughtCad: '4012'
 					}),
-					// Sold out: no row, but its realized gain and dividends are part of the return.
-					holding('xeqt', '0', '0', { realizedCad: '40', dividendsCad: '10' }),
+					// Sold out: no row, but its gain, dividends and cost are part of the return.
+					holding('xeqt', '0', '0', { realizedCad: '40', dividendsCad: '10', boughtCad: '200' }),
 					// Awaiting price: left out of the return rather than counted as worth nothing.
 					holding('vfv', '5', '500')
 				],
@@ -223,19 +228,19 @@ describe('valueHoldings', () => {
 
 		expect(result.holdings.map((h) => h.securityId)).toEqual(['vti', 'vfv']);
 		expect(result.holdings[0]).toMatchObject({
-			// 3000 + 100 + 50 − 2500, on 2500
-			totalReturnNative: { amount: '650', pct: '0.26' },
-			// 4200 + 135 + 68 − 3400, on 3400
-			totalReturnCad: { amount: '1003', pct: '0.295' },
+			// 3000 + 100 + 50 − 2500, on 3250 bought
+			totalReturnNative: { amount: '650', pct: '0.2' },
+			// 4200 + 135 + 68 − 3400, on 4012 bought
+			totalReturnCad: { amount: '1003', pct: '0.25' },
 			todayCad: null
 		});
 		expect(result.portfolio).toMatchObject({
 			valueCad: '4200',
-			costCad: '3400',
+			investedCad: '4212', // 4012 + 200
 			totalReturnCad: '1053',
+			totalReturnPct: '0.25',
 			todayCad: null
 		});
-		expect(dec(result.portfolio.totalReturnPct ?? '0').toFixed(4)).toBe('0.3097');
 	});
 
 	it('shows a USD holding’s close and native figures while no USD/CAD is stored, left out of the CAD totals', () => {
@@ -264,7 +269,7 @@ describe('valueHoldings', () => {
 		});
 		expect(result.portfolio).toMatchObject({
 			valueCad: '320',
-			costCad: '300',
+			investedCad: '300',
 			awaitingPrice: 0,
 			awaitingUsdCad: 1
 		});

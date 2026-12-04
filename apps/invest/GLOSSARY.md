@@ -75,9 +75,10 @@ removes the shares sold at this average, leaving the average unchanged. _Avoid_:
 in the native currency and, separately, in the reporting currency at the sell's own FX rate.
 _Avoid_: Capital gain, profit
 
-**Total return**: Market value plus realized gains plus dividends, minus cost, divided by cost; not
-annualized. Shown twice for a foreign holding: in its native currency (price only) and in the
-reporting currency (price plus currency effect). _Avoid_: Performance, ROI, yield
+**Total return**: Market value plus realized gains plus dividends, minus cost, divided by what every
+buy cost (shares since sold included, so a sell doesn't change the base); not annualized. Shown
+twice for a foreign holding: in its native currency (price only) and in the reporting currency
+(price plus currency effect). _Avoid_: Performance, ROI, yield
 
 **Daily change**: The difference in value between the latest close and the close before it, adjusted
 for any split between them. _Avoid_: Day gain, today's P&L
