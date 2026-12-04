@@ -57,13 +57,15 @@ type HoldingValuation = {
 };
 
 type PortfolioValuation = {
-	valueCad: string;
+	/** `null` while no held Holding has a CAD value. */
+	valueCad: string | null;
 	/** `null` until two close dates are stored. */
 	todayCad: string | null;
 	todayPct: string | null;
 	/** What every buy cost in CAD, shares since sold included: the Total return base. */
 	investedCad: string;
-	totalReturnCad: string;
+	/** `null` while nothing has a cost to measure it against. */
+	totalReturnCad: string | null;
 	totalReturnPct: string | null;
 	/** Held Holdings left out of every figure above: no close yet (or an unknown Security)… */
 	awaitingPrice: number;
@@ -103,6 +105,7 @@ export function valueHoldings(input: ValuationInput): {
 	let previousCad = ZERO;
 	let awaitingPrice = 0;
 	let awaitingUsdCad = 0;
+	let valued = 0;
 
 	const holdings: HoldingValuation[] = [];
 	for (const h of input.holdings) {
@@ -175,6 +178,7 @@ export function valueHoldings(input: ValuationInput): {
 		const beforeCad = beforeRate && beforeNative?.times(beforeRate);
 		const today = nowRate && beforeCad && nowNative?.times(nowRate).minus(beforeCad);
 
+		valued += 1;
 		valueCad = valueCad.plus(value);
 		investedCad = investedCad.plus(h.boughtCad);
 		returnCad = returnCad.plus(holdingReturnCad);
@@ -195,11 +199,12 @@ export function valueHoldings(input: ValuationInput): {
 	return {
 		holdings,
 		portfolio: {
-			valueCad: valueCad.toString(),
+			// `null`, never 0, while no held Holding has a CAD value.
+			valueCad: valued > 0 ? valueCad.toString() : null,
 			todayCad: todayCad?.toString() ?? null,
 			todayPct: todayCad ? ratio(todayCad, previousCad) : null,
 			investedCad: investedCad.toString(),
-			totalReturnCad: returnCad.toString(),
+			totalReturnCad: investedCad.gt(0) ? returnCad.toString() : null,
 			totalReturnPct: ratio(returnCad, investedCad),
 			awaitingPrice,
 			awaitingUsdCad

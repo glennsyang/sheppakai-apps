@@ -285,6 +285,18 @@ describe('valueHoldings', () => {
 		);
 
 		expect(result.holdings[0]).toMatchObject({ latestClose: null, valueCad: null });
-		expect(result.portfolio).toMatchObject({ valueCad: '0', awaitingPrice: 1 });
+		expect(result.portfolio).toMatchObject({ valueCad: null, awaitingPrice: 1 });
+	});
+
+	it('gives the portfolio no value or total return, never 0, while every Holding awaits a price', () => {
+		const result = valueHoldings(input({ holdings: [holding('xeqt', '10', '300')] }));
+
+		expect(result.portfolio).toMatchObject({
+			valueCad: null,
+			investedCad: '0',
+			totalReturnCad: null,
+			totalReturnPct: null,
+			awaitingPrice: 1
+		});
 	});
 });

@@ -177,7 +177,7 @@
 								{/if}
 							</Table.Cell>
 							<Table.Cell class="text-muted-foreground text-right tabular-nums">
-								{row.valueCad === null
+								{row.valueCad === null || valuation.portfolio.valueCad === null
 									? '—'
 									: formatShare(row.valueCad, valuation.portfolio.valueCad)}
 							</Table.Cell>

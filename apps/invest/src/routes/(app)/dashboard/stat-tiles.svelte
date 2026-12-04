@@ -20,7 +20,11 @@
 	<Card.Root class="gap-1 py-4">
 		<Card.Header class="px-4">
 			<Card.Description>Value (CAD)</Card.Description>
-			<Card.Title class="text-2xl tabular-nums">{formatMoney(portfolio.valueCad)}</Card.Title>
+			{#if portfolio.valueCad === null}
+				<Card.Title class="text-muted-foreground text-2xl">—</Card.Title>
+			{:else}
+				<Card.Title class="text-2xl tabular-nums">{formatMoney(portfolio.valueCad)}</Card.Title>
+			{/if}
 		</Card.Header>
 		{#if portfolio.awaitingPrice > 0 || portfolio.awaitingUsdCad > 0}
 			<Card.Content class="text-muted-foreground px-4 text-xs">
@@ -63,9 +67,11 @@
 				</Card.Title>
 			{/if}
 		</Card.Header>
-		<Card.Content class="text-muted-foreground px-4 text-xs tabular-nums">
-			{formatSignedMoney(portfolio.totalReturnCad)} CAD on {formatMoney(portfolio.investedCad)} invested
-		</Card.Content>
+		{#if portfolio.totalReturnCad !== null}
+			<Card.Content class="text-muted-foreground px-4 text-xs tabular-nums">
+				{formatSignedMoney(portfolio.totalReturnCad)} CAD on {formatMoney(portfolio.investedCad)} invested
+			</Card.Content>
+		{/if}
 	</Card.Root>
 
 	<Card.Root class="gap-1 py-4">
