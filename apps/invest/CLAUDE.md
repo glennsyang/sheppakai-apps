@@ -78,7 +78,9 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   03:00 UTC through `cron-trigger.yml`, whose jq-check fails on `stoppedBy`.
 - Order: USD/CAD, then the closes of each Tracked security. Each series goes from its newest stored
   date (inclusive) to today (UTC); an empty series backfills from a 2000-01-01 floor and keeps
-  whatever the provider offers (the fake, like EODHD's free plan, offers one year).
+  whatever the provider offers (the fake, like EODHD's free plan, offers one year). Checked live
+  2026-12-03: EODHD's free plan answers a `from` older than a year with HTTP 200 and the last year's
+  rows, not an error; USD/CAD includes weekend rows.
 - No retries. `notSupported` / `unavailable` skip the series; `rateLimited` and `authFailed` stop
   provider calls for the rest of the run (`authFailed` is `logger.error`, so Sentry). Splits and
   Alerts slot in after the closes (see the comment in the run).
