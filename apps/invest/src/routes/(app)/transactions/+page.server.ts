@@ -3,8 +3,10 @@ import { message, superValidate, type SuperValidated } from 'sveltekit-superform
 import { zod4 } from 'sveltekit-superforms/adapters';
 
 import {
+	createDividendSchema,
 	createTransactionSchema,
 	deleteTransactionSchema,
+	updateDividendSchema,
 	updateTransactionSchema
 } from '#lib/formSchemas/index.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
@@ -110,6 +112,39 @@ export const actions: Actions = {
 				loggerContext: 'Failed to update transaction',
 				fallbackMessage: 'Could not save that transaction. Please try again.',
 				successMessage: `${TRANSACTION_TYPE_LABELS[form.data.type]} saved.`,
+				logFields: { userId: user.id, transactionId: id }
+			}
+		);
+	}),
+	createDividend: requireAuth(async ({ request }, user) => {
+		const form = await superValidate(request, zod4(createDividendSchema));
+		if (!form.valid) return invalidForm(form);
+
+		return handleTransactionWrite(
+			form,
+			user.id,
+			{ kind: 'create', values: { ...form.data, type: 'dividend' } },
+			{
+				loggerContext: 'Failed to create dividend',
+				fallbackMessage: 'Could not save that dividend. Please try again.',
+				successMessage: 'Dividend saved.',
+				logFields: { userId: user.id }
+			}
+		);
+	}),
+	updateDividend: requireAuth(async ({ request }, user) => {
+		const form = await superValidate(request, zod4(updateDividendSchema));
+		if (!form.valid) return invalidForm(form);
+
+		const { id, ...values } = form.data;
+		return handleTransactionWrite(
+			form,
+			user.id,
+			{ kind: 'update', id, values: { ...values, type: 'dividend' } },
+			{
+				loggerContext: 'Failed to update dividend',
+				fallbackMessage: 'Could not save that dividend. Please try again.',
+				successMessage: 'Dividend saved.',
 				logFields: { userId: user.id, transactionId: id }
 			}
 		);

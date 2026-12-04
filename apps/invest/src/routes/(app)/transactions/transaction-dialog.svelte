@@ -17,9 +17,10 @@
 	import { createTransactionSchema, type searchSecuritiesSchema } from '#lib/formSchemas/index.js';
 	import type { Security } from '#lib/securities.js';
 	import {
+		TRADE_TYPES,
+		type TradeType,
 		TRANSACTION_NOTE_MAX,
 		TRANSACTION_TYPE_LABELS,
-		TRANSACTION_TYPES,
 		type TransactionValues
 	} from '#lib/transactions.js';
 
@@ -31,8 +32,8 @@
 
 	interface Props {
 		open: boolean;
-		/** The Transaction being edited, or `null` to add one. */
-		transaction: (TransactionValues & { id: string }) | null;
+		/** The Buy or Sell being edited, or `null` to add one. */
+		transaction: (TransactionValues & { id: string; type: TradeType }) | null;
 		accounts: Account[];
 		securities: Security[];
 		searchForm: SuperValidated<z.infer<typeof searchSecuritiesSchema>>;
@@ -168,7 +169,7 @@
 							{TRANSACTION_TYPE_LABELS[$form.type]}
 						</Select.Trigger>
 						<Select.Content>
-							{#each TRANSACTION_TYPES as option (option)}
+							{#each TRADE_TYPES as option (option)}
 								<Select.Item value={option} label={TRANSACTION_TYPE_LABELS[option]} />
 							{/each}
 						</Select.Content>

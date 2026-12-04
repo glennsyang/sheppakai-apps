@@ -5,19 +5,38 @@
 	import PageShell from '#lib/components/PageShell.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { formatMoney } from '#lib/decimal.js';
 
 	import type { PageProps } from './$types';
+	import DividendsTab from './dividends-tab.svelte';
 
 	// A basic Holdings table until the dashboard valuation ticket adds prices and returns.
 
 	let { data }: PageProps = $props();
 </script>
 
-<PageShell title="Dashboard" subtitle="What you hold in each account, at cost.">
-	{#if data.loadError}
-		<LoadErrorBanner message={data.loadError} />
-	{:else if data.holdings.length === 0}
+<PageShell title="Dashboard" subtitle="What you hold in each account, at cost, and what it pays.">
+	{#if data.loadError !== undefined || !data.dividends}
+		<LoadErrorBanner message={data.loadError ?? ''} />
+	{:else}
+		<Tabs.Root value="holdings" class="gap-4">
+			<Tabs.List>
+				<Tabs.Trigger value="holdings">Holdings</Tabs.Trigger>
+				<Tabs.Trigger value="dividends">Dividends</Tabs.Trigger>
+			</Tabs.List>
+			<Tabs.Content value="holdings">
+				{@render holdingsTab()}
+			</Tabs.Content>
+			<Tabs.Content value="dividends">
+				<DividendsTab dividends={data.dividends} />
+			</Tabs.Content>
+		</Tabs.Root>
+	{/if}
+</PageShell>
+
+{#snippet holdingsTab()}
+	{#if data.holdings.length === 0}
 		<Card.Root>
 			<Card.Content class="flex flex-col items-center gap-2 py-10 text-center">
 				<WalletIcon class="text-muted-foreground size-8" aria-hidden="true" />
@@ -65,4 +84,4 @@
 			</Table.Root>
 		</Card.Root>
 	{/if}
-</PageShell>
+{/snippet}

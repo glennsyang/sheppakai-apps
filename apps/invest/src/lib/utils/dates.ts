@@ -1,3 +1,5 @@
+import { APP_TIME_ZONE } from '$app/env/public';
+
 /**
  * Formats a stored `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS` timestamp (or an ISO string) as
  * `MMM DD, YYYY` in local time, e.g. `Feb 01, 2026`.
@@ -12,4 +14,9 @@ export function formatLocalTimestamp(timestamp: string): string {
 	const month = date.toLocaleString('en-US', { month: 'short' });
 	const day = String(date.getDate()).padStart(2, '0');
 	return `${month} ${day}, ${date.getFullYear()}`;
+}
+
+/** Today as `YYYY-MM-DD` in the app time zone (`APP_TIME_ZONE`), whatever the server's own zone. */
+export function todayInAppTimeZone(now: Date = new Date()): string {
+	return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE }).format(now);
 }

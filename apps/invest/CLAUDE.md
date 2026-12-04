@@ -73,8 +73,8 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 ## Transactions and Holdings
 
 - Amounts are decimal strings in TEXT columns, handled only through `#lib/decimal.ts` (big.js):
-  quantity 6 dp, price and commission 4 dp, FX rate 6 dp. Round to cents only for display
-  (`formatMoney`). Never do arithmetic on a JS number.
+  quantity 6 dp, price, commission and dividend amounts 4 dp, FX rate 6 dp. Round to cents only for
+  display (`formatMoney`). Never do arithmetic on a JS number.
 - `src/lib/server/holdings/derive.ts` (`deriveHoldings`) turns Transactions into Holdings, in date
   order then `entry_order`. It is pure and never stored; a Split will join its timeline as its own
   event (see the comment there).
@@ -83,6 +83,13 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   or breaks the Tracked securities cap (`src/lib/server/tracked-securities.ts`, which Watchlist and
   Alerts will reuse).
 - An Account with Transactions can't be deleted (409 from `deleteAccount`).
+- A Dividend is an `investment_transaction` row of type `dividend`: net `amount` received and
+  `withholding_tax` (info only), with quantity / price / commission at zero. It has its own form
+  (`createDividend` / `updateDividend`, `dividend-dialog.svelte`); the write guard refuses one with
+  no Buy of its Security in its Account on or before its date, and `deriveHoldings` adds its net
+  amount to the Holding's `dividendsNative` / `dividendsCad` (total return inputs).
+- The dashboard's Dividends tab comes from `dividendsForUser` (`src/lib/server/dividends.ts`) and
+  the pure `summarizeDividends` (`src/lib/dividends.ts`), as of today in `APP_TIME_ZONE`.
 
 ---
 

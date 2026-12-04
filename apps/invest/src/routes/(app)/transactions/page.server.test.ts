@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MarketData } from '#lib/server/market-data/types.js';
 
@@ -39,6 +39,8 @@ type Row = {
 	id: string;
 	note: string | null;
 	type: string;
+	amount: string;
+	withholdingTax: string;
 	date: string;
 	accountName: string;
 	ticker: string;
@@ -107,6 +109,42 @@ function buy(fields: Record<string, string> = {}) {
 
 function sell(fields: Record<string, string> = {}) {
 	return buy({ type: 'sell', ...fields });
+}
+
+/** A Dividend of 12.5 USD net from VTI in the TFSA on 2024-03-15 at 1.36; override any field. */
+function dividend(fields: Record<string, string> = {}) {
+	return post('createDividend', {
+		date: '2024-03-15',
+		accountId: 'tfsa',
+		securityId: 'vti',
+		amount: '12.5',
+		withholdingTax: '',
+		fxRate: '1.36',
+		note: '',
+		...fields
+	});
+}
+
+type DividendsTab = {
+	rows: {
+		date: string;
+		ticker: string;
+		accountName: string;
+		amount: string;
+		withholdingTax: string;
+		currency: string;
+		cad: string;
+	}[];
+	months: { month: string; cad: string }[];
+	thisYear: string;
+	last12Months: string;
+};
+
+async function dividendsTab(user = TEST_USER) {
+	const run = loadDashboard as unknown as (
+		e: unknown
+	) => Promise<{ dividends: DividendsTab; loadError?: string }>;
+	return (await run(loadEvent('/dashboard', user))).dividends;
 }
 
 /** The id of the user's only Transaction matching `match`. */
@@ -455,6 +493,172 @@ describe('the tracked securities cap', () => {
 		await sell({ securityId: 'a', date: '2024-02-01' });
 
 		expect((await buy({ securityId: 'g', date: '2024-03-01' })).status).toBeUndefined();
+	});
+});
+
+describe('dividends', () => {
+	/** The error text of a 409 refusal, or `null` for any other outcome. */
+	function refusalText(result: Awaited<ReturnType<typeof dividend>>) {
+		const message = result.data?.form.message;
+		return result.status === 409 && message?.type === 'error' ? message.text : null;
+	}
+
+	it('records a Dividend that the list and the Dividends tab show, in CAD at its own rate', async () => {
+		await buy();
+		const result = await dividend({ withholdingTax: '2.2', note: 'Q1' });
+
+		expect(result).toMatchObject({
+			form: { message: { type: 'success', text: 'Dividend saved.' } }
+		});
+		expect(await listTransactions()).toMatchObject([
+			{ type: 'dividend', amount: '12.5', withholdingTax: '2.2', note: 'Q1' },
+			{ type: 'buy' }
+		]);
+		expect((await dividendsTab()).rows).toEqual([
+			{
+				id: expect.any(String),
+				date: '2024-03-15',
+				ticker: 'VTI',
+				market: 'US',
+				accountName: 'TFSA',
+				amount: '12.5',
+				withholdingTax: '2.2',
+				currency: 'USD',
+				cad: '17'
+			}
+		]);
+	});
+
+	it('refuses a Dividend with no Buy of the security in that account', async () => {
+		await buy({ accountId: 'rrsp' });
+
+		expect(refusalText(await dividend())).toMatch(
+			/no buy of VTI in TFSA on or before Mar 15, 2024/
+		);
+		expect(await listTransactions()).toHaveLength(1);
+	});
+
+	it('refuses a Dividend dated before the first Buy', async () => {
+		await buy({ date: '2024-04-01' });
+
+		expect(refusalText(await dividend())).toMatch(/no buy of VTI/);
+	});
+
+	it('allows a Dividend after a sell-out: quantity is not checked', async () => {
+		await buy();
+		await sell({ date: '2024-02-01' });
+
+		expect((await dividend()).status).toBeUndefined();
+	});
+
+	it('refuses deleting the only Buy a Dividend needs', async () => {
+		await buy();
+		await dividend();
+
+		expect(
+			refusalText(await post('deleteTransaction', { id: await idOf({ type: 'buy' }) }))
+		).toMatch(/no buy of VTI in TFSA/);
+	});
+
+	it.each([
+		['amount', { amount: '' }],
+		['amount', { amount: '0' }],
+		['amount', { amount: '1.12345' }],
+		['withholdingTax', { withholdingTax: '-1' }],
+		['fxRate', { fxRate: '' }],
+		['date', { date: '2024-13-01' }]
+	])('refuses a bad %s with a 400', async (field, fields) => {
+		await buy();
+		const result = await dividend(fields);
+
+		expect(result.status).toBe(400);
+		expect(result.data?.form.errors[field]).toBeDefined();
+	});
+
+	it('edits and deletes a Dividend like other Transactions', async () => {
+		await buy();
+		await dividend();
+		const id = await idOf({ type: 'dividend' });
+
+		const result = await post('updateDividend', {
+			id,
+			date: '2024-03-20',
+			accountId: 'tfsa',
+			securityId: 'vti',
+			amount: '10',
+			withholdingTax: '1.5',
+			fxRate: '1.4',
+			note: 'fixed'
+		});
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect((await dividendsTab()).rows).toMatchObject([
+			{ date: '2024-03-20', amount: '10', withholdingTax: '1.5', cad: '14' }
+		]);
+
+		await post('deleteTransaction', { id });
+		expect((await dividendsTab()).rows).toEqual([]);
+	});
+
+	it('stores the FX rate of a CAD security as 1', async () => {
+		await buy({ securityId: 'xeqt', price: '30' });
+		await dividend({ securityId: 'xeqt', amount: '3.3', fxRate: '1.4' });
+
+		expect((await dividendsTab()).rows).toMatchObject([{ cad: '3.3' }]);
+	});
+
+	it.each([
+		['updateDividend', { amount: '1', withholdingTax: '' }],
+		['updateTransaction', { type: 'buy', quantity: '1', price: '1', commission: '' }]
+	] as const)(
+		'%s refuses switching a Transaction between Dividend and Buy/Sell',
+		async (action, fields) => {
+			await buy();
+			await dividend();
+			const other = action === 'updateDividend' ? 'buy' : 'dividend';
+
+			const result = await post(action, {
+				id: await idOf({ type: other }),
+				date: '2024-03-15',
+				accountId: 'tfsa',
+				securityId: 'vti',
+				fxRate: '1.36',
+				note: '',
+				...fields
+			});
+
+			expect(result.status).toBe(409);
+			expect(result.data?.form.message?.text).toMatch(/can't become a buy or sell/);
+		}
+	);
+
+	describe('the Dividends tab', () => {
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ['Date'] });
+			vi.setSystemTime(new Date('2025-02-14T18:00:00Z'));
+		});
+		afterEach(() => vi.useRealTimers());
+
+		it('buckets the last 6 months in CAD and totals this year and the last 12 months', async () => {
+			await buy({ date: '2024-01-02' });
+			await buy({ date: '2024-01-02', securityId: 'xeqt', price: '30' });
+			await dividend({ date: '2024-02-15', amount: '100', fxRate: '1' }); // 13 months back
+			await dividend({ date: '2024-12-31', amount: '10', fxRate: '1.4' });
+			await dividend({ date: '2025-01-02', securityId: 'xeqt', amount: '5' });
+			await dividend({ date: '2025-02-03', amount: '2', fxRate: '1.5' });
+
+			expect(await dividendsTab()).toMatchObject({
+				months: [
+					{ month: '2024-09', cad: '0' },
+					{ month: '2024-10', cad: '0' },
+					{ month: '2024-11', cad: '0' },
+					{ month: '2024-12', cad: '14' },
+					{ month: '2025-01', cad: '5' },
+					{ month: '2025-02', cad: '3' }
+				],
+				thisYear: '8',
+				last12Months: '22'
+			});
+		});
 	});
 });
 

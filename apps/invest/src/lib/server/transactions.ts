@@ -1,5 +1,5 @@
-import { FX_RATE_DP, parseDecimal, PRICE_DP, QUANTITY_DP } from '#lib/decimal.js';
-import type { TransactionValues } from '#lib/transactions.js';
+import { AMOUNT_DP, FX_RATE_DP, parseDecimal, PRICE_DP, QUANTITY_DP } from '#lib/decimal.js';
+import type { TradeType, TransactionValues } from '#lib/transactions.js';
 import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 import { getDb } from './db/index';
@@ -15,10 +15,17 @@ import { checkTrackedCap } from './tracked-securities';
 
 // Creating, editing and deleting a Transaction. Each write works out the Holdings before and
 // after its change and is refused, with a reason, when the change would take a Holding below zero
-// at any point in date order or start tracking one Security too many.
+// at any point in date order, leave a Dividend with no Buy on or before its date in its Account,
+// or start tracking one Security too many.
 
-/** A Buy or Sell as the form posts it: decimal strings not yet canonical, blanks allowed. */
-type TransactionInput = Omit<TransactionValues, 'note'> & { note: string };
+type InputBase = Pick<TransactionValues, 'date' | 'accountId' | 'securityId' | 'fxRate'> & {
+	note: string;
+};
+
+/** A Transaction as its form posts it: decimal strings not yet canonical, blanks allowed. */
+type TransactionInput =
+	| (InputBase & { type: TradeType; quantity: string; price: string; commission: string })
+	| (InputBase & { type: 'dividend'; amount: string; withholdingTax: string });
 
 export type TransactionChange =
 	| { kind: 'create'; values: TransactionInput }
@@ -55,6 +62,16 @@ function belowZeroText(db: SyncDb, userId: string, { transaction, held }: BelowZ
 	);
 }
 
+function noPriorBuyText(db: SyncDb, userId: string, dividend: HoldingTransaction) {
+	const accountName = investmentAccountQueries.findNameForUser(db, userId, dividend.accountId);
+	const ticker = securityQueries.findById(db, dividend.securityId)?.ticker;
+	return (
+		`There's no buy of ${ticker ?? 'that security'} in ${accountName ?? 'that account'} on or ` +
+		`before ${formatLocalTimestamp(dividend.date)}, the date of its dividend. A dividend needs ` +
+		`a buy in the same account first.`
+	);
+}
+
 /** Checks the posted Account and Security and makes the values canonical; `WriteResult` if not. */
 function resolveValues(
 	db: SyncDb,
@@ -67,14 +84,32 @@ function resolveValues(
 	const picked = securityQueries.findById(db, input.securityId);
 	if (!picked) return refuse(404, 'That security no longer exists. Refresh the page.');
 
-	return {
-		...input,
-		quantity: canonical(input.quantity, QUANTITY_DP),
-		price: canonical(input.price, PRICE_DP),
-		commission: canonical(input.commission, PRICE_DP),
+	const common = {
+		type: input.type,
+		date: input.date,
+		accountId: input.accountId,
+		securityId: input.securityId,
 		// A CAD Security's rate to CAD is always 1, whatever was posted.
 		fxRate: picked.currency === 'CAD' ? '1' : canonical(input.fxRate, FX_RATE_DP),
 		note: input.note === '' ? null : input.note
+	};
+	if (input.type === 'dividend') {
+		return {
+			...common,
+			quantity: '0',
+			price: '0',
+			commission: '0',
+			amount: canonical(input.amount, AMOUNT_DP),
+			withholdingTax: canonical(input.withholdingTax, AMOUNT_DP)
+		};
+	}
+	return {
+		...common,
+		quantity: canonical(input.quantity, QUANTITY_DP),
+		price: canonical(input.price, PRICE_DP),
+		commission: canonical(input.commission, PRICE_DP),
+		amount: '0',
+		withholdingTax: '0'
 	};
 }
 
@@ -93,6 +128,13 @@ export function writeTransaction(
 
 		let values: TransactionValues | undefined;
 		if (change.kind !== 'delete') {
+			// Each form edits its own kind: a Dividend can't become a Buy or Sell, nor the reverse.
+			if (existing && (existing.type === 'dividend') !== (change.values.type === 'dividend')) {
+				return refuse(
+					409,
+					"A dividend can't become a buy or sell, or the reverse. Delete it and add a new one."
+				);
+			}
 			const resolved = resolveValues(db, userId, change.values);
 			if ('ok' in resolved) return resolved;
 			values = resolved;
@@ -115,7 +157,10 @@ export function writeTransaction(
 			touched.some((p) => p.accountId === t.accountId && p.securityId === t.securityId)
 		);
 		const derived = deriveHoldings(affected);
-		if (!derived.ok) return refuse(409, belowZeroText(db, userId, derived.belowZero));
+		if ('belowZero' in derived) return refuse(409, belowZeroText(db, userId, derived.belowZero));
+		if ('noPriorBuy' in derived) {
+			return refuse(409, noPriorBuyText(db, userId, derived.noPriorBuy));
+		}
 
 		const cap = checkTrackedCap({
 			before: heldSecurityIds(before),
