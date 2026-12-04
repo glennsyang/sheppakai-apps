@@ -4,12 +4,11 @@ import { zod4 } from 'sveltekit-superforms/adapters';
 import { splitIdSchema } from '#lib/formSchemas/index.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
-import { handleGuardedWrite } from '#lib/server/actions/guarded-write.js';
+import { handleSplitWrite } from '#lib/server/actions/guarded-write.js';
 import { dailyUpdateRunQueries, splitQueries } from '#lib/server/db/queries/index.js';
 import { dividendsForUser } from '#lib/server/dividends.js';
 import { valuationForUser, valueHistoryForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
-import { writeSplit } from '#lib/server/splits.js';
 import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
 import type { Actions, PageServerLoad } from './$types';
@@ -59,9 +58,10 @@ export const actions: Actions = {
 		const form = await superValidate(request, zod4(splitIdSchema));
 		if (!form.valid) return invalidForm(form);
 
-		return handleGuardedWrite(
+		return handleSplitWrite(
 			form,
-			() => writeSplit(user.id, { kind: 'accept', id: form.data.id }),
+			user.id,
+			{ kind: 'accept', id: form.data.id },
 			{
 				loggerContext: 'Failed to accept split',
 				fallbackMessage: 'Could not accept that split. Please try again.',
@@ -75,9 +75,10 @@ export const actions: Actions = {
 		const form = await superValidate(request, zod4(splitIdSchema));
 		if (!form.valid) return invalidForm(form);
 
-		return handleGuardedWrite(
+		return handleSplitWrite(
 			form,
-			() => writeSplit(user.id, { kind: 'dismiss', id: form.data.id }),
+			user.id,
+			{ kind: 'dismiss', id: form.data.id },
 			{
 				loggerContext: 'Failed to dismiss split',
 				fallbackMessage: 'Could not dismiss that split. Please try again.',

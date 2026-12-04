@@ -6,9 +6,6 @@ import { security, securitySplit } from '../schema';
 import { withUpdatedAt } from '../utils';
 import type { SyncDb } from './transactions';
 
-/** A Split's ratio and Security, as stored. */
-export type SplitValues = HoldingSplit;
-
 type SplitStatus = (typeof securitySplit.$inferSelect)['status'];
 type SplitSource = (typeof securitySplit.$inferSelect)['source'];
 
@@ -90,12 +87,12 @@ export const splitQueries = {
 
 	insert: (
 		db: SyncDb,
-		values: SplitValues & { source: SplitSource; status: SplitStatus }
+		values: HoldingSplit & { source: SplitSource; status: SplitStatus }
 	): void => {
 		db.insert(securitySplit).values(values).run();
 	},
 
-	update: (db: SyncDb, id: string, values: SplitValues): void => {
+	update: (db: SyncDb, id: string, values: HoldingSplit): void => {
 		db.update(securitySplit)
 			.set(withUpdatedAt({ ...values, status: 'applied' as const }))
 			.where(eq(securitySplit.id, id))

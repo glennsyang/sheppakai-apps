@@ -2,12 +2,12 @@ import { AMOUNT_DP, FX_RATE_DP, parseDecimal, PRICE_DP, QUANTITY_DP } from '#lib
 import type { TradeType, TransactionValues } from '#lib/transactions.js';
 import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
-import type { WriteResult } from './actions/guarded-write';
 import { getDb } from './db/index';
 import { investmentAccountQueries, securityQueries, splitQueries } from './db/queries';
 import { type SyncDb, transactionQueries } from './db/queries/transactions';
 import { type BelowZero, deriveHoldings, type HoldingTransaction } from './holdings/derive';
 import { checkTrackedCap, heldSecurityIds } from './tracked-securities';
+import { refuse, type WriteResult } from './write-result';
 
 // Creating, editing and deleting a Transaction. Each write works out the Holdings before and
 // after its change and is refused, with a reason, when the change would take a Holding below zero
@@ -37,8 +37,6 @@ function canonical(input: string, dp: number) {
 	if (parsed === null) throw new Error(`Unvalidated decimal reached the write: "${input}"`);
 	return parsed;
 }
-
-const refuse = (status: 404 | 409, text: string): WriteResult => ({ ok: false, status, text });
 
 export function belowZeroText(db: SyncDb, userId: string, { transaction, held }: BelowZero) {
 	const accountName = investmentAccountQueries.findNameForUser(db, userId, transaction.accountId);

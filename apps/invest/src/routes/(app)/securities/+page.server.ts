@@ -4,13 +4,14 @@ import { zod4 } from 'sveltekit-superforms/adapters';
 import { createSplitSchema, splitIdSchema, updateSplitSchema } from '#lib/formSchemas/index.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
-import { handleGuardedWrite } from '#lib/server/actions/guarded-write.js';
+import { handleSplitWrite } from '#lib/server/actions/guarded-write.js';
 import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
 import { securityQueries, splitQueries } from '#lib/server/db/queries/index.js';
 import { logger } from '#lib/server/logger.js';
-import { writeSplit } from '#lib/server/splits.js';
 
 import type { Actions, PageServerLoad } from './$types';
+
+const SPLIT_SAVED = 'Split saved. Holdings are worked out again with it.';
 
 // Every Security picked so far, with the shared picker to add more, and their Splits: the user
 // adds one the provider missed, and corrects or deletes a wrong one.
@@ -42,13 +43,14 @@ export const actions: Actions = {
 		const form = await superValidate(request, zod4(createSplitSchema));
 		if (!form.valid) return invalidForm(form);
 
-		return handleGuardedWrite(
+		return handleSplitWrite(
 			form,
-			() => writeSplit(user.id, { kind: 'create', values: form.data }),
+			user.id,
+			{ kind: 'create', values: form.data },
 			{
 				loggerContext: 'Failed to create split',
 				fallbackMessage: 'Could not save that split. Please try again.',
-				successMessage: 'Split saved. Holdings are worked out again with it.',
+				successMessage: SPLIT_SAVED,
 				logFields: { userId: user.id }
 			}
 		);
@@ -58,20 +60,26 @@ export const actions: Actions = {
 		if (!form.valid) return invalidForm(form);
 
 		const { id, ...values } = form.data;
-		return handleGuardedWrite(form, () => writeSplit(user.id, { kind: 'update', id, values }), {
-			loggerContext: 'Failed to update split',
-			fallbackMessage: 'Could not save that split. Please try again.',
-			successMessage: 'Split saved. Holdings are worked out again with it.',
-			logFields: { userId: user.id, splitId: id }
-		});
+		return handleSplitWrite(
+			form,
+			user.id,
+			{ kind: 'update', id, values },
+			{
+				loggerContext: 'Failed to update split',
+				fallbackMessage: 'Could not save that split. Please try again.',
+				successMessage: SPLIT_SAVED,
+				logFields: { userId: user.id, splitId: id }
+			}
+		);
 	}),
 	deleteSplit: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(splitIdSchema));
 		if (!form.valid) return invalidForm(form);
 
-		return handleGuardedWrite(
+		return handleSplitWrite(
 			form,
-			() => writeSplit(user.id, { kind: 'delete', id: form.data.id }),
+			user.id,
+			{ kind: 'delete', id: form.data.id },
 			{
 				loggerContext: 'Failed to delete split',
 				fallbackMessage: 'Could not delete that split. Please try again.',

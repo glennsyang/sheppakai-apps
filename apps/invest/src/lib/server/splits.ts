@@ -3,14 +3,13 @@ import type { Security } from '#lib/securities.js';
 import { isWholeRatio } from '#lib/splits.js';
 import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
-import type { WriteResult } from './actions/guarded-write';
 import { getDb } from './db/index';
 import { securityQueries, splitQueries, transactionQueries } from './db/queries';
-import type { SplitValues } from './db/queries/splits';
 import type { SyncDb } from './db/queries/transactions';
 import { deriveHoldings, type HoldingSplit } from './holdings/derive';
 import type { ProviderSplit } from './market-data/types';
 import { belowZeroText } from './transactions';
+import { refuse, type WriteResult } from './write-result';
 
 // Storing and changing Splits (glossary **Split**, **Pending split**). A Split belongs to its
 // Security and applies to every Holding in it, so each change is checked against every
@@ -18,15 +17,13 @@ import { belowZeroText } from './transactions';
 // Transaction write. A provider Split is never deleted: the user's edit, delete or dismiss leaves
 // it `dismissed`, and the Daily update skips any ex-date that already has a row.
 
-type SplitChange =
-	| { kind: 'create'; values: SplitValues }
-	| { kind: 'update'; id: string; values: SplitValues }
+export type SplitChange =
+	| { kind: 'create'; values: HoldingSplit }
+	| { kind: 'update'; id: string; values: HoldingSplit }
 	| { kind: 'delete' | 'accept' | 'dismiss'; id: string };
 
-const refuse = (status: 404 | 409, text: string): WriteResult => ({ ok: false, status, text });
-
 /** The ratio sides as canonical decimal strings. */
-function canonical(values: SplitValues): SplitValues {
+function canonicalRatio(values: HoldingSplit): HoldingSplit {
 	const side = (input: string) => {
 		const parsed = parseDecimal(input, QUANTITY_DP);
 		if (parsed === null) throw new Error(`Unvalidated ratio reached the write: "${input}"`);
@@ -55,7 +52,7 @@ export function writeSplit(userId: string, change: SplitChange): WriteResult {
 		if (change.kind !== 'create' && !existing) {
 			return refuse(404, 'That split no longer exists. Refresh the page.');
 		}
-		const values = 'values' in change ? canonical(change.values) : undefined;
+		const values = 'values' in change ? canonicalRatio(change.values) : undefined;
 		if (values) {
 			if (!securityQueries.findById(db, values.securityId)) {
 				return refuse(404, 'That security no longer exists. Refresh the page.');
