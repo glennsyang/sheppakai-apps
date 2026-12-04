@@ -14,7 +14,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { createDividendSchema } from '#lib/formSchemas/index.js';
-	import { fxRateOn, type StoredFxRate } from '#lib/fx.js';
+	import { createFxPrefill, type StoredFxRate } from '#lib/fx.js';
 	import type { Security } from '#lib/securities.js';
 	import { TRANSACTION_NOTE_MAX, type TransactionValues } from '#lib/transactions.js';
 
@@ -83,28 +83,13 @@
 		}
 	}
 
+	// Pre-fills the FX rate from stored USD/CAD (1 for a CAD Security); a typed rate is kept.
+	const fxPrefill = createFxPrefill(() => usdCadRates);
+
 	function chooseSecurity(id: string) {
 		$form.securityId = id;
 		const security = securities.find((s) => s.id === id);
-		// A CAD Security's rate to CAD is always 1 (the server stores 1 whatever is posted).
-		if (security?.currency === 'CAD') {
-			$form.fxRate = '1';
-			return;
-		}
-		if ($form.fxRate === '1') $form.fxRate = '';
-		prefillFx(security, $form.date);
-	}
-
-	// The FX rate pre-fill (ADR 0001): stored USD/CAD on or before the date. A rate the user typed
-	// (or the stored one of a Transaction being edited) is never overwritten, only an empty field
-	// or the last rate this dialog pre-filled.
-	let prefilled: string | undefined;
-
-	function prefillFx(security: Security | undefined, date: string) {
-		if (security?.currency !== 'USD') return;
-		if ($form.fxRate !== '' && $form.fxRate !== prefilled) return;
-		prefilled = fxRateOn(usdCadRates, date) ?? '';
-		$form.fxRate = prefilled;
+		$form.fxRate = fxPrefill.next($form.fxRate, security?.currency, $form.date);
 	}
 
 	// Seed the form each time the dialog opens, and only then.
@@ -125,7 +110,7 @@
 				: blank();
 			$errors = {};
 			$message = undefined;
-			prefilled = undefined;
+			fxPrefill.reset();
 		});
 	});
 
@@ -164,7 +149,12 @@
 						name="date"
 						type="date"
 						bind:value={$form.date}
-						onchange={(event) => prefillFx(chosen, event.currentTarget.value)}
+						onchange={(event) =>
+							($form.fxRate = fxPrefill.next(
+								$form.fxRate,
+								chosen?.currency,
+								event.currentTarget.value
+							))}
 						aria-invalid={$errors.date ? 'true' : undefined}
 						required
 					/>

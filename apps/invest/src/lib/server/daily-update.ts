@@ -1,16 +1,11 @@
 import type { DailyUpdateOutcome } from '#lib/daily-update.js';
 import type { Security } from '#lib/securities.js';
 
-import { getDb } from './db/index';
-import {
-	dailyUpdateRunQueries,
-	priceQueries,
-	securityQueries,
-	transactionQueries
-} from './db/queries';
+import { dailyUpdateRunQueries, priceQueries } from './db/queries';
 import { logger } from './logger';
+import { getMarketData } from './market-data/index';
 import type { MarketData, MarketDataFailure } from './market-data/types';
-import { heldSecurityIds } from './tracked-securities';
+import { trackedSecurities } from './tracked-securities';
 
 // The glossary **Daily update**: once a day (03:00 UTC, `invest-daily-update.yml`) it fetches
 // USD/CAD and then the closes of every Tracked security. There is no market calendar: each series
@@ -78,12 +73,6 @@ function logFailure(series: Series, result: { kind: MarketDataFailure; detail?: 
 	return result.kind;
 }
 
-/** The Tracked securities: held in any Account (Watchlist and armed Alerts join later). */
-function trackedSecurities(): Security[] {
-	const ids = heldSecurityIds(transactionQueries.allForDerivation(getDb()));
-	return securityQueries.listByIds([...ids]);
-}
-
 function outcomeOf(series: number, failed: number, stoppedBy: StoppedBy | null) {
 	if (stoppedBy === 'authFailed' || failed === series) return 'failed';
 	return failed === 0 ? 'ok' : 'partial';
@@ -149,12 +138,21 @@ export async function runDailyUpdate({
 }
 
 /**
- * The Backfill on pick: fetches a new Security's closes straight away rather than at the next
- * Daily update. Never rejects: on any failure the next Daily update finds no closes and backfills.
+ * The Backfill on pick: called once when picking a result creates a Security, so its closes arrive
+ * straight away rather than at the next Daily update (splits on first add join with the splits
+ * ticket). Fire-and-forget: the caller doesn't await it, and it never rejects; if it fails, the
+ * next Daily update finds no closes and backfills them.
  */
-export async function backfillSecurity(marketData: MarketData, security: Security, now: Date) {
+export async function backfillNewSecurity(
+	security: Security,
+	marketData: () => MarketData = getMarketData
+): Promise<void> {
 	try {
-		const kind = await updateSeries(marketData, { kind: 'closes', security }, utcDate(now));
+		const kind = await updateSeries(
+			marketData(),
+			{ kind: 'closes', security },
+			utcDate(new Date())
+		);
 		if (kind === 'ok') logger.info('Backfilled new security', { securityId: security.id });
 	} catch (error) {
 		logger.error('Backfill of new security failed', error, { securityId: security.id });

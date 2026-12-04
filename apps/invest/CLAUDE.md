@@ -66,8 +66,8 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 - The shared security picker is `#lib/components/SecurityPicker.svelte`. A page that shows it
   spreads `securityPickerActions` into its actions and `await loadSecurityPicker()` into its load
   (`src/lib/server/actions/security-picker.ts`). Picking dedupes on `{ticker, market}` and calls
-  `backfillNewSecurity` (`market-data/backfill.ts`, fire-and-forget, never rejects) only for a new
-  Security.
+  `backfillNewSecurity` (`src/lib/server/daily-update.ts`, fire-and-forget, never rejects) only for
+  a new Security.
 
 ---
 
@@ -87,8 +87,10 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 - Each run writes a `daily_update_run` row (`ok | partial | failed`, failed-series count) and prunes
   rows older than 30 days. The dashboard's footer (`PricesUpdated.svelte`) shows the latest.
 - Stored data: `security_close` and `fx_rate` (`priceQueries`). Transaction and Dividend dialogs
-  pre-fill a USD Security's FX rate with `fxRateOn` (`#lib/fx.ts`): the latest stored rate on or
-  before the date. A typed rate is never overwritten.
+  pre-fill the FX rate through `createFxPrefill` (`#lib/fx.ts`): 1 for CAD, else the latest stored
+  USD/CAD on or before the date (`fxRateOn`). A typed rate is never overwritten.
+- The Tracked securities the run fetches come from `trackedSecurities()`
+  (`src/lib/server/tracked-securities.ts`), which Watchlist and Alerts will extend.
 
 ---
 

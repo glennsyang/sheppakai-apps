@@ -5,9 +5,9 @@ import { zod4 } from 'sveltekit-superforms/adapters';
 import { pickSecuritySchema, searchSecuritiesSchema } from '#lib/formSchemas/index.js';
 import { requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
+import { backfillNewSecurity } from '#lib/server/daily-update.js';
 import { securityQueries } from '#lib/server/db/queries/index.js';
 import { logger } from '#lib/server/logger.js';
-import { backfillNewSecurity } from '#lib/server/market-data/backfill.js';
 import { getMarketData } from '#lib/server/market-data/index.js';
 import type { MarketDataFailure } from '#lib/server/market-data/types.js';
 

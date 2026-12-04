@@ -13,7 +13,7 @@ import * as schema from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { logger } from '#lib/server/logger.js';
 
-import { runDailyUpdate } from './daily-update';
+import { backfillNewSecurity, runDailyUpdate } from './daily-update';
 import { createFakeAdapter } from './market-data/fake';
 import { createMarketData } from './market-data/seam';
 import type { MarketDataAdapter, MarketDataResult } from './market-data/types';
@@ -285,5 +285,35 @@ describe('runDailyUpdate', () => {
 			outcome: 'failed',
 			failedSeries: 2
 		});
+	});
+});
+
+describe('backfillNewSecurity', () => {
+	const fakeMarketData = () =>
+		createMarketData({
+			adapter: createFakeAdapter(),
+			dailyLimit: 20,
+			counter: providerCallCountQueries
+		});
+
+	it('stores a newly picked Security’s closes without waiting for the next Daily update', async () => {
+		db().insert(schema.security).values(SHOP).run();
+
+		await backfillNewSecurity(SHOP, fakeMarketData);
+
+		expect(priceQueries.closes(SHOP.id).length).toBeGreaterThan(200);
+	});
+
+	it('never rejects, even when storing fails', async () => {
+		// No `security` row: the close insert breaks its foreign key.
+		await expect(backfillNewSecurity(SHOP, fakeMarketData)).resolves.toBeUndefined();
+	});
+
+	it('never rejects when the provider can’t be reached', async () => {
+		const broken = () => {
+			throw new Error('MARKET_DATA_PROVIDER=eodhd needs EODHD_API_KEY');
+		};
+
+		await expect(backfillNewSecurity(SHOP, broken)).resolves.toBeUndefined();
 	});
 });

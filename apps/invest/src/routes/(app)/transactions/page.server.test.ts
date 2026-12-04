@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => state.marketData }));
-vi.mock('#lib/server/market-data/backfill.js', () => ({
+vi.mock('#lib/server/daily-update.js', () => ({
 	backfillNewSecurity: vi.fn<() => void>()
 }));
 vi.mock('#lib/server/logger.js', () => ({

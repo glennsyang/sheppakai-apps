@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => state.marketData }));
-vi.mock('#lib/server/market-data/backfill.js', () => ({
+vi.mock('#lib/server/daily-update.js', () => ({
 	backfillNewSecurity: vi.fn<() => Promise<void>>(() => Promise.resolve())
 }));
 vi.mock('#lib/server/logger.js', () => ({
@@ -20,9 +20,9 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
+import { backfillNewSecurity } from '#lib/server/daily-update.js';
 import { providerCallCountQueries } from '#lib/server/db/queries/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
-import { backfillNewSecurity } from '#lib/server/market-data/backfill.js';
 import { createFakeAdapter } from '#lib/server/market-data/fake.js';
 import { createMarketData } from '#lib/server/market-data/seam.js';
 import type { MarketDataAdapter } from '#lib/server/market-data/types.js';
