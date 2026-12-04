@@ -126,7 +126,8 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   comment): CAD Value and Cost on each stored close date, recomputed at load, never stored. The load
   sends daily points for the last year and weekly ones for everything; `pointsForRange`
   (`#lib/value-chart.ts`) slices them per range on the client. Cost counts every held Holding, so it
-  steps only on buys and sells; one with no close (or USD/CAD) that old is left out of Value only.
+  steps only on buys and sells; one with no close (or USD/CAD) that old is left out of Value only,
+  and its points are marked `partial` so the chart footnotes the range.
 - The dashboard's Dividends tab comes from `dividendsForUser` (`src/lib/server/dividends.ts`) and
   the pure `summarizeDividends` (`src/lib/dividends.ts`), as of today in `APP_TIME_ZONE`.
 

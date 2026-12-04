@@ -5,7 +5,13 @@ export const CHART_RANGES = ['1M', '3M', '6M', 'YTD', '1Y', '5Y', 'All'] as cons
 export type ChartRange = (typeof CHART_RANGES)[number];
 
 /** A chart point; amounts are CAD rounded to cents, for display only. */
-export type ValuePoint = { date: string; value: number; cost: number };
+export type ValuePoint = {
+	date: string;
+	value: number;
+	cost: number;
+	/** Set when a held Holding had no close (or USD/CAD) that old: Value leaves it out, Cost doesn't. */
+	partial?: true;
+};
 
 /** What the dashboard's load sends: every range is a slice of one of these. */
 export type ValueHistory = {

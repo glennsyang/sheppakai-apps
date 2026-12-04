@@ -155,7 +155,8 @@ describe('buildValueHistory', () => {
 
 		expect(history.daily).toEqual([
 			// Cost steps only on buys and sells: VFV and VTI count from the day they're bought.
-			{ date: '2026-11-02', value: 30, cost: 180 },
+			// VFV has no close and VTI no USD/CAD yet: Value leaves them out, and the point says so.
+			{ date: '2026-11-02', value: 30, cost: 180, partial: true },
 			{ date: '2026-11-03', value: 203.4, cost: 180 }
 		]);
 	});

@@ -18,7 +18,7 @@ import {
 // - Value: quantity × the latest close on or before the date × USD/CAD on or before it (1 for CAD).
 //   Cost: every held Holding's CAD Cost, so it steps only on buys and sells. A Holding with no
 //   close (or, if USD, no rate) that old is left out of Value only, so until it has one the gap
-//   understates the unrealized gain. A date when something is held but nothing can be valued has
+//   understates the unrealized gain; the point is marked `partial` and the chart footnotes it. A date when something is held but nothing can be valued has
 //   no point (never a 0 Value).
 // - Daily points for the last year (every range up to 1Y); weekly points, the last trading day of
 //   each Monday-to-Sunday week, from the start (5Y and All).
@@ -108,7 +108,9 @@ export function buildValueHistory(input: ValueHistoryInput): ValueHistory {
 		}
 		// Something held but nothing valued yet: no point, never a 0 (sold out is a true 0).
 		if (held > 0 && valued === 0) continue;
-		points.push({ date, value: cents(value), cost: cents(cost) });
+		const point: ValuePoint = { date, value: cents(value), cost: cents(cost) };
+		if (valued < held) point.partial = true;
+		points.push(point);
 	}
 
 	const yearAgo = rangeStart('1Y', input.today) ?? '';

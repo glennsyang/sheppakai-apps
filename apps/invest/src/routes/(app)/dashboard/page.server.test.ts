@@ -194,10 +194,11 @@ describe('dashboard load', () => {
 		// has a close.
 		expect(data.valueHistory).toEqual({
 			daily: [
-				{ date: '2026-12-01', value: 3680, cost: 3420 }, // 8 × 300 × 1.4 + 10 × 32
-				{ date: '2026-12-02', value: 3826.8, cost: 3420 } // the Value tile
+				// 8 × 300 × 1.4 + 10 × 32; VFV, never priced, makes every point partial.
+				{ date: '2026-12-01', value: 3680, cost: 3420, partial: true },
+				{ date: '2026-12-02', value: 3826.8, cost: 3420, partial: true } // the Value tile
 			],
-			weekly: [{ date: '2026-12-02', value: 3826.8, cost: 3420 }],
+			weekly: [{ date: '2026-12-02', value: 3826.8, cost: 3420, partial: true }],
 			// The first Transaction (2025-02-01) is older than the first stored close.
 			earlierHistoryNotCharted: true
 		});

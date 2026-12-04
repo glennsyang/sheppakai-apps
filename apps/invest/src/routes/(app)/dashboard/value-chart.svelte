@@ -26,14 +26,18 @@
 		cost: { label: 'Cost', color: 'var(--muted-foreground)' }
 	} satisfies Chart.ChartConfig;
 
+	const points = $derived(pointsForRange(history, range, today));
 	const data = $derived(
-		pointsForRange(history, range, today).map((p) => ({
+		points.map((p) => ({
 			date: new Date(`${p.date}T00:00:00Z`),
 			value: p.value,
 			cost: p.cost
 		}))
 	);
 	const longRange = $derived(isWeeklyRange(range));
+	// Some Holding had no price yet on part of this range, so Value reads low there.
+	const partial = $derived(data.length >= 2 && points.some((p) => p.partial));
+	const earlierHistory = $derived(range === 'All' && history.earlierHistoryNotCharted);
 
 	const cad = new Intl.NumberFormat('en-CA', {
 		style: 'currency',
@@ -118,10 +122,20 @@
 			</Chart.Container>
 		{/if}
 	</Card.Content>
-	{#if range === 'All' && history.earlierHistoryNotCharted}
-		<Card.Footer class="text-muted-foreground text-xs">
-			Starts at the first stored close: earlier history isn't charted. Cost still includes
-			Transactions before then.
+	{#if partial || earlierHistory}
+		<Card.Footer class="text-muted-foreground flex-col items-start gap-1 text-xs">
+			{#if partial}
+				<p>
+					Value leaves out Holdings with no price yet on some of these dates, so it reads low until
+					their prices start. Cost includes them.
+				</p>
+			{/if}
+			{#if earlierHistory}
+				<p>
+					Starts at the first stored close: earlier history isn't charted. Cost still includes
+					Transactions before then.
+				</p>
+			{/if}
 		</Card.Footer>
 	{/if}
 </Card.Root>
