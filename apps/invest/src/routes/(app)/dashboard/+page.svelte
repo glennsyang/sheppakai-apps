@@ -8,6 +8,7 @@
 	import DividendsTab from './dividends-tab.svelte';
 	import HoldingsTab from './holdings-tab.svelte';
 	import StatTiles from './stat-tiles.svelte';
+	import ValueChart from './value-chart.svelte';
 
 	let { data }: PageProps = $props();
 </script>
@@ -16,10 +17,11 @@
 	title="Dashboard"
 	subtitle="What you hold across your accounts, what it is worth in CAD, and how it has done."
 >
-	{#if data.loadError !== undefined || !data.dividends || !data.valuation}
+	{#if data.loadError !== undefined || !data.dividends || !data.valuation || !data.valueHistory}
 		<LoadErrorBanner message={data.loadError ?? ''} />
 	{:else}
 		<StatTiles valuation={data.valuation} dividendsThisYear={data.dividends.thisYear} />
+		<ValueChart history={data.valueHistory} today={data.today} />
 		<Tabs.Root value="holdings" class="gap-4">
 			<Tabs.List>
 				<Tabs.Trigger value="holdings">Holdings ({data.valuation.rows.length})</Tabs.Trigger>

@@ -116,7 +116,7 @@ function firstBuyDates(transactions: HoldingTransaction[]) {
 }
 
 /** Date order, then entry order for Transactions on the same date. */
-function byDateThenEntry(a: HoldingTransaction, b: HoldingTransaction) {
+export function byDateThenEntry(a: HoldingTransaction, b: HoldingTransaction) {
 	if (a.date !== b.date) return a.date < b.date ? -1 : 1;
 	return a.entryOrder - b.entryOrder;
 }

@@ -8,6 +8,7 @@ import {
 } from '../db/queries';
 import { deriveStoredHoldings } from './derive';
 import { valueHoldings } from './valuation';
+import { buildValueHistory } from './value-history';
 
 /** A sell's realized gain as a page shows it, by Transaction id. */
 type RealizedRow = { native: string; cad: string };
@@ -91,6 +92,19 @@ export async function valuationForUser(userId: string, today: string) {
 		.toString();
 
 	return { rows, accounts: accountValues, portfolio, realizedCadThisYear };
+}
+
+/** The Portfolio value chart's points for the user as of `today`; see `value-history.ts`. */
+export function valueHistoryForUser(userId: string, today: string) {
+	const transactions = transactionQueries.forDerivationByUserId(userId);
+	const securityIds = [...new Set(transactions.map((t) => t.securityId))];
+	return buildValueHistory({
+		transactions,
+		currencies: new Map(securityQueries.listByIds(securityIds).map((s) => [s.id, s.currency])),
+		closes: priceQueries.closesFor(securityIds),
+		usdCad: priceQueries.fxRates('USD'),
+		today
+	});
 }
 
 /** The realized gain of each of the user's sells. */

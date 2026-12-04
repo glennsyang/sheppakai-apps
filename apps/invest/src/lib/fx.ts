@@ -6,17 +6,25 @@ import type { Currency } from './securities';
 /** A stored USD/CAD rate: CAD for one USD on `date`. */
 export type StoredFxRate = { date: string; rate: string };
 
-/** The rate on or before `date` from `rates` (oldest first), or `undefined` if none is that old. */
-export function fxRateOn(rates: readonly StoredFxRate[], date: string): string | undefined {
+/** The newest of `rows` (oldest first) dated on or before `date`, or `undefined` if none is that old. */
+export function latestOnOrBefore<T extends { date: string }>(
+	rows: readonly T[],
+	date: string
+): T | undefined {
 	// Binary search for the last row whose date is <= `date` (ISO dates sort as strings).
 	let low = 0;
-	let high = rates.length;
+	let high = rows.length;
 	while (low < high) {
 		const mid = (low + high) >>> 1;
-		if ((rates[mid]?.date ?? '') <= date) low = mid + 1;
+		if ((rows[mid]?.date ?? '') <= date) low = mid + 1;
 		else high = mid;
 	}
-	return rates[low - 1]?.rate;
+	return rows[low - 1];
+}
+
+/** The rate on or before `date` from `rates` (oldest first), or `undefined` if none is that old. */
+export function fxRateOn(rates: readonly StoredFxRate[], date: string): string | undefined {
+	return latestOnOrBefore(rates, date)?.rate;
 }
 
 /**
