@@ -23,10 +23,13 @@
 	let native = $state(false);
 	let sort = $state<{ key: SortKey; descending: boolean }>({ key: 'value', descending: true });
 
-	/** The decimal a column sorts on; `null` (awaiting price, no daily change) sorts last. */
+	/**
+	 * The decimal a column sorts on: Value and Today follow the CAD / native toggle, like the
+	 * figures shown. `null` (awaiting price, no daily change) sorts last.
+	 */
 	const sortValue: Record<Exclude<SortKey, 'security'>, (r: Row) => string | null> = {
-		value: (r) => r.valueCad,
-		today: (r) => r.todayPctCad,
+		value: (r) => (native ? r.valueNative : r.valueCad),
+		today: (r) => (native ? r.todayPctNative : r.todayPctCad),
 		return: (r) => r.totalReturnCad?.pct ?? null
 	};
 
@@ -86,7 +89,11 @@
 	>
 		{label}
 		{#if valueCad === null}
-			<span class="text-xs opacity-70">awaiting price</span>
+			<span class="text-xs opacity-70">
+				{valuation.rows.some((r) => r.accountId === id && r.valueNative !== null)
+					? 'awaiting USD/CAD'
+					: 'awaiting price'}
+			</span>
 		{:else if valueCad !== undefined}
 			<span class="tabular-nums opacity-70">{formatMoney(valueCad)}</span>
 		{/if}

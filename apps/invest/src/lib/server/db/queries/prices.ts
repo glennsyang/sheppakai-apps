@@ -1,4 +1,4 @@
-import { asc, desc, eq, max, sql } from 'drizzle-orm';
+import { asc, desc, eq, inArray, lte, max, sql } from 'drizzle-orm';
 
 import type { Currency, Market } from '../../../securities';
 import { getDb } from '../index';
@@ -49,15 +49,35 @@ export const priceQueries = {
 			.orderBy(asc(securityClose.date))
 			.all(),
 
-	/** The Security's two newest closes, newest first: what the dashboard's daily change needs. */
-	recentCloses: (securityId: string): { date: string; close: string }[] =>
-		getDb()
-			.select({ date: securityClose.date, close: securityClose.close })
+	/**
+	 * Each Security's two newest closes, newest first, in one query: what the dashboard's daily
+	 * change needs. Every id is in the result, with an empty list when it has no close.
+	 */
+	recentCloses: (securityIds: string[]): Map<string, { date: string; close: string }[]> => {
+		const result = new Map(securityIds.map((id) => [id, [] as { date: string; close: string }[]]));
+		if (securityIds.length === 0) return result;
+
+		const ranked = getDb()
+			.select({
+				securityId: securityClose.securityId,
+				date: securityClose.date,
+				close: securityClose.close,
+				rank: sql<number>`row_number() over (partition by ${securityClose.securityId} order by ${securityClose.date} desc)`.as(
+					'rank'
+				)
+			})
 			.from(securityClose)
-			.where(eq(securityClose.securityId, securityId))
-			.orderBy(desc(securityClose.date))
-			.limit(2)
-			.all(),
+			.where(inArray(securityClose.securityId, securityIds))
+			.as('ranked');
+		const rows = getDb()
+			.select({ securityId: ranked.securityId, date: ranked.date, close: ranked.close })
+			.from(ranked)
+			.where(lte(ranked.rank, 2))
+			.orderBy(asc(ranked.securityId), desc(ranked.date))
+			.all();
+		for (const { securityId, ...close } of rows) result.get(securityId)?.push(close);
+		return result;
+	},
 
 	/** The newest close date of any Security, and the newest one before it. */
 	tradingDates: (): { latest: string | undefined; previous: string | undefined } => {

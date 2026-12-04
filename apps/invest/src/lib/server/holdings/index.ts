@@ -33,7 +33,7 @@ export async function valuationForUser(userId: string, today: string) {
 	const { holdings: valued, portfolio } = valueHoldings({
 		holdings,
 		securities,
-		recentCloses: new Map([...held].map((id) => [id, priceQueries.recentCloses(id)])),
+		recentCloses: priceQueries.recentCloses([...held]),
 		tradingDates: priceQueries.tradingDates(),
 		marketLatest: priceQueries.latestCloseDateByMarket(),
 		usdCad: priceQueries.fxRates('USD')
