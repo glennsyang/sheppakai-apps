@@ -109,11 +109,13 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   `{ex_date, numerator, denominator, source: provider | user, status: applied | pending | dismissed}`.
   The Daily update and the Backfill on pick fetch the provider's whole history and store only
   ex-dates with no row yet (`storeProviderSplits`): whole-number ratios apply unless that breaks the
-  below-zero guard, others are Pending splits (dashboard cards, `acceptSplit` / `dismissSplit`). The
-  user adds, corrects and deletes Splits on the Securities page (`writeSplit`, guarded like
-  Transactions); a provider row is never rewritten or deleted, only left `dismissed`, so it never
-  comes back. Closes stay raw: `closeInTermsOf` divides a close by the ratio of any Split between
-  its date and the date it is valued on (valuation, daily change, chart).
+  below-zero guard, others are Pending splits (dashboard cards, `acceptSplit` / `dismissSplit`). A
+  new ex-date within 30 days of an untouched provider row the provider no longer reports is that
+  split moved, and replaces it; one near a user-entered split waits as pending, so it never applies
+  twice. The user adds, corrects and deletes Splits on the Securities page (`writeSplit`, guarded
+  like Transactions); the user's changes never rewrite or delete a provider row, only leave it
+  `dismissed`, so it never comes back. Closes stay raw: `closeInTermsOf` divides a close by the
+  ratio of any Split between its date and the date it is valued on (valuation, daily change, chart).
 - Every Transaction write goes through `writeTransaction` (`src/lib/server/transactions.ts`), which
   runs in one SQLite transaction and refuses a change that takes a Holding below zero at any point
   (Splits included) or breaks the Tracked securities cap (`src/lib/server/tracked-securities.ts`,
