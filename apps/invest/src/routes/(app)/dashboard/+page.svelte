@@ -6,6 +6,7 @@
 
 	import type { PageProps } from './$types';
 	import DividendsTab from './dividends-tab.svelte';
+	import FiredAlerts from './fired-alerts.svelte';
 	import HoldingsTab from './holdings-tab.svelte';
 	import PendingSplits from './pending-splits.svelte';
 	import StatTiles from './stat-tiles.svelte';
@@ -21,6 +22,7 @@
 	{#if data.loadError !== undefined || !data.dividends || !data.valuation || !data.valueHistory}
 		<LoadErrorBanner message={data.loadError ?? ''} />
 	{:else}
+		<FiredAlerts alerts={data.firedAlerts} />
 		<PendingSplits splits={data.pendingSplits} />
 		<StatTiles valuation={data.valuation} dividendsThisYear={data.dividends.thisYear} />
 		<ValueChart history={data.valueHistory} today={data.today} />
@@ -30,7 +32,7 @@
 				<Tabs.Trigger value="dividends">Dividends</Tabs.Trigger>
 			</Tabs.List>
 			<Tabs.Content value="holdings">
-				<HoldingsTab valuation={data.valuation} />
+				<HoldingsTab valuation={data.valuation} armedSecurityIds={data.armedSecurityIds} />
 			</Tabs.Content>
 			<Tabs.Content value="dividends">
 				<DividendsTab dividends={data.dividends} />

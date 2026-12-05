@@ -20,6 +20,20 @@ describe('actionMessage', () => {
 		});
 	});
 
+	it('returns a warning message carried by the form', () => {
+		const result: ActionResult = {
+			type: 'success',
+			status: 200,
+			location: '/',
+			data: { form: { message: { type: 'warning', text: 'Saved, but already met' } } }
+		};
+
+		expect(actionMessage(result, fallbacks)).toEqual({
+			type: 'warning',
+			text: 'Saved, but already met'
+		});
+	});
+
 	it('returns the error message carried by the form', () => {
 		const result: ActionResult = {
 			type: 'failure',

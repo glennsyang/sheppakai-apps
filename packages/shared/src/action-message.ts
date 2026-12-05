@@ -5,7 +5,7 @@ import { isRecord } from './guards';
 function isMessage(value: unknown): value is App.Superforms.Message {
 	return (
 		isRecord(value) &&
-		(value.type === 'error' || value.type === 'success') &&
+		(value.type === 'error' || value.type === 'success' || value.type === 'warning') &&
 		typeof value.text === 'string'
 	);
 }

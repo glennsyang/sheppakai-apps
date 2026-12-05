@@ -83,15 +83,36 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   rows, not an error; USD/CAD includes weekend rows.
 - No retries. `notSupported` / `unavailable` skip the series; `rateLimited` and `authFailed` stop
   provider calls for the rest of the run (`authFailed` is `logger.error`, so Sentry). On Sundays
-  (UTC) each Tracked security's splits follow the closes, one series each; Alerts slot in after (see
-  the comment in the run).
+  (UTC) each Tracked security's splits follow the closes, one series each. Alerts come last (below).
 - Each run writes a `daily_update_run` row (`ok | partial | failed`, failed-series count) and prunes
   rows older than 30 days. The dashboard's footer (`PricesUpdated.svelte`) shows the latest.
 - Stored data: `security_close` and `fx_rate` (`priceQueries`). Transaction and Dividend dialogs
   pre-fill the FX rate through `createFxPrefill` (`#lib/fx.ts`): 1 for CAD, else the latest stored
   USD/CAD on or before the date (`fxRateOn`). A typed rate is never overwritten.
 - The Tracked securities the run fetches come from `trackedSecurities()`
-  (`src/lib/server/tracked-securities.ts`), which Watchlist and Alerts will extend.
+  (`src/lib/server/tracked-securities.ts`): held anywhere or with an armed Alert (Watchlist later).
+
+---
+
+## Alerts
+
+- `alert` rows (`src/lib/server/alerts.ts`, `alertQueries`):
+  `{direction: at_or_above | at_or_below, price, price_date, state: armed | fired, last_checked_date, fired_date, fired_close, fired_at}`.
+  `price` is in the share terms of `price_date` (the day it was set); `closeMeetsAlert` puts it and
+  a close in the terms of the later date with `closeInTermsOf`. `fired_close` is never adjusted.
+- `writeAlert` creates, re-arms and deletes. Create / re-arm check the Tracked securities cap and
+  set `last_checked_date` to the day before the newest stored close, so the next run checks that
+  close onward; one the newest close already meets saves with a `warning` message (it fires at the
+  next run). `null` (no close yet) checks only the newest close.
+- In the run, after fetching (even after a stop), `checkArmedAlerts` checks each armed Alert against
+  every stored close after `last_checked_date`, fires on the first that meets it (stamping
+  `fired_at` with the run's start), then `notifyFiredAlerts` sends one email per owner and one ntfy
+  push, nothing on quiet days. Channels come from `alertNotifier()`
+  (`src/lib/server/notifications/index.ts`): Brevo email always, push only while `INVEST_ALERTS_URL`
+  isn't the `.invalid` placeholder. A failed send is `logger.error` (Sentry), no retry; the Alert
+  stays fired. Tests inject a fake `AlertNotifier`.
+- Dashboard: `alertsFiredAtLatestRun` (`fired_at` = latest run's `started_at`) as cards above the
+  pending splits (`fired-alerts.svelte`); a bell on Holdings rows whose Security has an armed Alert.
 
 ---
 
@@ -119,7 +140,7 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 - Every Transaction write goes through `writeTransaction` (`src/lib/server/transactions.ts`), which
   runs in one SQLite transaction and refuses a change that takes a Holding below zero at any point
   (Splits included) or breaks the Tracked securities cap (`src/lib/server/tracked-securities.ts`,
-  which Watchlist and Alerts will reuse).
+  which armed Alerts count toward and the Watchlist will).
 - An Account with Transactions can't be deleted (409 from `deleteAccount`).
 - A Dividend is an `investment_transaction` row of type `dividend`: net `amount` received and
   `withholding_tax` (info only), with quantity / price / commission at zero. It has its own form

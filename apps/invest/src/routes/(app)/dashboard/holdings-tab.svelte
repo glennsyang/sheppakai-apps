@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BellIcon from '@lucide/svelte/icons/bell';
 	import WalletIcon from '@lucide/svelte/icons/wallet';
 
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -14,7 +15,14 @@
 	// CAD value, a CAD / native toggle for Value and Today, and sortable columns. Total return
 	// shows CAD and, for a foreign Holding, native underneath.
 
-	let { valuation }: { valuation: NonNullable<PageData['valuation']> } = $props();
+	let {
+		valuation,
+		armedSecurityIds
+	}: {
+		valuation: NonNullable<PageData['valuation']>;
+		/** Securities with an armed Alert: their rows show a bell. */
+		armedSecurityIds: string[];
+	} = $props();
 
 	type Row = (typeof valuation.rows)[number];
 	type SortKey = 'security' | 'value' | 'today' | 'return';
@@ -157,6 +165,12 @@
 							<Table.Cell>
 								<span class="font-medium">{row.ticker}</span>
 								<span class="text-muted-foreground text-xs">{row.market}</span>
+								{#if armedSecurityIds.includes(row.securityId)}
+									<BellIcon
+										class="ml-1 inline size-3.5 text-amber-600 dark:text-amber-400"
+										aria-label="Alert armed"
+									/>
+								{/if}
 							</Table.Cell>
 							<Table.Cell class="text-muted-foreground">{row.accountName}</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">{row.quantity}</Table.Cell>

@@ -6,6 +6,7 @@ vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 import type { Security } from '#lib/securities.js';
 import {
 	dailyUpdateRunQueries,
+	alertQueries,
 	priceQueries,
 	providerCallCountQueries,
 	splitQueries
@@ -14,6 +15,7 @@ import * as schema from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { logger } from '#lib/server/logger.js';
 
+import { type AlertEmail, type AlertNotifier, type AlertPush, writeAlert } from './alerts';
 import { backfillNewSecurity, runDailyUpdate } from './daily-update';
 import { createFakeAdapter } from './market-data/fake';
 import { createMarketData } from './market-data/seam';
@@ -80,8 +82,26 @@ function adapter(overrides: Partial<MarketDataAdapter> = {}) {
 	return { adapter: recorded, calls };
 }
 
-function run(marketDataAdapter: MarketDataAdapter, { dailyLimit = 20, now = NOW } = {}) {
+/** A notifier that records what it was asked to send, or throws on every send when `failing`. */
+function notifier({ failing = false } = {}) {
+	const sent = { emails: [] as AlertEmail[], pushes: [] as AlertPush[] };
+	const deliver =
+		<T>(list: T[]) =>
+		(message: T) => {
+			if (failing) return Promise.reject(new Error('delivery failed'));
+			list.push(message);
+			return Promise.resolve();
+		};
+	const value: AlertNotifier = { email: deliver(sent.emails), push: deliver(sent.pushes) };
+	return { notifier: value, sent };
+}
+
+function run(
+	marketDataAdapter: MarketDataAdapter,
+	{ dailyLimit = 20, now = NOW, alertNotifier = notifier().notifier } = {}
+) {
 	return runDailyUpdate({
+		notifier: alertNotifier,
 		marketData: createMarketData({
 			adapter: marketDataAdapter,
 			dailyLimit,
@@ -573,5 +593,183 @@ describe('splits in the Daily update', () => {
 		);
 
 		expect(stored(SHOP)).toEqual(['2022-06-29 10/1 provider applied']);
+	});
+});
+
+describe('alerts in the Daily update', () => {
+	/** An adapter whose closes for every Security are `rows`. */
+	const closes = (rows: Record<string, string>) =>
+		adapter({
+			getCloses: () =>
+				Promise.resolve({
+					kind: 'ok',
+					value: Object.entries(rows).map(([date, close]) => ({ date, close }))
+				})
+		}).adapter;
+
+	/** Arms an Alert on `security` as of 2026-11-26, the newest stored close then being `close`. */
+	function arm(
+		security: Security,
+		direction: 'at_or_above' | 'at_or_below',
+		price: string,
+		close = '150'
+	) {
+		priceQueries.upsertCloses(security.id, [{ date: '2026-11-26', close }]);
+		const result = writeAlert(
+			TEST_USER.id,
+			{ kind: 'create', values: { securityId: security.id, direction, price } },
+			{ maxTracked: 6, today: '2026-11-26' }
+		);
+		expect(result).toMatchObject({ ok: true, met: null });
+	}
+
+	const listed = () => alertQueries.listForUser(TEST_USER.id);
+
+	it('fires on a cross-and-recover during missed days, recording that close', async () => {
+		hold(SHOP);
+		arm(SHOP, 'at_or_below', '140');
+		const { notifier: n, sent } = notifier();
+
+		await run(
+			closes({
+				'2026-11-27': '145',
+				'2026-11-30': '138.5',
+				'2026-12-01': '139',
+				'2026-12-02': '146',
+				'2026-12-03': '150'
+			}),
+			{ alertNotifier: n }
+		);
+
+		expect(listed()).toMatchObject([
+			{ state: 'fired', firedDate: '2026-11-30', firedClose: '138.5' }
+		]);
+		expect(sent.emails).toHaveLength(1);
+		expect(sent.emails[0]).toMatchObject({ to: TEST_USER.email });
+		expect(sent.emails[0].lines.join('\n')).toContain('SHOP closed at $138.50');
+		expect(sent.pushes).toEqual([
+			{ title: '1 price alert fired', message: expect.stringContaining('SHOP closed at') }
+		]);
+	});
+
+	it('stops checking a fired alert until it is re-armed', async () => {
+		hold(SHOP);
+		arm(SHOP, 'at_or_below', '140');
+		await run(closes({ '2026-11-30': '130' }));
+		const { notifier: n, sent } = notifier();
+
+		await run(closes({ '2026-12-01': '120' }), {
+			alertNotifier: n,
+			now: new Date('2026-12-04T03:00:00Z')
+		});
+
+		expect(listed()).toMatchObject([
+			{ state: 'fired', firedDate: '2026-11-30', firedClose: '130' }
+		]);
+		expect(sent).toEqual({ emails: [], pushes: [] });
+	});
+
+	it('only checks closes after the last one checked', async () => {
+		hold(SHOP);
+		arm(SHOP, 'at_or_above', '200');
+		await run(closes({ '2026-11-30': '160' }));
+		// A provider correction of an already-checked day doesn't fire it.
+		await run(closes({ '2026-11-30': '205', '2026-12-01': '170' }), {
+			now: new Date('2026-12-04T03:00:00Z')
+		});
+
+		expect(listed()).toMatchObject([{ state: 'armed' }]);
+	});
+
+	it('compares across an ex-date in split-adjusted terms, keeping the close unadjusted', async () => {
+		hold(SHOP);
+		arm(SHOP, 'at_or_above', '200');
+		// From 11-30 one share is two: the alert's 200 is 100 in post-split terms.
+		expect(
+			writeSplit(TEST_USER.id, {
+				kind: 'create',
+				values: { securityId: SHOP.id, exDate: '2026-11-30', numerator: '2', denominator: '1' }
+			})
+		).toEqual({ ok: true });
+
+		await run(closes({ '2026-11-27': '190', '2026-11-30': '95', '2026-12-01': '101' }));
+
+		expect(listed()).toMatchObject([
+			{ state: 'fired', firedDate: '2026-12-01', firedClose: '101' }
+		]);
+	});
+
+	it('lists every fired alert in the one email and one push', async () => {
+		hold(SHOP, AAPL);
+		arm(SHOP, 'at_or_below', '140');
+		arm(AAPL, 'at_or_below', '135');
+		const { notifier: n, sent } = notifier();
+
+		await run(closes({ '2026-11-30': '130' }), { alertNotifier: n });
+
+		expect(listed().map((a) => a.state)).toEqual(['fired', 'fired']);
+		expect(sent.emails).toHaveLength(1);
+		expect(sent.emails[0].subject).toBe('[Sheppakai Invest] 2 price alerts fired');
+		expect(sent.emails[0].lines.join('\n')).toMatch(/AAPL[\s\S]*SHOP/);
+		expect(sent.pushes).toHaveLength(1);
+		expect(sent.pushes[0].message).toMatch(/AAPL closed at[\s\S]*SHOP closed at/);
+	});
+
+	it('sends nothing on a quiet day', async () => {
+		hold(SHOP);
+		arm(SHOP, 'at_or_below', '140');
+		const { notifier: n, sent } = notifier();
+
+		await run(closes({ '2026-11-30': '141' }), { alertNotifier: n });
+
+		expect(sent).toEqual({ emails: [], pushes: [] });
+	});
+
+	it('keeps the alert fired and reports to Sentry when delivery fails', async () => {
+		hold(SHOP);
+		arm(SHOP, 'at_or_below', '140');
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+		const { notifier: n } = notifier({ failing: true });
+
+		const summary = await run(closes({ '2026-11-30': '130' }), { alertNotifier: n });
+
+		expect(summary.outcome).toBe('ok');
+		expect(listed()).toMatchObject([{ state: 'fired', firedClose: '130' }]);
+		expect(error).toHaveBeenCalledWith(
+			'Failed to send the price alert email',
+			expect.any(Error),
+			expect.anything()
+		);
+		expect(error).toHaveBeenCalledWith(
+			'Failed to send the price alert push',
+			expect.any(Error),
+			expect.anything()
+		);
+		error.mockRestore();
+	});
+
+	it('skips a channel that is off', async () => {
+		hold(SHOP);
+		arm(SHOP, 'at_or_below', '140');
+		const { notifier: n, sent } = notifier();
+
+		await run(closes({ '2026-11-30': '130' }), { alertNotifier: { ...n, push: null } });
+
+		expect(sent.emails).toHaveLength(1);
+	});
+
+	it('checks stored closes even when the provider refused every call', async () => {
+		hold(SHOP);
+		arm(SHOP, 'at_or_below', '140');
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-27', close: '139' }]);
+		vi.spyOn(logger, 'error').mockImplementation(() => {});
+
+		const summary = await run(
+			adapter({ getCloses: fail('authFailed'), getFxRates: fail('authFailed') }).adapter
+		);
+
+		expect(summary.stoppedBy).toBe('authFailed');
+		expect(listed()).toMatchObject([{ state: 'fired', firedDate: '2026-11-27' }]);
+		vi.restoreAllMocks();
 	});
 });
