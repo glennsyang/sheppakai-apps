@@ -66,7 +66,7 @@ export const alertQueries = {
 
 	findForUser: (db: SyncDb, userId: string, id: string) =>
 		db
-			.select({ ...armedColumns, state: alert.state })
+			.select({ ...armedColumns, state: alert.state, firedDate: alert.firedDate })
 			.from(alert)
 			.where(and(eq(alert.id, id), eq(alert.userId, userId)))
 			.get(),
@@ -78,14 +78,17 @@ export const alertQueries = {
 	},
 
 	/** Records the newest close an armed Alert has been checked against. */
-	setChecked: (id: string, lastCheckedDate: string): void => {
-		getDb().update(alert).set(withUpdatedAt({ lastCheckedDate })).where(eq(alert.id, id)).run();
+	setChecked: (db: SyncDb, id: string, lastCheckedDate: string): void => {
+		db.update(alert).set(withUpdatedAt({ lastCheckedDate })).where(eq(alert.id, id)).run();
 	},
 
 	/** Fires an armed Alert on `firedDate`'s close (raw, as stored). */
-	fire: (id: string, values: { firedDate: string; firedClose: string; firedAt: Date }): void => {
-		getDb()
-			.update(alert)
+	fire: (
+		db: SyncDb,
+		id: string,
+		values: { firedDate: string; firedClose: string; firedAt: Date }
+	): void => {
+		db.update(alert)
 			.set(withUpdatedAt({ ...values, state: 'fired' as const, lastCheckedDate: values.firedDate }))
 			.where(eq(alert.id, id))
 			.run();

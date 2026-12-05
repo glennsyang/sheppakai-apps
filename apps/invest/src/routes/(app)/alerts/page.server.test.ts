@@ -76,7 +76,7 @@ describe('alerts page actions', () => {
 	it('re-arms a fired alert and deletes one', async () => {
 		await create('140');
 		const [alert] = alertQueries.armed();
-		alertQueries.fire(alert.id, {
+		alertQueries.fire(state.db as ReturnType<typeof createTestDb>, alert.id, {
 			firedDate: '2026-12-03',
 			firedClose: '139',
 			firedAt: new Date('2026-12-04T03:00:00Z')

@@ -669,6 +669,28 @@ describe('alerts in the Daily update', () => {
 		expect(sent).toEqual({ emails: [], pushes: [] });
 	});
 
+	it('does not fire a re-armed alert again on the close it fired on', async () => {
+		hold(SHOP);
+		arm(SHOP, 'at_or_below', '140');
+		await run(closes({ '2026-11-30': '130' }));
+		const [alert] = listed();
+		expect(
+			writeAlert(
+				TEST_USER.id,
+				{ kind: 'rearm', id: alert.id },
+				{ maxTracked: 6, today: '2026-12-03' }
+			)
+		).toEqual({ ok: true, met: null });
+		const { notifier: n, sent } = notifier();
+
+		await run(closes({}), { alertNotifier: n, now: new Date('2026-12-04T03:00:00Z') });
+		expect(listed()).toMatchObject([{ state: 'armed' }]);
+		expect(sent).toEqual({ emails: [], pushes: [] });
+
+		await run(closes({ '2026-12-01': '135' }), { now: new Date('2026-12-05T03:00:00Z') });
+		expect(listed()).toMatchObject([{ state: 'fired', firedDate: '2026-12-01' }]);
+	});
+
 	it('only checks closes after the last one checked', async () => {
 		hold(SHOP);
 		arm(SHOP, 'at_or_above', '200');

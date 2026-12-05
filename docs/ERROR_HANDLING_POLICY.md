@@ -118,6 +118,11 @@ failure case still carries field-level errors — it just also carries a banner.
 therefore has a renderable `App.Superforms.Message` (declared in `src/app.d.ts`), and pages only ever
 read `$message` and `$errors`. No page has to branch on which shape the server happened to send.
 
+A success that the user should look twice at may send `type: 'warning'` in place of `'success'`
+(still 200, still the "stay on page" row). Only invest uses it so far, when it saves a price Alert
+that the latest close already meets. Its `app.d.ts` adds `'warning'` to the Message type,
+`FormMessage` renders it, and the shared `actionMessage` passes it through.
+
 ### Implementations
 
 Both halves live in each app's `src/lib/server/actions/auth-form-handler.ts`. The three copies

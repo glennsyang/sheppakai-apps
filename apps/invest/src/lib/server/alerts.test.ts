@@ -114,7 +114,7 @@ describe('writeAlert', () => {
 	it('re-arms a fired alert, checked again from the latest close, under the cap', () => {
 		create({ securityId: SHOP.id, direction: 'at_or_above', price: '1' }, 1);
 		const [shop] = alertQueries.armed();
-		alertQueries.fire(shop.id, {
+		alertQueries.fire(db(), shop.id, {
 			firedDate: '2026-12-03',
 			firedClose: '5',
 			firedAt: new Date('2026-12-04T03:00:00Z')

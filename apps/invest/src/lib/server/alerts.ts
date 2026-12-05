@@ -17,15 +17,24 @@ import { refuse, type WriteResult } from './write-result';
 
 type Close = { date: string; close: string };
 
+type AlertPrice = { price: string; priceDate: string };
+
+/** The later of `date` and the Alert's `priceDate`: the share terms a comparison is made in. */
+const termsDate = (alert: AlertPrice, date: string) =>
+	date > alert.priceDate ? date : alert.priceDate;
+
+/** The Alert's price in the share terms of `date` (or of its `priceDate`, if later). */
+const alertPriceAsOf = (alert: AlertPrice, date: string, splits: HoldingSplit[]) =>
+	closeInTermsOf({ date: alert.priceDate, close: alert.price }, termsDate(alert, date), splits);
+
 /** Whether `close` meets the Alert, both put in the share terms of the later of their dates. */
 function closeMeetsAlert(
-	alert: { direction: AlertDirection; price: string; priceDate: string },
+	alert: AlertPrice & { direction: AlertDirection },
 	close: Close,
 	splits: HoldingSplit[]
 ): boolean {
-	const asOf = close.date > alert.priceDate ? close.date : alert.priceDate;
-	const price = closeInTermsOf({ date: alert.priceDate, close: alert.price }, asOf, splits);
-	const adjusted = closeInTermsOf(close, asOf, splits);
+	const price = alertPriceAsOf(alert, close.date, splits);
+	const adjusted = closeInTermsOf(close, termsDate(alert, close.date), splits);
 	return alertMet(alert.direction, price.toString(), adjusted.toString());
 }
 
@@ -35,25 +44,38 @@ function dayBefore(date: string): string {
 }
 
 /**
- * Where a newly armed Alert's checking starts: just before the newest stored close, so the next
- * Daily update checks that close and every one after it. `null` with no close stored yet: the
- * run then checks only the newest close it finds (the Backfill brings a year at once).
+ * Where a newly armed Alert's checking starts (its `lastCheckedDate`): just before the newest
+ * stored close, so the next Daily update checks that close and every one after it, but never on
+ * or before `firedDate`, so a re-armed Alert doesn't fire again on the close it fired on. `null`
+ * with no close stored yet: the run then checks only the newest close it finds (the Backfill
+ * brings a year at once).
  */
-function checkFrom(securityId: string): string | null {
+function checkFrom(securityId: string, firedDate: string | null = null): string | null {
 	const latest = priceQueries.lastCloseDate(securityId);
-	return latest === undefined ? null : dayBefore(latest);
+	if (latest === undefined) return firedDate;
+	const before = dayBefore(latest);
+	return firedDate !== null && firedDate > before ? firedDate : before;
 }
 
 const splitsOf = (db: SyncDb, securityId: string) =>
 	splitQueries.applied(db).filter((s) => s.securityId === securityId);
 
-/** The newest stored close, if it already meets the Alert (the met-at-creation warning). */
-function metNow(
+/**
+ * The newest stored close, if the next Daily update will check it and it meets the Alert: the
+ * met-at-creation warning.
+ */
+function closeAlreadyMeeting(
 	db: SyncDb,
-	alert: { securityId: string; direction: AlertDirection; price: string; priceDate: string }
+	alert: AlertPrice & {
+		securityId: string;
+		direction: AlertDirection;
+		lastCheckedDate: string | null;
+	}
 ): Close | null {
 	const latest = priceQueries.recentCloses([alert.securityId]).get(alert.securityId)?.[0];
-	if (!latest) return null;
+	if (!latest || (alert.lastCheckedDate !== null && latest.date <= alert.lastCheckedDate)) {
+		return null;
+	}
 	return closeMeetsAlert(alert, latest, splitsOf(db, alert.securityId)) ? latest : null;
 }
 
@@ -105,8 +127,9 @@ export function writeAlert(
 		if (!cap.ok) return refuse(409, cap.reason);
 
 		if (existing) {
-			alertQueries.rearm(db, userId, existing.id, checkFrom(securityId));
-			return { ok: true, met: metNow(db, existing) };
+			const lastCheckedDate = checkFrom(securityId, existing.firedDate);
+			alertQueries.rearm(db, userId, existing.id, lastCheckedDate);
+			return { ok: true, met: closeAlreadyMeeting(db, { ...existing, lastCheckedDate }) };
 		}
 		if (!values) return refuse(404, 'That alert no longer exists. Refresh the page.');
 		const price = parseDecimal(values.price, PRICE_DP);
@@ -120,7 +143,7 @@ export function writeAlert(
 			lastCheckedDate: checkFrom(securityId)
 		};
 		alertQueries.insert(db, alert);
-		return { ok: true, met: metNow(db, alert) };
+		return { ok: true, met: closeAlreadyMeeting(db, alert) };
 	});
 }
 
@@ -137,8 +160,7 @@ function withShownPrice<T extends { securityId: string; price: string; priceDate
 	const splits = rows.length === 0 ? [] : splitQueries.applied(getDb());
 	return rows.map((row) => {
 		const own = splits.filter((s) => s.securityId === row.securityId);
-		const date = asOf(row) > row.priceDate ? asOf(row) : row.priceDate;
-		const shown = closeInTermsOf({ date: row.priceDate, close: row.price }, date, own);
+		const shown = alertPriceAsOf(row, asOf(row), own);
 		return { ...row, shownPrice: shown.toString(), splitAdjusted: !shown.eq(row.price) };
 	});
 }
@@ -185,10 +207,14 @@ export type AlertNotifier = {
 /**
  * Checks each armed Alert against every stored close after its `lastCheckedDate` (only the newest
  * one when it has none), oldest first, and fires it on the first that meets it. Reads stored data
- * only, so it runs even when the run couldn't fetch. `firedAt` is the run's start.
+ * only, so it runs even when the run couldn't fetch. `firedAt` is the run's start. One SQLite
+ * transaction: if it throws, nothing is fired, so nothing fired goes unannounced.
  */
 export function checkArmedAlerts(firedAt: Date): FiredAlert[] {
-	const db = getDb();
+	return getDb().transaction((db) => checkAll(db, firedAt));
+}
+
+function checkAll(db: SyncDb, firedAt: Date): FiredAlert[] {
 	const armed = alertQueries.armed(db);
 	if (armed.length === 0) return [];
 	const closesBySecurity = priceQueries.closesFor([...new Set(armed.map((a) => a.securityId))]);
@@ -204,13 +230,16 @@ export function checkArmedAlerts(firedAt: Date): FiredAlert[] {
 		const ownSplits = splits.filter((s) => s.securityId === alert.securityId);
 		const meeting = unchecked.find((close) => closeMeetsAlert(alert, close, ownSplits));
 		if (!meeting) {
-			alertQueries.setChecked(alert.id, unchecked[unchecked.length - 1].date);
+			alertQueries.setChecked(db, alert.id, unchecked[unchecked.length - 1].date);
 			continue;
 		}
-		alertQueries.fire(alert.id, { firedDate: meeting.date, firedClose: meeting.close, firedAt });
+		alertQueries.fire(db, alert.id, {
+			firedDate: meeting.date,
+			firedClose: meeting.close,
+			firedAt
+		});
 		const security = securityQueries.findById(db, alert.securityId);
-		const asOf = meeting.date > alert.priceDate ? meeting.date : alert.priceDate;
-		const price = closeInTermsOf({ date: alert.priceDate, close: alert.price }, asOf, ownSplits);
+		const price = alertPriceAsOf(alert, meeting.date, ownSplits);
 		fired.push({
 			id: alert.id,
 			userId: alert.userId,
