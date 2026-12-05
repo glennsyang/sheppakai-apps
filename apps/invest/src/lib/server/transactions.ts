@@ -3,10 +3,11 @@ import type { TradeType, TransactionValues } from '#lib/transactions.js';
 import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 import { getDb } from './db/index';
-import { investmentAccountQueries, securityQueries } from './db/queries';
+import { investmentAccountQueries, securityQueries, splitQueries } from './db/queries';
 import { type SyncDb, transactionQueries } from './db/queries/transactions';
 import { type BelowZero, deriveHoldings, type HoldingTransaction } from './holdings/derive';
 import { checkTrackedCap, heldSecurityIds } from './tracked-securities';
+import { refuse, type WriteResult } from './write-result';
 
 // Creating, editing and deleting a Transaction. Each write works out the Holdings before and
 // after its change and is refused, with a reason, when the change would take a Holding below zero
@@ -27,8 +28,6 @@ export type TransactionChange =
 	| { kind: 'update'; id: string; values: TransactionInput }
 	| { kind: 'delete'; id: string };
 
-export type WriteResult = { ok: true } | { ok: false; status: 404 | 409; text: string };
-
 // Stands in for the id of a Transaction not yet inserted, while its change is checked. A real id
 // is a UUID, so this can never collide.
 const NEW_ID = '\u0000new';
@@ -39,9 +38,7 @@ function canonical(input: string, dp: number) {
 	return parsed;
 }
 
-const refuse = (status: 404 | 409, text: string): WriteResult => ({ ok: false, status, text });
-
-function belowZeroText(db: SyncDb, userId: string, { transaction, held }: BelowZero) {
+export function belowZeroText(db: SyncDb, userId: string, { transaction, held }: BelowZero) {
 	const accountName = investmentAccountQueries.findNameForUser(db, userId, transaction.accountId);
 	const ticker = securityQueries.findById(db, transaction.securityId)?.ticker;
 	return (
@@ -145,15 +142,16 @@ export function writeTransaction(
 		const affected = after.filter((t) =>
 			touched.some((p) => p.accountId === t.accountId && p.securityId === t.securityId)
 		);
-		const derived = deriveHoldings(affected);
+		const splits = splitQueries.applied(db);
+		const derived = deriveHoldings(affected, splits);
 		if ('belowZero' in derived) return refuse(409, belowZeroText(db, userId, derived.belowZero));
 		if ('noPriorBuy' in derived) {
 			return refuse(409, noPriorBuyText(db, userId, derived.noPriorBuy));
 		}
 
 		const cap = checkTrackedCap({
-			before: heldSecurityIds(before),
-			after: heldSecurityIds(after),
+			before: heldSecurityIds(before, splits),
+			after: heldSecurityIds(after, splits),
 			max: maxTracked
 		});
 		if (!cap.ok) return refuse(409, cap.reason);

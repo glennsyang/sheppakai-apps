@@ -5,13 +5,16 @@ import { dailyUpdateRunQueries, priceQueries } from './db/queries';
 import { logger } from './logger';
 import { getMarketData } from './market-data/index';
 import type { MarketData, MarketDataFailure } from './market-data/types';
+import { storeProviderSplits } from './splits';
 import { trackedSecurities } from './tracked-securities';
 
 // The glossary **Daily update**: once a day (03:00 UTC, `invest-daily-update.yml`) it fetches
-// USD/CAD and then the closes of every Tracked security. There is no market calendar: each series
-// is fetched from its newest stored date (inclusive, so provider corrections land) to today, and a
-// series with nothing stored gets a Backfill. Calls run one after another with no retries; the next
-// run catches up whatever this one missed.
+// USD/CAD and then the closes of every Tracked security, and on Sundays (UTC) their splits. There
+// is no market calendar: each series of closes or rates is fetched from its newest stored date
+// (inclusive, so provider corrections land) to today, and a series with nothing stored gets a
+// Backfill. Splits are fetched whole each time (one call either way) and only ex-dates with no row
+// yet are stored (`storeProviderSplits`). Calls run one after another with no retries; the next run
+// catches up whatever this one missed.
 
 /**
  * The earliest date a Backfill asks for. The provider answers with whatever history its plan
@@ -22,14 +25,14 @@ const BACKFILL_FROM = '2000-01-01';
 /** Run records older than this are pruned at the end of each run. */
 const KEEP_RUNS_MS = 30 * 86_400_000;
 
-type Series = { kind: 'fx' } | { kind: 'closes'; security: Security };
+type Series = { kind: 'fx' } | { kind: 'closes' | 'splits'; security: Security };
 
 /** Why the run stopped calling the provider before its last series, if it did. */
 type StoppedBy = Extract<MarketDataFailure, 'rateLimited' | 'authFailed'>;
 
 type DailyUpdateSummary = {
 	outcome: DailyUpdateOutcome;
-	/** Series the run meant to update: USD/CAD plus one per Tracked security. */
+	/** Series the run meant to update: USD/CAD plus one per Tracked security (two on Sundays). */
 	series: number;
 	/** Series it didn't update: skipped on an error, or never reached after a stop. */
 	failedSeries: number;
@@ -39,7 +42,9 @@ type DailyUpdateSummary = {
 const utcDate = (date: Date) => date.toISOString().slice(0, 10);
 
 const seriesName = (series: Series) =>
-	series.kind === 'fx' ? 'USD/CAD' : `${series.security.ticker}.${series.security.market}`;
+	series.kind === 'fx'
+		? 'USD/CAD'
+		: `${series.security.ticker}.${series.security.market}${series.kind === 'splits' ? ' splits' : ''}`;
 
 /**
  * Fetches one series from its newest stored date (or the Backfill floor) to `today` and upserts
@@ -55,6 +60,12 @@ async function updateSeries(
 		const result = await marketData.getFxRates('USD', 'CAD', from, today);
 		if (result.kind !== 'ok') return logFailure(series, result);
 		priceQueries.upsertFxRates('USD', result.value);
+		return 'ok';
+	}
+	if (series.kind === 'splits') {
+		const result = await marketData.getSplits(series.security, BACKFILL_FROM);
+		if (result.kind !== 'ok') return logFailure(series, result);
+		storeProviderSplits(series.security, result.value);
 		return 'ok';
 	}
 	const from = priceQueries.lastCloseDate(series.security.id) ?? BACKFILL_FROM;
@@ -101,9 +112,12 @@ export async function runDailyUpdate({
 	let series: Series[] = [{ kind: 'fx' }];
 	let updated = 0;
 	try {
+		const tracked = trackedSecurities();
+		const splitsToday = startedAt.getUTCDay() === 0;
 		series = [
 			...series,
-			...trackedSecurities().map((security) => ({ kind: 'closes' as const, security }))
+			...tracked.map((security) => ({ kind: 'closes' as const, security })),
+			...(splitsToday ? tracked.map((security) => ({ kind: 'splits' as const, security })) : [])
 		];
 
 		let stoppedBy: StoppedBy | null = null;
@@ -115,8 +129,8 @@ export async function runDailyUpdate({
 			else if (kind === 'rateLimited' || kind === 'authFailed') stoppedBy = kind;
 		}
 
-		// Splits (weekly, Sundays) slot in here, then Alerts, which check stored closes even after a
-		// stop, so a run cut short by the provider still fires what it can.
+		// Alerts slot in here, checking stored closes even after a stop, so a run cut short by the
+		// provider still fires what it can.
 
 		const failedSeries = series.length - updated;
 		const summary: DailyUpdateSummary = {
@@ -139,8 +153,8 @@ export async function runDailyUpdate({
 
 /**
  * The Backfill on pick: called once when picking a result creates a Security, so its closes up to
- * the newest one stored for any Security arrive straight away rather than at the next Daily update (splits on first add join with the splits
- * ticket). Fire-and-forget: the caller doesn't await it, and it never rejects; if it fails, the
+ * the newest one stored for any Security, and its splits, arrive straight away rather than at the
+ * next Daily update. Fire-and-forget: the caller doesn't await it, and it never rejects; if it fails, the
  * next Daily update finds no closes and backfills them.
  */
 export async function backfillNewSecurity(
@@ -153,8 +167,12 @@ export async function backfillNewSecurity(
 		// had fetched it for the rest. The next Daily update brings this Security up to date with
 		// the others.
 		const to = priceQueries.tradingDates().latest ?? utcDate(new Date());
-		const kind = await updateSeries(marketData(), { kind: 'closes', security }, to);
+		const provider = marketData();
+		const kind = await updateSeries(provider, { kind: 'closes', security }, to);
 		if (kind === 'ok') logger.info('Backfilled new security', { securityId: security.id });
+		if (kind === 'rateLimited' || kind === 'authFailed') return;
+		// If this fails, the next Sunday's Daily update fetches them.
+		await updateSeries(provider, { kind: 'splits', security }, to);
 	} catch (error) {
 		logger.error('Backfill of new security failed', error, { securityId: security.id });
 	}

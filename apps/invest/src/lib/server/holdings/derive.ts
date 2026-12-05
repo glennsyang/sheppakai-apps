@@ -1,4 +1,4 @@
-import { dec, type Decimal, ZERO } from '#lib/decimal.js';
+import { dec, type Decimal, QUANTITY_DP, ZERO } from '#lib/decimal.js';
 import type { TransactionType } from '#lib/transactions.js';
 
 // Transactions → Holdings. Never stored: every page that shows a Holding derives it again, so an
@@ -22,6 +22,32 @@ export type HoldingTransaction = {
 	/** CAD per unit of the Security's native currency, fixed on the Transaction (ADR 0001). */
 	fxRate: string;
 };
+
+/**
+ * An applied Split of a Security (glossary **Split**): from `exDate`, `numerator` new shares for
+ * every `denominator` old ones; both decimal strings.
+ */
+export type HoldingSplit = {
+	securityId: string;
+	/** `YYYY-MM-DD`. */
+	exDate: string;
+	numerator: string;
+	denominator: string;
+};
+
+/**
+ * A close in the share terms of `asOf`: divided by the ratio of every Split of its Security with
+ * an ex-date after the close's date, up to and including `asOf`. `splits` are that Security's.
+ */
+export function closeInTermsOf(
+	close: { date: string; close: string },
+	asOf: string,
+	splits: HoldingSplit[]
+): Decimal {
+	return splits
+		.filter((s) => s.exDate > close.date && s.exDate <= asOf)
+		.reduce((price, s) => price.times(s.denominator).div(s.numerator), dec(close.close));
+}
 
 /** One Security in one Account. Average cost is `null` while nothing is held. */
 export type Holding = {
@@ -100,6 +126,17 @@ function applySell(holding: RunningHolding, t: HoldingTransaction): RealizedGain
 	return gain;
 }
 
+/**
+ * Quantity × ratio, kept to 6 dp and rounded down (a consolidation fraction a broker can't hold
+ * more of); cost is unchanged, so the average cost is divided by the ratio.
+ */
+function applySplit(holding: RunningHolding, split: HoldingSplit) {
+	holding.quantity = holding.quantity
+		.times(split.numerator)
+		.div(split.denominator)
+		.round(QUANTITY_DP, 0);
+}
+
 function applyDividend(holding: RunningHolding, t: HoldingTransaction) {
 	holding.dividendsNative = holding.dividendsNative.plus(t.amount);
 	holding.dividendsCad = holding.dividendsCad.plus(dec(t.amount).times(t.fxRate));
@@ -122,21 +159,37 @@ export function byDateThenEntry(a: HoldingTransaction, b: HoldingTransaction) {
 }
 
 /**
- * Derives every Holding from `transactions` (in any order), applying them in date order then
- * entry order. Fails at the first sell that would take a holding below zero at that point, or at
- * the first Dividend with no Buy of its Security in its Account on or before its date (the
- * quantity held then is not checked).
- *
- * Seam for Splits (a later ticket): a Split belongs to the Security, not a Transaction. It will
- * join this timeline as its own event on its ex-date (multiplying each holding's quantity by the
- * ratio, cost unchanged); the per-event `apply*` functions below are where it plugs in.
+ * Derives every Holding from `transactions` and `splits` (each in any order), applying them in
+ * date order then entry order. A Split applies on its ex-date before that date's Transactions,
+ * which are already in post-split shares, to every Holding of its Security. Fails at the first sell
+ * that would take a holding below zero at that point (splits included), or at the first Dividend
+ * with no Buy of its Security in its Account on or before its date (the quantity held then is not
+ * checked).
  */
-export function deriveHoldings(transactions: HoldingTransaction[]): DeriveResult {
+export function deriveHoldings(
+	transactions: HoldingTransaction[],
+	splits: HoldingSplit[]
+): DeriveResult {
 	const running = new Map<string, RunningHolding>();
 	const realized = new Map<string, RealizedGain>();
 	const firstBuy = firstBuyDates(transactions);
+	const pendingSplits = splits.toSorted((a, b) =>
+		a.exDate < b.exDate ? -1 : a.exDate > b.exDate ? 1 : 0
+	);
+
+	/** Applies every Split with an ex-date on or before `date` not applied yet. */
+	const splitUpTo = (date: string) => {
+		while (pendingSplits.length > 0 && (pendingSplits[0]?.exDate ?? '') <= date) {
+			const split = pendingSplits.shift();
+			if (!split) break;
+			for (const holding of running.values()) {
+				if (holding.securityId === split.securityId) applySplit(holding, split);
+			}
+		}
+	};
 
 	for (const t of transactions.toSorted(byDateThenEntry)) {
+		splitUpTo(t.date);
 		let holding = running.get(key(t));
 		if (!holding) {
 			holding = {
@@ -163,6 +216,8 @@ export function deriveHoldings(transactions: HoldingTransaction[]): DeriveResult
 			return { ok: false, belowZero: { transaction: t, held: holding.quantity } };
 		} else realized.set(t.id, applySell(holding, t));
 	}
+	// Splits after the last Transaction still apply to what is held.
+	splitUpTo('\uffff');
 
 	const holdings = [...running.values()].map((p) => ({
 		...p,
@@ -173,11 +228,11 @@ export function deriveHoldings(transactions: HoldingTransaction[]): DeriveResult
 }
 
 /**
- * `deriveHoldings` for Transactions already stored, which the write guard keeps at or above zero
+ * `deriveHoldings` for Transactions and Splits already stored, which the write guards keep at or above zero
  * and with a Buy before every Dividend; throws if they somehow aren't.
  */
-export function deriveStoredHoldings(transactions: HoldingTransaction[]) {
-	const result = deriveHoldings(transactions);
+export function deriveStoredHoldings(transactions: HoldingTransaction[], splits: HoldingSplit[]) {
+	const result = deriveHoldings(transactions, splits);
 	if (!result.ok) throw new Error('Stored transactions fail the write guard');
 	return result;
 }

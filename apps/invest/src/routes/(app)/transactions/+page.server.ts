@@ -1,5 +1,5 @@
 import { MAX_TRACKED_SECURITIES } from '$app/env/private';
-import { message, superValidate, type SuperValidated } from 'sveltekit-superforms';
+import { superValidate, type SuperValidated } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
 import {
@@ -10,8 +10,8 @@ import {
 	updateTransactionSchema
 } from '#lib/formSchemas/index.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
-import { handleDomainAction } from '#lib/server/actions/domain-action.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
+import { handleGuardedWrite } from '#lib/server/actions/guarded-write.js';
 import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
 import {
 	investmentAccountQueries,
@@ -21,36 +21,23 @@ import {
 } from '#lib/server/db/queries/index.js';
 import { realizedGainsForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
-import {
-	type TransactionChange,
-	type WriteResult,
-	writeTransaction
-} from '#lib/server/transactions.js';
+import { type TransactionChange, writeTransaction } from '#lib/server/transactions.js';
 import { TRANSACTION_TYPE_LABELS } from '#lib/transactions.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-/**
- * `handleDomainAction` around a guarded write: a refusal (below zero, the tracked cap, or a row
- * that no longer exists) answers its own status and reason in place of the success message.
- */
-async function handleTransactionWrite<T extends Record<string, unknown>>(
+/** `handleGuardedWrite` around `writeTransaction` for the user. */
+function handleTransactionWrite<T extends Record<string, unknown>>(
 	form: SuperValidated<T>,
 	userId: string,
 	change: TransactionChange,
-	options: Parameters<typeof handleDomainAction>[2]
+	options: Parameters<typeof handleGuardedWrite>[2]
 ) {
-	// `as`: assigned inside the callback, which TypeScript cannot see when narrowing.
-	let outcome = { ok: true } as WriteResult;
-	const result = await handleDomainAction(
+	return handleGuardedWrite(
 		form,
-		async () => {
-			outcome = writeTransaction(userId, change, { maxTracked: MAX_TRACKED_SECURITIES });
-		},
+		() => writeTransaction(userId, change, { maxTracked: MAX_TRACKED_SECURITIES }),
 		options
 	);
-	if (outcome.ok) return result;
-	return message(form, { type: 'error', text: outcome.text }, { status: outcome.status });
 }
 
 export const load: PageServerLoad = async ({ locals }) => {

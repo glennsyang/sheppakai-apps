@@ -25,6 +25,7 @@ import {
 	investmentAccount,
 	investmentTransaction,
 	security,
+	securitySplit,
 	user as userTable
 } from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
@@ -278,6 +279,26 @@ describe('the below-zero guard', () => {
 		expect(refusalText(await sell({ date: '2024-02-01', quantity: '5' }))).toMatch(
 			/sell of 8 on Mar 01, 2024/
 		);
+	});
+
+	it('counts a split: a sell of the post-split shares is allowed, one more is refused', async () => {
+		(state.db as ReturnType<typeof createTestDb>)
+			.insert(securitySplit)
+			.values({
+				securityId: 'vti',
+				exDate: '2024-02-01',
+				numerator: '2',
+				denominator: '1',
+				source: 'user',
+				status: 'applied'
+			})
+			.run();
+		await buy({ date: '2024-01-10', quantity: '10' });
+
+		expect(refusalText(await sell({ date: '2024-03-01', quantity: '20.5' }))).toMatch(/20 held/);
+		expect(await sell({ date: '2024-03-01', quantity: '20' })).toMatchObject({
+			form: { message: { type: 'success' } }
+		});
 	});
 
 	it('orders same-date Transactions by entry: a sell entered before its buy is short', async () => {

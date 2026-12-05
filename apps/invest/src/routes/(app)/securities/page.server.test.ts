@@ -22,6 +22,12 @@ vi.mock('#lib/server/logger.js', () => ({
 
 import { backfillNewSecurity } from '#lib/server/daily-update.js';
 import { providerCallCountQueries } from '#lib/server/db/queries/index.js';
+import {
+	investmentAccount,
+	investmentTransaction,
+	security,
+	securitySplit
+} from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { createFakeAdapter } from '#lib/server/market-data/fake.js';
 import { createMarketData } from '#lib/server/market-data/seam.js';
@@ -32,6 +38,15 @@ import { actions, load } from './+page.server';
 
 type LoadResult = {
 	securities: { id: string; ticker: string; market: string; name: string }[];
+	splits: {
+		id: string;
+		ticker: string;
+		exDate: string;
+		numerator: string;
+		denominator: string;
+		source: string;
+		status: string;
+	}[];
 	callsLeft: number | null;
 	loadError?: string;
 };
@@ -204,5 +219,115 @@ describe('load', () => {
 		state.db = undefined;
 
 		expect(await runLoad()).toMatchObject({ securities: [], loadError: expect.any(String) });
+	});
+});
+
+describe('splits', () => {
+	const db = () => state.db as ReturnType<typeof createTestDb>;
+
+	beforeEach(() => {
+		db()
+			.insert(security)
+			.values({
+				id: 'aapl',
+				ticker: 'AAPL',
+				market: 'US',
+				name: 'Apple',
+				type: 'stock',
+				currency: 'USD'
+			})
+			.run();
+	});
+
+	const post = (
+		action: 'createSplit' | 'updateSplit' | 'deleteSplit',
+		fields: Record<string, string>
+	) => runAction(actions[action], actionEvent('/securities', action, fields, { user: TEST_USER }));
+
+	const fourForOne = { securityId: 'aapl', exDate: '2020-08-31', numerator: '4', denominator: '1' };
+
+	const listed = async () =>
+		(await runLoad()).splits.map(
+			(s) => `${s.ticker} ${s.exDate} ${s.numerator}/${s.denominator} ${s.source} ${s.status}`
+		);
+
+	it('adds a split the provider missed, which applies at once', async () => {
+		expect(await post('createSplit', fourForOne)).toMatchObject({
+			form: { message: { type: 'success' } }
+		});
+
+		expect(await listed()).toEqual(['AAPL 2020-08-31 4/1 user applied']);
+	});
+
+	it('refuses a second split of the same security on the same ex-date', async () => {
+		await post('createSplit', fourForOne);
+
+		expect(await post('createSplit', { ...fourForOne, numerator: '2' })).toMatchObject({
+			status: 409
+		});
+	});
+
+	it('refuses a ratio of one', async () => {
+		expect(await post('createSplit', { ...fourForOne, numerator: '1' })).toMatchObject({
+			status: 400
+		});
+	});
+
+	it('corrects a provider split as the user’s own, leaving the provider’s dismissed', async () => {
+		db()
+			.insert(securitySplit)
+			.values({ id: 'p1', ...fourForOne, source: 'provider', status: 'applied' })
+			.run();
+
+		await post('updateSplit', { id: 'p1', ...fourForOne, exDate: '2020-09-01' });
+
+		expect(await listed()).toEqual(['AAPL 2020-09-01 4/1 user applied']);
+		expect(db().select().from(securitySplit).all()).toContainEqual(
+			expect.objectContaining({ id: 'p1', status: 'dismissed' })
+		);
+	});
+
+	it('refuses to delete a split that later sells depend on', async () => {
+		db()
+			.insert(investmentAccount)
+			.values({ id: 'tfsa', userId: TEST_USER.id, name: 'TFSA', type: 'tfsa', baseCurrency: 'CAD' })
+			.run();
+		db()
+			.insert(securitySplit)
+			.values({ id: 's1', ...fourForOne, source: 'user', status: 'applied' })
+			.run();
+		db()
+			.insert(investmentTransaction)
+			.values([
+				{
+					userId: TEST_USER.id,
+					accountId: 'tfsa',
+					securityId: 'aapl',
+					type: 'buy',
+					date: '2020-01-02',
+					entryOrder: 1,
+					quantity: '10',
+					price: '300',
+					fxRate: '1.3'
+				},
+				{
+					userId: TEST_USER.id,
+					accountId: 'tfsa',
+					securityId: 'aapl',
+					type: 'sell',
+					date: '2020-10-01',
+					entryOrder: 2,
+					quantity: '40',
+					price: '110',
+					fxRate: '1.3'
+				}
+			])
+			.run();
+
+		const result = await post('deleteSplit', { id: 's1' });
+
+		expect(result).toMatchObject({ status: 409 });
+		expect(result.data?.form.message?.text).toMatch(/AAPL holding in TFSA below zero/);
+		expect(await listed()).toHaveLength(1);
 	});
 });

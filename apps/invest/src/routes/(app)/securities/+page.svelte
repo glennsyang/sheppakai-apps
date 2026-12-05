@@ -1,14 +1,48 @@
 <script lang="ts">
+	import PlusIcon from '@lucide/svelte/icons/plus';
+
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
+	import RowActionsMenu from '#lib/components/RowActionsMenu.svelte';
+	import SectionHeader from '#lib/components/SectionHeader.svelte';
 	import SecurityPicker from '#lib/components/SecurityPicker.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { SECURITY_TYPE_LABELS } from '#lib/securities.js';
+	import { formatRatio } from '#lib/splits.js';
+	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageProps } from './$types';
+	import SplitDialog from './split-dialog.svelte';
 
 	let { data }: PageProps = $props();
+
+	type SplitRow = (typeof data.splits)[number];
+
+	let editing = $state<SplitRow | null>(null);
+	let dialogOpen = $state(false);
+	let deleting = $state<SplitRow | null>(null);
+	let deleteOpen = $state(false);
+
+	function startAdd() {
+		editing = null;
+		dialogOpen = true;
+	}
+
+	function startEdit(row: SplitRow) {
+		editing = row;
+		dialogOpen = true;
+	}
+
+	function startDelete(row: SplitRow) {
+		deleting = row;
+		deleteOpen = true;
+	}
+
+	const describe = (row: SplitRow) =>
+		`the ${formatRatio(row.numerator, row.denominator)} split of ${row.ticker} on ${formatLocalTimestamp(row.exDate)}`;
 </script>
 
 <PageShell
@@ -54,5 +88,69 @@
 				</Table.Body>
 			</Table.Root>
 		</Card.Root>
+
+		<SectionHeader title="Splits">
+			{#snippet actions()}
+				<Button variant="outline" onclick={startAdd}>
+					<PlusIcon class="size-4" />
+					Add split
+				</Button>
+			{/snippet}
+		</SectionHeader>
+		{#if data.splits.length === 0}
+			<p class="text-muted-foreground py-6 text-center text-sm">
+				No splits yet. The daily update finds them each Sunday; add one it missed here.
+			</p>
+		{:else}
+			<Card.Root class="py-0">
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>Security</Table.Head>
+							<Table.Head>Ex-date</Table.Head>
+							<Table.Head>Ratio (new for old)</Table.Head>
+							<Table.Head>From</Table.Head>
+							<Table.Head>Status</Table.Head>
+							<Table.Head class="w-12"><span class="sr-only">Actions</span></Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each data.splits as row (row.id)}
+							<Table.Row>
+								<Table.Cell>
+									<span class="font-medium">{row.ticker}</span>
+									<span class="text-muted-foreground text-xs">{row.market}</span>
+								</Table.Cell>
+								<Table.Cell class="whitespace-nowrap">{formatLocalTimestamp(row.exDate)}</Table.Cell
+								>
+								<Table.Cell class="tabular-nums">
+									{formatRatio(row.numerator, row.denominator)}
+								</Table.Cell>
+								<Table.Cell>{row.source === 'provider' ? 'Market data' : 'You'}</Table.Cell>
+								<Table.Cell>
+									{row.status === 'pending' ? 'Pending (accept on the dashboard)' : 'Applied'}
+								</Table.Cell>
+								<Table.Cell class="text-right">
+									<RowActionsMenu onEdit={() => startEdit(row)} onDelete={() => startDelete(row)} />
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			</Card.Root>
+		{/if}
 	{/if}
 </PageShell>
+
+<SplitDialog bind:open={dialogOpen} split={editing} securities={data.securities} />
+
+<ConfirmModal
+	bind:open={deleteOpen}
+	title="Delete split"
+	message={deleting
+		? `Delete ${describe(deleting)}? Holdings are worked out again without it, and the daily update won't add it back.`
+		: 'Delete this split?'}
+	confirmButtonText="Delete"
+	id={deleting?.id}
+	actionUrl="?/deleteSplit"
+/>

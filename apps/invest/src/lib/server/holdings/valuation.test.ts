@@ -47,6 +47,8 @@ function input(overrides: Partial<ValuationInput>): ValuationInput {
 		tradingDates: { latest: undefined, previous: undefined },
 		marketLatest: new Map(),
 		usdCad: [],
+		splits: [],
+		today: '2026-12-02',
 		...overrides
 	};
 }
@@ -367,5 +369,79 @@ describe('valueHoldings', () => {
 
 		expect(result.holdings).toEqual([]);
 		expect(result.portfolio.todayCad).toBe('200'); // 100 × (33 − 31)
+	});
+
+	describe('across a split', () => {
+		// 10 shares costing 1,000 before a 2-for-1 split: 20 shares after it.
+		const before = holding('xeqt', '10', '1000');
+		const after = holding('xeqt', '20', '1000');
+		const split = { securityId: 'xeqt', exDate: '2026-12-02', numerator: '2', denominator: '1' };
+
+		it('compares closes either side of the ex-date in the same share terms', () => {
+			const result = valueHoldings(
+				input({
+					holdings: [after],
+					holdingsOn: { latest: [after], previous: [before] },
+					recentCloses: new Map([
+						[
+							'xeqt',
+							[
+								{ date: '2026-12-02', close: '101' },
+								{ date: '2026-12-01', close: '200' }
+							]
+						]
+					]),
+					tradingDates: TRADING_DATES,
+					splits: [split]
+				})
+			);
+
+			// 20 × 101 against 10 × 200 (= 20 × 100): up 1 a share, not down by half.
+			expect(result.holdings[0]).toMatchObject({ valueNative: '2020', todayNative: '20' });
+			expect(result.portfolio).toMatchObject({ todayCad: '20', todayPct: '0.01' });
+		});
+
+		it('divides a close from before the ex-date by the ratio when it stands in for a later date', () => {
+			// No close stored on the ex-date: the 1st's 200 stands in for the 2nd, in post-split terms 100.
+			const result = valueHoldings(
+				input({
+					holdings: [after],
+					holdingsOn: { latest: [after], previous: [before] },
+					recentCloses: new Map([['xeqt', [{ date: '2026-12-01', close: '200' }]]]),
+					tradingDates: TRADING_DATES,
+					splits: [split]
+				})
+			);
+
+			expect(result.holdings[0]).toMatchObject({
+				latestClose: { date: '2026-12-01', close: '100', stale: false },
+				valueNative: '2000',
+				todayNative: '0'
+			});
+		});
+
+		it('values a split with an ex-date after the latest close at the close in post-split terms', () => {
+			// Split today, before the Daily update has stored today's close.
+			const result = valueHoldings(
+				input({
+					holdings: [after],
+					holdingsOn: { latest: [before], previous: [before] },
+					recentCloses: new Map([
+						[
+							'xeqt',
+							[
+								{ date: '2026-12-02', close: '202' },
+								{ date: '2026-12-01', close: '200' }
+							]
+						]
+					]),
+					tradingDates: TRADING_DATES,
+					splits: [{ ...split, exDate: '2026-12-03' }],
+					today: '2026-12-03'
+				})
+			);
+
+			expect(result.holdings[0]).toMatchObject({ valueNative: '2020', todayNative: '20' });
+		});
 	});
 });

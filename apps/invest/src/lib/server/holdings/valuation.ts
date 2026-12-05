@@ -2,7 +2,7 @@ import { dec, type Decimal, ZERO } from '#lib/decimal.js';
 import { fxRateOn, type StoredFxRate } from '#lib/fx.js';
 import type { Currency, Market } from '#lib/securities.js';
 
-import type { Holding } from './derive';
+import { closeInTermsOf, type Holding, type HoldingSplit } from './derive';
 
 // Holdings + stored closes + USD/CAD → the dashboard's numbers (decided in #452). Pure: the caller
 // reads the closes and rates. Results are full-precision decimal strings, `null` where unknown;
@@ -22,8 +22,9 @@ import type { Holding } from './derive';
 // - A Holding with no close is awaiting price: no figures, and left out of the portfolio's rather
 //   than counted as worth nothing. A USD one with a close but no stored USD/CAD keeps its native
 //   figures and is left out of the CAD ones.
-//
-// Splits (a later ticket) will need the closes compared across an ex-date in the same share terms.
+// - Splits: closes stay raw. Each position is derived with the Splits up to its date, and a close is
+//   put in that date's share terms (divided by the ratio of any Split between them), so the earlier
+//   close of two straddling an ex-date is divided by the ratio. Value is in today's share terms.
 
 type StoredClose = { date: string; close: string };
 
@@ -41,6 +42,10 @@ export type ValuationInput = {
 	marketLatest: Map<Market, string>;
 	/** Stored USD/CAD, oldest first. */
 	usdCad: StoredFxRate[];
+	/** Every applied Split, of any Security. */
+	splits: HoldingSplit[];
+	/** `YYYY-MM-DD`: `holdings` are derived with the Splits up to this date. */
+	today: string;
 };
 
 type Return = { amount: string; pct: string | null };
@@ -100,14 +105,14 @@ const inCad = (h: Holding) => ({ cost: h.costCad, realized: h.realizedCad, bough
 function standing(
 	h: Holding | undefined,
 	figures: (h: Holding) => { cost: Decimal; realized: Decimal; bought: Decimal },
-	close: StoredClose | undefined,
+	close: Decimal | undefined,
 	rate: Decimal | undefined
 ) {
 	if (!h) return { value: ZERO, gain: ZERO, bought: ZERO };
 	const { cost, realized, bought } = figures(h);
 	if (h.quantity.eq(0)) return { value: ZERO, gain: realized.minus(cost), bought };
 	if (!close || !rate) return undefined;
-	const value = h.quantity.times(close.close).times(rate);
+	const value = h.quantity.times(close).times(rate);
 	return { value, gain: value.minus(cost).plus(realized), bought };
 }
 
@@ -129,6 +134,13 @@ export function valueHoldings(input: ValuationInput): {
 	};
 	const latestUsdCad = usdCadOn('USD', input.usdCad.at(-1)?.date);
 
+	const splitsOf = (securityId: string) => input.splits.filter((s) => s.securityId === securityId);
+	/** The close on or before `date`, in `date`'s share terms. */
+	const priceOn = (securityId: string, closes: StoredClose[], date: string) => {
+		const close = closeOn(closes, date);
+		return close && closeInTermsOf(close, date, splitsOf(securityId));
+	};
+
 	const latestOn = new Map(input.holdingsOn.latest.map((h) => [keyOf(h), h]));
 	const previousOn = new Map(input.holdingsOn.previous.map((h) => [keyOf(h), h]));
 
@@ -139,11 +151,11 @@ export function valueHoldings(input: ValuationInput): {
 		const closes = input.recentCloses.get(securityId) ?? [];
 		const figures = cad ? inCad : inNative;
 		const rateOn = (date: string) => (cad ? usdCadOn(security.currency, date) : dec(1));
-		const now = standing(latestOn.get(key), figures, closeOn(closes, day), rateOn(day));
+		const now = standing(latestOn.get(key), figures, priceOn(securityId, closes, day), rateOn(day));
 		const before = standing(
 			previousOn.get(key),
 			figures,
-			closeOn(closes, dayBefore),
+			priceOn(securityId, closes, dayBefore),
 			rateOn(dayBefore)
 		);
 		if (!now || !before) return null;
@@ -192,8 +204,9 @@ export function valueHoldings(input: ValuationInput): {
 			continue;
 		}
 
-		// Native figures need only the closes.
-		const valueNative = h.quantity.times(latest.close);
+		// Native figures need only the closes, put in today's share terms.
+		const price = closeInTermsOf(latest, input.today, splitsOf(h.securityId));
+		const valueNative = h.quantity.times(price);
 		const returnNative = totalReturn(
 			valueNative,
 			h.realizedNative,
@@ -203,7 +216,8 @@ export function valueHoldings(input: ValuationInput): {
 		const todayNative = dailyChange(keyOf(h), h.securityId, false);
 
 		row.latestClose = {
-			...latest,
+			date: latest.date,
+			close: price.toString(),
 			stale: latest.date < (input.marketLatest.get(security.market) ?? '')
 		};
 		row.valueNative = valueNative.toString();

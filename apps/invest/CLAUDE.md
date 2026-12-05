@@ -82,8 +82,9 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   2026-12-03: EODHD's free plan answers a `from` older than a year with HTTP 200 and the last year's
   rows, not an error; USD/CAD includes weekend rows.
 - No retries. `notSupported` / `unavailable` skip the series; `rateLimited` and `authFailed` stop
-  provider calls for the rest of the run (`authFailed` is `logger.error`, so Sentry). Splits and
-  Alerts slot in after the closes (see the comment in the run).
+  provider calls for the rest of the run (`authFailed` is `logger.error`, so Sentry). On Sundays
+  (UTC) each Tracked security's splits follow the closes, one series each; Alerts slot in after (see
+  the comment in the run).
 - Each run writes a `daily_update_run` row (`ok | partial | failed`, failed-series count) and prunes
   rows older than 30 days. The dashboard's footer (`PricesUpdated.svelte`) shows the latest.
 - Stored data: `security_close` and `fx_rate` (`priceQueries`). Transaction and Dividend dialogs
@@ -99,13 +100,26 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 - Amounts are decimal strings in TEXT columns, handled only through `#lib/decimal.ts` (big.js):
   quantity 6 dp, price, commission and dividend amounts 4 dp, FX rate 6 dp. Round to cents only for
   display (`formatMoney`). Never do arithmetic on a JS number.
-- `src/lib/server/holdings/derive.ts` (`deriveHoldings`) turns Transactions into Holdings, in date
-  order then `entry_order`. It is pure and never stored; a Split will join its timeline as its own
-  event (see the comment there).
+- `src/lib/server/holdings/derive.ts` (`deriveHoldings`) turns Transactions and applied Splits into
+  Holdings, in date order then `entry_order`. It is pure and never stored. A Split applies on its
+  ex-date before that date's Transactions: quantity × ratio (6 dp, rounded down), cost unchanged.
+  Every caller passes the applied Splits (`splitQueries.applied`); one left out makes stored
+  post-split sells fail the guard.
+- Splits (`security_split`, `src/lib/server/splits.ts`): rows are
+  `{ex_date, numerator, denominator, source: provider | user, status: applied | pending | dismissed}`.
+  The Daily update and the Backfill on pick fetch the provider's whole history and store only
+  ex-dates with no row yet (`storeProviderSplits`): whole-number ratios apply unless that breaks the
+  below-zero guard, others are Pending splits (dashboard cards, `acceptSplit` / `dismissSplit`). A
+  new ex-date within 30 days of an untouched provider row the provider no longer reports is that
+  split moved, and replaces it; one near a user-entered split waits as pending, so it never applies
+  twice. The user adds, corrects and deletes Splits on the Securities page (`writeSplit`, guarded
+  like Transactions); the user's changes never rewrite or delete a provider row, only leave it
+  `dismissed`, so it never comes back. Closes stay raw: `closeInTermsOf` divides a close by the
+  ratio of any Split between its date and the date it is valued on (valuation, daily change, chart).
 - Every Transaction write goes through `writeTransaction` (`src/lib/server/transactions.ts`), which
   runs in one SQLite transaction and refuses a change that takes a Holding below zero at any point
-  or breaks the Tracked securities cap (`src/lib/server/tracked-securities.ts`, which Watchlist and
-  Alerts will reuse).
+  (Splits included) or breaks the Tracked securities cap (`src/lib/server/tracked-securities.ts`,
+  which Watchlist and Alerts will reuse).
 - An Account with Transactions can't be deleted (409 from `deleteAccount`).
 - A Dividend is an `investment_transaction` row of type `dividend`: net `amount` received and
   `withholding_tax` (info only), with quantity / price / commission at zero. It has its own form

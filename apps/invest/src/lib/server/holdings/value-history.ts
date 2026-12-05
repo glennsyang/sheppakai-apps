@@ -5,8 +5,10 @@ import { rangeStart, type ValueHistory, type ValuePoint } from '#lib/value-chart
 
 import {
 	byDateThenEntry,
+	closeInTermsOf,
 	deriveStoredHoldings,
 	type Holding,
+	type HoldingSplit,
 	type HoldingTransaction
 } from './derive';
 
@@ -24,8 +26,9 @@ import {
 //   each Monday-to-Sunday week, from the start (5Y and All).
 // - The start is the first Transaction, or the first stored close if later: closes before that
 //   can't be had (the provider's free plan serves one year), so earlier history isn't charted.
-//
-// Splits (a later ticket) join the derivation's timeline; the closes will need the same share terms.
+// - Splits: each date's Holdings are derived with the Splits up to it, and the close valued is put
+//   in that date's share terms (divided by the ratio of any Split since), so an ex-date is no
+//   cliff. Cost is unchanged by a Split.
 
 type StoredClose = { date: string; close: string };
 
@@ -38,6 +41,8 @@ export type ValueHistoryInput = {
 	closes: Map<string, StoredClose[]>;
 	/** Stored USD/CAD, oldest first. */
 	usdCad: StoredFxRate[];
+	/** Every applied Split, of any Security. */
+	splits: HoldingSplit[];
 	/** `YYYY-MM-DD`. */
 	today: string;
 };
@@ -81,14 +86,17 @@ export function buildValueHistory(input: ValueHistoryInput): ValueHistory {
 
 	const points: ValuePoint[] = [];
 	let applied = 0;
+	let splitsApplied = 0;
 	let holdings: Holding[] = [];
 	for (const date of dates) {
 		if (start === undefined || date < start || date > input.today) continue;
 		let upTo = applied;
 		while (upTo < transactions.length && (transactions[upTo]?.date ?? '') <= date) upTo += 1;
-		if (upTo !== applied) {
+		const splits = input.splits.filter((s) => s.exDate <= date);
+		if (upTo !== applied || splits.length !== splitsApplied) {
 			applied = upTo;
-			holdings = deriveStoredHoldings(transactions.slice(0, applied)).holdings;
+			splitsApplied = splits.length;
+			holdings = deriveStoredHoldings(transactions.slice(0, applied), splits).holdings;
 		}
 
 		let value = ZERO;
@@ -99,12 +107,17 @@ export function buildValueHistory(input: ValueHistoryInput): ValueHistory {
 			if (h.quantity.eq(0)) continue;
 			held += 1;
 			cost = cost.plus(h.costCad);
-			const close = latestOnOrBefore(input.closes.get(h.securityId) ?? [], date)?.close;
+			const close = latestOnOrBefore(input.closes.get(h.securityId) ?? [], date);
 			const rate =
 				input.currencies.get(h.securityId) === 'CAD' ? '1' : fxRateOn(input.usdCad, date);
 			if (close === undefined || rate === undefined) continue;
 			valued += 1;
-			value = value.plus(h.quantity.times(close).times(rate));
+			const price = closeInTermsOf(
+				close,
+				date,
+				splits.filter((s) => s.securityId === h.securityId)
+			);
+			value = value.plus(h.quantity.times(price).times(rate));
 		}
 		// Something held but nothing valued yet: no point, never a 0 (sold out is a true 0).
 		if (held > 0 && valued === 0) continue;

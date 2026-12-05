@@ -43,6 +43,13 @@
 			"when": 1796345488107,
 			"tag": "0005_daily_update",
 			"breakpoints": true
+		},
+		{
+			"idx": 6,
+			"version": "6",
+			"when": 1796360835537,
+			"tag": "0006_security_split",
+			"breakpoints": true
 		}
 	]
 }

@@ -17,3 +17,4 @@ export {
 	updateDividendSchema,
 	updateTransactionSchema
 } from './transactions';
+export { createSplitSchema, splitIdSchema, updateSplitSchema } from './splits';
