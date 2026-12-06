@@ -9,8 +9,8 @@
 	import { formatRatio } from '#lib/splits.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
-	// The glossary **Pending split**: one card each, with accept and dismiss. Alert-fired cards will
-	// sit beside these.
+	// The glossary **Pending split**: one card each, with accept and dismiss. Cards for Alerts the
+	// latest Daily update fired sit above these (`fired-alerts.svelte`).
 
 	type PendingSplit = {
 		id: string;

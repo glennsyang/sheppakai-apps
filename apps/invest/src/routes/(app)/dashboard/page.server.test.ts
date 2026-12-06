@@ -15,7 +15,8 @@ vi.mock('#lib/utils/dates.js', async (importOriginal) => ({
 	todayInAppTimeZone: () => '2026-12-02'
 }));
 
-import { priceQueries } from '#lib/server/db/queries/index.js';
+import { checkArmedAlerts, writeAlert } from '#lib/server/alerts.js';
+import { dailyUpdateRunQueries, priceQueries } from '#lib/server/db/queries/index.js';
 import {
 	investmentAccount,
 	investmentTransaction,
@@ -407,5 +408,51 @@ describe('pending split cards', () => {
 		const xeqt = data.valuation?.rows.find((r: { ticker: string }) => r.ticker === 'XEQT');
 
 		expect(xeqt).toMatchObject({ quantity: '20', valueCad: '660', todayCad: '340' });
+	});
+});
+
+describe('alerts on the dashboard', () => {
+	const arm = (securityId: string, price: string) =>
+		expect(
+			writeAlert(
+				TEST_USER.id,
+				{ kind: 'create', values: { securityId, direction: 'at_or_above', price } },
+				{ maxTracked: 6, today: '2026-11-20' }
+			)
+		).toMatchObject({ ok: true });
+
+	/** A Daily update that started at `startedAt` and checked the stored closes. */
+	function dailyUpdate(startedAt: Date) {
+		checkArmedAlerts(startedAt);
+		dailyUpdateRunQueries.insert({
+			startedAt,
+			finishedAt: startedAt,
+			outcome: 'ok',
+			failedSeries: 0
+		});
+	}
+
+	it('shows only the alerts fired at the latest daily update, and a bell for each armed one', async () => {
+		priceQueries.upsertCloses('vti', [{ date: '2026-11-30', close: '300' }]);
+		priceQueries.upsertCloses('vfv', [{ date: '2026-11-30', close: '100' }]);
+		arm('vti', '290');
+		arm('vfv', '120');
+		dailyUpdate(new Date('2026-12-01T03:00:00Z'));
+		priceQueries.upsertCloses('vfv', [{ date: '2026-12-01', close: '125' }]);
+		arm('xeqt', '1000');
+		dailyUpdate(new Date('2026-12-02T03:00:00Z'));
+
+		const data = await loadDashboard();
+
+		expect(data.firedAlerts).toEqual([
+			expect.objectContaining({
+				ticker: 'VFV',
+				firedDate: '2026-12-01',
+				firedClose: '125',
+				shownPrice: '120',
+				splitAdjusted: false
+			})
+		]);
+		expect(data.armedSecurityIds).toEqual(['xeqt']);
 	});
 });

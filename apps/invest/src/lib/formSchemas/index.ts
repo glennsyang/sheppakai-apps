@@ -18,3 +18,4 @@ export {
 	updateTransactionSchema
 } from './transactions';
 export { createSplitSchema, splitIdSchema, updateSplitSchema } from './splits';
+export { alertIdSchema, createAlertSchema } from './alerts';

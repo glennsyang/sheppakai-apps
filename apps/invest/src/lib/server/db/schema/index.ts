@@ -12,3 +12,4 @@ export { default as securityClose } from './securityClose';
 export { default as fxRate } from './fxRate';
 export { default as dailyUpdateRun } from './dailyUpdateRun';
 export { default as securitySplit } from './securitySplit';
+export { default as alert } from './alert';

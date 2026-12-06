@@ -5,7 +5,8 @@ import { splitIdSchema } from '#lib/formSchemas/index.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { handleSplitWrite } from '#lib/server/actions/guarded-write.js';
-import { dailyUpdateRunQueries, splitQueries } from '#lib/server/db/queries/index.js';
+import { alertsFiredAtLatestRun } from '#lib/server/alerts.js';
+import { alertQueries, dailyUpdateRunQueries, splitQueries } from '#lib/server/db/queries/index.js';
 import { dividendsForUser } from '#lib/server/dividends.js';
 import { valuationForUser, valueHistoryForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
@@ -37,7 +38,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 			valuation: await valuationForUser(user.id, today),
 			valueHistory: valueHistoryForUser(user.id, today),
 			dividends: dividendsForUser(user.id, today),
-			pendingSplits: splitQueries.pending()
+			pendingSplits: splitQueries.pending(),
+			firedAlerts: alertsFiredAtLatestRun(user.id),
+			// Securities with an armed Alert: the Holdings table's bell.
+			armedSecurityIds: [...alertQueries.armedSecurityIds()]
 		};
 	} catch (error) {
 		logger.error('Failed to load dashboard:', error, { userId: user.id });
@@ -47,6 +51,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			valueHistory: null,
 			dividends: null,
 			pendingSplits: [],
+			firedAlerts: [],
+			armedSecurityIds: [],
 			loadError: 'Failed to load your holdings and dividends. Please try refreshing the page.'
 		};
 	}

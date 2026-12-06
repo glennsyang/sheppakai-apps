@@ -50,6 +50,13 @@
 			"when": 1796360835537,
 			"tag": "0006_security_split",
 			"breakpoints": true
+		},
+		{
+			"idx": 7,
+			"version": "6",
+			"when": 1796448134766,
+			"tag": "0007_alert",
+			"breakpoints": true
 		}
 	]
 }

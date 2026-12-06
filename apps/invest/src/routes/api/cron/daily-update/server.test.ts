@@ -7,6 +7,7 @@ const { SECRET, job } = vi.hoisted(() => ({
 vi.mock('$app/env/private', () => ({ CRON_SECRET: SECRET }));
 vi.mock('#lib/server/daily-update.js', () => job);
 vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => ({}) }));
+vi.mock('#lib/server/notifications/index.js', () => ({ alertNotifier: () => ({}) }));
 
 import { POST } from './+server';
 

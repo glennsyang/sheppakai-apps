@@ -93,7 +93,7 @@
 	// "doesn't support passkeys" note before hydration.
 	let passkeySupported = $state<boolean | null>(null);
 	let addingPasskey = $state(false);
-	let passkeyStatus = $state<{ type: 'success' | 'error'; text: string } | null>(null);
+	let passkeyStatus = $state<App.Superforms.Message | null>(null);
 	let renamingId = $state<string | null>(null);
 	let renameValue = $state('');
 	let removeTarget = $state<Passkey | null>(null);

@@ -9,6 +9,7 @@ import {
 } from '@sheppakai/shared/email';
 import type { WelcomeEmailPayload } from '@sheppakai/shared/welcome';
 
+import type { AlertEmail } from '../alerts';
 import { logger } from '../logger';
 
 const mailer = createMailer({
@@ -42,6 +43,33 @@ function layout(title: string, heading: string, body: string): string {
 		body,
 		accent: EMAIL_THEME.headerAccent,
 		footer: FOOTER
+	});
+}
+
+/**
+ * The Daily update's one combined email of the price Alerts it fired, one line each. Throws on
+ * failure; the alert step logs it and the Alerts stay fired.
+ */
+export async function sendAlertEmail(message: AlertEmail) {
+	const items = message.lines
+		.map((line) => `<li style="margin-bottom: 8px;">${escapeHtml(line)}</li>`)
+		.join('');
+	await mailer.send({
+		to: message.to,
+		name: message.name,
+		subject: message.subject,
+		label: 'price alert email',
+		html: layout(
+			message.subject,
+			'Price alerts fired',
+			`
+		<p style="font-size: 16px; margin-bottom: 20px;">Hi ${escapeHtml(message.name)},</p>
+		<p style="font-size: 16px; margin-bottom: 12px;">Last night's daily update fired these alerts:</p>
+		<ul style="font-size: 15px; margin: 0 0 20px; padding-left: 20px;">${items}</ul>
+		<p style="font-size: 14px; color: #6b7280;">
+			Each one is now fired and won't be checked again until you re-arm it on the Alerts page.
+		</p>`
+		)
 	});
 }
 

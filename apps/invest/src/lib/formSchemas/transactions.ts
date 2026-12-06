@@ -7,7 +7,11 @@ import { TRADE_TYPES, TRANSACTION_NOTE_MAX } from '../transactions';
  * A plain decimal string with at most `dp` places, kept as a string (never a float). `positive`
  * refuses zero; a blank `optional` field passes as `''` and is stored as zero.
  */
-function decimalField(label: string, dp: number, { positive = true, optional = false } = {}) {
+export function decimalField(
+	label: string,
+	dp: number,
+	{ positive = true, optional = false } = {}
+) {
 	return z
 		.string()
 		.trim()

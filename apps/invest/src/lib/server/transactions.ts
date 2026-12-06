@@ -3,7 +3,12 @@ import type { TradeType, TransactionValues } from '#lib/transactions.js';
 import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 import { getDb } from './db/index';
-import { investmentAccountQueries, securityQueries, splitQueries } from './db/queries';
+import {
+	alertQueries,
+	investmentAccountQueries,
+	securityQueries,
+	splitQueries
+} from './db/queries';
 import { type SyncDb, transactionQueries } from './db/queries/transactions';
 import { type BelowZero, deriveHoldings, type HoldingTransaction } from './holdings/derive';
 import { checkTrackedCap, heldSecurityIds } from './tracked-securities';
@@ -149,9 +154,11 @@ export function writeTransaction(
 			return refuse(409, noPriorBuyText(db, userId, derived.noPriorBuy));
 		}
 
+		// Securities with an armed Alert stay tracked whatever this change does to Holdings.
+		const alerted = alertQueries.armedSecurityIds(db);
 		const cap = checkTrackedCap({
-			before: heldSecurityIds(before, splits),
-			after: heldSecurityIds(after, splits),
+			before: new Set([...heldSecurityIds(before, splits), ...alerted]),
+			after: new Set([...heldSecurityIds(after, splits), ...alerted]),
 			max: maxTracked
 		});
 		if (!cap.ok) return refuse(409, cap.reason);

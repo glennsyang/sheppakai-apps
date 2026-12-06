@@ -1,13 +1,14 @@
 // The Tracked securities cap. A Security is tracked while it is held in any Account, on the
 // Watchlist, or has an armed Alert; the Daily update fetches each one, so `MAX_TRACKED_SECURITIES`
 // keeps it inside the provider's daily call limit. Every write that can start tracking a Security
-// (a Buy now; Watchlist and Alerts later) works out the tracked set before and after its change
+// (a Buy, arming an Alert; the Watchlist later) works out the tracked set before and after its change
 // and asks this module.
 
 import type { Security } from '#lib/securities.js';
 
 import { getDb } from './db/index';
-import { securityQueries, splitQueries, transactionQueries } from './db/queries';
+import { alertQueries, securityQueries, splitQueries, transactionQueries } from './db/queries';
+import type { SyncDb } from './db/queries/transactions';
 import {
 	deriveStoredHoldings,
 	type HoldingSplit,
@@ -49,9 +50,13 @@ export function heldSecurityIds(
 	return new Set(result.holdings.filter((h) => h.quantity.gt(0)).map((h) => h.securityId));
 }
 
-/** The Tracked securities, by ticker: held in any Account (Watchlist and armed Alerts join later). */
+/** Ids of the Tracked securities: held in any Account or with an armed Alert (Watchlist later). */
+export function trackedSecurityIds(db: SyncDb = getDb()): Set<string> {
+	const held = heldSecurityIds(transactionQueries.allForDerivation(db), splitQueries.applied(db));
+	return new Set([...held, ...alertQueries.armedSecurityIds(db)]);
+}
+
+/** The Tracked securities, by ticker. */
 export function trackedSecurities(): Security[] {
-	const db = getDb();
-	const ids = heldSecurityIds(transactionQueries.allForDerivation(db), splitQueries.applied(db));
-	return securityQueries.listByIds([...ids]);
+	return securityQueries.listByIds([...trackedSecurityIds()]);
 }

@@ -4,6 +4,7 @@ import { createCronHandler } from '@sheppakai/shared/cron';
 import { runDailyUpdate } from '#lib/server/daily-update.js';
 import { logger } from '#lib/server/logger.js';
 import { getMarketData } from '#lib/server/market-data/index.js';
+import { alertNotifier } from '#lib/server/notifications/index.js';
 
 import type { RequestHandler } from './$types';
 
@@ -14,7 +15,7 @@ import type { RequestHandler } from './$types';
 export const POST: RequestHandler = createCronHandler({
 	secret: CRON_SECRET,
 	name: 'daily update',
-	run: () => runDailyUpdate({ marketData: getMarketData() }),
+	run: () => runDailyUpdate({ marketData: getMarketData(), notifier: alertNotifier() }),
 	monitor: {
 		slug: 'invest-daily-update',
 		// Must match the `cron:` line in .github/workflows/invest-daily-update.yml.
