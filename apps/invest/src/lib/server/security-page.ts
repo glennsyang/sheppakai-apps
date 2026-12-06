@@ -52,7 +52,7 @@ export async function securityPageForUser(userId: string, securityId: string, to
 		weekly: lastOfEachWeek(points)
 	};
 
-	const transactions = await transactionQueries.listByUserId(userId, securityId);
+	const transactions = await transactionQueries.listForSecurity(userId, securityId);
 	const markers: TransactionMarker[] = transactions
 		.flatMap((t) =>
 			t.type === 'dividend'
