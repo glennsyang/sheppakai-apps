@@ -46,6 +46,15 @@ export const splitQueries = {
 			.orderBy(sql`${security.ticker} collate nocase`, security.market, desc(securitySplit.exDate))
 			.all(),
 
+	/** The Security's applied and pending Splits, newest ex-date first: its Security page. */
+	shownForSecurity: (securityId: string) =>
+		getDb()
+			.select(columns)
+			.from(securitySplit)
+			.where(and(eq(securitySplit.securityId, securityId), ne(securitySplit.status, 'dismissed')))
+			.orderBy(desc(securitySplit.exDate))
+			.all(),
+
 	/** Every Pending split with its Security, oldest ex-date first: the dashboard's cards. */
 	pending: () =>
 		getDb()

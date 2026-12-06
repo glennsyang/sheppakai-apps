@@ -2,17 +2,12 @@ import { MAX_TRACKED_SECURITIES } from '$app/env/private';
 import { superValidate, type SuperValidated } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
-import {
-	createWatchSchema,
-	splitIdSchema,
-	updateWatchSchema,
-	watchIdSchema
-} from '#lib/formSchemas/index.js';
+import { createWatchSchema, updateWatchSchema, watchIdSchema } from '#lib/formSchemas/index.js';
 import { handleAlertingWrite } from '#lib/server/actions/alerting-write.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
-import { handleSplitWrite } from '#lib/server/actions/guarded-write.js';
 import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
+import { splitReviewActions } from '#lib/server/actions/split-actions.js';
 import { alertsFiredAtLatestRun } from '#lib/server/alerts.js';
 import {
 	alertQueries,
@@ -166,38 +161,5 @@ export const actions: Actions = {
 			'Removed from your watchlist.'
 		);
 	}),
-	/** Accepts a Pending split: it applies to every Holding of its Security from its ex-date. */
-	acceptSplit: requireAuth(async ({ request }, user) => {
-		const form = await superValidate(request, zod4(splitIdSchema));
-		if (!form.valid) return invalidForm(form);
-
-		return handleSplitWrite(
-			form,
-			user.id,
-			{ kind: 'accept', id: form.data.id },
-			{
-				loggerContext: 'Failed to accept split',
-				fallbackMessage: 'Could not accept that split. Please try again.',
-				successMessage: 'Split accepted. Holdings are worked out again with it.',
-				logFields: { userId: user.id, splitId: form.data.id }
-			}
-		);
-	}),
-	/** Dismisses a Pending split: it never applies, and the Daily update won't bring it back. */
-	dismissSplit: requireAuth(async ({ request }, user) => {
-		const form = await superValidate(request, zod4(splitIdSchema));
-		if (!form.valid) return invalidForm(form);
-
-		return handleSplitWrite(
-			form,
-			user.id,
-			{ kind: 'dismiss', id: form.data.id },
-			{
-				loggerContext: 'Failed to dismiss split',
-				fallbackMessage: 'Could not dismiss that split. Please try again.',
-				successMessage: 'Split dismissed.',
-				logFields: { userId: user.id, splitId: form.data.id }
-			}
-		);
-	})
+	...splitReviewActions
 };

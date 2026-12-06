@@ -6,10 +6,10 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { dec, formatMoney, formatPercent, formatShare, formatSignedMoney } from '#lib/decimal.js';
+	import { tone } from '#lib/tone.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageData } from './$types';
-	import { tone } from './tone';
 
 	// One flat Holdings table across Accounts (#452, variant B): filter chips with each Account's
 	// CAD value, a CAD / native toggle for Value and Today, and sortable columns. Total return
@@ -163,7 +163,9 @@
 						{@const todayPct = native ? row.todayPctNative : row.todayPctCad}
 						<Table.Row>
 							<Table.Cell>
-								<span class="font-medium">{row.ticker}</span>
+								<a class="font-medium hover:underline" href="/securities/{row.securityId}"
+									>{row.ticker}</a
+								>
 								<span class="text-muted-foreground text-xs">{row.market}</span>
 								{#if armedSecurityIds.includes(row.securityId)}
 									<BellIcon

@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, type SQL, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import type { TransactionValues } from '../../../transactions';
@@ -25,24 +25,36 @@ const derivationColumns = {
 	fxRate: investmentTransaction.fxRate
 };
 
+/** Transactions matching `where`, with their Account and Security, newest first. */
+const listWithDetails = (where: SQL | undefined) =>
+	getDb()
+		.select({
+			...derivationColumns,
+			note: investmentTransaction.note,
+			withholdingTax: investmentTransaction.withholdingTax,
+			accountName: investmentAccount.name,
+			ticker: security.ticker,
+			market: security.market,
+			currency: security.currency
+		})
+		.from(investmentTransaction)
+		.innerJoin(investmentAccount, eq(investmentAccount.id, investmentTransaction.accountId))
+		.innerJoin(security, eq(security.id, investmentTransaction.securityId))
+		.where(where)
+		.orderBy(desc(investmentTransaction.date), desc(investmentTransaction.entryOrder));
+
 export const transactionQueries = {
 	/** The user's Transactions with their Account and Security, newest first. */
-	listByUserId: (userId: string) =>
-		getDb()
-			.select({
-				...derivationColumns,
-				note: investmentTransaction.note,
-				withholdingTax: investmentTransaction.withholdingTax,
-				accountName: investmentAccount.name,
-				ticker: security.ticker,
-				market: security.market,
-				currency: security.currency
-			})
-			.from(investmentTransaction)
-			.innerJoin(investmentAccount, eq(investmentAccount.id, investmentTransaction.accountId))
-			.innerJoin(security, eq(security.id, investmentTransaction.securityId))
-			.where(eq(investmentTransaction.userId, userId))
-			.orderBy(desc(investmentTransaction.date), desc(investmentTransaction.entryOrder)),
+	listByUserId: (userId: string) => listWithDetails(eq(investmentTransaction.userId, userId)),
+
+	/** The user's Transactions of one Security with their Account, newest first (its Security page). */
+	listForSecurity: (userId: string, securityId: string) =>
+		listWithDetails(
+			and(
+				eq(investmentTransaction.userId, userId),
+				eq(investmentTransaction.securityId, securityId)
+			)
+		),
 
 	/** What the derivation needs, for every user's Transactions (the tracked cap counts them all). */
 	allForDerivation: (db: SyncDb): HoldingTransaction[] =>

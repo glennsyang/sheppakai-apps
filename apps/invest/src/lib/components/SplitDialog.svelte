@@ -24,13 +24,20 @@
 		/** The Split being corrected, or `null` to add one. */
 		split: (FormValues & { id: string }) | null;
 		securities: Security[];
+		/** The Security a new Split starts on (the Security page's own). */
+		defaultSecurityId?: string;
 	}
 
-	let { open = $bindable(), split, securities }: Props = $props();
+	let { open = $bindable(), split, securities, defaultSecurityId = '' }: Props = $props();
 
 	const validators = zod4Client(createSplitSchema);
 
-	const blank = (): FormValues => ({ securityId: '', exDate: '', numerator: '', denominator: '' });
+	const blank = (): FormValues => ({
+		securityId: defaultSecurityId,
+		exDate: '',
+		numerator: '',
+		denominator: ''
+	});
 
 	const { form, errors, message, enhance, submitting } = superForm(defaults(blank(), validators), {
 		id: 'split',

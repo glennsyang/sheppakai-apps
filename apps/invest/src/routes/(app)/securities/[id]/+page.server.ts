@@ -1,0 +1,31 @@
+import { error, isHttpError, isRedirect } from '@sveltejs/kit';
+
+import { getUser } from '#lib/server/actions/auth-guard.js';
+import { splitEditActions, splitReviewActions } from '#lib/server/actions/split-actions.js';
+import { logger } from '#lib/server/logger.js';
+import { securityPageForUser } from '#lib/server/security-page.js';
+import { todayInAppTimeZone } from '#lib/utils/dates.js';
+
+import type { Actions, PageServerLoad } from './$types';
+
+// The Security page (#476): one Security, held, watched or only alerted on. A detail page: a
+// missing Security is a 404 and a failed read a 500, as the page has nothing to show without it.
+
+export const load: PageServerLoad = async ({ locals, params }) => {
+	const user = getUser(locals);
+	try {
+		const today = todayInAppTimeZone();
+		const page = await securityPageForUser(user.id, params.id, today);
+		if (!page) error(404, 'Security not found');
+		return { ...page, today };
+	} catch (err) {
+		if (isHttpError(err) || isRedirect(err)) throw err;
+		logger.error('Failed to load security page:', err, { userId: user.id, securityId: params.id });
+		error(500, 'Failed to load this security. Please try refreshing the page.');
+	}
+};
+
+export const actions: Actions = {
+	...splitEditActions,
+	...splitReviewActions
+};

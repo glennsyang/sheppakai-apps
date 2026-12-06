@@ -8,12 +8,12 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { formatMoney, formatPercent, formatSignedMoney } from '#lib/decimal.js';
+	import { tone } from '#lib/tone.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageData } from './$types';
 	import AddWatchDialog from './add-watch-dialog.svelte';
 	import EditWatchDialog from './edit-watch-dialog.svelte';
-	import { tone } from './tone';
 
 	// The dashboard's Watchlist tab: Security + name + bell, Close, Change since added + date
 	// added, Target price (with its distance from the close) and Note. Baseline and target are
@@ -101,7 +101,9 @@
 					{#each watchlist as row (row.id)}
 						<Table.Row>
 							<Table.Cell>
-								<span class="font-medium">{row.ticker}</span>
+								<a class="font-medium hover:underline" href="/securities/{row.securityId}"
+									>{row.ticker}</a
+								>
 								<span class="text-muted-foreground text-xs">{row.market}</span>
 								{#if armedSecurityIds.includes(row.securityId)}
 									<BellIcon
