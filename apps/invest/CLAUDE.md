@@ -125,12 +125,15 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   update (after fetching, before alerts). A typed target price is in the share terms of the latest
   close (`today` with none); an edit that leaves the shown value keeps the stored one.
 - `writeWatch` adds (Tracked securities cap, one per Security), edits and removes. "Also alert me"
-  arms an _at or below_ Alert at the target price through `applyAlertChange` (`writeAlert`'s body,
-  taking the caller's transaction), so a met alert saves with the same `warning`. Removing an entry
-  leaves its Alerts.
+  arms an _at or below_ Alert at the target price, in the target's share terms, through
+  `applyAlertChange` (`writeAlert`'s body, taking the caller's transaction). Both pages answer
+  through `handleAlertingWrite` (`src/lib/server/actions/alerting-write.ts`), so a met alert saves
+  with the same `warning`. Removing an entry leaves its Alerts.
 - Dashboard Watchlist tab (`watchlist-tab.svelte`, `add-watch-dialog.svelte` with the shared picker,
   `edit-watch-dialog.svelte`) from `watchlistForUser`: baseline and target split-adjusted to the
-  latest close's terms, change since added, target's distance from the close.
+  latest close's terms, each with its own "split-adjusted" hint, change since added, the target's
+  distance from the close. The load fetches it apart from the holdings, so the tab stays when they
+  fail to load.
 
 ---
 
