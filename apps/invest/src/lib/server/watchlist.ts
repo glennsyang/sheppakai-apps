@@ -5,7 +5,7 @@ import { getDb } from './db/index';
 import { priceQueries, securityQueries, splitQueries, watchlistQueries } from './db/queries';
 import type { SyncDb } from './db/queries/transactions';
 import { closeInTermsOf, type HoldingSplit } from './holdings/derive';
-import { checkTrackedCap, trackedSecurityIds } from './tracked-securities';
+import { refuseOverTrackedCap } from './tracked-securities';
 import { refuse } from './write-result';
 
 // The glossary **Watchlist**: Securities the user is considering buying, one entry per Security,
@@ -104,13 +104,8 @@ export function writeWatch(
 		if (watchlistQueries.findBySecurity(db, userId, securityId)) {
 			return refuse(409, 'That security is already on your watchlist.');
 		}
-		const before = trackedSecurityIds(db);
-		const cap = checkTrackedCap({
-			before,
-			after: new Set([...before, securityId]),
-			max: maxTracked
-		});
-		if (!cap.ok) return refuse(409, cap.reason);
+		const overCap = refuseOverTrackedCap(db, securityId, maxTracked);
+		if (overCap) return overCap;
 
 		const targetPrice = parsePrice(change.values.targetPrice);
 		const targetPriceDate = targetPrice === null ? null : termsDate(securityId, today);

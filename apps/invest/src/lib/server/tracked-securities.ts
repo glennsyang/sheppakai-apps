@@ -20,6 +20,7 @@ import {
 	type HoldingSplit,
 	type HoldingTransaction
 } from './holdings/derive';
+import { refuse, type WriteResult } from './write-result';
 
 type TrackedCapResult = { ok: true } | { ok: false; reason: string };
 
@@ -56,14 +57,29 @@ export function heldSecurityIds(
 	return new Set(result.holdings.filter((h) => h.quantity.gt(0)).map((h) => h.securityId));
 }
 
+/** Securities tracked whatever Holdings do: with an armed Alert or on the Watchlist. */
+export function trackedApartFromHoldings(db: SyncDb): Set<string> {
+	return new Set([...alertQueries.armedSecurityIds(db), ...watchlistQueries.securityIds(db)]);
+}
+
 /** Ids of the Tracked securities: held in any Account, with an armed Alert or on the Watchlist. */
-export function trackedSecurityIds(db: SyncDb = getDb()): Set<string> {
+function trackedSecurityIds(db: SyncDb = getDb()): Set<string> {
 	const held = heldSecurityIds(transactionQueries.allForDerivation(db), splitQueries.applied(db));
-	return new Set([
-		...held,
-		...alertQueries.armedSecurityIds(db),
-		...watchlistQueries.securityIds(db)
-	]);
+	return new Set([...held, ...trackedApartFromHoldings(db)]);
+}
+
+/**
+ * The refusal for a write that would start tracking `securityId` (arming an Alert, adding to the
+ * Watchlist) when that makes one Security too many; `null` when it may go ahead.
+ */
+export function refuseOverTrackedCap(
+	db: SyncDb,
+	securityId: string,
+	max: number
+): Exclude<WriteResult, { ok: true }> | null {
+	const before = trackedSecurityIds(db);
+	const cap = checkTrackedCap({ before, after: new Set([...before, securityId]), max });
+	return cap.ok ? null : refuse(409, cap.reason);
 }
 
 /** The Tracked securities, by ticker. */

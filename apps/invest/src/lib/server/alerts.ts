@@ -7,7 +7,7 @@ import { alertQueries, priceQueries, securityQueries, splitQueries } from './db/
 import type { SyncDb } from './db/queries/transactions';
 import { closeInTermsOf, type HoldingSplit } from './holdings/derive';
 import { logger } from './logger';
-import { checkTrackedCap, trackedSecurityIds } from './tracked-securities';
+import { refuseOverTrackedCap } from './tracked-securities';
 import { refuse, type WriteResult } from './write-result';
 
 // Price Alerts (glossary **Alert**, **Armed** / **Fired**). An Alert's price is in the share terms
@@ -133,13 +133,8 @@ export function applyAlertChange(
 	if (!securityQueries.findById(db, securityId)) {
 		return refuse(404, 'That security no longer exists. Refresh the page.');
 	}
-	const before = trackedSecurityIds(db);
-	const cap = checkTrackedCap({
-		before,
-		after: new Set([...before, securityId]),
-		max: maxTracked
-	});
-	if (!cap.ok) return refuse(409, cap.reason);
+	const overCap = refuseOverTrackedCap(db, securityId, maxTracked);
+	if (overCap) return overCap;
 
 	if (existing) {
 		const lastCheckedDate = checkFrom(securityId, existing.firedDate);

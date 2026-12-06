@@ -3,15 +3,10 @@ import type { TradeType, TransactionValues } from '#lib/transactions.js';
 import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 import { getDb } from './db/index';
-import {
-	alertQueries,
-	investmentAccountQueries,
-	securityQueries,
-	splitQueries
-} from './db/queries';
+import { investmentAccountQueries, securityQueries, splitQueries } from './db/queries';
 import { type SyncDb, transactionQueries } from './db/queries/transactions';
 import { type BelowZero, deriveHoldings, type HoldingTransaction } from './holdings/derive';
-import { checkTrackedCap, heldSecurityIds } from './tracked-securities';
+import { checkTrackedCap, heldSecurityIds, trackedApartFromHoldings } from './tracked-securities';
 import { refuse, type WriteResult } from './write-result';
 
 // Creating, editing and deleting a Transaction. Each write works out the Holdings before and
@@ -154,11 +149,12 @@ export function writeTransaction(
 			return refuse(409, noPriorBuyText(db, userId, derived.noPriorBuy));
 		}
 
-		// Securities with an armed Alert stay tracked whatever this change does to Holdings.
-		const alerted = alertQueries.armedSecurityIds(db);
+		// Securities with an armed Alert or on the Watchlist stay tracked whatever this change does
+		// to Holdings.
+		const others = trackedApartFromHoldings(db);
 		const cap = checkTrackedCap({
-			before: new Set([...heldSecurityIds(before, splits), ...alerted]),
-			after: new Set([...heldSecurityIds(after, splits), ...alerted]),
+			before: new Set([...heldSecurityIds(before, splits), ...others]),
+			after: new Set([...heldSecurityIds(after, splits), ...others]),
 			max: maxTracked
 		});
 		if (!cap.ok) return refuse(409, cap.reason);
