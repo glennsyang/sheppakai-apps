@@ -117,7 +117,7 @@ describe('securityPageForUser', () => {
 			{ date: '2026-12-02', close: 105 },
 			{ date: '2026-12-03', close: 100 }
 		]);
-		expect(page?.quote).toEqual({
+		expect(page?.latestClose).toEqual({
 			date: '2026-12-03',
 			close: '100',
 			change: '-5',
@@ -125,10 +125,10 @@ describe('securityPageForUser', () => {
 		});
 	});
 
-	it('has no quote and an empty chart before the first close', async () => {
+	it('has no latestClose and an empty chart before the first close', async () => {
 		const page = await securityPageForUser(TEST_USER.id, SHOP.id, TODAY);
 
-		expect(page?.quote).toBeNull();
+		expect(page?.latestClose).toBeNull();
 		expect(page?.chart.daily).toEqual([]);
 	});
 

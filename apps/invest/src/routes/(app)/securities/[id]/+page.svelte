@@ -77,25 +77,25 @@
 >
 	<Card.Root>
 		<Card.Content class="flex flex-wrap items-end gap-x-8 gap-y-2">
-			{#if data.quote}
+			{#if data.latestClose}
 				<div>
 					<p class="text-muted-foreground text-xs">
-						Latest close, {formatLocalTimestamp(data.quote.date)}
+						Latest close, {formatLocalTimestamp(data.latestClose.date)}
 					</p>
 					<p class="text-2xl font-semibold tabular-nums">
-						{formatMoney(data.quote.close)}
+						{formatMoney(data.latestClose.close)}
 						<span class="text-muted-foreground text-sm font-normal">{cur}</span>
 					</p>
 				</div>
-				<div class={tone(data.quote.change)}>
-					<p class="text-muted-foreground text-xs">Today</p>
-					{#if data.quote.change === null}
+				<div class={tone(data.latestClose.change)}>
+					<p class="text-muted-foreground text-xs">Since the previous close</p>
+					{#if data.latestClose.change === null}
 						<p class="text-muted-foreground">—</p>
 					{:else}
 						<p class="text-lg font-medium tabular-nums">
-							{formatSignedMoney(data.quote.change)}
-							{#if data.quote.changePct !== null}
-								<span class="text-sm">({formatPercent(data.quote.changePct)})</span>
+							{formatSignedMoney(data.latestClose.change)}
+							{#if data.latestClose.changePct !== null}
+								<span class="text-sm">({formatPercent(data.latestClose.changePct)})</span>
 							{/if}
 						</p>
 					{/if}

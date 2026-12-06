@@ -7,13 +7,12 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
-	import type { PriceLine, TradeMarker } from '#lib/security-page.js';
+	import type { PriceHistory, PriceLine, TransactionMarker } from '#lib/security-page.js';
 	import {
 		CHART_RANGES,
 		type ChartRange,
 		isWeeklyRange,
 		pointsForRange,
-		type PriceHistory,
 		rangeStart
 	} from '#lib/value-chart.js';
 
@@ -23,7 +22,7 @@
 	interface Props {
 		history: PriceHistory;
 		lines: PriceLine[];
-		markers: TradeMarker[];
+		markers: TransactionMarker[];
 		currency: string;
 		today: string;
 	}

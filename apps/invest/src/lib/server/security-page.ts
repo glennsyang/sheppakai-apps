@@ -1,6 +1,6 @@
 import { dec, type Decimal } from '#lib/decimal.js';
-import type { PriceLine, TradeMarker } from '#lib/security-page.js';
-import { type PriceHistory, rangeStart } from '#lib/value-chart.js';
+import type { PriceHistory, PriceLine, TransactionMarker } from '#lib/security-page.js';
+import { rangeStart } from '#lib/value-chart.js';
 
 import { alertsForUser } from './alerts';
 import { getDb } from './db/index';
@@ -11,7 +11,7 @@ import { lastOfEachWeek } from './holdings/value-history';
 import { watchlistForUser } from './watchlist';
 
 // The Security page (#476): everything about one Security, held or not. Every price it shows (the
-// quote, the chart, target and alert lines, buy and sell markers) is in today's share terms, so a
+// latestClose, the chart, target and alert lines, buy and sell markers) is in today's share terms, so a
 // Split is no cliff on the chart.
 
 const chartNumber = (price: Decimal) => Number(price.round(4).toFixed(4));
@@ -33,7 +33,7 @@ export async function securityPageForUser(userId: string, securityId: string, to
 
 	const latest = closes.at(-1);
 	const previous = closes.at(-2);
-	const quote = latest
+	const latestClose = latest
 		? {
 				date: latest.date,
 				close: latest.close.toString(),
@@ -53,7 +53,7 @@ export async function securityPageForUser(userId: string, securityId: string, to
 	};
 
 	const transactions = await transactionQueries.listByUserId(userId, securityId);
-	const markers: TradeMarker[] = transactions
+	const markers: TransactionMarker[] = transactions
 		.flatMap((t) =>
 			t.type === 'dividend'
 				? []
@@ -85,7 +85,7 @@ export async function securityPageForUser(userId: string, securityId: string, to
 
 	return {
 		security,
-		quote,
+		latestClose,
 		chart,
 		lines,
 		markers,

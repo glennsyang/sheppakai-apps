@@ -144,9 +144,10 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 
 - `/securities/[id]` (`securityPageForUser`, `src/lib/server/security-page.ts`) for any Security,
   held, watched or only alerted on; a detail page, so a missing one is `error(404)` and a failed
-  read `error(500)`. Every price on it (quote, chart, target and alert lines, buy/sell markers) is
-  in today's share terms via `closeInTermsOf`. The chart (`price-chart.svelte`) reuses the value
-  chart's ranges (`pointsForRange`, `lastOfEachWeek`). Holdings come from `valuationForUser` rows.
+  read `error(500)`. Every price on it (latestClose, chart, target and alert lines, buy/sell
+  markers) is in today's share terms via `closeInTermsOf`. The chart (`price-chart.svelte`) reuses
+  the value chart's ranges (`pointsForRange`, `lastOfEachWeek`). Holdings come from
+  `valuationForUser` rows.
 - Linked from the Holdings table, Watchlist tab, Alerts page and Securities list. Split actions live
   in `src/lib/server/actions/split-actions.ts` (`splitEditActions`, `splitReviewActions`), shared
   with the Securities page and the dashboard, as is `#lib/components/SplitDialog.svelte`.

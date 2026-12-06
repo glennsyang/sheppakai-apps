@@ -22,7 +22,7 @@ import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 
 import { load } from './+page.server';
 
-type Loaded = { security: { ticker: string }; quote: { close: string } | null };
+type Loaded = { security: { ticker: string }; latestClose: { close: string } | null };
 
 // `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
 function runLoad(id: string) {
@@ -57,7 +57,7 @@ describe('security page load', () => {
 
 		expect(await runLoad('sec-shop')).toMatchObject({
 			security: { ticker: 'SHOP' },
-			quote: { close: '120' }
+			latestClose: { close: '120' }
 		});
 	});
 
