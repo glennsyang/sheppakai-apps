@@ -1,9 +1,9 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { formatMoney, formatPercent, formatSignedMoney } from '#lib/decimal.js';
+	import { tone } from '#lib/tone.js';
 
 	import type { PageData } from './$types';
-	import { tone } from './tone';
 
 	// The four tiles above the tabs (#452): Value, Today, Total return, Dividends this year with
 	// this year's realized gains underneath. All in CAD.

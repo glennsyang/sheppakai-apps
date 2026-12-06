@@ -99,7 +99,7 @@
 {/snippet}
 
 {#snippet security(row: AlertRow)}
-	<span class="font-medium">{row.ticker}</span>
+	<a class="font-medium hover:underline" href="/securities/{row.securityId}">{row.ticker}</a>
 	<span class="text-muted-foreground text-xs">{row.market}</span>
 {/snippet}
 

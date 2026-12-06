@@ -1,4 +1,5 @@
-// The dashboard's Portfolio value chart (decided in #456): its ranges and which points each shows.
+// The dashboard's Portfolio value chart (decided in #456) and the Security page's price chart:
+// their ranges and which points each shows.
 // The points themselves are built on the server (`#lib/server/holdings/value-history.ts`).
 
 export const CHART_RANGES = ['1M', '3M', '6M', 'YTD', '1Y', '5Y', 'All'] as const;
@@ -52,12 +53,18 @@ export function rangeStart(range: ChartRange, today: string): string | undefined
 /** Whether `range` shows weekly points (5Y and All) rather than daily ones. */
 export const isWeeklyRange = (range: ChartRange) => range === '5Y' || range === 'All';
 
+/** A Security page price chart point: a close in today's share terms, for display only. */
+type PricePoint = { date: string; close: number };
+
+/** What the Security page's load sends: daily points for the last year, weekly for everything. */
+export type PriceHistory = { daily: PricePoint[]; weekly: PricePoint[] };
+
 /** The points `range` shows: daily up to 1Y, weekly for 5Y and All. */
-export function pointsForRange(
-	history: ValueHistory,
+export function pointsForRange<T extends { date: string }>(
+	history: { daily: T[]; weekly: T[] },
 	range: ChartRange,
 	today: string
-): ValuePoint[] {
+): T[] {
 	const points = isWeeklyRange(range) ? history.weekly : history.daily;
 	const start = rangeStart(range, today);
 	return start === undefined ? points : points.filter((p) => p.date >= start);

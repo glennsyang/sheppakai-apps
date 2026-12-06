@@ -57,7 +57,7 @@ function weekOf(date: string): string {
 }
 
 /** The last of `points` (oldest first) in each Monday-to-Sunday week. */
-function lastOfEachWeek(points: ValuePoint[]): ValuePoint[] {
+export function lastOfEachWeek<T extends { date: string }>(points: T[]): T[] {
 	return points.filter((p, i) => {
 		const next = points[i + 1];
 		return next === undefined || weekOf(next.date) !== weekOf(p.date);

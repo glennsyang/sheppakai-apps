@@ -26,8 +26,8 @@ const derivationColumns = {
 };
 
 export const transactionQueries = {
-	/** The user's Transactions with their Account and Security, newest first. */
-	listByUserId: (userId: string) =>
+	/** The user's Transactions (of one Security, if given) with their Account and Security, newest first. */
+	listByUserId: (userId: string, securityId?: string) =>
 		getDb()
 			.select({
 				...derivationColumns,
@@ -41,7 +41,12 @@ export const transactionQueries = {
 			.from(investmentTransaction)
 			.innerJoin(investmentAccount, eq(investmentAccount.id, investmentTransaction.accountId))
 			.innerJoin(security, eq(security.id, investmentTransaction.securityId))
-			.where(eq(investmentTransaction.userId, userId))
+			.where(
+				and(
+					eq(investmentTransaction.userId, userId),
+					securityId === undefined ? undefined : eq(investmentTransaction.securityId, securityId)
+				)
+			)
 			.orderBy(desc(investmentTransaction.date), desc(investmentTransaction.entryOrder)),
 
 	/** What the derivation needs, for every user's Transactions (the tracked cap counts them all). */

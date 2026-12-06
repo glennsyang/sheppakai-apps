@@ -7,6 +7,7 @@
 	import RowActionsMenu from '#lib/components/RowActionsMenu.svelte';
 	import SectionHeader from '#lib/components/SectionHeader.svelte';
 	import SecurityPicker from '#lib/components/SecurityPicker.svelte';
+	import SplitDialog from '#lib/components/SplitDialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
@@ -15,7 +16,6 @@
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageProps } from './$types';
-	import SplitDialog from './split-dialog.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -77,7 +77,9 @@
 				<Table.Body>
 					{#each data.securities as security (security.id)}
 						<Table.Row>
-							<Table.Cell class="font-medium">{security.ticker}</Table.Cell>
+							<Table.Cell class="font-medium">
+								<a class="hover:underline" href="/securities/{security.id}">{security.ticker}</a>
+							</Table.Cell>
 							<Table.Cell>{security.market}</Table.Cell>
 							<Table.Cell>{security.name}</Table.Cell>
 							<Table.Cell>{SECURITY_TYPE_LABELS[security.type]}</Table.Cell>
