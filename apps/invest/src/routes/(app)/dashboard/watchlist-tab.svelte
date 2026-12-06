@@ -1,0 +1,169 @@
+<script lang="ts">
+	import BellIcon from '@lucide/svelte/icons/bell';
+	import EyeIcon from '@lucide/svelte/icons/eye';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { formatMoney, formatPercent, formatSignedMoney } from '#lib/decimal.js';
+	import { formatLocalTimestamp } from '#lib/utils/dates.js';
+
+	import type { PageData } from './$types';
+	import AddWatchDialog from './add-watch-dialog.svelte';
+	import EditWatchDialog from './edit-watch-dialog.svelte';
+	import { tone } from './tone';
+
+	// The dashboard's Watchlist tab: Security + name + bell, Close, Change since added + date
+	// added, Target price (with its distance from the close) and Note. Baseline and target are
+	// split-adjusted to the close's share terms, with a hint when a Split changed them.
+
+	let { data }: { data: PageData } = $props();
+
+	type Row = (typeof data.watchlist)[number];
+
+	let addOpen = $state(false);
+	let editing = $state<Row | null>(null);
+	let editOpen = $state(false);
+	let removing = $state<Row | null>(null);
+	let removeOpen = $state(false);
+
+	function startEdit(row: Row) {
+		editing = row;
+		editOpen = true;
+	}
+
+	function startRemove(row: Row) {
+		removing = row;
+		removeOpen = true;
+	}
+
+	let watchedIds = $derived(data.watchlist.map((r) => r.securityId));
+</script>
+
+<div class="space-y-3">
+	<div class="flex justify-end">
+		<Button size="sm" onclick={() => (addOpen = true)}>
+			<PlusIcon class="size-4" aria-hidden="true" />
+			Add to watchlist
+		</Button>
+	</div>
+
+	{#if data.watchlist.length === 0}
+		<Card.Root>
+			<Card.Content class="flex flex-col items-center gap-2 py-10 text-center">
+				<EyeIcon class="text-muted-foreground size-8" aria-hidden="true" />
+				<p class="font-medium">Nothing on your watchlist</p>
+				<p class="text-muted-foreground text-sm">
+					Add a security you're thinking of buying, with a target price if you have one.
+				</p>
+			</Card.Content>
+		</Card.Root>
+	{:else}
+		<Card.Root class="py-0">
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Security</Table.Head>
+						<Table.Head class="text-right">Close</Table.Head>
+						<Table.Head class="text-right">Change since added</Table.Head>
+						<Table.Head class="text-right">Target price</Table.Head>
+						<Table.Head>Note</Table.Head>
+						<Table.Head class="w-32"><span class="sr-only">Actions</span></Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each data.watchlist as row (row.id)}
+						<Table.Row>
+							<Table.Cell>
+								<span class="font-medium">{row.ticker}</span>
+								<span class="text-muted-foreground text-xs">{row.market}</span>
+								{#if data.armedSecurityIds.includes(row.securityId)}
+									<BellIcon
+										class="ml-1 inline size-3.5 text-amber-600 dark:text-amber-400"
+										aria-label="Alert armed"
+									/>
+								{/if}
+								<div class="text-muted-foreground max-w-48 truncate text-xs">{row.name}</div>
+							</Table.Cell>
+							<Table.Cell class="text-right tabular-nums">
+								{#if row.latestClose === null}
+									<span class="text-muted-foreground text-xs italic">awaiting price</span>
+								{:else}
+									{formatMoney(row.latestClose.close)}
+									<span class="text-muted-foreground text-xs">{row.currency}</span>
+								{/if}
+							</Table.Cell>
+							<Table.Cell class="text-right tabular-nums">
+								{#if row.changeSinceAdded === null}
+									<span class="text-muted-foreground">—</span>
+								{:else}
+									<div class={tone(row.changeSinceAdded)}>
+										{row.changeSinceAddedPct === null ? '' : formatPercent(row.changeSinceAddedPct)}
+										<span class="text-xs">{formatSignedMoney(row.changeSinceAdded)}</span>
+									</div>
+								{/if}
+								<div class="text-muted-foreground text-xs">
+									since {formatLocalTimestamp(row.addedDate)}
+								</div>
+							</Table.Cell>
+							<Table.Cell class="text-right tabular-nums">
+								{#if row.shownTarget === null}
+									<span class="text-muted-foreground">—</span>
+								{:else}
+									{formatMoney(row.shownTarget)}
+									<span class="text-muted-foreground text-xs">{row.currency}</span>
+									{#if row.targetDistancePct !== null}
+										<div class="text-muted-foreground text-xs">
+											{formatPercent(row.targetDistancePct)} from close
+										</div>
+									{/if}
+								{/if}
+								{#if row.splitAdjusted}
+									<div
+										class="text-muted-foreground text-xs"
+										title="A split since this was added changed the target price or the close it was added at"
+									>
+										split-adjusted
+									</div>
+								{/if}
+							</Table.Cell>
+							<Table.Cell class="text-muted-foreground max-w-64 text-sm whitespace-normal">
+								{row.note ?? ''}
+							</Table.Cell>
+							<Table.Cell>
+								<div class="flex justify-end gap-1">
+									<Button size="sm" variant="ghost" onclick={() => startEdit(row)}>Edit</Button>
+									<Button size="sm" variant="ghost" onclick={() => startRemove(row)}>Remove</Button>
+								</div>
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</Card.Root>
+	{/if}
+</div>
+
+<AddWatchDialog
+	bind:open={addOpen}
+	watchForm={data.watchForm}
+	searchForm={data.searchForm}
+	callsLeft={data.callsLeft}
+	securities={data.securities}
+	{watchedIds}
+/>
+
+<EditWatchDialog bind:open={editOpen} entry={editing} />
+
+<ConfirmModal
+	bind:open={removeOpen}
+	title="Remove from watchlist"
+	message={removing
+		? `Take ${removing.ticker} off your watchlist? Its alerts stay.`
+		: 'Remove this entry?'}
+	confirmButtonText="Remove"
+	id={removing?.id}
+	actionUrl="?/removeWatch"
+/>

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ db: undefined as unknown }));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
+vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => ({}) }));
+vi.mock('#lib/server/daily-update.js', () => ({ backfillNewSecurity: vi.fn<() => void>() }));
 vi.mock('#lib/server/logger.js', () => ({
 	logger: {
 		debug: vi.fn<() => void>(),
@@ -16,7 +18,7 @@ vi.mock('#lib/utils/dates.js', async (importOriginal) => ({
 }));
 
 import { checkArmedAlerts, writeAlert } from '#lib/server/alerts.js';
-import { dailyUpdateRunQueries, priceQueries } from '#lib/server/db/queries/index.js';
+import { alertQueries, dailyUpdateRunQueries, priceQueries } from '#lib/server/db/queries/index.js';
 import {
 	investmentAccount,
 	investmentTransaction,
@@ -454,5 +456,73 @@ describe('alerts on the dashboard', () => {
 			})
 		]);
 		expect(data.armedSecurityIds).toEqual(['xeqt']);
+	});
+});
+
+describe('watchlist actions', () => {
+	const post = (
+		action: 'addWatch' | 'updateWatch' | 'removeWatch',
+		fields: Record<string, string>
+	) => runAction(actions[action], actionEvent('/dashboard', action, fields, { user: TEST_USER }));
+
+	beforeEach(() => {
+		const db = createTestDb();
+		state.db = db;
+		db.insert(security)
+			.values({
+				id: 'shop',
+				ticker: 'SHOP',
+				market: 'TSX',
+				name: 'Shopify',
+				type: 'stock',
+				currency: 'CAD'
+			})
+			.run();
+		priceQueries.upsertCloses('shop', [{ date: '2026-12-01', close: '150' }]);
+	});
+
+	it('adds a watch with "also alert me", arming the alert, and shows it on the tab', async () => {
+		expect(
+			await post('addWatch', {
+				securityId: 'shop',
+				targetPrice: '140',
+				note: 'Dip',
+				alsoAlert: 'true'
+			})
+		).toMatchObject({ form: { message: { type: 'success' } } });
+
+		expect(alertQueries.armed()).toMatchObject([{ direction: 'at_or_below', price: '140' }]);
+		expect((await loadDashboard()).watchlist).toMatchObject([
+			{ ticker: 'SHOP', shownTarget: '140', note: 'Dip', shownBaseline: '150' }
+		]);
+	});
+
+	it('refuses "also alert me" without a target price', async () => {
+		expect(await post('addWatch', { securityId: 'shop', alsoAlert: 'true' })).toMatchObject({
+			status: 400
+		});
+	});
+
+	it('warns when the alert it arms is already met', async () => {
+		expect(
+			await post('addWatch', { securityId: 'shop', targetPrice: '160', alsoAlert: 'true' })
+		).toMatchObject({ form: { message: { type: 'warning' } } });
+	});
+
+	it('edits and removes an entry', async () => {
+		await post('addWatch', { securityId: 'shop', targetPrice: '140' });
+		const [entry] = (await loadDashboard()).watchlist;
+
+		expect(
+			await post('updateWatch', { id: entry.id, targetPrice: '130', note: 'Lower' })
+		).toMatchObject({ form: { message: { type: 'success' } } });
+		expect((await loadDashboard()).watchlist).toMatchObject([
+			{ shownTarget: '130', note: 'Lower' }
+		]);
+
+		expect(await post('removeWatch', { id: entry.id })).toMatchObject({
+			form: { message: { type: 'success' } }
+		});
+		expect((await loadDashboard()).watchlist).toEqual([]);
 	});
 });

@@ -87,7 +87,7 @@ export type AlertChange =
 	| { kind: 'rearm' | 'delete'; id: string };
 
 /** A write's answer; `met` is the stored close an armed Alert already meets, if any. */
-type AlertWriteResult = { ok: true; met: Close | null } | Exclude<WriteResult, { ok: true }>;
+export type AlertWriteResult = { ok: true; met: Close | null } | Exclude<WriteResult, { ok: true }>;
 
 /**
  * Creates, re-arms or deletes one of the user's Alerts. Creating or re-arming is refused when it
@@ -97,54 +97,62 @@ type AlertWriteResult = { ok: true; met: Close | null } | Exclude<WriteResult, {
 export function writeAlert(
 	userId: string,
 	change: AlertChange,
+	options: { maxTracked: number; today: string }
+): AlertWriteResult {
+	return getDb().transaction((db) => applyAlertChange(db, userId, change, options));
+}
+
+/** `writeAlert` inside a transaction the caller holds (the Watchlist's "also alert me"). */
+export function applyAlertChange(
+	db: SyncDb,
+	userId: string,
+	change: AlertChange,
 	{ maxTracked, today }: { maxTracked: number; today: string }
 ): AlertWriteResult {
-	return getDb().transaction((db) => {
-		const existing =
-			change.kind === 'create' ? undefined : alertQueries.findForUser(db, userId, change.id);
-		if (change.kind !== 'create' && !existing) {
-			return refuse(404, 'That alert no longer exists. Refresh the page.');
-		}
-		if (change.kind === 'delete') {
-			alertQueries.delete(db, userId, change.id);
-			return { ok: true, met: null };
-		}
-		if (existing && existing.state !== 'fired') {
-			return refuse(409, 'That alert is already armed. Refresh the page.');
-		}
+	const existing =
+		change.kind === 'create' ? undefined : alertQueries.findForUser(db, userId, change.id);
+	if (change.kind !== 'create' && !existing) {
+		return refuse(404, 'That alert no longer exists. Refresh the page.');
+	}
+	if (change.kind === 'delete') {
+		alertQueries.delete(db, userId, change.id);
+		return { ok: true, met: null };
+	}
+	if (existing && existing.state !== 'fired') {
+		return refuse(409, 'That alert is already armed. Refresh the page.');
+	}
 
-		const values = change.kind === 'create' ? change.values : undefined;
-		const securityId = existing?.securityId ?? values?.securityId ?? '';
-		if (!securityQueries.findById(db, securityId)) {
-			return refuse(404, 'That security no longer exists. Refresh the page.');
-		}
-		const before = trackedSecurityIds(db);
-		const cap = checkTrackedCap({
-			before,
-			after: new Set([...before, securityId]),
-			max: maxTracked
-		});
-		if (!cap.ok) return refuse(409, cap.reason);
-
-		if (existing) {
-			const lastCheckedDate = checkFrom(securityId, existing.firedDate);
-			alertQueries.rearm(db, userId, existing.id, lastCheckedDate);
-			return { ok: true, met: closeAlreadyMeeting(db, { ...existing, lastCheckedDate }) };
-		}
-		if (!values) return refuse(404, 'That alert no longer exists. Refresh the page.');
-		const price = parseDecimal(values.price, PRICE_DP);
-		if (price === null) throw new Error(`Unvalidated price reached the write: "${values.price}"`);
-		const alert = {
-			userId,
-			securityId,
-			direction: values.direction,
-			price,
-			priceDate: today,
-			lastCheckedDate: checkFrom(securityId)
-		};
-		alertQueries.insert(db, alert);
-		return { ok: true, met: closeAlreadyMeeting(db, alert) };
+	const values = change.kind === 'create' ? change.values : undefined;
+	const securityId = existing?.securityId ?? values?.securityId ?? '';
+	if (!securityQueries.findById(db, securityId)) {
+		return refuse(404, 'That security no longer exists. Refresh the page.');
+	}
+	const before = trackedSecurityIds(db);
+	const cap = checkTrackedCap({
+		before,
+		after: new Set([...before, securityId]),
+		max: maxTracked
 	});
+	if (!cap.ok) return refuse(409, cap.reason);
+
+	if (existing) {
+		const lastCheckedDate = checkFrom(securityId, existing.firedDate);
+		alertQueries.rearm(db, userId, existing.id, lastCheckedDate);
+		return { ok: true, met: closeAlreadyMeeting(db, { ...existing, lastCheckedDate }) };
+	}
+	if (!values) return refuse(404, 'That alert no longer exists. Refresh the page.');
+	const price = parseDecimal(values.price, PRICE_DP);
+	if (price === null) throw new Error(`Unvalidated price reached the write: "${values.price}"`);
+	const alert = {
+		userId,
+		securityId,
+		direction: values.direction,
+		price,
+		priceDate: today,
+		lastCheckedDate: checkFrom(securityId)
+	};
+	alertQueries.insert(db, alert);
+	return { ok: true, met: closeAlreadyMeeting(db, alert) };
 }
 
 // --- Shown on pages ---

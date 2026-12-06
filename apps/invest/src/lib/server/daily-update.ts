@@ -8,10 +8,11 @@ import { getMarketData } from './market-data/index';
 import type { MarketData, MarketDataFailure } from './market-data/types';
 import { storeProviderSplits } from './splits';
 import { trackedSecurities } from './tracked-securities';
+import { fillWatchBaselines } from './watchlist';
 
 // The glossary **Daily update**: once a day (03:00 UTC, `invest-daily-update.yml`) it fetches
 // USD/CAD and then the closes of every Tracked security, and on Sundays (UTC) their splits; then it
-// checks the armed Alerts and sends one combined notification of those that fired. There
+// fills any watchlist baseline still waiting for a close, checks the armed Alerts and sends one combined notification of those that fired. There
 // is no market calendar: each series of closes or rates is fetched from its newest stored date
 // (inclusive, so provider corrections land) to today, and a series with nothing stored gets a
 // Backfill. Splits are fetched whole each time (one call either way) and only ex-dates with no row
@@ -134,6 +135,10 @@ export async function runDailyUpdate({
 			else if (kind === 'rateLimited' || kind === 'authFailed') stoppedBy = kind;
 		}
 
+		// A watchlist entry added before its Security had a close takes its baseline from the
+		// closes just stored.
+		fillWatchBaselines();
+
 		// Alerts read stored closes only, so a run cut short by the provider still fires what it
 		// can. Delivery never throws: a failed send is logged and the Alerts stay fired.
 		await notifyFiredAlerts(checkArmedAlerts(startedAt), notifier);
@@ -175,7 +180,11 @@ export async function backfillNewSecurity(
 		const to = priceQueries.tradingDates().latest ?? utcDate(new Date());
 		const provider = marketData();
 		const kind = await updateSeries(provider, { kind: 'closes', security }, to);
-		if (kind === 'ok') logger.info('Backfilled new security', { securityId: security.id });
+		if (kind === 'ok') {
+			logger.info('Backfilled new security', { securityId: security.id });
+			// It may have been put on the watchlist while its closes were on the way.
+			fillWatchBaselines();
+		}
 		if (kind === 'rateLimited' || kind === 'authFailed') return;
 		// If this fails, the next Sunday's Daily update fetches them.
 		await updateSeries(provider, { kind: 'splits', security }, to);

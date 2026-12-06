@@ -11,6 +11,7 @@
 	import PendingSplits from './pending-splits.svelte';
 	import StatTiles from './stat-tiles.svelte';
 	import ValueChart from './value-chart.svelte';
+	import WatchlistTab from './watchlist-tab.svelte';
 
 	let { data }: PageProps = $props();
 </script>
@@ -30,12 +31,16 @@
 			<Tabs.List>
 				<Tabs.Trigger value="holdings">Holdings ({data.valuation.rows.length})</Tabs.Trigger>
 				<Tabs.Trigger value="dividends">Dividends</Tabs.Trigger>
+				<Tabs.Trigger value="watchlist">Watchlist ({data.watchlist.length})</Tabs.Trigger>
 			</Tabs.List>
 			<Tabs.Content value="holdings">
 				<HoldingsTab valuation={data.valuation} armedSecurityIds={data.armedSecurityIds} />
 			</Tabs.Content>
 			<Tabs.Content value="dividends">
 				<DividendsTab dividends={data.dividends} />
+			</Tabs.Content>
+			<Tabs.Content value="watchlist">
+				<WatchlistTab {data} />
 			</Tabs.Content>
 		</Tabs.Root>
 	{/if}
