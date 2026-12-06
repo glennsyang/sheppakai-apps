@@ -93,7 +93,14 @@ export type AlertChange =
 	| { kind: 'rearm' | 'delete'; id: string };
 
 /** A write's answer; `met` is the stored close an armed Alert already meets, if any. */
-export type AlertWriteResult = { ok: true; met: Close | null } | Exclude<WriteResult, { ok: true }>;
+export type AlertWriteResult =
+	| {
+			ok: true;
+			met: Close | null;
+			/** The new Alert's id, when the write created one. */
+			alertId?: string;
+	  }
+	| Exclude<WriteResult, { ok: true }>;
 
 /**
  * Creates, re-arms or deletes one of the user's Alerts. Creating or re-arming is refused when it
@@ -152,8 +159,29 @@ export function applyAlertChange(
 		priceDate: values.priceDate ?? today,
 		lastCheckedDate: checkFrom(securityId)
 	};
-	alertQueries.insert(db, alert);
-	return { ok: true, met: closeAlreadyMeeting(db, alert) };
+	const alertId = alertQueries.insert(db, alert);
+	return { ok: true, met: closeAlreadyMeeting(db, alert), alertId };
+}
+
+/**
+ * Moves one of the user's armed Alerts to `price` (in the share terms of `priceDate`), inside the
+ * caller's transaction: the Watchlist's edit of a target price its "also alert me" Alert follows.
+ * Checking starts again from the newest close, so it answers that close when it already meets the
+ * new price. A fired or missing Alert is left alone (`met: null`).
+ */
+export function repriceArmedAlert(
+	db: SyncDb,
+	userId: string,
+	id: string,
+	{ price, priceDate }: AlertPrice
+): { met: Close | null } {
+	const existing = alertQueries.findForUser(db, userId, id);
+	if (!existing || existing.state !== 'armed') return { met: null };
+	const lastCheckedDate = checkFrom(existing.securityId);
+	alertQueries.reprice(db, userId, id, { price, priceDate, lastCheckedDate });
+	return {
+		met: closeAlreadyMeeting(db, { ...existing, price, priceDate, lastCheckedDate })
+	};
 }
 
 // --- Shown on pages ---

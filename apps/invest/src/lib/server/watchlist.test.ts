@@ -8,7 +8,7 @@ import { alertQueries, priceQueries } from '#lib/server/db/queries/index.js';
 import * as schema from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 
-import { alertsForUser } from './alerts';
+import { alertsForUser, writeAlert } from './alerts';
 import { trackedSecurities } from './tracked-securities';
 import { fillWatchBaselines, type WatchValues, watchlistForUser, writeWatch } from './watchlist';
 
@@ -146,6 +146,76 @@ describe('writeWatch', () => {
 		).toEqual({ ok: true, met: null });
 		expect(watchlistForUser(TEST_USER.id, TODAY)).toEqual([]);
 		expect(trackedSecurities()).toEqual([]);
+	});
+});
+
+describe('editing the target of an entry with an also-alert', () => {
+	const edit = (targetPrice: string, today = TODAY) => {
+		const [entry] = watchlistForUser(TEST_USER.id, today);
+		return writeWatch(
+			TEST_USER.id,
+			{ kind: 'update', id: entry.id, values: { targetPrice, note: '' } },
+			{ maxTracked: 6, today }
+		);
+	};
+
+	beforeEach(() => {
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '150' }]);
+	});
+
+	it('moves the alert to the new target', () => {
+		add({ targetPrice: '120', alsoAlert: true });
+
+		expect(edit('130')).toEqual({ ok: true, met: null });
+
+		expect(alertQueries.listForUser(TEST_USER.id)).toMatchObject([
+			{ direction: 'at_or_below', price: '130', state: 'armed' }
+		]);
+	});
+
+	it('warns when the newest close already meets the moved alert', () => {
+		add({ targetPrice: '120', alsoAlert: true });
+
+		expect(edit('155')).toEqual({ ok: true, met: { date: '2026-12-03', close: '150' } });
+	});
+
+	it('leaves a fired alert, and an alert made on the Alerts page, alone', () => {
+		add({ targetPrice: '120', alsoAlert: true });
+		const [linked] = alertQueries.armed();
+		alertQueries.fire(db(), linked.id, {
+			firedDate: '2026-12-03',
+			firedClose: '119',
+			firedAt: new Date('2026-12-04T03:00:00Z')
+		});
+		writeAlert(
+			TEST_USER.id,
+			{ kind: 'create', values: { securityId: SHOP.id, direction: 'at_or_below', price: '100' } },
+			{ maxTracked: 6, today: TODAY }
+		);
+
+		edit('130');
+
+		expect(alertQueries.listForUser(TEST_USER.id).map((a) => [a.state, a.price])).toEqual([
+			['armed', '100'],
+			['fired', '120']
+		]);
+	});
+
+	it('leaves the alert when the target is cleared', () => {
+		add({ targetPrice: '120', alsoAlert: true });
+
+		edit('');
+
+		expect(alertQueries.armed()).toMatchObject([{ price: '120' }]);
+	});
+
+	it('still edits after the alert is deleted on the Alerts page', () => {
+		add({ targetPrice: '120', alsoAlert: true });
+		const [linked] = alertQueries.armed();
+		writeAlert(TEST_USER.id, { kind: 'delete', id: linked.id }, { maxTracked: 6, today: TODAY });
+
+		expect(edit('130')).toEqual({ ok: true, met: null });
+		expect(alertQueries.listForUser(TEST_USER.id)).toEqual([]);
 	});
 });
 

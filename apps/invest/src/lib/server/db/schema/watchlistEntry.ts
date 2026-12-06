@@ -1,6 +1,7 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 import { generateId } from '../utils';
+import alert from './alert';
 import security from './security';
 import user from './user';
 
@@ -9,7 +10,8 @@ import user from './user';
 // `baseline_close` is the close when added (the newest close on or before `added_date`), on
 // `baseline_date`: the base of "change since added". Both are `null` while the Security has no
 // close yet; the Backfill on pick or the Daily update fills them. Prices stay as stored and are
-// split-adjusted when shown.
+// split-adjusted when shown. `alert_id` is the Alert "also alert me" armed, which an edit to the
+// target price moves with it; `null` without one, or once that Alert is deleted.
 const watchlistEntry = sqliteTable(
 	'watchlist_entry',
 	{
@@ -26,6 +28,7 @@ const watchlistEntry = sqliteTable(
 		addedDate: text('added_date').notNull(),
 		baselineDate: text('baseline_date'),
 		baselineClose: text('baseline_close'),
+		alertId: text('alert_id').references(() => alert.id, { onDelete: 'set null' }),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()
 			.$defaultFn(() => new Date()),

@@ -38,8 +38,9 @@
 			resetForm: false,
 			onUpdate: ({ form }) => {
 				// Read form.message, not $message: the store is only repopulated after onUpdate.
-				if (form.message?.type !== 'success') return;
-				toast.success(form.message.text);
+				// A warning (the moved alert is already met) still saved.
+				if (!form.message || form.message.type === 'error') return;
+				toast[form.message.type](form.message.text);
 				open = false;
 			},
 			onError: ({ result }) => {
@@ -67,7 +68,10 @@
 	<Dialog.Content class="sm:max-w-lg">
 		<Dialog.Header>
 			<Dialog.Title>Edit {entry?.ticker ?? 'watchlist entry'}</Dialog.Title>
-			<Dialog.Description>Leave the target price blank to clear it.</Dialog.Description>
+			<Dialog.Description>
+				Leave the target price blank to clear it. An armed "also alert me" alert moves with a new
+				target.
+			</Dialog.Description>
 		</Dialog.Header>
 
 		<form class="space-y-4" method="POST" action="?/updateWatch" use:enhance>

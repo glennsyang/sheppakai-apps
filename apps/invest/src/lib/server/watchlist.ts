@@ -1,6 +1,6 @@
 import { dec, parseDecimal, PRICE_DP } from '#lib/decimal.js';
 
-import { type AlertWriteResult, applyAlertChange } from './alerts';
+import { type AlertWriteResult, applyAlertChange, repriceArmedAlert } from './alerts';
 import { getDb } from './db/index';
 import { priceQueries, securityQueries, splitQueries, watchlistQueries } from './db/queries';
 import type { SyncDb } from './db/queries/transactions';
@@ -94,7 +94,14 @@ export function writeWatch(
 				targetPriceDate: unchanged ? existing.targetPriceDate : target === null ? null : asOf,
 				note: blankToNull(change.values.note)
 			});
-			return { ok: true, met: null };
+			// The "also alert me" Alert follows a new target while armed; a cleared target leaves
+			// it where it is.
+			if (unchanged || target === null || existing.alertId === null) return { ok: true, met: null };
+			const { met } = repriceArmedAlert(db, userId, existing.alertId, {
+				price: target,
+				priceDate: asOf
+			});
+			return { ok: true, met };
 		}
 
 		const { securityId, alsoAlert } = change.values;
@@ -110,6 +117,29 @@ export function writeWatch(
 		const targetPrice = parsePrice(change.values.targetPrice);
 		const targetPriceDate = targetPrice === null ? null : termsDate(securityId, today);
 		const baseline = baselineFrom(priceQueries.closes(securityId), today);
+		// The Alert first, so the entry can keep its id. The cap check just passed for this same
+		// Security, so the Alert's own checks can't refuse; if one ever does, throwing rolls the
+		// whole write back.
+		const alert =
+			alsoAlert && targetPrice !== null && targetPriceDate !== null
+				? applyAlertChange(
+						db,
+						userId,
+						{
+							kind: 'create',
+							// The target's own share terms, so the Alert and the target are the same price.
+							values: {
+								securityId,
+								direction: 'at_or_below',
+								price: targetPrice,
+								priceDate: targetPriceDate
+							}
+						},
+						{ maxTracked, today }
+					)
+				: null;
+		if (alert && !alert.ok) throw new Error(`The watchlist's alert was refused: ${alert.text}`);
+
 		watchlistQueries.insert(db, {
 			userId,
 			securityId,
@@ -118,31 +148,10 @@ export function writeWatch(
 			note: blankToNull(change.values.note),
 			addedDate: today,
 			baselineDate: baseline?.date ?? null,
-			baselineClose: baseline?.close ?? null
+			baselineClose: baseline?.close ?? null,
+			alertId: alert?.alertId ?? null
 		});
-		if (!alsoAlert || targetPrice === null || targetPriceDate === null) {
-			return { ok: true, met: null };
-		}
-
-		const alert = applyAlertChange(
-			db,
-			userId,
-			{
-				kind: 'create',
-				// The target's own share terms, so the Alert and the target stay the same price.
-				values: {
-					securityId,
-					direction: 'at_or_below',
-					price: targetPrice,
-					priceDate: targetPriceDate
-				}
-			},
-			{ maxTracked, today }
-		);
-		// The entry just made its Security tracked, so the Alert's own checks can't refuse; if one
-		// ever does, throwing rolls the entry back with it.
-		if (!alert.ok) throw new Error(`The watchlist's alert was refused: ${alert.text}`);
-		return alert;
+		return { ok: true, met: alert?.met ?? null };
 	});
 }
 

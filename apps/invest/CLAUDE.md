@@ -128,7 +128,10 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   arms an _at or below_ Alert at the target price, in the target's share terms, through
   `applyAlertChange` (`writeAlert`'s body, taking the caller's transaction). Both pages answer
   through `handleAlertingWrite` (`src/lib/server/actions/alerting-write.ts`), so a met alert saves
-  with the same `warning`. Removing an entry leaves its Alerts.
+  with the same `warning`. The entry keeps that Alert's id (`alert_id`, set null when it is deleted;
+  migration 0009's `ON DELETE set null` is hand-added, as drizzle-kit drops it from `ADD COLUMN`): a
+  new target moves it while armed (`repriceArmedAlert`), a cleared one leaves it. Removing an entry
+  leaves its Alerts.
 - Dashboard Watchlist tab (`watchlist-tab.svelte`, `add-watch-dialog.svelte` with the shared picker,
   `edit-watch-dialog.svelte`) from `watchlistForUser`: baseline and target split-adjusted to the
   latest close's terms, each with its own "split-adjusted" hint, change since added, the target's

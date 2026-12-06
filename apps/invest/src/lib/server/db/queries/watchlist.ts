@@ -43,6 +43,7 @@ export const watchlistQueries = {
 			addedDate: string;
 			baselineDate: string | null;
 			baselineClose: string | null;
+			alertId: string | null;
 		}
 	): void => {
 		db.insert(watchlistEntry).values(values).run();
