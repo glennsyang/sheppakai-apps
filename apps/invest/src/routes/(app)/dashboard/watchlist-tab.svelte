@@ -49,6 +49,20 @@
 		removeOpen = true;
 	}
 
+	/**
+	 * An armed Alert stays when its entry goes (an Alert belongs to the Security), and keeps the
+	 * Security tracked: say so, since it still takes one of the tracked slots.
+	 */
+	function removeMessage(row: Row | null): string {
+		if (!row) return 'Remove this entry?';
+		const ask = `Take ${row.ticker} off your watchlist?`;
+		if (!armedSecurityIds.includes(row.securityId)) return ask;
+		return (
+			`${ask} Its armed alerts stay on, so ${row.ticker} still counts toward your tracked ` +
+			'securities. Delete them on the Alerts page to free its slot.'
+		);
+	}
+
 	let watchedIds = $derived(watchlist.map((r) => r.securityId));
 </script>
 
@@ -178,9 +192,7 @@
 <ConfirmModal
 	bind:open={removeOpen}
 	title="Remove from watchlist"
-	message={removing
-		? `Take ${removing.ticker} off your watchlist? Its alerts stay.`
-		: 'Remove this entry?'}
+	message={removeMessage(removing)}
 	confirmButtonText="Remove"
 	id={removing?.id}
 	actionUrl="?/removeWatch"
