@@ -1,15 +1,14 @@
 import { MAX_TRACKED_SECURITIES } from '$app/env/private';
-import { isRedirect } from '@sveltejs/kit';
-import { message, superValidate } from 'sveltekit-superforms';
+import { superValidate, type SuperValidated } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
-import { formatMoney } from '#lib/decimal.js';
 import {
 	createWatchSchema,
 	splitIdSchema,
 	updateWatchSchema,
 	watchIdSchema
 } from '#lib/formSchemas/index.js';
+import { handleAlertingWrite } from '#lib/server/actions/alerting-write.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { handleSplitWrite } from '#lib/server/actions/guarded-write.js';
@@ -25,7 +24,7 @@ import { dividendsForUser } from '#lib/server/dividends.js';
 import { valuationForUser, valueHistoryForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
 import { type WatchChange, watchlistForUser, writeWatch } from '#lib/server/watchlist.js';
-import { formatLocalTimestamp, todayInAppTimeZone } from '#lib/utils/dates.js';
+import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
@@ -42,15 +41,40 @@ function lastRun() {
 	}
 }
 
+/**
+ * The Watchlist tab's data, loaded apart from the holdings so one failing never hides the other.
+ * `armedSecurityIds` (the bells on Holdings and Watchlist rows) comes with it.
+ */
+async function loadWatchlist(userId: string, today: string) {
+	try {
+		return {
+			watchlist: watchlistForUser(userId, today),
+			// The Watchlist dialog's choices, besides searching.
+			securities: await securityQueries.list(),
+			armedSecurityIds: [...alertQueries.armedSecurityIds()]
+		};
+	} catch (error) {
+		logger.error('Failed to load the watchlist:', error, { userId });
+		return {
+			watchlist: [] as ReturnType<typeof watchlistForUser>,
+			securities: [],
+			armedSecurityIds: [] as string[],
+			watchlistError: 'Failed to load your watchlist. Please try refreshing the page.'
+		};
+	}
+}
+
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
+	const today = todayInAppTimeZone();
 	const lastDailyUpdate = lastRun();
 	const picker = await loadSecurityPicker();
 	const watchForm = await superValidate(zod4(createWatchSchema), { id: 'addWatch' });
+	const watch = await loadWatchlist(user.id, today);
 	try {
-		const today = todayInAppTimeZone();
 		return {
 			...picker,
+			...watch,
 			watchForm,
 			lastDailyUpdate,
 			today,
@@ -58,27 +82,21 @@ export const load: PageServerLoad = async ({ locals }) => {
 			valueHistory: valueHistoryForUser(user.id, today),
 			dividends: dividendsForUser(user.id, today),
 			pendingSplits: splitQueries.pending(),
-			firedAlerts: alertsFiredAtLatestRun(user.id),
-			// Securities with an armed Alert: the Holdings table's bell.
-			armedSecurityIds: [...alertQueries.armedSecurityIds()],
-			watchlist: watchlistForUser(user.id, today),
-			// The Watchlist dialog's choices, besides searching.
-			securities: await securityQueries.list()
+			firedAlerts: alertsFiredAtLatestRun(user.id)
 		};
 	} catch (error) {
 		logger.error('Failed to load dashboard:', error, { userId: user.id });
 		return {
 			...picker,
+			...watch,
 			watchForm,
 			lastDailyUpdate,
+			today,
 			valuation: null,
 			valueHistory: null,
 			dividends: null,
 			pendingSplits: [],
 			firedAlerts: [],
-			armedSecurityIds: [] as string[],
-			watchlist: [] as ReturnType<typeof watchlistForUser>,
-			securities: [],
 			loadError: 'Failed to load your holdings and dividends. Please try refreshing the page.'
 		};
 	}
@@ -90,40 +108,27 @@ const WATCH_FAILED: Record<WatchChange['kind'], string> = {
 	delete: 'Could not remove that watchlist entry. Please try again.'
 };
 
-/**
- * Runs `writeWatch` for the form. A refusal answers its status and reason; an "also alert me"
- * Alert the newest close already meets saves with a warning, since it fires at the next Daily
- * update.
- */
-async function handleWatchWrite<T extends Record<string, unknown>>(
-	form: Awaited<ReturnType<typeof superValidate<T>>>,
+/** `writeWatch` for the form, answered by `handleAlertingWrite`. */
+function handleWatchWrite<T extends Record<string, unknown>>(
+	form: SuperValidated<T>,
 	userId: string,
 	change: WatchChange,
 	success: string
 ) {
-	try {
-		const result = writeWatch(userId, change, {
-			maxTracked: MAX_TRACKED_SECURITIES,
-			today: todayInAppTimeZone()
-		});
-		if (!result.ok) {
-			return message(form, { type: 'error', text: result.text }, { status: result.status });
+	return handleAlertingWrite(
+		form,
+		() =>
+			writeWatch(userId, change, {
+				maxTracked: MAX_TRACKED_SECURITIES,
+				today: todayInAppTimeZone()
+			}),
+		{
+			success,
+			failure: WATCH_FAILED[change.kind],
+			logContext: `Failed to ${change.kind} watchlist entry`,
+			logFields: { userId }
 		}
-		if (result.met) {
-			return message(form, {
-				type: 'warning',
-				text:
-					`${success} Its alert is already met: the close on ` +
-					`${formatLocalTimestamp(result.met.date)} was $${formatMoney(result.met.close)}, ` +
-					'so it fires at the next daily update.'
-			});
-		}
-		return message(form, { type: 'success', text: success });
-	} catch (error) {
-		if (isRedirect(error)) throw error;
-		logger.error(`Failed to ${change.kind} watchlist entry`, error, { userId });
-		return message(form, { type: 'error', text: WATCH_FAILED[change.kind] }, { status: 500 });
-	}
+	);
 }
 
 export const actions: Actions = {

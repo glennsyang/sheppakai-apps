@@ -8,6 +8,7 @@ import { alertQueries, priceQueries } from '#lib/server/db/queries/index.js';
 import * as schema from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 
+import { alertsForUser } from './alerts';
 import { trackedSecurities } from './tracked-securities';
 import { fillWatchBaselines, type WatchValues, watchlistForUser, writeWatch } from './watchlist';
 
@@ -174,10 +175,25 @@ describe('watchlistForUser', () => {
 				baselineClose: '200',
 				shownBaseline: '100',
 				shownTarget: '90',
-				splitAdjusted: true,
+				baselineSplitAdjusted: true,
+				targetSplitAdjusted: true,
 				changeSinceAdded: '10',
 				changeSinceAddedPct: '0.1'
 			}
+		]);
+	});
+
+	it('arms the also-alert in the same share terms as the target, across a split since the close', () => {
+		// The 12-03 close of 200 is the latest; a 2-for-1 goes ex on 12-04 (today), before its close.
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '200' }]);
+		split('2026-12-04');
+
+		add({ targetPrice: '180', alsoAlert: true });
+
+		// Both are 180 in the 12-03 close's terms: 90 after the split.
+		expect(alertsForUser(TEST_USER.id, '2026-12-05')).toMatchObject([{ shownPrice: '90' }]);
+		expect(watchlistForUser(TEST_USER.id, '2026-12-05')).toMatchObject([
+			{ shownTarget: '180', targetPriceDate: '2026-12-03' }
 		]);
 	});
 
@@ -199,6 +215,29 @@ describe('watchlistForUser', () => {
 		]);
 	});
 
+	it('marks only the baseline when the target was set after the split', () => {
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '200' }]);
+		add();
+		split('2026-12-07');
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-07', close: '110' }]);
+		const [entry] = watchlistForUser(TEST_USER.id, '2026-12-07');
+
+		writeWatch(
+			TEST_USER.id,
+			{ kind: 'update', id: entry.id, values: { targetPrice: '95', note: '' } },
+			{ maxTracked: 6, today: '2026-12-08' }
+		);
+
+		expect(watchlistForUser(TEST_USER.id, '2026-12-08')).toMatchObject([
+			{
+				shownBaseline: '100',
+				baselineSplitAdjusted: true,
+				shownTarget: '95',
+				targetSplitAdjusted: false
+			}
+		]);
+	});
+
 	it('is not split-adjusted when no split falls after the baseline', () => {
 		split('2026-11-01');
 		priceQueries.upsertCloses(SHOP.id, [
@@ -208,7 +247,12 @@ describe('watchlistForUser', () => {
 		add({ targetPrice: '90' });
 
 		expect(watchlistForUser(TEST_USER.id, TODAY)).toMatchObject([
-			{ shownBaseline: '95', splitAdjusted: false, changeSinceAdded: '0' }
+			{
+				shownBaseline: '95',
+				baselineSplitAdjusted: false,
+				targetSplitAdjusted: false,
+				changeSinceAdded: '0'
+			}
 		]);
 	});
 

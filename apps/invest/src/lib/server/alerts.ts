@@ -82,7 +82,13 @@ function closeAlreadyMeeting(
 export type AlertChange =
 	| {
 			kind: 'create';
-			values: { securityId: string; direction: AlertDirection; price: string };
+			values: {
+				securityId: string;
+				direction: AlertDirection;
+				price: string;
+				/** The day whose share terms `price` is in; today when left out. */
+				priceDate?: string;
+			};
 	  }
 	| { kind: 'rearm' | 'delete'; id: string };
 
@@ -148,7 +154,7 @@ export function applyAlertChange(
 		securityId,
 		direction: values.direction,
 		price,
-		priceDate: today,
+		priceDate: values.priceDate ?? today,
 		lastCheckedDate: checkFrom(securityId)
 	};
 	alertQueries.insert(db, alert);

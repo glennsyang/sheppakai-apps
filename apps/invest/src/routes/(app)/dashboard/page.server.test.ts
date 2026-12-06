@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ db: undefined as unknown }));
@@ -524,5 +525,17 @@ describe('watchlist actions', () => {
 			form: { message: { type: 'success' } }
 		});
 		expect((await loadDashboard()).watchlist).toEqual([]);
+	});
+
+	it('still loads the watchlist when the holdings fail to load', async () => {
+		await post('addWatch', { securityId: 'shop', targetPrice: '140' });
+		(state.db as ReturnType<typeof createTestDb>).run(sql`drop table investment_transaction`);
+
+		const data = await loadDashboard();
+
+		expect(data.valuation).toBeNull();
+		expect(data.loadError).toBeDefined();
+		expect(data.watchlist).toMatchObject([{ ticker: 'SHOP', shownTarget: '140' }]);
+		expect(data.securities).toHaveLength(1);
 	});
 });

@@ -19,9 +19,19 @@
 	// added, Target price (with its distance from the close) and Note. Baseline and target are
 	// split-adjusted to the close's share terms, with a hint when a Split changed them.
 
-	let { data }: { data: PageData } = $props();
+	let {
+		watchlist,
+		armedSecurityIds,
+		watchForm,
+		searchForm,
+		callsLeft,
+		securities
+	}: Pick<
+		PageData,
+		'watchlist' | 'armedSecurityIds' | 'watchForm' | 'searchForm' | 'callsLeft' | 'securities'
+	> = $props();
 
-	type Row = (typeof data.watchlist)[number];
+	type Row = (typeof watchlist)[number];
 
 	let addOpen = $state(false);
 	let editing = $state<Row | null>(null);
@@ -39,7 +49,7 @@
 		removeOpen = true;
 	}
 
-	let watchedIds = $derived(data.watchlist.map((r) => r.securityId));
+	let watchedIds = $derived(watchlist.map((r) => r.securityId));
 </script>
 
 <div class="space-y-3">
@@ -50,7 +60,7 @@
 		</Button>
 	</div>
 
-	{#if data.watchlist.length === 0}
+	{#if watchlist.length === 0}
 		<Card.Root>
 			<Card.Content class="flex flex-col items-center gap-2 py-10 text-center">
 				<EyeIcon class="text-muted-foreground size-8" aria-hidden="true" />
@@ -74,12 +84,12 @@
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each data.watchlist as row (row.id)}
+					{#each watchlist as row (row.id)}
 						<Table.Row>
 							<Table.Cell>
 								<span class="font-medium">{row.ticker}</span>
 								<span class="text-muted-foreground text-xs">{row.market}</span>
-								{#if data.armedSecurityIds.includes(row.securityId)}
+								{#if armedSecurityIds.includes(row.securityId)}
 									<BellIcon
 										class="ml-1 inline size-3.5 text-amber-600 dark:text-amber-400"
 										aria-label="Alert armed"
@@ -107,6 +117,14 @@
 								<div class="text-muted-foreground text-xs">
 									since {formatLocalTimestamp(row.addedDate)}
 								</div>
+								{#if row.baselineSplitAdjusted && row.baselineClose !== null}
+									<div
+										class="text-muted-foreground text-xs"
+										title="Added at ${formatMoney(row.baselineClose)} before a split"
+									>
+										split-adjusted
+									</div>
+								{/if}
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">
 								{#if row.shownTarget === null}
@@ -120,10 +138,10 @@
 										</div>
 									{/if}
 								{/if}
-								{#if row.splitAdjusted}
+								{#if row.targetSplitAdjusted && row.targetPrice !== null}
 									<div
 										class="text-muted-foreground text-xs"
-										title="A split since this was added changed the target price or the close it was added at"
+										title="Set at ${formatMoney(row.targetPrice)} before a split"
 									>
 										split-adjusted
 									</div>
@@ -148,10 +166,10 @@
 
 <AddWatchDialog
 	bind:open={addOpen}
-	watchForm={data.watchForm}
-	searchForm={data.searchForm}
-	callsLeft={data.callsLeft}
-	securities={data.securities}
+	{watchForm}
+	{searchForm}
+	{callsLeft}
+	{securities}
 	{watchedIds}
 />
 

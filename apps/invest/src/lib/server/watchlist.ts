@@ -17,6 +17,10 @@ import { refuse } from './write-result';
 
 type Close = { date: string; close: string };
 
+/** A stored price with the day whose share terms it is in, or `null` when either is missing. */
+const datedPrice = (close: string | null, date: string | null): Close | null =>
+	close === null || date === null ? null : { date, close };
+
 /** What the add and edit forms send; `targetPrice` and `note` are `''` when left blank. */
 export type WatchValues = {
 	securityId: string;
@@ -30,9 +34,6 @@ export type WatchChange =
 	| { kind: 'create'; values: WatchValues }
 	| { kind: 'update'; id: string; values: Pick<WatchValues, 'targetPrice' | 'note'> }
 	| { kind: 'delete'; id: string };
-
-/** A write's answer; `met` is the close an "also alert me" Alert already meets, if any. */
-type WatchWriteResult = AlertWriteResult;
 
 /**
  * The close when added: the newest close on or before `addedDate`, or, when the Security's
@@ -73,7 +74,7 @@ export function writeWatch(
 	userId: string,
 	change: WatchChange,
 	{ maxTracked, today }: { maxTracked: number; today: string }
-): WatchWriteResult {
+): AlertWriteResult {
 	return getDb().transaction((db) => {
 		if (change.kind !== 'create') {
 			const existing = watchlistQueries.findForUser(db, userId, change.id);
@@ -84,14 +85,9 @@ export function writeWatch(
 			}
 			const target = parsePrice(change.values.targetPrice);
 			const asOf = termsDate(existing.securityId, today);
+			const stored = datedPrice(existing.targetPrice, existing.targetPriceDate);
 			const shown =
-				existing.targetPrice === null || existing.targetPriceDate === null
-					? null
-					: closeInTermsOf(
-							{ date: existing.targetPriceDate, close: existing.targetPrice },
-							asOf,
-							splitsOf(db, existing.securityId)
-						);
+				stored === null ? null : closeInTermsOf(stored, asOf, splitsOf(db, existing.securityId));
 			const unchanged = target === null ? shown === null : shown !== null && shown.eq(dec(target));
 			watchlistQueries.update(db, userId, change.id, {
 				targetPrice: unchanged ? existing.targetPrice : target,
@@ -117,23 +113,35 @@ export function writeWatch(
 		if (!cap.ok) return refuse(409, cap.reason);
 
 		const targetPrice = parsePrice(change.values.targetPrice);
+		const targetPriceDate = targetPrice === null ? null : termsDate(securityId, today);
 		const baseline = baselineFrom(priceQueries.closes(securityId), today);
 		watchlistQueries.insert(db, {
 			userId,
 			securityId,
 			targetPrice,
-			targetPriceDate: targetPrice === null ? null : termsDate(securityId, today),
+			targetPriceDate,
 			note: blankToNull(change.values.note),
 			addedDate: today,
 			baselineDate: baseline?.date ?? null,
 			baselineClose: baseline?.close ?? null
 		});
-		if (!alsoAlert || targetPrice === null) return { ok: true, met: null };
+		if (!alsoAlert || targetPrice === null || targetPriceDate === null) {
+			return { ok: true, met: null };
+		}
 
 		const alert = applyAlertChange(
 			db,
 			userId,
-			{ kind: 'create', values: { securityId, direction: 'at_or_below', price: targetPrice } },
+			{
+				kind: 'create',
+				// The target's own share terms, so the Alert and the target stay the same price.
+				values: {
+					securityId,
+					direction: 'at_or_below',
+					price: targetPrice,
+					priceDate: targetPriceDate
+				}
+			},
 			{ maxTracked, today }
 		);
 		// The entry just made its Security tracked, so the Alert's own checks can't refuse; if one
@@ -187,20 +195,8 @@ export function watchlistForUser(userId: string, today: string) {
 		const own = splits.filter((s) => s.securityId === entry.securityId);
 		const latestClose = latest.get(entry.securityId)?.[0] ?? null;
 		const asOf = latestClose?.date ?? today;
-		const baseline = adjusted(
-			entry.baselineDate === null || entry.baselineClose === null
-				? null
-				: { date: entry.baselineDate, close: entry.baselineClose },
-			asOf,
-			own
-		);
-		const target = adjusted(
-			entry.targetPrice === null || entry.targetPriceDate === null
-				? null
-				: { date: entry.targetPriceDate, close: entry.targetPrice },
-			asOf,
-			own
-		);
+		const baseline = adjusted(datedPrice(entry.baselineClose, entry.baselineDate), asOf, own);
+		const target = adjusted(datedPrice(entry.targetPrice, entry.targetPriceDate), asOf, own);
 		const close = latestClose ? dec(latestClose.close) : null;
 		const base = baseline.shown === null ? null : dec(baseline.shown);
 		const canCompare = close !== null && base !== null && !base.eq(0);
@@ -210,7 +206,8 @@ export function watchlistForUser(userId: string, today: string) {
 			latestClose,
 			shownBaseline: baseline.shown,
 			shownTarget: target.shown,
-			splitAdjusted: baseline.splitAdjusted || target.splitAdjusted,
+			baselineSplitAdjusted: baseline.splitAdjusted,
+			targetSplitAdjusted: target.splitAdjusted,
 			changeSinceAdded: canCompare ? close.minus(base).toString() : null,
 			changeSinceAddedPct: canCompare ? close.div(base).minus(1).toString() : null,
 			targetDistancePct:
