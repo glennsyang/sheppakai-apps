@@ -57,6 +57,20 @@
 			"when": 1796448134766,
 			"tag": "0007_alert",
 			"breakpoints": true
+		},
+		{
+			"idx": 8,
+			"version": "6",
+			"when": 1796528919513,
+			"tag": "0008_watchlist_entry",
+			"breakpoints": true
+		},
+		{
+			"idx": 9,
+			"version": "6",
+			"when": 1796535022798,
+			"tag": "0009_watchlist_alert_link",
+			"breakpoints": true
 		}
 	]
 }

@@ -31,6 +31,7 @@ import {
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { createFakeAdapter } from '#lib/server/market-data/fake.js';
 import { createMarketData } from '#lib/server/market-data/seam.js';
+import { writeWatch } from '#lib/server/watchlist.js';
 import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
 
 import { load as loadDashboard } from '../dashboard/+page.server';
@@ -503,6 +504,27 @@ describe('the tracked securities cap', () => {
 		// B's only buy becomes G: still six.
 		expect((await switchToG({ ticker: 'B' }, 'tfsa')).status).toBeUndefined();
 		expect((await listHoldings()).map((h) => h.ticker)).toContain('G');
+	});
+
+	it('counts watched securities toward the cap', async () => {
+		for (const t of tickers.slice(0, 5)) {
+			writeWatch(
+				TEST_USER.id,
+				{
+					kind: 'create',
+					values: { securityId: t.toLowerCase(), targetPrice: '', note: '', alsoAlert: false }
+				},
+				{ maxTracked: 6, today: '2024-01-01' }
+			);
+		}
+		await buy({ securityId: 'f' });
+
+		const result = await buy({ securityId: 'g' });
+
+		expect(result).toMatchObject({ status: 409 });
+		expect(result.data?.form.message?.text).toMatch(/already track 6 securities/);
+		// Buying a watched security tracks nothing new.
+		expect((await buy({ securityId: 'a' })).status).toBeUndefined();
 	});
 
 	it('allows a 7th once one is sold out', async () => {

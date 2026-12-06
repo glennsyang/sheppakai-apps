@@ -90,7 +90,7 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   pre-fill the FX rate through `createFxPrefill` (`#lib/fx.ts`): 1 for CAD, else the latest stored
   USD/CAD on or before the date (`fxRateOn`). A typed rate is never overwritten.
 - The Tracked securities the run fetches come from `trackedSecurities()`
-  (`src/lib/server/tracked-securities.ts`): held anywhere or with an armed Alert (Watchlist later).
+  (`src/lib/server/tracked-securities.ts`): held anywhere, with an armed Alert, or on the Watchlist.
 
 ---
 
@@ -113,6 +113,30 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   stays fired. Tests inject a fake `AlertNotifier`.
 - Dashboard: `alertsFiredAtLatestRun` (`fired_at` = latest run's `started_at`) as cards above the
   pending splits (`fired-alerts.svelte`); a bell on Holdings rows whose Security has an armed Alert.
+
+---
+
+## Watchlist
+
+- `watchlist_entry` rows (`src/lib/server/watchlist.ts`, `watchlistQueries`), one per user and
+  Security: `{target_price, target_price_date, note, added_date, baseline_date, baseline_close}`.
+  The baseline is the close when added (newest on or before `added_date`); `null` while the Security
+  has no close, then `fillWatchBaselines` fills it after the Backfill on pick and in each Daily
+  update (after fetching, before alerts). A typed target price is in the share terms of the latest
+  close (`today` with none); an edit that leaves the shown value keeps the stored one.
+- `writeWatch` adds (Tracked securities cap, one per Security), edits and removes. "Also alert me"
+  arms an _at or below_ Alert at the target price, in the target's share terms, through
+  `applyAlertChange` (`writeAlert`'s body, taking the caller's transaction). Both pages answer
+  through `handleAlertingWrite` (`src/lib/server/actions/alerting-write.ts`), so a met alert saves
+  with the same `warning`. The entry keeps that Alert's id (`alert_id`, set null when it is deleted;
+  migration 0009's `ON DELETE set null` is hand-added, as drizzle-kit drops it from `ADD COLUMN`): a
+  new target moves it while armed (`repriceArmedAlert`), a cleared one leaves it. Removing an entry
+  leaves its Alerts.
+- Dashboard Watchlist tab (`watchlist-tab.svelte`, `add-watch-dialog.svelte` with the shared picker,
+  `edit-watch-dialog.svelte`) from `watchlistForUser`: baseline and target split-adjusted to the
+  latest close's terms, each with its own "split-adjusted" hint, change since added, the target's
+  distance from the close. The load fetches it apart from the holdings, so the tab stays when they
+  fail to load.
 
 ---
 
@@ -140,7 +164,7 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
 - Every Transaction write goes through `writeTransaction` (`src/lib/server/transactions.ts`), which
   runs in one SQLite transaction and refuses a change that takes a Holding below zero at any point
   (Splits included) or breaks the Tracked securities cap (`src/lib/server/tracked-securities.ts`,
-  which armed Alerts count toward and the Watchlist will).
+  which armed Alerts and Watchlist entries count toward).
 - An Account with Transactions can't be deleted (409 from `deleteAccount`).
 - A Dividend is an `investment_transaction` row of type `dividend`: net `amount` received and
   `withholding_tax` (info only), with quantity / price / commission at zero. It has its own form

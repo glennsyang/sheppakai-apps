@@ -11,6 +11,7 @@
 	import PendingSplits from './pending-splits.svelte';
 	import StatTiles from './stat-tiles.svelte';
 	import ValueChart from './value-chart.svelte';
+	import WatchlistTab from './watchlist-tab.svelte';
 
 	let { data }: PageProps = $props();
 </script>
@@ -26,19 +27,39 @@
 		<PendingSplits splits={data.pendingSplits} />
 		<StatTiles valuation={data.valuation} dividendsThisYear={data.dividends.thisYear} />
 		<ValueChart history={data.valueHistory} today={data.today} />
-		<Tabs.Root value="holdings" class="gap-4">
-			<Tabs.List>
+	{/if}
+	<!-- The Watchlist loads on its own, so its tab stays when the holdings fail to load. -->
+	<Tabs.Root value={data.valuation ? 'holdings' : 'watchlist'} class="gap-4">
+		<Tabs.List>
+			{#if data.valuation && data.dividends}
 				<Tabs.Trigger value="holdings">Holdings ({data.valuation.rows.length})</Tabs.Trigger>
 				<Tabs.Trigger value="dividends">Dividends</Tabs.Trigger>
-			</Tabs.List>
+			{/if}
+			<Tabs.Trigger value="watchlist">Watchlist ({data.watchlist.length})</Tabs.Trigger>
+		</Tabs.List>
+		{#if data.valuation && data.dividends}
 			<Tabs.Content value="holdings">
 				<HoldingsTab valuation={data.valuation} armedSecurityIds={data.armedSecurityIds} />
 			</Tabs.Content>
 			<Tabs.Content value="dividends">
 				<DividendsTab dividends={data.dividends} />
 			</Tabs.Content>
-		</Tabs.Root>
-	{/if}
+		{/if}
+		<Tabs.Content value="watchlist">
+			{#if data.watchlistError !== undefined}
+				<LoadErrorBanner message={data.watchlistError} />
+			{:else}
+				<WatchlistTab
+					watchlist={data.watchlist}
+					armedSecurityIds={data.armedSecurityIds}
+					watchForm={data.watchForm}
+					searchForm={data.searchForm}
+					callsLeft={data.callsLeft}
+					securities={data.securities}
+				/>
+			{/if}
+		</Tabs.Content>
+	</Tabs.Root>
 	{#if data.lastDailyUpdate !== undefined}
 		<PricesUpdated run={data.lastDailyUpdate} />
 	{/if}

@@ -71,9 +71,24 @@ export const alertQueries = {
 			.where(and(eq(alert.id, id), eq(alert.userId, userId)))
 			.get(),
 
-	insert: (db: SyncDb, values: Omit<ArmedAlert, 'id'>): void => {
-		db.insert(alert)
+	/** Inserts an armed Alert and answers its id. */
+	insert: (db: SyncDb, values: Omit<ArmedAlert, 'id'>): string =>
+		db
+			.insert(alert)
 			.values({ ...values, state: 'armed' })
+			.returning({ id: alert.id })
+			.get().id,
+
+	/** Moves an armed Alert to a new price, checked again from `lastCheckedDate` on. */
+	reprice: (
+		db: SyncDb,
+		userId: string,
+		id: string,
+		values: { price: string; priceDate: string; lastCheckedDate: string | null }
+	): void => {
+		db.update(alert)
+			.set(withUpdatedAt(values))
+			.where(and(eq(alert.id, id), eq(alert.userId, userId), eq(alert.state, 'armed')))
 			.run();
 	},
 

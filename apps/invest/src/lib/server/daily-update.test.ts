@@ -21,6 +21,7 @@ import { createFakeAdapter } from './market-data/fake';
 import { createMarketData } from './market-data/seam';
 import type { MarketDataAdapter, MarketDataResult, ProviderSplit } from './market-data/types';
 import { writeSplit } from './splits';
+import { watchlistForUser, writeWatch } from './watchlist';
 
 type TestDb = ReturnType<typeof createTestDb>;
 
@@ -125,7 +126,32 @@ beforeEach(() => {
 		.run();
 });
 
+/** Adds the Security to the watchlist (no target price) on NOW's date. */
+function watch(security: Security) {
+	writeWatch(
+		TEST_USER.id,
+		{
+			kind: 'create',
+			values: { securityId: security.id, targetPrice: '', note: '', alsoAlert: false }
+		},
+		{ maxTracked: 6, today: '2026-12-03' }
+	);
+}
+
 describe('runDailyUpdate', () => {
+	it('fetches the closes of a watched security and fills its baseline', async () => {
+		db().insert(schema.security).values(SHOP).run();
+		watch(SHOP);
+		const { adapter: fake, calls } = adapter();
+
+		await run(fake);
+
+		expect(calls).toContain('SHOP 2000-01-01..2026-12-03');
+		expect(watchlistForUser(TEST_USER.id, '2026-12-03')).toMatchObject([
+			{ baselineDate: '2026-12-03', changeSinceAdded: '0' }
+		]);
+	});
+
 	it('catches up every series from its last stored date after several missed days', async () => {
 		hold(SHOP, AAPL);
 		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-26', close: '150' }]);
@@ -325,6 +351,17 @@ describe('backfillNewSecurity', () => {
 		await backfillNewSecurity(SHOP, fakeMarketData);
 
 		expect(priceQueries.closes(SHOP.id).length).toBeGreaterThan(200);
+	});
+
+	it('fills the baseline of a watchlist entry added before the closes arrived', async () => {
+		db().insert(schema.security).values(SHOP).run();
+		watch(SHOP);
+
+		await backfillNewSecurity(SHOP, fakeMarketData);
+
+		const [entry] = watchlistForUser(TEST_USER.id, '2026-12-03');
+		expect(entry.baselineClose).not.toBeNull();
+		expect(entry.baselineDate! <= '2026-12-03').toBe(true);
 	});
 
 	it('stops at the newest close already stored, so the new Security never gets ahead of the rest', async () => {

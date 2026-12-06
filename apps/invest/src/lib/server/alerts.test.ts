@@ -48,7 +48,7 @@ describe('writeAlert', () => {
 	it('arms an alert and makes its security tracked', () => {
 		const result = create({ securityId: SHOP.id, direction: 'at_or_above', price: '200' });
 
-		expect(result).toEqual({ ok: true, met: null });
+		expect(result).toEqual({ ok: true, met: null, alertId: expect.any(String) });
 		expect(alertQueries.listForUser(TEST_USER.id)).toMatchObject([
 			{ ticker: 'SHOP', direction: 'at_or_above', price: '200', state: 'armed' }
 		]);
@@ -63,7 +63,11 @@ describe('writeAlert', () => {
 
 		const result = create({ securityId: SHOP.id, direction: 'at_or_above', price: '200' });
 
-		expect(result).toEqual({ ok: true, met: { date: '2026-12-03', close: '210.5' } });
+		expect(result).toEqual({
+			ok: true,
+			met: { date: '2026-12-03', close: '210.5' },
+			alertId: expect.any(String)
+		});
 		expect(alertQueries.armed()).toHaveLength(1);
 	});
 
@@ -84,11 +88,13 @@ describe('writeAlert', () => {
 
 		expect(create({ securityId: SHOP.id, direction: 'at_or_above', price: '200' })).toEqual({
 			ok: true,
-			met: null
+			met: null,
+			alertId: expect.any(String)
 		});
 		expect(create({ securityId: SHOP.id, direction: 'at_or_below', price: '110' })).toEqual({
 			ok: true,
-			met: { date: '2026-12-03', close: '210' }
+			met: { date: '2026-12-03', close: '210' },
+			alertId: expect.any(String)
 		});
 	});
 

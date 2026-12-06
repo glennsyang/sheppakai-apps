@@ -1,0 +1,1 @@
+ALTER TABLE `watchlist_entry` ADD `alert_id` text REFERENCES alert(id) ON DELETE set null;
