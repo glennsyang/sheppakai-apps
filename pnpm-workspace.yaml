@@ -16,7 +16,7 @@ catalog:
   '@getbrevo/brevo': ^6.2.0
   '@internationalized/date': ^3.12.4
   '@lucide/svelte': ^1.84.0
-  '@sentry/sveltekit': ^11.21.0
+  '@sentry/sveltekit': ^11.23.0
   '@sveltejs/adapter-node': ^6.0.6
   '@sveltejs/kit': ^3.4.1
   '@sveltejs/vite-plugin-svelte': ^7.3.2
