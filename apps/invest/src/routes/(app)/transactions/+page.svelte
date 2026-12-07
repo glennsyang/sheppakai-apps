@@ -67,6 +67,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Transactions</title>
+</svelte:head>
+
 <PageShell
 	title="Transactions"
 	subtitle="Buys, sells and dividends in every account. Holdings are worked out from these."

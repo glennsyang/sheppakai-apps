@@ -45,6 +45,10 @@
 		`the ${formatRatio(row.numerator, row.denominator)} split of ${row.ticker} on ${formatLocalTimestamp(row.exDate)}`;
 </script>
 
+<svelte:head>
+	<title>Securities</title>
+</svelte:head>
+
 <PageShell
 	title="Securities"
 	subtitle="Stocks and ETFs on the TSX and US markets. Search the market data provider to add one."

@@ -85,6 +85,10 @@
 		`${row.ticker}: ${ALERT_DIRECTION_LABELS[row.direction].toLowerCase()} $${formatMoney(row.shownPrice)}`;
 </script>
 
+<svelte:head>
+	<title>Alerts</title>
+</svelte:head>
+
 {#snippet alertPrice(row: AlertRow)}
 	<span class="tabular-nums">${formatMoney(row.shownPrice)}</span>
 	<span class="text-muted-foreground text-xs">{row.currency}</span>
