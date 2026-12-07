@@ -46,10 +46,10 @@
 		"sveltekit-rate-limiter": "catalog:"
 	},
 	"devDependencies": {
-		"@fontsource/zen-kaku-gothic-new": "^5.3.1",
+		"@fontsource/zen-kaku-gothic-new": "^5.3.2",
 		"@internationalized/date": "catalog:",
 		"@lucide/svelte": "catalog:",
-		"@playwright/test": "^1.65.1",
+		"@playwright/test": "^1.65.2",
 		"@sveltejs/adapter-node": "catalog:",
 		"@sveltejs/kit": "catalog:",
 		"@sveltejs/vite-plugin-svelte": "catalog:",
