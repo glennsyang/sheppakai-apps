@@ -31,6 +31,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Accounts</title>
+</svelte:head>
+
 <PageShell
 	title="Accounts"
 	subtitle="Where your holdings live, grouped the way your broker groups them."

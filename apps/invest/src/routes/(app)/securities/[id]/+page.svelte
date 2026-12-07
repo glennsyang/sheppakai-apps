@@ -67,6 +67,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>{security.ticker} · Securities</title>
+</svelte:head>
+
 {#snippet empty(text: string)}
 	<p class="text-muted-foreground py-4 text-center text-sm">{text}</p>
 {/snippet}

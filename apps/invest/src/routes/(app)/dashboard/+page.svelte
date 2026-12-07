@@ -16,6 +16,10 @@
 	let { data }: PageProps = $props();
 </script>
 
+<svelte:head>
+	<title>Dashboard</title>
+</svelte:head>
+
 <PageShell
 	title="Dashboard"
 	subtitle="What you hold across your accounts, what it is worth in CAD, and how it has done."
