@@ -100,8 +100,8 @@ catalogs:
       specifier: ^3.51.0
       version: 3.51.0
     layerchart:
-      specifier: ^2.14.0
-      version: 2.14.0
+      specifier: ^2.16.0
+      version: 2.16.0
     lefthook:
       specifier: ^2.2.4
       version: 2.2.4
@@ -281,7 +281,7 @@ importers:
         version: 3.51.0
       layerchart:
         specifier: 'catalog:'
-        version: 2.14.0(svelte@5.59.2)
+        version: 2.16.0(svelte@5.59.2)
       lint-staged:
         specifier: 'catalog:'
         version: 17.6.3
@@ -432,7 +432,7 @@ importers:
         version: 3.51.0
       layerchart:
         specifier: 'catalog:'
-        version: 2.14.0(svelte@5.59.2)
+        version: 2.16.0(svelte@5.59.2)
       lint-staged:
         specifier: 'catalog:'
         version: 17.6.3
@@ -731,7 +731,7 @@ importers:
         version: 3.51.0
       layerchart:
         specifier: 'catalog:'
-        version: 2.14.0(svelte@5.59.2)
+        version: 2.16.0(svelte@5.59.2)
       lint-staged:
         specifier: 'catalog:'
         version: 17.6.3
@@ -1575,14 +1575,14 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@layerstack/svelte-actions@1.0.1-next.20':
-    resolution: {integrity: sha512-OtFteDyvTUR6F7dSKPkpD/S77K7vbCHStApSlx8djJBxDKJHU3zxA4gYP6Z71Nc6HB/wLCfjZopkvxnMblbRRw==}
+  '@layerstack/svelte-actions@1.0.1-next.21':
+    resolution: {integrity: sha512-hAGhh7RIkp6rx+ICtMZIkQ8eoJTfGp8R4DoZkVp0Lsb5b20dpx/vorl5W6742s/2jkC9ZiFtUSfDUGMWdJGlUA==}
 
-  '@layerstack/svelte-state@0.1.0-next.25':
-    resolution: {integrity: sha512-K+SO4dYd2D9OSCnj92Ugo6i5OfVKZoHHA1DA7gs2ynigylRKInicniGI/OmRpp+002n3mhE/i2r3Kfctj8eAdw==}
+  '@layerstack/svelte-state@0.1.0-next.26':
+    resolution: {integrity: sha512-Jy5AHH3E1e6cQ8JoKH+NsVe0A2qbBf6/Mk25TzkYBC1lx4qpJSUruknfg4FZKTIvQotoT9XNxkCi/GNuhGNF9w==}
 
-  '@layerstack/utils@2.0.0-next.19':
-    resolution: {integrity: sha512-HyXCEz9pge4rFWklrSgFr3YIwdE1gP8WM6GPetmnKPDfYLF1/oetRFKI9FqiE+dw4brnULGPKJsVhjM3vQfD4A==}
+  '@layerstack/utils@2.0.0-next.20':
+    resolution: {integrity: sha512-/r2ufC9yNrUsT9/txwo8pUKnboQT8PiDaERMOhAcFU6GmmpGfd2kYT/s4JLCfbI4DMnoRzEalN6mfSdfvFAu0A==}
 
   '@levischuck/tiny-cbor@0.2.13':
     resolution: {integrity: sha512-cGi6gJbe8/gC11KLNeBSUlq6jyuPTO4xQWka+8xn3m3JROdW062nu/x156z/7N4TnhMMBKSNOOpNw7++prLr5Q==}
@@ -3220,8 +3220,8 @@ packages:
     resolution: {integrity: sha512-K48ErswC3MlIcBqR0pYIIEl+n9rIgwxgzaM1FxKHMXn7egxr1NHj7bCeF98mXl9A3/QoL5I7mo5S/mLXgeDgGA==}
     engines: {node: '>=22.0.0'}
 
-  layerchart@2.14.0:
-    resolution: {integrity: sha512-cnB5d7SVv7LWu8KS3fWJk3jkZPPy64PrsaGMyXFrgmrE5OCsWFRktIpctfBIqvVMxulVciScLJnvGhJqsIHnIw==}
+  layerchart@2.16.0:
+    resolution: {integrity: sha512-yMQrqWaZsvtoQzObgk6wCOsv6Me6zLF6xDcp/gCot01vdQ+oCkhJlS8X7A4Cy4EqjDY1tuJO1YA9ndluLIjNGw==}
     peerDependencies:
       svelte: ^5.57.0
 
@@ -4341,17 +4341,17 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@layerstack/svelte-actions@1.0.1-next.20':
+  '@layerstack/svelte-actions@1.0.1-next.21':
     dependencies:
       '@floating-ui/dom': 1.8.0
-      '@layerstack/utils': 2.0.0-next.19
+      '@layerstack/utils': 2.0.0-next.20
       d3-scale: 4.0.3
 
-  '@layerstack/svelte-state@0.1.0-next.25':
+  '@layerstack/svelte-state@0.1.0-next.26':
     dependencies:
-      '@layerstack/utils': 2.0.0-next.19
+      '@layerstack/utils': 2.0.0-next.20
 
-  '@layerstack/utils@2.0.0-next.19':
+  '@layerstack/utils@2.0.0-next.20':
     dependencies:
       d3-array: 3.2.5
       d3-time: 3.1.1
@@ -5644,12 +5644,12 @@ snapshots:
 
   kysely@0.29.9: {}
 
-  layerchart@2.14.0(svelte@5.59.2):
+  layerchart@2.16.0(svelte@5.59.2):
     dependencies:
       '@dagrejs/dagre': 2.0.4
-      '@layerstack/svelte-actions': 1.0.1-next.20
-      '@layerstack/svelte-state': 0.1.0-next.25
-      '@layerstack/utils': 2.0.0-next.19
+      '@layerstack/svelte-actions': 1.0.1-next.21
+      '@layerstack/svelte-state': 0.1.0-next.26
+      '@layerstack/utils': 2.0.0-next.20
       clsx: 2.1.1
       d3-array: 3.2.5
       d3-chord: 3.0.2
