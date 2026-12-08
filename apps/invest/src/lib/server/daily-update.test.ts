@@ -693,7 +693,7 @@ describe('alerts in the Daily update', () => {
 			{
 				userId: TEST_USER.id,
 				title: 'SHOP price alert fired',
-				message: expect.stringContaining('SHOP closed at $138.50'),
+				body: expect.stringContaining('SHOP closed at $138.50'),
 				url: `/securities/${SHOP.id}`,
 				tag: expect.any(String)
 			}

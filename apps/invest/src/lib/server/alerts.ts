@@ -1,3 +1,5 @@
+import type { PushNotification } from '@sheppakai/shared/web-push';
+
 import { ALERT_DIRECTION_LABELS, type AlertDirection, alertMet } from '#lib/alerts.js';
 import { formatMoney, parseDecimal, PRICE_DP } from '#lib/decimal.js';
 import { formatLocalTimestamp } from '#lib/utils/dates.js';
@@ -232,7 +234,7 @@ type FiredAlert = {
 /** One combined email to the user who owns the fired Alerts: one line per Alert. */
 export type AlertEmail = { to: string; name: string; subject: string; lines: string[] };
 /** One Fired Alert as a Push Notification; tapping it opens `url` (the Security's page). */
-export type AlertPush = { title: string; message: string; url: string; tag: string };
+export type AlertPush = PushNotification;
 
 /**
  * The two delivery channels; each is `null` when its env vars aren't set. `push` goes to every
@@ -340,7 +342,7 @@ export async function notifyFiredAlerts(fired: FiredAlert[], notifier: AlertNoti
 				try {
 					await notifier.push(userId, {
 						title: `${alert.ticker} price alert fired`,
-						message: firedLine(alert),
+						body: firedLine(alert),
 						url: `/securities/${alert.securityId}`,
 						tag: `alert-${alert.id}`
 					});

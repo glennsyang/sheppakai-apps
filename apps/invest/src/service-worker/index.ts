@@ -1,5 +1,5 @@
-// Invest's service worker holds only the Push Notification handlers: no asset caching, so the
-// app always loads fresh from the network (ADR 0001).
+// Invest's service worker holds only the Push Notification handlers (issue #514): no fetch
+// handler and no asset caching, so pages always load from the network as before.
 import { self } from '$app/service-worker';
 import { createPushHandlers } from '@sheppakai/shared/push-service-worker';
 

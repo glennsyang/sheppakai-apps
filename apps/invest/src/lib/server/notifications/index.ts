@@ -25,8 +25,8 @@ export function alertNotifier(): AlertNotifier {
 	return {
 		email: sendAlertEmail,
 		push: vapidPublicKey
-			? async (userId, { title, message, url, tag }) => {
-					await pushSender.sendToUser(userId, { title, body: message, url, tag });
+			? async (userId, notification) => {
+					await pushSender.sendToUser(userId, notification);
 				}
 			: null
 	};
