@@ -167,6 +167,24 @@ describe('profile — Push Notifications wiring', () => {
 		});
 	});
 
+	it('still renders the profile, with a notifications error, when listing devices fails', async () => {
+		push.listByUser.mockRejectedValue(new Error('db down'));
+
+		const result = await load({
+			locals: { user: USER },
+			request: new Request('https://budget.example.com/profile'),
+			url: new URL('https://budget.example.com/profile'),
+			route: { id: '/(app)/profile' }
+		} as never);
+
+		expect(result).toMatchObject({
+			user: USER,
+			pushEndpoints: [],
+			pushLoadError: expect.stringContaining('notification settings')
+		});
+		expect(result).not.toHaveProperty('loadError');
+	});
+
 	it('sends the test notification titled Budget to the signed-in user', async () => {
 		push.sendToUser.mockResolvedValue({ delivered: 1, removed: 0, failed: 0 });
 

@@ -9,6 +9,7 @@
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import { signOutWithPush } from '#lib/push-sign-out.js';
 	import type { User } from '#lib/types.js';
 
 	interface Props {
@@ -18,7 +19,18 @@
 	let { user }: Props = $props();
 
 	const sidebar = Sidebar.useSidebar();
+
+	let logoutForm = $state<HTMLFormElement>();
 </script>
+
+<!-- Outside the menu: its content unmounts on click, while signOutWithPush is still running. -->
+<form
+	method="POST"
+	action={SIGN_OUT_ROUTE}
+	use:enhance={signOutWithPush}
+	bind:this={logoutForm}
+	class="hidden"
+></form>
 
 <Sidebar.Menu>
 	<Sidebar.MenuItem>
@@ -74,13 +86,7 @@
 					</DropdownMenu.Item>
 				</DropdownMenu.Group>
 				<DropdownMenu.Separator />
-				<form method="POST" action={SIGN_OUT_ROUTE} use:enhance id="logout-form"></form>
-				<DropdownMenu.Item
-					onclick={() => {
-						const form = document.getElementById('logout-form') as HTMLFormElement;
-						form?.requestSubmit();
-					}}
-				>
+				<DropdownMenu.Item onclick={() => logoutForm?.requestSubmit()}>
 					<LogOutIcon />
 					Logout
 				</DropdownMenu.Item>

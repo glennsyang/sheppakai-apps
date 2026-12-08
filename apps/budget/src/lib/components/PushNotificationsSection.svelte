@@ -20,9 +20,11 @@
 		vapidPublicKey: string;
 		/** Endpoints of the user's devices with notifications on, from the server. */
 		pushEndpoints: string[];
+		/** Set when the server couldn't list the user's devices. */
+		loadError?: string;
 	}
 
-	let { vapidPublicKey, pushEndpoints }: Props = $props();
+	let { vapidPublicKey, pushEndpoints, loadError }: Props = $props();
 
 	/**
 	 * `loading` until the browser check runs, so the server render doesn't flash a state.
@@ -141,6 +143,9 @@
 	</div>
 
 	<div class="flex max-w-lg flex-col items-start gap-3">
+		{#if loadError}
+			<FormMessage type="error" text={loadError} />
+		{/if}
 		{#if status}
 			<FormMessage type={status.type} text={status.text} />
 		{/if}

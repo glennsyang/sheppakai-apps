@@ -52,16 +52,22 @@ async function loadPasskeys(headers: Headers, userId: string) {
 }
 
 // The page compares this device's subscription against these endpoints to show on or off. A
-// failure shows the device as off; turning it on again upserts the same row.
+// failure only shows an error in the Notifications section; the rest of Profile still works.
 async function loadPushEndpoints(userId: string) {
-	if (!vapidPublicKey) return { vapidPublicKey, pushEndpoints: [] as string[] };
+	let pushEndpoints: string[] = [];
+	if (!vapidPublicKey) return { vapidPublicKey, pushEndpoints };
 	try {
 		const devices = await pushSubscriptions.listByUser(userId);
-		return { vapidPublicKey, pushEndpoints: devices.map((device) => device.endpoint) };
+		pushEndpoints = devices.map((device) => device.endpoint);
 	} catch (err) {
 		logger.error('Failed to load push subscriptions', err, { userId });
-		return { vapidPublicKey, pushEndpoints: [] as string[] };
+		return {
+			vapidPublicKey,
+			pushEndpoints,
+			pushLoadError: 'Failed to load your notification settings. Please try refreshing the page.'
+		};
 	}
+	return { vapidPublicKey, pushEndpoints };
 }
 
 export const load: PageServerLoad = async ({ locals, request }) => {

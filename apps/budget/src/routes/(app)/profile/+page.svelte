@@ -434,6 +434,7 @@
 		<PushNotificationsSection
 			vapidPublicKey={data.vapidPublicKey}
 			pushEndpoints={data.pushEndpoints}
+			loadError={data.pushLoadError}
 		/>
 	{/if}
 </PageShell>
