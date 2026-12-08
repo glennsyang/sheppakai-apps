@@ -144,9 +144,14 @@ describe('workoutReminderJob', () => {
 			expect.stringContaining('cardio workout')
 		]);
 		expect(notifier.emails[0]).toMatchObject({ to: TEST_USER.email, name: TEST_USER.name });
-		expect(notifier.pushes.map((p) => p.message)).toEqual([
-			'You scheduled a strength workout for today.',
-			'You scheduled a cardio workout for today.'
+		expect(notifier.pushes).toEqual([
+			{
+				userId: TEST_USER.id,
+				title: 'Workout Reminder',
+				body: 'You scheduled a strength workout for today.',
+				url: '/fitness'
+			},
+			expect.objectContaining({ body: 'You scheduled a cardio workout for today.' })
 		]);
 		expect(readNotificationLog(db)).toEqual([
 			expect.objectContaining({
@@ -236,10 +241,12 @@ describe('meditationReminderJob', () => {
 			})
 		]);
 		expect(notifier.pushes).toEqual([
-			expect.objectContaining({
-				message: 'Meditation reminder: Body Scan at 06:45.',
-				tags: 'lotus_position_man'
-			})
+			{
+				userId: TEST_USER.id,
+				title: 'Meditation Reminder',
+				body: 'Meditation reminder: Body Scan at 06:45.',
+				url: '/meditation'
+			}
 		]);
 		expect(readNotificationLog(db)).toEqual([
 			expect.objectContaining({ type: 'meditation_reminder', entityId: 'morning' })
@@ -271,12 +278,14 @@ describe('visitWarningJob', () => {
 		expect(result).toEqual({ sent: 2, failed: 0 });
 		expect(notifier.pushes).toEqual([
 			expect.objectContaining({
-				message: 'Visit warning: Person yellow is due for a visit.',
-				priority: 3
+				userId: TEST_USER.id,
+				body: 'Visit warning: Person yellow is due for a visit.',
+				url: '/visits/yellow'
 			}),
 			expect.objectContaining({
-				message: 'Critical visit warning: Person critical needs a visit.',
-				priority: 4
+				userId: TEST_USER.id,
+				body: 'Critical visit warning: Person critical needs a visit.',
+				url: '/visits/critical'
 			})
 		]);
 		expect(readNotificationLog(db)).toEqual([
@@ -324,9 +333,14 @@ describe('visitTodayReminderJob', () => {
 		expect(notifier.emails).toEqual([
 			expect.objectContaining({ subject: '[Synapse] 🗓️ You have a visit with Person today today' })
 		]);
-		expect(notifier.pushes[0].message).toBe(
-			'You have a visit with Person today today, January 14, 2026.'
-		);
+		expect(notifier.pushes).toEqual([
+			{
+				userId: TEST_USER.id,
+				title: 'Synapse - Visit Today',
+				body: 'You have a visit with Person today today, January 14, 2026.',
+				url: '/visits/today'
+			}
+		]);
 		expect(readNotificationLog(db)).toEqual([
 			expect.objectContaining({
 				type: 'visit_today_reminder',
@@ -354,9 +368,14 @@ describe('scheduledVisitReminderJob', () => {
 		);
 
 		expect(result).toEqual({ sent: 1, failed: 0 });
-		expect(notifier.pushes[0].message).toBe(
-			'Upcoming visit with Person in-7 is scheduled for January 21, 2026.'
-		);
+		expect(notifier.pushes).toEqual([
+			{
+				userId: TEST_USER.id,
+				title: 'Synapse - Upcoming Visit',
+				body: 'Upcoming visit with Person in-7 is scheduled for January 21, 2026.',
+				url: '/visits/in-7'
+			}
+		]);
 		expect(readNotificationLog(db)).toEqual([
 			expect.objectContaining({
 				type: 'scheduled_visit_reminder',
@@ -475,9 +494,9 @@ describe('morningDigestJob', () => {
 		expect(result).toEqual({ sent: 1, failed: 0 });
 		expect(notifier.emails).toHaveLength(0);
 		expect(notifier.pushes).toHaveLength(1);
-		expect(notifier.pushes[0].tags).toBe('sunrise');
-		expect(notifier.pushes[0].message).toContain('File taxes');
-		expect(notifier.pushes[0].message).toContain('Tacos');
+		expect(notifier.pushes[0]).toMatchObject({ userId: TEST_USER.id, url: '/tasks?tab=agenda' });
+		expect(notifier.pushes[0].body).toContain('File taxes');
+		expect(notifier.pushes[0].body).toContain('Tacos');
 		expect(readNotificationLog(db)).toEqual([
 			expect.objectContaining({ type: 'morning_digest', entityId: TODAY })
 		]);
@@ -500,7 +519,7 @@ describe('morningDigestJob', () => {
 			.run();
 
 		await runNotificationJob(morningDigestJob, contextAt(db, MORNING), notifier);
-		expect(notifier.pushes).toHaveLength(2);
+		expect(notifier.pushes.map((p) => p.userId)).toEqual([TEST_USER.id, 'user-2']);
 		expect(state.dinnerFetches).toBe(1);
 
 		await runNotificationJob(morningDigestJob, contextAt(db, MORNING), notifier);
@@ -558,8 +577,8 @@ describe('planningReminderJob', () => {
 		);
 
 		expect(result).toEqual({ sent: 1, failed: 0 });
-		expect(notifier.pushes[0].message).toContain('Psalm 23');
-		expect(notifier.pushes[0].click).toMatch(/\/family-worship$/);
+		expect(notifier.pushes[0].body).toContain('Psalm 23');
+		expect(notifier.pushes[0]).toMatchObject({ userId: TEST_USER.id, url: '/family-worship' });
 		expect(notifier.emails[0].html).toContain('Psalm 23');
 		expect(notifier.emails[0].html).toContain('/family-worship');
 		expect(readNotificationLog(db)).toEqual([
@@ -640,8 +659,8 @@ describe('loggingReminderJob', () => {
 		);
 
 		expect(result).toEqual({ sent: 1, failed: 0 });
-		expect(notifier.pushes[0].message).toContain('Psalm 23');
-		expect(notifier.pushes[0].click).toMatch(/\/family-worship$/);
+		expect(notifier.pushes[0].body).toContain('Psalm 23');
+		expect(notifier.pushes[0]).toMatchObject({ userId: TEST_USER.id, url: '/family-worship' });
 		expect(notifier.emails[0].html).toContain('Psalm 23');
 		expect(readNotificationLog(db)).toEqual([
 			expect.objectContaining({ type: 'family_worship_logging_reminder', entityId: FW_WEEK })
@@ -680,7 +699,7 @@ describe('loggingReminderJob', () => {
 		// Monday 2026-01-19 9:05 AM PST: the Sunday (18th) belongs to the week of the 12th.
 		await runNotificationJob(loggingReminderJob, contextAt(db, '2026-01-19T17:05:00Z'), notifier);
 		expect(notifier.pushes).toHaveLength(1);
-		expect(notifier.pushes[0].message).toContain('Psalm 23');
+		expect(notifier.pushes[0].body).toContain('Psalm 23');
 		expect(readNotificationLog(db)).toEqual([
 			expect.objectContaining({ type: 'family_worship_logging_reminder', entityId: FW_WEEK })
 		]);
@@ -711,7 +730,7 @@ describe('morningDigestJob Family Worship line', () => {
 		planWeek(db, TEST_USER.id, FW_WEEK, topicId, { now: new Date(MORNING) });
 
 		await runNotificationJob(morningDigestJob, contextAt(db, MORNING), notifier);
-		expect(notifier.pushes[0].message).toContain('📖 Family Worship tonight: Psalm 23');
+		expect(notifier.pushes[0].body).toContain('📖 Family Worship tonight: Psalm 23');
 	});
 
 	it('leaves the line out on another weekday', async () => {
@@ -719,18 +738,18 @@ describe('morningDigestJob Family Worship line', () => {
 		await setUsualWeekday(db, TEST_USER.id, 4);
 
 		await runNotificationJob(morningDigestJob, contextAt(db, MORNING), notifier);
-		expect(notifier.pushes[0].message).not.toContain('Family Worship');
+		expect(notifier.pushes[0].body).not.toContain('Family Worship');
 	});
 
 	it('leaves the line out when the week has no plan or is skipped', async () => {
 		await runNotificationJob(morningDigestJob, contextAt(db, MORNING), notifier);
-		expect(notifier.pushes[0].message).not.toContain('Family Worship');
+		expect(notifier.pushes[0].body).not.toContain('Family Worship');
 
 		db.delete(schema.emailNotifications).run();
 		notifier.reset();
 		skipWeek(db, TEST_USER.id, FW_WEEK, null, { now: new Date(MORNING) });
 		await runNotificationJob(morningDigestJob, contextAt(db, MORNING), notifier);
-		expect(notifier.pushes[0].message).not.toContain('Family Worship');
+		expect(notifier.pushes[0].body).not.toContain('Family Worship');
 	});
 });
 

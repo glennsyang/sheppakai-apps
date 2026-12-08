@@ -1,7 +1,5 @@
 import { eq } from 'drizzle-orm';
 
-import { getWorkoutNotificationTag } from '#lib/utils/workout.js';
-
 import { user, workoutReminders } from '../db/schema';
 import { firesToday, hasTimePassed } from '../notification-jobs/clock';
 import type { NotificationJob } from '../notification-jobs/run-job';
@@ -35,9 +33,9 @@ export const workoutReminderJob: NotificationJob<WorkoutReminderCandidate> = {
 		logSubject: `Time for your ${reminder.workoutType} workout!`,
 		email: buildWorkoutReminderEmail(owner.name, reminder.workoutType, reminder.time),
 		push: {
-			message: `You scheduled a ${reminder.workoutType} workout for today.`,
 			title: 'Workout Reminder',
-			tags: getWorkoutNotificationTag(reminder.workoutType)
+			body: `You scheduled a ${reminder.workoutType} workout for today.`,
+			url: '/fitness'
 		}
 	})
 };

@@ -4,8 +4,7 @@ import {
 	getWorkoutBadgeClass,
 	getWorkoutChartColor,
 	getWorkoutEmoji,
-	getWorkoutLabel,
-	getWorkoutNotificationTag
+	getWorkoutLabel
 } from './workout';
 
 describe('getWorkoutLabel', () => {
@@ -64,20 +63,5 @@ describe('getWorkoutEmoji', () => {
 
 	it('falls back to the weightlifter emoji for unknown types', () => {
 		expect(getWorkoutEmoji('dancing')).toBe('🏋️');
-	});
-});
-
-describe('getWorkoutNotificationTag', () => {
-	it('returns the correct notification tag for each workout type', () => {
-		expect(getWorkoutNotificationTag('strength')).toBe('muscle');
-		expect(getWorkoutNotificationTag('cardio')).toBe('runner');
-		expect(getWorkoutNotificationTag('hiit')).toBe('fire');
-		expect(getWorkoutNotificationTag('walk')).toBe('walking');
-		expect(getWorkoutNotificationTag('stretch')).toBe('person_doing_cartwheel');
-		expect(getWorkoutNotificationTag('other')).toBe('weight_lifter');
-	});
-
-	it('falls back to weight_lifter for unknown types', () => {
-		expect(getWorkoutNotificationTag('cycling')).toBe('weight_lifter');
 	});
 });

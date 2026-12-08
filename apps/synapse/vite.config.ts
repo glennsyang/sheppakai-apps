@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 
 // SvelteKit validates env at config time; give Vitest valid values (CI has no .env).
-applyTestEnv({ REMINDER_ALERTS_URL: 'https://reminder-alerts.invalid' });
+applyTestEnv();
 
 export default defineConfig({
 	plugins: [

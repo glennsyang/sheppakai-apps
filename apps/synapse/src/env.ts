@@ -8,10 +8,6 @@ export const variables = defineEnvVars({
 	// NODE_ENV, LOG_LEVEL and APP_TIME_ZONE, with the build-time placeholder guards.
 	...sharedEnvVars(building),
 	...cronSecretEnvVar(building),
-	REMINDER_ALERTS_URL: {
-		description: 'ntfy.sh topic URL for reminder push notifications',
-		schema: building ? z.string().catch('https://ntfy.sh/placeholder') : z.url()
-	},
 	VAPID_PUBLIC_KEY: {
 		description:
 			'Web Push VAPID public key (base64url), sent to the Profile page for pushManager.subscribe. ' +

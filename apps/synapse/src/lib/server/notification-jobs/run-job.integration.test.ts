@@ -119,7 +119,7 @@ describe('runNotificationJob', () => {
 			message: () => ({
 				logSubject: 'Logged subject',
 				email: { subject: 'Hi', html: '<p>Hi</p>', label: 'test email' },
-				push: { message: 'Hi', title: 'Test', tags: 'bell' }
+				push: { title: 'Test', body: 'Hi', url: '/dashboard' }
 			}),
 			...overrides
 		} satisfies NotificationJob<Candidate>;
@@ -139,6 +139,36 @@ describe('runNotificationJob', () => {
 				subject: 'Logged subject'
 			})
 		]);
+	});
+
+	it("sends each push to the job's recipient", async () => {
+		const notifier = createFakeNotifier();
+
+		await runNotificationJob(job(), contextAt(db, NOW), notifier);
+
+		expect(notifier.pushes).toEqual([
+			{ userId: TEST_USER.id, title: 'Test', body: 'Hi', url: '/dashboard' },
+			{ userId: 'user-2', title: 'Test', body: 'Hi', url: '/dashboard' }
+		]);
+	});
+
+	it('still logs a push-only message as handled when the recipient has no device', async () => {
+		const notifier = createFakeNotifier();
+		notifier.push = async () => false;
+
+		const result = await runNotificationJob(
+			job({
+				message: () => ({
+					logSubject: 'Push only',
+					push: { title: 'Test', body: 'Hi', url: '/dashboard' }
+				})
+			}),
+			contextAt(db, NOW),
+			notifier
+		);
+
+		expect(result).toEqual({ sent: 2, failed: 0 });
+		expect(readNotificationLog(db)).toHaveLength(2);
 	});
 
 	it('still logs when the push fails, so the email is not resent', async () => {

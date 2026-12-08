@@ -91,10 +91,11 @@ async function deliver(
 		await notifier.email({ to: recipient.email, name: recipient.name, ...message.email });
 	}
 
-	if (message.push && !(await notifier.push(message.push))) {
-		logger.warn('Reminder notification could not be delivered', {
-			title: message.push.title,
-			message: message.push.message
+	// No device, or every device failed: still handled, so the next run doesn't retry it.
+	if (message.push && !(await notifier.push(recipient, message.push))) {
+		logger.warn('Push notification reached no device', {
+			userId: recipient.id,
+			title: message.push.title
 		});
 	}
 
