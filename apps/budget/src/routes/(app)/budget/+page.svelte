@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { untrack } from 'svelte';
+
 	import type { Budget, ChartData } from '#lib';
 	import CardGridSkeleton from '#lib/components/CardGridSkeleton.svelte';
 	import DashboardStatStrip, { type Stat } from '#lib/components/DashboardStatStrip.svelte';
@@ -106,6 +109,14 @@
 				actual: expenseForMonth?.total || 0
 			} as ChartData;
 		});
+	});
+
+	// `?category=<id>` (a Budget threshold alert's tap URL) selects that Category, also when the
+	// page is already open. Reads only the param, so it never overrides a later manual pick.
+	let categoryParam = $derived(page.url.searchParams.get('category'));
+	$effect(() => {
+		const id = categoryParam;
+		if (id && untrack(() => categories().some((c) => c.id === id))) selectedCategoryId = id;
 	});
 
 	// Set first category as selected by default

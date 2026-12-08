@@ -1,15 +1,14 @@
+import type { PushNotification } from '@sheppakai/shared/web-push';
 import { eq } from 'drizzle-orm';
 
 import { classifyCategoryStatus, getCategoryStatus } from '#lib/server/budgets/category-status.js';
+import { householdPush } from '#lib/server/push/index.js';
 import { formatCurrency } from '#lib/utils.js';
+import { padMonth } from '#lib/utils/dates.js';
 
 import { getDb } from '../db';
 import { expense } from '../db/schema';
 import { logger } from '../logger';
-import { sendBudgetAlerts } from './index';
-
-const NEAR_BUDGET_ALERT_PRIORITY = 3;
-const OVER_BUDGET_ALERT_PRIORITY = 4;
 
 type BudgetThresholdState = 'below' | 'near' | 'over';
 type BudgetThresholdAlertType = 'near' | 'over';
@@ -25,12 +24,6 @@ type ExpenseBudgetAlertRecord = {
 
 type ExpenseBudgetAlertUpdateContext = {
 	previousExpense: ExpenseBudgetAlertRecord | null;
-};
-
-type BudgetThresholdNotification = {
-	title: string;
-	message: string;
-	priority: number;
 };
 
 /** Alert view of the Category Status rule: only `over` and `near` are alert-worthy. */
@@ -89,31 +82,48 @@ function formatPercentage(spentAmount: number, budgetAmount: number): number {
 	return Math.round((spentAmount / budgetAmount) * 100);
 }
 
+/** The Budget page, on the alert's month, with its Category selected. */
+function categoryUrl(categoryId: string, month: number, year: number): string {
+	const query = new URLSearchParams({
+		month: padMonth(String(month)),
+		year: String(year),
+		category: categoryId
+	});
+	return `/budget?${query}`;
+}
+
 function buildBudgetThresholdNotification(params: {
 	alertType: BudgetThresholdAlertType;
+	categoryId: string;
 	categoryName: string;
 	spentAmount: number;
 	budgetAmount: number;
 	month: number;
 	year: number;
-}): BudgetThresholdNotification {
+}): PushNotification {
 	const monthLabel = formatMonthLabel(params.month, params.year);
 	const percentage = formatPercentage(params.spentAmount, params.budgetAmount);
 	const spent = formatCurrency(params.spentAmount);
 	const budgetAmount = formatCurrency(params.budgetAmount);
+	const url = categoryUrl(params.categoryId, params.month, params.year);
+	// One notification per Category and month on a device: "over" replaces the earlier "near".
+	const tag = `budget-alert-${params.categoryId}-${params.year}-${padMonth(String(params.month))}`;
 
 	if (params.alertType === 'over') {
 		return {
 			title: 'Category over budget',
-			message: `${params.categoryName} is over the ${monthLabel} budget at ${percentage}%: ${spent} of ${budgetAmount} spent.`,
-			priority: OVER_BUDGET_ALERT_PRIORITY
+			body: `${params.categoryName} is over the ${monthLabel} budget at ${percentage}%: ${spent} of ${budgetAmount} spent.`,
+			url,
+			tag,
+			urgency: 'high'
 		};
 	}
 
 	return {
 		title: 'Category at 90% of budget',
-		message: `${params.categoryName} reached ${percentage}% of the ${monthLabel} budget: ${spent} of ${budgetAmount} spent.`,
-		priority: NEAR_BUDGET_ALERT_PRIORITY
+		body: `${params.categoryName} reached ${percentage}% of the ${monthLabel} budget: ${spent} of ${budgetAmount} spent.`,
+		url,
+		tag
 	};
 }
 
@@ -163,6 +173,7 @@ async function maybeSendBudgetThresholdAlert(params: {
 
 	const notification = buildBudgetThresholdNotification({
 		alertType,
+		categoryId: params.categoryId,
 		categoryName: budgetSnapshot.categoryName,
 		spentAmount: currentSpentAmount,
 		budgetAmount: budgetSnapshot.amount,
@@ -170,27 +181,15 @@ async function maybeSendBudgetThresholdAlert(params: {
 		year: params.year
 	});
 
-	const sent = await sendBudgetAlerts(
-		notification.message,
-		notification.title,
-		notification.priority
-	);
-
-	if (!sent) {
-		logger.error('Failed to send budget threshold alert', {
-			categoryId: params.categoryId,
-			month: params.month,
-			year: params.year,
-			alertType
-		});
-		return;
-	}
+	// Every Household member's devices, whoever wrote the Expense. Never throws.
+	const result = await householdPush.sendToHousehold(notification);
 
 	logger.info('Sent budget threshold alert', {
 		categoryId: params.categoryId,
 		month: params.month,
 		year: params.year,
-		alertType
+		alertType,
+		...result
 	});
 }
 

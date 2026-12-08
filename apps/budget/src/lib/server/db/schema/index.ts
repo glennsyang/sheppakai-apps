@@ -10,6 +10,7 @@ export {
 } from './dashboardSectionPreference';
 export { default as income } from './income';
 export { default as passkey, passkeyRelations } from './passkey';
+export { default as pushSubscription, pushSubscriptionRelations } from './pushSubscription';
 export { default as rateLimit } from './rateLimit';
 export { default as recurringBill, recurringBillRelations } from './recurringBill';
 export { default as billPayment, billPaymentRelations } from './billPayment';

@@ -1,9 +1,11 @@
 import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 import { self } from '$app/service-worker';
+import { createPushHandlers } from '@sheppakai/shared/push-service-worker';
 import { createWakeScreenHandler } from '@sheppakai/shared/wake-screen';
 
 const handleWakeScreen = createWakeScreenHandler('Budget');
+const push = createPushHandlers(self, { appName: 'Budget', icon: '/icons/icon-192.png' });
 
 const CACHE = `cache-${version}`;
 // Manifest paths are relative to the base path (unset here), so prefix `/` to match `url.pathname`.
@@ -58,3 +60,7 @@ self.addEventListener('fetch', (event) => {
 		)
 	);
 });
+
+// Push Notifications: show the push, and open Budget on its URL (the alert's Category) when tapped.
+self.addEventListener('push', (event) => push.onPush(event));
+self.addEventListener('notificationclick', (event) => push.onNotificationClick(event));

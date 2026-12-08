@@ -1,29 +1,24 @@
 // Runs the Budget threshold alert against real schema rows in an in-memory SQLite database, so the
-// Budget lookup is exercised for real instead of through a mocked findMany (#370).
-import { fileURLToPath } from 'node:url';
-
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+// Budget lookup is exercised for real instead of through a mocked findMany (#370). The alert goes
+// through the real Push Sender to every Household member's devices; only the transport is fake.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as schema from '../db/schema';
+import { createTestDb, type TestDb } from '../db/test-db';
+import type { SentPush } from '../push/test-push';
 
-const state = vi.hoisted(() => ({
-	db: undefined as unknown,
-	sendBudgetAlerts: vi.fn<() => Promise<boolean>>()
-}));
+const state = vi.hoisted(() => ({ db: undefined as unknown, pushes: [] as SentPush[] }));
 
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
-vi.mock('./index', () => ({ sendBudgetAlerts: state.sendBudgetAlerts }));
+vi.mock('#lib/server/push/index.js', async () =>
+	(await import('../push/test-push')).testPushModule(() => state.db, state.pushes)
+);
 
 import {
 	buildExpenseBudgetAlertUpdateContext,
 	evaluateCreatedExpenseBudgetAlert,
 	evaluateUpdatedExpenseBudgetAlert
 } from './budget-threshold-alerts';
-
-type TestDb = ReturnType<typeof drizzle<typeof schema>>;
 
 let db: TestDb;
 
@@ -42,17 +37,24 @@ function insertExpense(id: string, userId: string, amount: number) {
 	return row;
 }
 
-beforeEach(() => {
-	db = drizzle(new Database(':memory:'), { schema });
-	migrate(db, { migrationsFolder: fileURLToPath(new URL('../db/migrations', import.meta.url)) });
-	db.insert(schema.user)
-		.values([
-			{ id: 'user-a', name: 'Ada', email: 'ada@example.com', emailVerified: true },
-			{ id: 'user-b', name: 'Bo', email: 'bo@example.com', emailVerified: true }
-		])
+function subscribe(userId: string, device: string) {
+	db.insert(schema.pushSubscription)
+		.values({
+			userId,
+			endpoint: `https://push.example.com/${device}`,
+			p256dh: `${device}-p256dh`,
+			auth: `${device}-auth`
+		})
 		.run();
-	db.insert(schema.category)
-		.values({ id: 'cat-groceries', name: 'Groceries', description: '' })
+}
+
+const receivedBy = () => state.pushes.map((push) => push.endpoint).sort();
+
+beforeEach(() => {
+	// createTestDb holds user A (Ada); user B (Bo) is the other Household member.
+	db = createTestDb();
+	db.insert(schema.user)
+		.values({ id: 'user-b', name: 'Bo', email: 'bo@example.com', emailVerified: true })
 		.run();
 	// User A sets the Budget.
 	db.insert(schema.budget)
@@ -65,42 +67,69 @@ beforeEach(() => {
 		})
 		.run();
 	state.db = db;
-	state.sendBudgetAlerts.mockReset();
-	state.sendBudgetAlerts.mockResolvedValue(true);
+	state.pushes.length = 0;
 });
 
 describe('Budget threshold alert across Household members', () => {
-	it('alerts when user B logs an Expense against a Budget user A created', async () => {
+	it("pushes a near alert to every member's devices, including the member who didn't write the Expense", async () => {
+		subscribe('user-a', 'ada-phone');
+		subscribe('user-a', 'ada-laptop');
+		subscribe('user-b', 'bo-phone');
 		const created = insertExpense('tx-1', 'user-b', 95);
 
 		await evaluateCreatedExpenseBudgetAlert(created);
 
-		expect(state.sendBudgetAlerts).toHaveBeenCalledWith(
-			expect.stringContaining('Groceries reached 95% of the March 2026 budget'),
-			'Category at 90% of budget',
-			3
-		);
+		expect(receivedBy()).toEqual([
+			'https://push.example.com/ada-laptop',
+			'https://push.example.com/ada-phone',
+			'https://push.example.com/bo-phone'
+		]);
+		expect(state.pushes[0]?.payload).toEqual({
+			title: 'Category at 90% of budget',
+			body: 'Groceries reached 95% of the March 2026 budget: $95.00 of $100.00 spent.',
+			url: '/budget?month=03&year=2026&category=cat-groceries',
+			tag: 'budget-alert-cat-groceries-2026-03'
+		});
 	});
 
-	it('alerts when user B edits their Expense over a Budget user A created', async () => {
+	it('pushes an over alert when user B edits their Expense over a Budget user A created', async () => {
+		subscribe('user-a', 'ada-phone');
+		subscribe('user-b', 'bo-phone');
 		insertExpense('tx-1', 'user-b', 50);
 		const context = await buildExpenseBudgetAlertUpdateContext('tx-1');
 		db.update(schema.expense).set({ amount: 120 }).run();
 
 		await evaluateUpdatedExpenseBudgetAlert({ amount: 120 }, context);
 
-		expect(state.sendBudgetAlerts).toHaveBeenCalledWith(
-			expect.stringContaining('Groceries is over the March 2026 budget at 120%'),
-			'Category over budget',
-			4
-		);
+		expect(receivedBy()).toEqual([
+			'https://push.example.com/ada-phone',
+			'https://push.example.com/bo-phone'
+		]);
+		expect(state.pushes[0]).toMatchObject({
+			payload: {
+				title: 'Category over budget',
+				body: 'Groceries is over the March 2026 budget at 120%: $120.00 of $100.00 spent.',
+				url: '/budget?month=03&year=2026&category=cat-groceries'
+			},
+			urgency: 'high'
+		});
 	});
 
-	it('does not alert when spend stays below 90% of the Budget', async () => {
+	it('skips members with no subscription without error', async () => {
+		subscribe('user-a', 'ada-phone');
+		const created = insertExpense('tx-1', 'user-b', 95);
+
+		await expect(evaluateCreatedExpenseBudgetAlert(created)).resolves.toBeUndefined();
+
+		expect(receivedBy()).toEqual(['https://push.example.com/ada-phone']);
+	});
+
+	it('does not push when spend stays below 90% of the Budget', async () => {
+		subscribe('user-a', 'ada-phone');
 		const created = insertExpense('tx-1', 'user-b', 40);
 
 		await evaluateCreatedExpenseBudgetAlert(created);
 
-		expect(state.sendBudgetAlerts).not.toHaveBeenCalled();
+		expect(state.pushes).toEqual([]);
 	});
 });

@@ -8,11 +8,16 @@ export const variables = defineEnvVars({
 	// NODE_ENV, LOG_LEVEL and APP_TIME_ZONE, with the build-time placeholder guards.
 	...sharedEnvVars(building),
 	...cronSecretEnvVar(building),
-	BUDGET_ALERTS_URL: {
+	VAPID_PUBLIC_KEY: {
 		description:
-			'Ntfy.sh URL for budget threshold alert push notifications. Defaults to a ' +
-			'non-resolving .invalid host so alerts are disabled until set.',
-		schema: z.url().default('https://budget-alerts.invalid')
+			'Web Push VAPID public key (base64url), sent to the Profile page for pushManager.subscribe. ' +
+			'With VAPID_PRIVATE_KEY, turns Push Notifications (Budget threshold alerts) on; unset hides ' +
+			'them. Generate a pair with `pnpm dlx web-push generate-vapid-keys`.',
+		schema: z.string().optional()
+	},
+	VAPID_PRIVATE_KEY: {
+		description: 'Web Push VAPID private key (base64url), paired with VAPID_PUBLIC_KEY. Secret.',
+		schema: z.string().optional()
 	},
 	RECEIPT_SCAN_PROVIDER: {
 		description:

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockState = vi.hoisted(() => ({
 	getCategoryStatus: vi.fn<() => Promise<unknown>>(),
 	expenseFindFirst: vi.fn<() => Promise<unknown>>(),
-	sendBudgetAlerts: vi.fn<() => Promise<boolean>>(),
+	sendToHousehold: vi.fn<(notification: unknown) => Promise<unknown>>(),
 	loggerInfo: vi.fn<() => void>(),
 	loggerError: vi.fn<() => void>()
 }));
@@ -35,8 +35,8 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
-vi.mock('./index', () => ({
-	sendBudgetAlerts: mockState.sendBudgetAlerts
+vi.mock('#lib/server/push/index.js', () => ({
+	householdPush: { sendToHousehold: mockState.sendToHousehold }
 }));
 
 import {
@@ -51,11 +51,11 @@ describe('budget-threshold-alerts', () => {
 	beforeEach(() => {
 		mockState.getCategoryStatus.mockReset();
 		mockState.expenseFindFirst.mockReset();
-		mockState.sendBudgetAlerts.mockReset();
+		mockState.sendToHousehold.mockReset();
 		mockState.loggerInfo.mockReset();
 		mockState.loggerError.mockReset();
 
-		mockState.sendBudgetAlerts.mockResolvedValue(true);
+		mockState.sendToHousehold.mockResolvedValue({ delivered: 1, removed: 0, failed: 0 });
 	});
 
 	it('classifies threshold states correctly', () => {
@@ -85,10 +85,11 @@ describe('budget-threshold-alerts', () => {
 			excludedFromBudget: false
 		});
 
-		expect(mockState.sendBudgetAlerts).toHaveBeenCalledWith(
-			'Groceries reached 90% of the March 2026 budget: $90.00 of $100.00 spent.',
-			'Category at 90% of budget',
-			3
+		expect(mockState.sendToHousehold).toHaveBeenCalledWith(
+			expect.objectContaining({
+				title: 'Category at 90% of budget',
+				body: 'Groceries reached 90% of the March 2026 budget: $90.00 of $100.00 spent.'
+			})
 		);
 	});
 
@@ -104,10 +105,12 @@ describe('budget-threshold-alerts', () => {
 			excludedFromBudget: false
 		});
 
-		expect(mockState.sendBudgetAlerts).toHaveBeenCalledWith(
-			'Groceries is over the March 2026 budget at 110%: $110.00 of $100.00 spent.',
-			'Category over budget',
-			4
+		expect(mockState.sendToHousehold).toHaveBeenCalledWith(
+			expect.objectContaining({
+				title: 'Category over budget',
+				body: 'Groceries is over the March 2026 budget at 110%: $110.00 of $100.00 spent.',
+				urgency: 'high'
+			})
 		);
 	});
 
@@ -123,7 +126,7 @@ describe('budget-threshold-alerts', () => {
 			excludedFromBudget: false
 		});
 
-		expect(mockState.sendBudgetAlerts).not.toHaveBeenCalled();
+		expect(mockState.sendToHousehold).not.toHaveBeenCalled();
 	});
 
 	it('skips threshold alerts for expenses marked as excluded from budget', async () => {
@@ -136,7 +139,7 @@ describe('budget-threshold-alerts', () => {
 			excludedFromBudget: true
 		});
 
-		expect(mockState.sendBudgetAlerts).not.toHaveBeenCalled();
+		expect(mockState.sendToHousehold).not.toHaveBeenCalled();
 	});
 
 	it('passes through the previous expense snapshot for update evaluation', async () => {
@@ -184,10 +187,11 @@ describe('budget-threshold-alerts', () => {
 			}
 		);
 
-		expect(mockState.sendBudgetAlerts).toHaveBeenCalledWith(
-			'Groceries reached 95% of the March 2026 budget: $95.00 of $100.00 spent.',
-			'Category at 90% of budget',
-			3
+		expect(mockState.sendToHousehold).toHaveBeenCalledWith(
+			expect.objectContaining({
+				title: 'Category at 90% of budget',
+				body: 'Groceries reached 95% of the March 2026 budget: $95.00 of $100.00 spent.'
+			})
 		);
 	});
 
@@ -212,10 +216,12 @@ describe('budget-threshold-alerts', () => {
 			}
 		);
 
-		expect(mockState.sendBudgetAlerts).toHaveBeenCalledWith(
-			'Dining Out is over the April 2026 budget at 105%: $105.00 of $100.00 spent.',
-			'Category over budget',
-			4
+		expect(mockState.sendToHousehold).toHaveBeenCalledWith(
+			expect.objectContaining({
+				title: 'Category over budget',
+				body: 'Dining Out is over the April 2026 budget at 105%: $105.00 of $100.00 spent.',
+				urgency: 'high'
+			})
 		);
 	});
 
@@ -231,7 +237,7 @@ describe('budget-threshold-alerts', () => {
 		);
 
 		expect(mockState.loggerError).toHaveBeenCalled();
-		expect(mockState.sendBudgetAlerts).not.toHaveBeenCalled();
+		expect(mockState.sendToHousehold).not.toHaveBeenCalled();
 	});
 
 	it('logs an error and returns early when context is undefined', async () => {
@@ -242,6 +248,6 @@ describe('budget-threshold-alerts', () => {
 		});
 
 		expect(mockState.loggerError).toHaveBeenCalled();
-		expect(mockState.sendBudgetAlerts).not.toHaveBeenCalled();
+		expect(mockState.sendToHousehold).not.toHaveBeenCalled();
 	});
 });

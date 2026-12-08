@@ -4,8 +4,7 @@ const mockState = vi.hoisted(() => ({
 	fetch: vi.fn<(input: string, init?: RequestInit) => Promise<unknown>>(),
 	loggerError: vi.fn<() => void>(),
 	env: {
-		AUTH_ALERTS_URL: 'https://alerts.example.com/auth',
-		BUDGET_ALERTS_URL: 'https://alerts.example.com/budget'
+		AUTH_ALERTS_URL: 'https://alerts.example.com/auth'
 	}
 }));
 
@@ -21,7 +20,7 @@ vi.mock('../logger', () => ({
 // Mock global fetch before the module is imported
 vi.stubGlobal('fetch', mockState.fetch);
 
-import { sendAuthAlerts, sendBudgetAlerts } from './index';
+import { sendAuthAlerts } from './index';
 
 describe('sendAuthAlerts', () => {
 	beforeEach(() => {
@@ -86,60 +85,18 @@ describe('sendAuthAlerts', () => {
 	});
 });
 
-describe('sendBudgetAlerts', () => {
-	beforeEach(() => {
-		mockState.fetch.mockReset();
-		mockState.loggerError.mockReset();
-	});
-
-	it('returns true when fetch responds ok', async () => {
-		mockState.fetch.mockResolvedValue({ ok: true });
-		const result = await sendBudgetAlerts('Groceries at 90%');
-		expect(result).toBe(true);
-	});
-
-	it('posts to BUDGET_ALERTS_URL', async () => {
-		mockState.fetch.mockResolvedValue({ ok: true });
-		await sendBudgetAlerts('message');
-		expect(mockState.fetch).toHaveBeenCalledWith(
-			'https://alerts.example.com/budget',
-			expect.objectContaining({ method: 'POST' })
-		);
-	});
-
-	it('uses default title when not supplied', async () => {
-		mockState.fetch.mockResolvedValue({ ok: true });
-		await sendBudgetAlerts('msg');
-		const [, opts] = mockState.fetch.mock.calls[0] as [
-			string,
-			RequestInit & { headers: Record<string, string> }
-		];
-		expect(opts.headers).toMatchObject({ Title: 'Sheppakai - Budget Alert', Priority: '3' });
-	});
-
-	it('returns false and logs error when fetch throws', async () => {
-		mockState.fetch.mockRejectedValue(new TypeError('fetch failed'));
-		const result = await sendBudgetAlerts('msg');
-		expect(result).toBe(false);
-		expect(mockState.loggerError).toHaveBeenCalled();
-	});
-});
-
 describe('unset alerts URL', () => {
 	beforeEach(() => {
 		mockState.fetch.mockReset();
 		mockState.env.AUTH_ALERTS_URL = 'https://auth-alerts.invalid';
-		mockState.env.BUDGET_ALERTS_URL = 'https://budget-alerts.invalid';
 	});
 
 	afterEach(() => {
 		mockState.env.AUTH_ALERTS_URL = 'https://alerts.example.com/auth';
-		mockState.env.BUDGET_ALERTS_URL = 'https://alerts.example.com/budget';
 	});
 
 	it('skips the request for a .invalid placeholder host', async () => {
 		expect(await sendAuthAlerts('user@example.com signed in')).toBe(false);
-		expect(await sendBudgetAlerts('Groceries at 90%')).toBe(false);
 		expect(mockState.fetch).not.toHaveBeenCalled();
 	});
 });
