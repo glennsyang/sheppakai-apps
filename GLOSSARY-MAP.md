@@ -6,6 +6,20 @@
 - [Budget](./apps/budget/GLOSSARY.md): household spending, budgets, recurring bills, savings and the window-cleaning books
 - [Synapse](./apps/synapse/GLOSSARY.md): one person's agenda, tasks, journal, mood, fitness, meditation and shepherding visits
 
+## Shared language
+
+Terms that mean the same thing in every app.
+
+**Operator Alert**: A security or admin event (sign-ups, password resets, blocked sign-ins, admin
+actions) sent to whoever runs the apps, not to the user it concerns.
+
+_Avoid_: Auth alert, admin notification
+
+**Push Notification**: A message to one user, shown on every device where that user turned on
+notifications for that app.
+
+_Avoid_: Alert (Invest's **Alert** is a price condition), ping, ntfy
+
 ## Relationships
 
 - **Meal Planner → Synapse**: Synapse's morning digest shows today's Planned Dinner, read from Meal Planner's API
