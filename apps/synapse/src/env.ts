@@ -12,6 +12,17 @@ export const variables = defineEnvVars({
 		description: 'ntfy.sh topic URL for reminder push notifications',
 		schema: building ? z.string().catch('https://ntfy.sh/placeholder') : z.url()
 	},
+	VAPID_PUBLIC_KEY: {
+		description:
+			'Web Push VAPID public key (base64url), sent to the Profile page for pushManager.subscribe. ' +
+			'With VAPID_PRIVATE_KEY, turns Push Notifications on; unset hides them. Generate a pair with ' +
+			'`pnpm dlx web-push generate-vapid-keys`.',
+		schema: z.string().optional()
+	},
+	VAPID_PRIVATE_KEY: {
+		description: 'Web Push VAPID private key (base64url), paired with VAPID_PUBLIC_KEY. Secret.',
+		schema: z.string().optional()
+	},
 	BUDGET_API_URL: {
 		description:
 			'Budget app base URL (e.g. https://budget.example.com). With BUDGET_API_KEY, the morning digest ' +

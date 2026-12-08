@@ -24,6 +24,11 @@ vi.mock('#lib/server/logger.js', () => ({
 }));
 vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: '' }));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: vi.fn<() => void>() }));
+vi.mock('#lib/server/push/index.js', () => ({
+	pushSender: { sendToUser: vi.fn<() => void>() },
+	pushSubscriptions: {},
+	vapidPublicKey: null
+}));
 vi.mock('#lib/server/db/writes/user-settings.js', () => ({ upsertUserSettings }));
 
 const { actions, load } = await import('./+page.server');

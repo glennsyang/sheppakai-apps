@@ -48,7 +48,12 @@
 		"./server-handle": "./src/server-handle.ts",
 		"./timestamps": "./src/timestamps.ts",
 		"./wake-screen": "./src/wake-screen.ts",
-		"./welcome": "./src/welcome.ts"
+		"./welcome": "./src/welcome.ts",
+		"./push-actions": "./src/push-actions.ts",
+		"./push-client": "./src/push-client.ts",
+		"./push-schemas": "./src/push-schemas.ts",
+		"./push-service-worker": "./src/push-service-worker.ts",
+		"./web-push": "./src/web-push.ts"
 	},
 	"scripts": {
 		"check": "tsc --noEmit",
@@ -67,6 +72,7 @@
 		"@sveltejs/kit": "catalog:",
 		"@types/better-sqlite3": "catalog:",
 		"@types/node": "catalog:",
+		"@types/web-push": "catalog:",
 		"better-auth": "catalog:",
 		"better-sqlite3": "catalog:",
 		"clsx": "catalog:",
@@ -81,6 +87,7 @@
 		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vitest": "catalog:",
+		"web-push": "catalog:",
 		"zod": "catalog:"
 	},
 	"peerDependencies": {
@@ -96,10 +103,14 @@
 		"sveltekit-rate-limiter": ">=0.8",
 		"sveltekit-superforms": "^3",
 		"tailwind-merge": "^3",
+		"web-push": "^4",
 		"zod": "^4"
 	},
 	"peerDependenciesMeta": {
 		"@better-auth/api-key": {
+			"optional": true
+		},
+		"web-push": {
 			"optional": true
 		}
 	}

@@ -43,7 +43,8 @@
 		"better-sqlite3": "catalog:",
 		"drizzle-orm": "catalog:",
 		"markdown-it": "^15.0.3",
-		"sveltekit-rate-limiter": "catalog:"
+		"sveltekit-rate-limiter": "catalog:",
+		"web-push": "catalog:"
 	},
 	"devDependencies": {
 		"@fontsource/zen-kaku-gothic-new": "^5.3.2",
@@ -63,6 +64,7 @@
 		"@types/d3-shape": "catalog:",
 		"@types/markdown-it": "^14.2.0",
 		"@types/node": "catalog:",
+		"@types/web-push": "catalog:",
 		"@vitest/coverage-v8": "catalog:",
 		"bits-ui": "catalog:",
 		"canvas-confetti": "catalog:",
