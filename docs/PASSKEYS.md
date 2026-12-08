@@ -108,7 +108,7 @@ Each app runs on its own domain, so a passkey belongs to one app. A Budget passk
 Why it works:
 
 - An installed PWA runs on the same origin as the website. WebAuthn checks the origin, not whether the page is in a browser tab or a standalone window. A passkey made in Safari works in the home-screen app, and the other way round.
-- The service worker (`apps/*/src/service-worker/index.ts`) ignores non-GET requests and everything under `/api/`. The passkey calls are POSTs to `/api/auth/passkey/*`, so the cache never sees them.
+- The service worker (`apps/*/src/service-worker/index.ts`) ignores non-GET requests and everything under `/api/`. The passkey calls are POSTs to `/api/auth/passkey/*`, so they always go straight to the network.
 - `Permissions-Policy` (`packages/shared/src/server-handle.ts`) only restricts geolocation, camera and microphone. WebAuthn stays allowed.
 - CSP needs no change: the calls are same-origin.
 
