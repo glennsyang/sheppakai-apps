@@ -218,6 +218,7 @@ export function alertsFiredAtLatestRun(userId: string) {
 type FiredAlert = {
 	id: string;
 	userId: string;
+	securityId: string;
 	ticker: string;
 	currency: string;
 	direction: AlertDirection;
@@ -230,15 +231,17 @@ type FiredAlert = {
 
 /** One combined email to the user who owns the fired Alerts: one line per Alert. */
 export type AlertEmail = { to: string; name: string; subject: string; lines: string[] };
-export type AlertPush = { title: string; message: string };
+/** One Fired Alert as a Push Notification; tapping it opens `url` (the Security's page). */
+export type AlertPush = { title: string; message: string; url: string; tag: string };
 
 /**
- * The two delivery channels; each is `null` when its env vars aren't set. A send rejects on
- * failure; the step logs it (and so reports it to Sentry) without retrying.
+ * The two delivery channels; each is `null` when its env vars aren't set. `push` goes to every
+ * device of `userId`, the same owner the email goes to. A send rejects on failure; the step logs
+ * it (and so reports it to Sentry) without retrying.
  */
 export type AlertNotifier = {
 	email: ((message: AlertEmail) => Promise<void>) | null;
-	push: ((message: AlertPush) => Promise<void>) | null;
+	push: ((userId: string, message: AlertPush) => Promise<void>) | null;
 };
 
 /**
@@ -280,6 +283,7 @@ function checkAll(db: SyncDb, firedAt: Date): FiredAlert[] {
 		fired.push({
 			id: alert.id,
 			userId: alert.userId,
+			securityId: alert.securityId,
 			ticker: security?.ticker ?? 'A security',
 			currency: security?.currency ?? '',
 			direction: alert.direction,
@@ -304,16 +308,17 @@ const firedTitle = (count: number) =>
 	count === 1 ? '1 price alert fired' : `${count} price alerts fired`;
 
 /**
- * Sends one email per owner and one push listing every Alert the run fired; nothing when none
- * did. A failed send is logged as an error (Sentry) and not retried: the Alerts stay fired.
+ * Sends each owner one email listing their fired Alerts and one push per Alert (tapping it opens
+ * the Security); nothing when none fired. Push and email go to the same owners. A failed send is
+ * logged as an error (Sentry) and not retried: the Alerts stay fired.
  */
 export async function notifyFiredAlerts(fired: FiredAlert[], notifier: AlertNotifier) {
 	if (fired.length === 0) return;
 	const sorted = fired.toSorted((a, b) => a.ticker.localeCompare(b.ticker));
 
-	if (notifier.email) {
-		for (const userId of new Set(sorted.map((a) => a.userId))) {
-			const own = sorted.filter((a) => a.userId === userId);
+	for (const userId of new Set(sorted.map((a) => a.userId))) {
+		const own = sorted.filter((a) => a.userId === userId);
+		if (notifier.email) {
 			try {
 				const owner = alertQueries.userEmail(userId);
 				if (!owner) throw new Error('The fired alerts have no owner');
@@ -330,17 +335,22 @@ export async function notifyFiredAlerts(fired: FiredAlert[], notifier: AlertNoti
 				});
 			}
 		}
-	}
-	if (notifier.push) {
-		try {
-			await notifier.push({
-				title: firedTitle(sorted.length),
-				message: sorted.map(firedLine).join('\n')
-			});
-		} catch (error) {
-			logger.error('Failed to send the price alert push', error, {
-				alertIds: sorted.map((a) => a.id)
-			});
+		if (notifier.push) {
+			for (const alert of own) {
+				try {
+					await notifier.push(userId, {
+						title: `${alert.ticker} price alert fired`,
+						message: firedLine(alert),
+						url: `/securities/${alert.securityId}`,
+						tag: `alert-${alert.id}`
+					});
+				} catch (error) {
+					logger.error('Failed to send the price alert push', error, {
+						userId,
+						alertId: alert.id
+					});
+				}
+			}
 		}
 	}
 }

@@ -42,11 +42,16 @@ export const variables = defineEnvVars({
 			.optional()
 			.transform((value) => value || undefined)
 	},
-	INVEST_ALERTS_URL: {
+	VAPID_PUBLIC_KEY: {
 		description:
-			'Ntfy.sh URL for price Alert push notifications. Defaults to a non-resolving .invalid ' +
-			'host so pushes are off until set.',
-		schema: z.url().default('https://invest-alerts.invalid')
+			'Web Push VAPID public key (base64url), sent to the Profile page for pushManager.subscribe. ' +
+			'With VAPID_PRIVATE_KEY, turns Push Notifications (Fired Alerts) on; unset hides them. ' +
+			'Generate a pair with `pnpm dlx web-push generate-vapid-keys`.',
+		schema: z.string().optional()
+	},
+	VAPID_PRIVATE_KEY: {
+		description: 'Web Push VAPID private key (base64url), paired with VAPID_PUBLIC_KEY. Secret.',
+		schema: z.string().optional()
 	},
 	MARKET_DATA_DAILY_CALL_LIMIT: {
 		description:

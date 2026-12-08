@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { api, sendPasswordChangedEmail, userQueries, accountQueries } = vi.hoisted(() => ({
+const { api, sendPasswordChangedEmail, userQueries, accountQueries, push } = vi.hoisted(() => ({
 	api: {
 		updateUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 		changePassword: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
@@ -10,7 +10,11 @@ const { api, sendPasswordChangedEmail, userQueries, accountQueries } = vi.hoiste
 	},
 	sendPasswordChangedEmail: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 	userQueries: { findById: vi.fn<(...args: unknown[]) => Promise<unknown>>() },
-	accountQueries: { findByUserId: vi.fn<(...args: unknown[]) => Promise<unknown>>() }
+	accountQueries: { findByUserId: vi.fn<(...args: unknown[]) => Promise<unknown>>() },
+	push: {
+		listByUser: vi.fn<(userId: string) => Promise<{ endpoint: string }[]>>(),
+		sendToUser: vi.fn<(userId: string, notification: unknown) => Promise<unknown>>()
+	}
 }));
 
 vi.mock('#lib/server/auth.js', () => ({ auth: { api } }));
@@ -25,6 +29,11 @@ vi.mock('#lib/server/logger.js', () => ({
 }));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: vi.fn<() => void>() }));
 vi.mock('#lib/server/db/queries/index.js', () => ({ userQueries, accountQueries }));
+vi.mock('#lib/server/push/index.js', () => ({
+	vapidPublicKey: 'test-vapid-public-key',
+	pushSubscriptions: { listByUser: push.listByUser },
+	pushSender: { sendToUser: push.sendToUser }
+}));
 
 import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
 
@@ -127,6 +136,66 @@ describe('profile load — passkeys', () => {
 			passkeysLoadError: expect.stringContaining('passkeys')
 		});
 		expect(result).not.toHaveProperty('loadError');
+	});
+});
+
+describe('profile — Push Notifications wiring', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		userQueries.findById.mockResolvedValue(USER);
+		accountQueries.findByUserId.mockResolvedValue(null);
+		api.listPasskeys.mockResolvedValue([]);
+	});
+
+	const loadProfile = () =>
+		load({
+			locals: { user: USER },
+			request: new Request('https://invest.example.com/profile'),
+			url: new URL('https://invest.example.com/profile'),
+			route: { id: '/(app)/profile' }
+		} as never);
+
+	it("loads the VAPID key and the endpoints of the user's devices", async () => {
+		push.listByUser.mockResolvedValue([
+			{ endpoint: 'https://push.example.com/phone' },
+			{ endpoint: 'https://push.example.com/laptop' }
+		]);
+
+		const result = await loadProfile();
+
+		expect(push.listByUser).toHaveBeenCalledWith(USER.id);
+		expect(result).toMatchObject({
+			vapidPublicKey: 'test-vapid-public-key',
+			pushEndpoints: ['https://push.example.com/phone', 'https://push.example.com/laptop']
+		});
+	});
+
+	it('still renders the profile, with a notifications error, when listing devices fails', async () => {
+		push.listByUser.mockRejectedValue(new Error('db down'));
+
+		const result = await loadProfile();
+
+		expect(result).toMatchObject({
+			user: USER,
+			pushEndpoints: [],
+			pushLoadError: expect.stringContaining('notification settings')
+		});
+		expect(result).not.toHaveProperty('loadError');
+	});
+
+	it('sends the test notification titled Invest to the signed-in user', async () => {
+		push.sendToUser.mockResolvedValue({ delivered: 1, removed: 0, failed: 0 });
+
+		const result = await runAction(
+			actions.sendTestPush,
+			actionEvent('/profile', 'sendTestPush', {}, { user: USER })
+		);
+
+		expect(push.sendToUser).toHaveBeenCalledWith(
+			USER.id,
+			expect.objectContaining({ title: 'Invest', url: '/profile' })
+		);
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
 	});
 });
 

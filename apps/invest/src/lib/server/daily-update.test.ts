@@ -85,15 +85,20 @@ function adapter(overrides: Partial<MarketDataAdapter> = {}) {
 
 /** A notifier that records what it was asked to send, or throws on every send when `failing`. */
 function notifier({ failing = false } = {}) {
-	const sent = { emails: [] as AlertEmail[], pushes: [] as AlertPush[] };
-	const deliver =
-		<T>(list: T[]) =>
-		(message: T) => {
-			if (failing) return Promise.reject(new Error('delivery failed'));
-			list.push(message);
-			return Promise.resolve();
-		};
-	const value: AlertNotifier = { email: deliver(sent.emails), push: deliver(sent.pushes) };
+	const sent = {
+		emails: [] as AlertEmail[],
+		pushes: [] as (AlertPush & { userId: string })[]
+	};
+	const value: AlertNotifier = {
+		email: async (message) => {
+			if (failing) throw new Error('delivery failed');
+			sent.emails.push(message);
+		},
+		push: async (userId, message) => {
+			if (failing) throw new Error('delivery failed');
+			sent.pushes.push({ userId, ...message });
+		}
+	};
 	return { notifier: value, sent };
 }
 
@@ -685,7 +690,13 @@ describe('alerts in the Daily update', () => {
 		expect(sent.emails[0]).toMatchObject({ to: TEST_USER.email });
 		expect(sent.emails[0].lines.join('\n')).toContain('SHOP closed at $138.50');
 		expect(sent.pushes).toEqual([
-			{ title: '1 price alert fired', message: expect.stringContaining('SHOP closed at') }
+			{
+				userId: TEST_USER.id,
+				title: 'SHOP price alert fired',
+				message: expect.stringContaining('SHOP closed at $138.50'),
+				url: `/securities/${SHOP.id}`,
+				tag: expect.any(String)
+			}
 		]);
 	});
 
@@ -758,7 +769,7 @@ describe('alerts in the Daily update', () => {
 		]);
 	});
 
-	it('lists every fired alert in the one email and one push', async () => {
+	it('lists every fired alert in the one email, and pushes each one opening its security', async () => {
 		hold(SHOP, AAPL);
 		arm(SHOP, 'at_or_below', '140');
 		arm(AAPL, 'at_or_below', '135');
@@ -770,8 +781,38 @@ describe('alerts in the Daily update', () => {
 		expect(sent.emails).toHaveLength(1);
 		expect(sent.emails[0].subject).toBe('[Sheppakai Invest] 2 price alerts fired');
 		expect(sent.emails[0].lines.join('\n')).toMatch(/AAPL[\s\S]*SHOP/);
-		expect(sent.pushes).toHaveLength(1);
-		expect(sent.pushes[0].message).toMatch(/AAPL closed at[\s\S]*SHOP closed at/);
+		expect(sent.pushes.map(({ userId, url }) => ({ userId, url }))).toEqual([
+			{ userId: TEST_USER.id, url: `/securities/${AAPL.id}` },
+			{ userId: TEST_USER.id, url: `/securities/${SHOP.id}` }
+		]);
+	});
+
+	it('pushes to exactly the users it emails: each owner gets only their own alerts', async () => {
+		const BO = { id: 'user-b', name: 'Bo', email: 'bo@example.com' };
+		db()
+			.insert(schema.user)
+			.values({ ...BO, emailVerified: true })
+			.run();
+		hold(SHOP, AAPL);
+		arm(SHOP, 'at_or_below', '140');
+		priceQueries.upsertCloses(AAPL.id, [{ date: '2026-11-26', close: '150' }]);
+		expect(
+			writeAlert(
+				BO.id,
+				{ kind: 'create', values: { securityId: AAPL.id, direction: 'at_or_below', price: '135' } },
+				{ maxTracked: 6, today: '2026-11-26' }
+			)
+		).toMatchObject({ ok: true });
+		const { notifier: n, sent } = notifier();
+
+		await run(closes({ '2026-11-30': '130' }), { alertNotifier: n });
+
+		const emailed = sent.emails.map((e) => e.to).sort();
+		expect(emailed).toEqual([TEST_USER.email, BO.email].sort());
+		expect(sent.pushes.map(({ userId, url }) => ({ userId, url }))).toEqual([
+			{ userId: BO.id, url: `/securities/${AAPL.id}` },
+			{ userId: TEST_USER.id, url: `/securities/${SHOP.id}` }
+		]);
 	});
 
 	it('sends nothing on a quiet day', async () => {

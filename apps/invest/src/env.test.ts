@@ -43,8 +43,8 @@ describe('invest env variables', () => {
 		expect(valueOf('EODHD_API_KEY', 'key-123')).toBe('key-123');
 	});
 
-	it('leaves invest alerts off until a URL is set', () => {
-		expect(valueOf('INVEST_ALERTS_URL', undefined)).toBe('https://invest-alerts.invalid');
-		expect(validate('INVEST_ALERTS_URL', 'not a url').issues).toBeDefined();
+	it('leaves Push Notifications off until the VAPID keys are set', () => {
+		expect(valueOf('VAPID_PUBLIC_KEY', undefined)).toBeUndefined();
+		expect(valueOf('VAPID_PRIVATE_KEY', undefined)).toBeUndefined();
 	});
 });

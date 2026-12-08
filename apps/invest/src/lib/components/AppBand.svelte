@@ -16,6 +16,7 @@
 	import PublicationStamp from '#lib/components/PublicationStamp.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import type { Publication } from '#lib/daily-update.js';
+	import { signOutWithPush } from '#lib/push-sign-out.js';
 	import { matchNavUrl } from '#lib/utils/navigation.js';
 
 	// The rail-green band across the top of every app page: wordmark, the sections, the one
@@ -130,7 +131,13 @@
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
-			<form bind:this={signOutForm} method="POST" action={SIGN_OUT_ROUTE} use:enhance hidden></form>
+			<form
+				bind:this={signOutForm}
+				method="POST"
+				action={SIGN_OUT_ROUTE}
+				use:enhance={signOutWithPush}
+				hidden
+			></form>
 		</div>
 	</div>
 </header>

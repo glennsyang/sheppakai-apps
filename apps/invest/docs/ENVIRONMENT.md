@@ -10,14 +10,20 @@ Shared variables (`DATABASE_URL`, `BETTER_AUTH_*`, `BREVO_*`, `ADMIN_USER_IDS`, 
 Declared in `src/env.ts` with `defineEnvVars` (the shared set from `@sheppakai/shared/env`, plus
 `CRON_SECRET`):
 
-| Variable                       | Default                         | Notes                                              |
-| ------------------------------ | ------------------------------- | -------------------------------------------------- |
-| `MARKET_DATA_PROVIDER`         | `fake`                          | `fake` (canned data) or `eodhd` (prod, `fly.toml`) |
-| `EODHD_API_KEY`                | unset                           | Required only when the provider is `eodhd`         |
-| `INVEST_ALERTS_URL`            | `https://invest-alerts.invalid` | ntfy topic for price Alerts; `.invalid` = off      |
-| `MARKET_DATA_DAILY_CALL_LIMIT` | `20`                            | Provider calls per day (EODHD free plan)           |
-| `MAX_TRACKED_SECURITIES`       | `6`                             | Most Tracked securities at once                    |
-| `SENTRY_DSN`                   | `sheppakai-invest` project DSN  | Public. Sentry is off in dev                       |
+| Variable                       | Default                        | Notes                                              |
+| ------------------------------ | ------------------------------ | -------------------------------------------------- |
+| `MARKET_DATA_PROVIDER`         | `fake`                         | `fake` (canned data) or `eodhd` (prod, `fly.toml`) |
+| `EODHD_API_KEY`                | unset                          | Required only when the provider is `eodhd`         |
+| `VAPID_PUBLIC_KEY`             | unset                          | Web Push public key, sent to Profile (see below)   |
+| `VAPID_PRIVATE_KEY`            | unset                          | Web Push private key for `VAPID_PUBLIC_KEY`        |
+| `MARKET_DATA_DAILY_CALL_LIMIT` | `20`                           | Provider calls per day (EODHD free plan)           |
+| `MAX_TRACKED_SECURITIES`       | `6`                            | Most Tracked securities at once                    |
+| `SENTRY_DSN`                   | `sheppakai-invest` project DSN | Public. Sentry is off in dev                       |
+
+Push Notifications (Profile → Notifications, Fired Alerts) are off, and Profile hides the section,
+until both VAPID keys are set (Fly secrets). Use a pair of Invest's own:
+`pnpm dlx web-push generate-vapid-keys`. The contact sent to push services is `BREVO_FROM_ADDRESS`.
+Rotating the pair drops every device: users turn notifications on again.
 
 Each SvelteKit env validator sees only its own value, so the cross-variable rule (`eodhd` needs a
 key) lives in `resolveMarketDataConfig` (`src/lib/server/market-data/config.ts`) and runs from the
