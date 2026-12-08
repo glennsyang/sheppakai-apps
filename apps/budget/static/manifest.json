@@ -2,6 +2,7 @@
 	"name": "Sheppakai Budget",
 	"short_name": "Budget",
 	"description": "Personal budget tracking and management",
+	"id": "/",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#0d111a",
