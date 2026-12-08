@@ -11,13 +11,13 @@
 	import PiggyBankIcon from '@lucide/svelte/icons/piggy-bank';
 	import ReceiptIcon from '@lucide/svelte/icons/receipt';
 	import SunIcon from '@lucide/svelte/icons/sun';
+	import { signOutWithPush } from '@sheppakai/shared/push-sign-out';
 	import { toggleMode } from 'mode-watcher';
 	import type { Component } from 'svelte';
 
 	import type { SidebarData, User } from '#lib';
 	import { SIGN_OUT_ROUTE } from '#lib/auth-routes.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
-	import { signOutWithPush } from '#lib/push-sign-out.js';
 	import { matchNavUrl } from '#lib/utils/navigation.js';
 
 	interface Props {

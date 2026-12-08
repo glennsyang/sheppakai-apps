@@ -53,6 +53,7 @@
 		"./push-client": "./src/push-client.ts",
 		"./push-device": "./src/push-device.svelte.ts",
 		"./push-schemas": "./src/push-schemas.ts",
+		"./push-sign-out": "./src/push-sign-out.ts",
 		"./push-service-worker": "./src/push-service-worker.ts",
 		"./web-push": "./src/web-push.ts"
 	},
