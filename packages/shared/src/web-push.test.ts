@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
 	createPushSender,
+	createPushSetup,
 	type NewPushSubscription,
 	type PushSubscriptionStore,
 	type PushTransport,
@@ -177,5 +178,58 @@ describe('createPushSender().sendToUser', () => {
 			expect.any(Error),
 			{ userId: 'user-1' }
 		);
+	});
+});
+
+describe('createPushSetup', () => {
+	it('exposes the public key and sends with the VAPID keys and mailto contact', async () => {
+		const store = createMemoryStore([device('ana', 'phone')]);
+		const { transport } = createFakeTransport();
+		const send = vi.spyOn(transport, 'send');
+
+		const push = createPushSetup({
+			publicKey: 'test-public-key',
+			privateKey: 'test-private-key',
+			contactEmail: 'noreply@example.com',
+			store,
+			logger,
+			transport
+		});
+
+		expect(push.vapidPublicKey).toBe('test-public-key');
+		expect(push.pushSubscriptions).toBe(store);
+		expect(await push.pushSender.sendToUser('ana', notification)).toEqual({
+			delivered: 1,
+			removed: 0,
+			failed: 0
+		});
+		expect(send.mock.calls[0]?.[2].vapid).toEqual(VAPID);
+	});
+
+	it.each([
+		['public key', { publicKey: undefined }],
+		['private key', { privateKey: '' }],
+		['contact email', { contactEmail: undefined }]
+	])('turns push off (no public key, no-op sender) without a %s', async (_, missing) => {
+		const store = createMemoryStore([device('ana', 'phone')]);
+		const { transport, sent } = createFakeTransport();
+
+		const push = createPushSetup({
+			publicKey: 'test-public-key',
+			privateKey: 'test-private-key',
+			contactEmail: 'noreply@example.com',
+			...missing,
+			store,
+			logger,
+			transport
+		});
+
+		expect(push.vapidPublicKey).toBeNull();
+		expect(await push.pushSender.sendToUser('ana', notification)).toEqual({
+			delivered: 0,
+			removed: 0,
+			failed: 0
+		});
+		expect(sent).toEqual([]);
 	});
 });
