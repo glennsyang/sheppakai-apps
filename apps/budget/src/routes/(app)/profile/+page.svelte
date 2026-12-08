@@ -9,6 +9,7 @@
 	import FormMessage from '#lib/components/FormMessage.svelte';
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
+	import PushNotificationsSection from '#lib/components/PushNotificationsSection.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -145,7 +146,7 @@
 	{/if}
 {/snippet}
 
-<PageShell title="Profile" subtitle="Your account details, password and passkeys">
+<PageShell title="Profile" subtitle="Your account details, password, passkeys and notifications">
 	{#if data.loadError}
 		<LoadErrorBanner message={data.loadError} />
 	{/if}
@@ -428,6 +429,14 @@
 			{/if}
 		</div>
 	</section>
+
+	{#if data.vapidPublicKey}
+		<PushNotificationsSection
+			vapidPublicKey={data.vapidPublicKey}
+			pushEndpoints={data.pushEndpoints}
+			loadError={data.pushLoadError}
+		/>
+	{/if}
 </PageShell>
 
 <Dialog.Root

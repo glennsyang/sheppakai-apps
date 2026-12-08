@@ -13,12 +13,14 @@ import * as schema from '../db/schema';
 
 const state = vi.hoisted(() => ({
 	db: undefined as unknown,
-	sendBudgetAlerts: vi.fn<() => Promise<boolean>>()
+	sendToHousehold: vi.fn<(notification: unknown) => Promise<unknown>>()
 }));
 
 vi.mock('$app/env/private', () => ({}));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
-vi.mock('./index', () => ({ sendBudgetAlerts: state.sendBudgetAlerts }));
+vi.mock('#lib/server/push/index.js', () => ({
+	householdPush: { sendToHousehold: state.sendToHousehold }
+}));
 vi.mock('#lib/server/api/require-api-key.js', () => ({
 	requireApiKey: async () => ({ ok: true, apiKeyId: 'key-1', userId: 'user-b' })
 }));
@@ -61,9 +63,10 @@ function apiPost(fields: Record<string, unknown>) {
 }
 
 const ninetyPercentAlert = [
-	expect.stringContaining('Groceries reached 95% of the March 2026 budget'),
-	'Category at 90% of budget',
-	3
+	expect.objectContaining({
+		title: 'Category at 90% of budget',
+		body: expect.stringContaining('Groceries reached 95% of the March 2026 budget')
+	})
 ];
 
 beforeEach(() => {
@@ -88,8 +91,8 @@ beforeEach(() => {
 		})
 		.run();
 	state.db = db;
-	state.sendBudgetAlerts.mockReset();
-	state.sendBudgetAlerts.mockResolvedValue(true);
+	state.sendToHousehold.mockReset();
+	state.sendToHousehold.mockResolvedValue({ delivered: 1, removed: 0, failed: 0 });
 });
 
 describe('Budget alert on the form-action path', () => {
@@ -97,7 +100,7 @@ describe('Budget alert on the form-action path', () => {
 		const result = await actions.create(formEvent('create', { ...expenseFields, amount: 95 }));
 
 		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
-		expect(state.sendBudgetAlerts).toHaveBeenCalledWith(...ninetyPercentAlert);
+		expect(state.sendToHousehold).toHaveBeenCalledWith(...ninetyPercentAlert);
 	});
 
 	it('alerts when an Expense edited on /expenses crosses 90% of the Budget', async () => {
@@ -110,7 +113,7 @@ describe('Budget alert on the form-action path', () => {
 		);
 
 		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
-		expect(state.sendBudgetAlerts).toHaveBeenCalledWith(...ninetyPercentAlert);
+		expect(state.sendToHousehold).toHaveBeenCalledWith(...ninetyPercentAlert);
 	});
 });
 
@@ -119,6 +122,6 @@ describe('Budget alert on the API path', () => {
 		const response = await apiPost({ ...expenseFields, amount: 95 });
 
 		expect(response.status).toBe(201);
-		expect(state.sendBudgetAlerts).toHaveBeenCalledWith(...ninetyPercentAlert);
+		expect(state.sendToHousehold).toHaveBeenCalledWith(...ninetyPercentAlert);
 	});
 });

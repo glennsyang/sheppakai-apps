@@ -1,6 +1,7 @@
 import { getAuthenticatorName } from '@better-auth/passkey';
 import { getBetterAuthErrorMessage } from '@sheppakai/shared/better-auth-errors';
 import { createProfileActions } from '@sheppakai/shared/profile-actions';
+import { createPushActions } from '@sheppakai/shared/push-actions';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
@@ -17,6 +18,7 @@ import { auth } from '#lib/server/auth.js';
 import { accountQueries, userQueries } from '#lib/server/db/queries/index.js';
 import { sendPasswordChangedEmail } from '#lib/server/email/index.js';
 import { logger } from '#lib/server/logger.js';
+import { pushSender, pushSubscriptions, vapidPublicKey } from '#lib/server/push/index.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
@@ -49,10 +51,30 @@ async function loadPasskeys(headers: Headers, userId: string) {
 	}
 }
 
+// The page compares this device's subscription against these endpoints to show on or off. A
+// failure only shows an error in the Notifications section; the rest of Profile still works.
+async function loadPushEndpoints(userId: string) {
+	let pushEndpoints: string[] = [];
+	if (!vapidPublicKey) return { vapidPublicKey, pushEndpoints };
+	try {
+		const devices = await pushSubscriptions.listByUser(userId);
+		pushEndpoints = devices.map((device) => device.endpoint);
+	} catch (err) {
+		logger.error('Failed to load push subscriptions', err, { userId });
+		return {
+			vapidPublicKey,
+			pushEndpoints,
+			pushLoadError: 'Failed to load your notification settings. Please try refreshing the page.'
+		};
+	}
+	return { vapidPublicKey, pushEndpoints };
+}
+
 export const load: PageServerLoad = async ({ locals, request }) => {
 	const currentUser = getUser(locals);
 	const passwordForm = await superValidate(zod4(changePasswordSchema));
 	const passkeyData = await loadPasskeys(request.headers, currentUser.id);
+	const pushData = await loadPushEndpoints(currentUser.id);
 
 	try {
 		// The full user row (for updatedAt) and the account row (for when the password last changed).
@@ -72,7 +94,8 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 			profileForm,
 			passwordForm,
 			passwordUpdatedAt: accountData?.updatedAt || null,
-			...passkeyData
+			...passkeyData,
+			...pushData
 		};
 	} catch (error) {
 		logger.error('Failed to load profile:', error);
@@ -87,6 +110,7 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 			passwordForm,
 			passwordUpdatedAt: null,
 			...passkeyData,
+			...pushData,
 			loadError: 'Failed to load profile details. Please try refreshing the page.'
 		};
 	}
@@ -100,10 +124,19 @@ const profileActions = createProfileActions({
 	logger
 });
 
+// Push Notifications on this device: turn on, turn off, send a test. Shared by every app.
+const pushActions = createPushActions({
+	appName: 'Budget',
+	store: pushSubscriptions,
+	sender: pushSender,
+	logger
+});
+
 // Adding a passkey runs in the browser (WebAuthn); renaming and removing one are plain
 // form posts. Better Auth checks the passkey belongs to the signed-in user.
 export const actions: Actions = {
 	...profileActions,
+	...pushActions,
 	renamePasskey: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(renamePasskeySchema));
 		if (!form.valid) return invalidForm(form);

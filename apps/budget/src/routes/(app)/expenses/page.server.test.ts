@@ -18,6 +18,9 @@ const { scanReceiptMock, isEnabledMock, findAllCategoriesMock, loggerMock } = vi
 vi.mock('$app/env/private', () => ({}));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: vi.fn<() => void>() }));
 vi.mock('#lib/server/logger.js', () => ({ logger: loggerMock }));
+vi.mock('#lib/server/push/index.js', () => ({
+	householdPush: { sendToHousehold: vi.fn<() => Promise<unknown>>() }
+}));
 vi.mock('#lib/server/db/queries/index.js', () => ({
 	budgetQueries: {},
 	expenseQueries: {},

@@ -211,6 +211,13 @@
 			"when": 1795557098106,
 			"tag": "0029_budget_unique_category_period",
 			"breakpoints": true
+		},
+		{
+			"idx": 30,
+			"version": "6",
+			"when": 1796751705620,
+			"tag": "0030_push_subscription",
+			"breakpoints": true
 		}
 	]
 }

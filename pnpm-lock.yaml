@@ -218,6 +218,9 @@ importers:
       sveltekit-rate-limiter:
         specifier: 'catalog:'
         version: 0.8.0(@sveltejs/kit@3.5.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.60.2)(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
+      web-push:
+        specifier: 'catalog:'
+        version: 4.0.0
     devDependencies:
       '@fontsource-variable/inter':
         specifier: ^5.3.1
@@ -261,6 +264,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
+      '@types/web-push':
+        specifier: 'catalog:'
+        version: 3.6.4
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
