@@ -44,10 +44,9 @@ export const visitTodayReminderJob: NotificationJob<NextVisitCandidate> = {
 			logSubject: buildVisitTodayReminderSubject(person.name),
 			email: buildVisitTodayReminderEmail(owner.name, person.name, formattedDate),
 			push: {
-				message: `You have a visit with ${person.name} today, ${formattedDate}.`,
 				title: 'Synapse - Visit Today',
-				tags: 'busts_in_silhouette',
-				priority: 3
+				body: `You have a visit with ${person.name} today, ${formattedDate}.`,
+				url: `/visits/${person.id}`
 			}
 		};
 	}
@@ -73,10 +72,9 @@ export const scheduledVisitReminderJob: NotificationJob<NextVisitCandidate> = {
 			logSubject: buildScheduledVisitReminderSubject(person.name),
 			email: buildScheduledVisitReminderEmail(owner.name, person.name, formattedNextVisitDate),
 			push: {
-				message: `Upcoming visit with ${person.name} is scheduled for ${formattedNextVisitDate}.`,
 				title: 'Synapse - Upcoming Visit',
-				tags: 'calendar',
-				priority: 3
+				body: `Upcoming visit with ${person.name} is scheduled for ${formattedNextVisitDate}.`,
+				url: `/visits/${person.id}`
 			}
 		};
 	}

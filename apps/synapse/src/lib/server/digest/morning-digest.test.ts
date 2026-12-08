@@ -195,7 +195,7 @@ describe('buildMorningDigestTitle', () => {
 		expect(buildMorningDigestTitle(TODAY)).toBe('Morning Digest - Wed, Oct 28');
 	});
 
-	it('is a valid HTTP header value (ntfy sends it as the Title header)', () => {
+	it('is plain ASCII (a valid HTTP header value)', () => {
 		expect(() => new Headers({ Title: buildMorningDigestTitle(TODAY) })).not.toThrow();
 	});
 });

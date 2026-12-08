@@ -62,7 +62,6 @@ jobs:
       BREVO_FROM_ADDRESS: e2e@example.com
       # Unreachable on purpose: alert pings fail fast and are caught by sendNtfy.
       AUTH_ALERTS_URL: http://127.0.0.1:9/e2e-auth-alerts
-      REMINDER_ALERTS_URL: http://127.0.0.1:9/e2e-reminder-alerts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

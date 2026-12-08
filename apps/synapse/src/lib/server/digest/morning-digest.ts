@@ -6,7 +6,6 @@ import type { TasksDueTodayTaskSummary } from '../email/tasks-due-today-digest';
 import { formatVisitWarningDate } from '../email/visit-warning-utils';
 
 export const MORNING_DIGEST_NOTIFICATION_TYPE = 'morning_digest';
-export const MORNING_DIGEST_TAGS = 'sunrise';
 export const DEFAULT_MORNING_DIGEST_TIME = '06:00';
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -96,7 +95,7 @@ export function isMorningDigestDue(
 	return isWithinDailyDigestWindow(currentHour, currentMinute, sendTime, MINUTES_PER_DAY);
 }
 
-/** Plain ASCII: ntfy takes the title as an HTTP header, which rejects characters like an en dash. */
+/** Plain ASCII, kept from when ntfy sent the title as an HTTP header (no en dashes). */
 export function buildMorningDigestTitle(dateString: string): string {
 	return `Morning Digest - ${formatDateMedium(dateString)}`;
 }

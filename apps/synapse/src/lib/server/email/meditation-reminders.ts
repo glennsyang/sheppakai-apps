@@ -35,9 +35,9 @@ export const meditationReminderJob: NotificationJob<MeditationReminderCandidate>
 		logSubject: 'Time for your meditation practice',
 		email: buildMeditationReminderEmail(owner.name, routine.title, schedule.time),
 		push: {
-			message: `Meditation reminder: ${routine.title} at ${schedule.time}.`,
 			title: 'Meditation Reminder',
-			tags: 'lotus_position_man'
+			body: `Meditation reminder: ${routine.title} at ${schedule.time}.`,
+			url: '/meditation'
 		}
 	})
 };

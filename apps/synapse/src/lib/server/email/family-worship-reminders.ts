@@ -19,7 +19,6 @@ const LOGGING_REMINDER_NOTIFICATION_TYPE = 'family_worship_logging_reminder';
 const PLANNING_REMINDER_WEEKDAY = 1; // Monday
 const PLANNING_REMINDER_TIME = '17:00';
 const LOGGING_REMINDER_TIME = '09:00';
-const FAMILY_WORSHIP_TAGS = 'open_book';
 
 /** Once per user per week: the entity is the week's Monday, and a week is seven days. */
 const ONCE_PER_WEEK = { days: 7 };
@@ -33,8 +32,11 @@ type WeekCandidate = {
 	topicTitle: string | null;
 };
 
+const FAMILY_WORSHIP_PATH = '/family-worship';
+
+/** Absolute, for the email link; the push opens the path in the installed app. */
 function familyWorshipUrl(): string {
-	return new URL('/family-worship', BETTER_AUTH_BASE_URL).href;
+	return new URL(FAMILY_WORSHIP_PATH, BETTER_AUTH_BASE_URL).href;
 }
 
 /** Users who use Family Worship: anyone with at least one topic. */
@@ -71,12 +73,11 @@ export const planningReminderJob: NotificationJob<WeekCandidate> = {
 		logSubject: 'Planning Reminder',
 		email: buildPlanningReminderEmail(owner.name, topicTitle, familyWorshipUrl()),
 		push: {
-			message: topicTitle
+			title: 'Synapse - Plan Family Worship',
+			body: topicTitle
 				? `This week isn't planned yet. Next in your Topic Queue: ${topicTitle}.`
 				: "This week isn't planned yet. Choose a topic for family worship.",
-			title: 'Synapse - Plan Family Worship',
-			tags: FAMILY_WORSHIP_TAGS,
-			click: familyWorshipUrl()
+			url: FAMILY_WORSHIP_PATH
 		}
 	})
 };
@@ -113,12 +114,11 @@ export const loggingReminderJob: NotificationJob<WeekCandidate> = {
 		logSubject: 'Logging Reminder',
 		email: buildLoggingReminderEmail(owner.name, topicTitle, familyWorshipUrl()),
 		push: {
-			message: topicTitle
+			title: 'Synapse - Log Family Worship',
+			body: topicTitle
 				? `No family worship session logged this week. Planned topic: ${topicTitle}.`
 				: 'No family worship session logged this week. Log it, or mark it as a Skipped Week.',
-			title: 'Synapse - Log Family Worship',
-			tags: FAMILY_WORSHIP_TAGS,
-			click: familyWorshipUrl()
+			url: FAMILY_WORSHIP_PATH
 		}
 	})
 };

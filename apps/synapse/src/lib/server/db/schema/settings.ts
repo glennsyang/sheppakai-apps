@@ -35,7 +35,7 @@ export const dashboardGoalSettingsRelations = relations(dashboardGoalSettings, (
 
 /**
  * Morning Digest Settings
- * Per-user opt-in and Pacific send time (HH:MM) for the combined morning ntfy digest.
+ * Per-user opt-in and Pacific send time (HH:MM) for the combined morning digest push.
  * A user without a row gets the digest at the default time.
  */
 export const morningDigestSettings = sqliteTable('morning_digest_settings', {

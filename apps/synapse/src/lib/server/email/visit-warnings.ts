@@ -51,13 +51,12 @@ export const visitWarningJob: NotificationJob<VisitWarningCandidate> = {
 			warningStatus
 		),
 		push: {
-			message:
+			title: 'Synapse - Visit Warning',
+			body:
 				warningStatus === 'critical'
 					? `Critical visit warning: ${person.name} needs a visit.`
 					: `Visit warning: ${person.name} is due for a visit.`,
-			title: 'Synapse - Visit Warning',
-			tags: 'busts_in_silhouette',
-			priority: warningStatus === 'critical' ? 4 : 3
+			url: `/visits/${person.id}`
 		}
 	})
 };

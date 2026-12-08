@@ -12,11 +12,13 @@ import {
 	buildMorningDigestTitle,
 	isMorningDigestDue,
 	MORNING_DIGEST_NOTIFICATION_TYPE,
-	MORNING_DIGEST_TAGS,
 	type DigestBill,
 	type DigestVisit
 } from './morning-digest';
 import { fetchBillsDueThisWeek, fetchTonightsDinner } from './remote-sections';
+
+/** The Daily Agenda tab: the digest leads with today's agenda. */
+const DAILY_AGENDA_PATH = '/tasks?tab=agenda';
 
 type MorningDigestCandidate = { id: string; email: string; name: string };
 
@@ -118,7 +120,7 @@ export const morningDigestJob: NotificationJob<MorningDigestCandidate> = {
 
 		return {
 			logSubject: title,
-			push: message ? { message, title, tags: MORNING_DIGEST_TAGS } : undefined
+			push: message ? { title, body: message, url: DAILY_AGENDA_PATH } : undefined
 		};
 	}
 };

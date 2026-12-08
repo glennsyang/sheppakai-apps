@@ -30,15 +30,18 @@ export function contextAt(db: Db, iso: string): JobContext {
 	return { db, clock: createJobClock(new Date(iso)) };
 }
 
+/** A push the fake Notifier was asked to send, with the user it was for. */
+type RecordedPush = PushMessage & { userId: string };
+
 export type FakeNotifier = Notifier & {
 	emails: EmailMessage[];
-	pushes: PushMessage[];
+	pushes: RecordedPush[];
 	reset(): void;
 };
 
 export function createFakeNotifier({ failEmailTo }: { failEmailTo?: string } = {}): FakeNotifier {
 	const emails: EmailMessage[] = [];
-	const pushes: PushMessage[] = [];
+	const pushes: RecordedPush[] = [];
 	return {
 		emails,
 		pushes,
@@ -46,8 +49,8 @@ export function createFakeNotifier({ failEmailTo }: { failEmailTo?: string } = {
 			if (message.to === failEmailTo) throw new Error(`Brevo rejected ${message.to}`);
 			emails.push(message);
 		},
-		async push(message) {
-			pushes.push(message);
+		async push(recipient, message) {
+			pushes.push({ userId: recipient.id, ...message });
 			return true;
 		},
 		reset() {
