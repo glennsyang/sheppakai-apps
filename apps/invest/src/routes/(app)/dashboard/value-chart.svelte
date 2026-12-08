@@ -3,7 +3,6 @@
 	import { curveLinear } from 'd3-shape';
 	import { LineChart, Spline } from 'layerchart';
 
-	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
@@ -22,7 +21,7 @@
 	let range = $state<ChartRange>('1Y');
 
 	const chartConfig = {
-		value: { label: 'Value', color: 'var(--chart-1)' },
+		value: { label: 'Value', color: 'var(--primary)' },
 		cost: { label: 'Cost', color: 'var(--muted-foreground)' }
 	} satisfies Chart.ChartConfig;
 
@@ -50,29 +49,29 @@
 		date.toLocaleDateString('en-CA', { ...options, timeZone: 'UTC' });
 </script>
 
-<Card.Root class="gap-4">
-	<Card.Header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+<section class="border-rule flex flex-col gap-4 border-t-2 pt-3">
+	<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 		<div class="grid gap-1">
-			<Card.Title class="text-base tracking-tight">Portfolio value (CAD)</Card.Title>
-			<Card.Description>
+			<h2 class="text-lg leading-tight font-bold [font-stretch:80%]">Portfolio value (CAD)</h2>
+			<p class="text-muted-foreground text-sm">
 				Value against Cost, {longRange ? 'weekly' : 'daily'}
-			</Card.Description>
+			</p>
 		</div>
 		<Tabs.Root bind:value={() => range, (v) => (range = v as ChartRange)}>
-			<Tabs.List class="h-9" aria-label="Chart range">
+			<Tabs.List aria-label="Chart range">
 				{#each CHART_RANGES as option (option)}
-					<Tabs.Trigger value={option} class="px-2.5">{option}</Tabs.Trigger>
+					<Tabs.Trigger value={option}>{option}</Tabs.Trigger>
 				{/each}
 			</Tabs.List>
 		</Tabs.Root>
-	</Card.Header>
-	<Card.Content>
+	</div>
+	<div>
 		{#if data.length < 2}
 			<p class="text-muted-foreground flex h-64 items-center justify-center text-sm sm:h-72">
 				Not enough price history to chart this range yet.
 			</p>
 		{:else}
-			<Chart.Container config={chartConfig} class="aspect-auto h-64 w-full sm:h-72">
+			<Chart.Container config={chartConfig} class="aspect-auto h-64 w-full ps-12 sm:h-72">
 				<LineChart
 					{data}
 					x="date"
@@ -121,9 +120,11 @@
 				</LineChart>
 			</Chart.Container>
 		{/if}
-	</Card.Content>
+	</div>
 	{#if partial || earlierHistory}
-		<Card.Footer class="text-muted-foreground flex-col items-start gap-1 text-xs">
+		<div
+			class="text-muted-foreground border-border flex flex-col items-start gap-1 border-t pt-2 text-xs"
+		>
 			{#if partial}
 				<p>
 					Value leaves out Holdings with no price yet on some of these dates, so it reads low until
@@ -136,6 +137,6 @@
 					Transactions before then.
 				</p>
 			{/if}
-		</Card.Footer>
+		</div>
 	{/if}
-</Card.Root>
+</section>

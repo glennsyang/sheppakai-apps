@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: 'admin-by-id' }));
+vi.mock('#lib/server/publication.js', () => ({ publication: () => null }));
 
 const { load } = await import('./+layout.server');
 

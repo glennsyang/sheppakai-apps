@@ -1,0 +1,509 @@
+{
+	"schemaVersion": 2,
+	"generatedAt": "2026-12-08T00:53:59.758Z",
+	"title": "Design System: Sheppakai Invest",
+	"extensions": {
+		"colorMeta": {
+			"rail-green-band": {
+				"role": "primary",
+				"displayName": "Rail-Green Band",
+				"canonical": "oklch(0.31 0.05 170)",
+				"dark": "oklch(0.3 0.055 170)",
+				"tonalRamp": [
+					"oklch(0.15 0.03 170)",
+					"oklch(0.22 0.04 170)",
+					"oklch(0.31 0.05 170)",
+					"oklch(0.42 0.055 170)",
+					"oklch(0.54 0.05 170)",
+					"oklch(0.67 0.04 170)",
+					"oklch(0.81 0.025 170)",
+					"oklch(0.95 0.01 170)"
+				]
+			},
+			"band-ink": {
+				"role": "primary",
+				"displayName": "Band Ink",
+				"canonical": "oklch(0.975 0.006 150)",
+				"dark": "oklch(0.96 0.008 150)"
+			},
+			"band-muted": {
+				"role": "primary",
+				"displayName": "Band Muted",
+				"canonical": "oklch(0.8 0.035 165)",
+				"dark": "oklch(0.76 0.035 165)"
+			},
+			"band-accent": {
+				"role": "primary",
+				"displayName": "Band Accent",
+				"canonical": "oklch(0.37 0.055 170)",
+				"dark": "oklch(0.36 0.06 170)"
+			},
+			"depot-green": {
+				"role": "primary",
+				"displayName": "Depot Green",
+				"canonical": "oklch(0.335 0.052 170)",
+				"dark": "oklch(0.82 0.07 160)",
+				"tonalRamp": [
+					"oklch(0.15 0.03 170)",
+					"oklch(0.24 0.045 170)",
+					"oklch(0.335 0.052 170)",
+					"oklch(0.45 0.06 168)",
+					"oklch(0.57 0.065 165)",
+					"oklch(0.69 0.06 162)",
+					"oklch(0.82 0.045 160)",
+					"oklch(0.95 0.015 155)"
+				]
+			},
+			"depot-green-foreground": {
+				"role": "primary",
+				"displayName": "Depot Paper",
+				"canonical": "oklch(0.975 0.006 150)",
+				"dark": "oklch(0.2 0.03 170)"
+			},
+			"signal-red": {
+				"role": "secondary",
+				"displayName": "Signal Red",
+				"canonical": "oklch(0.55 0.19 27)",
+				"dark": "oklch(0.72 0.16 27)",
+				"tonalRamp": [
+					"oklch(0.2 0.07 27)",
+					"oklch(0.3 0.11 27)",
+					"oklch(0.42 0.16 27)",
+					"oklch(0.55 0.19 27)",
+					"oklch(0.65 0.17 27)",
+					"oklch(0.75 0.12 27)",
+					"oklch(0.85 0.07 27)",
+					"oklch(0.95 0.025 27)"
+				]
+			},
+			"gain-green": {
+				"role": "tertiary",
+				"displayName": "Gain Green",
+				"canonical": "oklch(0.47 0.1 158)",
+				"dark": "oklch(0.77 0.12 158)"
+			},
+			"loss-oxide": {
+				"role": "tertiary",
+				"displayName": "Loss Oxide",
+				"canonical": "oklch(0.52 0.16 32)",
+				"dark": "oklch(0.7 0.15 32)"
+			},
+			"lamp-amber": {
+				"role": "tertiary",
+				"displayName": "Lamp Amber",
+				"canonical": "oklch(0.58 0.13 68)",
+				"dark": "oklch(0.8 0.12 75)"
+			},
+			"table-paper": {
+				"role": "neutral",
+				"displayName": "Table Paper",
+				"canonical": "oklch(0.974 0.004 150)",
+				"dark": "oklch(0.165 0.008 170)",
+				"tonalRamp": [
+					"oklch(0.15 0.008 165)",
+					"oklch(0.25 0.01 165)",
+					"oklch(0.38 0.012 160)",
+					"oklch(0.5 0.012 158)",
+					"oklch(0.63 0.01 155)",
+					"oklch(0.76 0.008 155)",
+					"oklch(0.885 0.008 155)",
+					"oklch(0.974 0.004 150)"
+				]
+			},
+			"card-paper": {
+				"role": "neutral",
+				"displayName": "Card Paper",
+				"canonical": "oklch(0.988 0.003 150)",
+				"dark": "oklch(0.2 0.013 170)"
+			},
+			"timetable-ink": {
+				"role": "neutral",
+				"displayName": "Timetable Ink",
+				"canonical": "oklch(0.205 0.008 165)",
+				"dark": "oklch(0.935 0.008 150)"
+			},
+			"ink-rule": {
+				"role": "neutral",
+				"displayName": "Ink Rule",
+				"canonical": "oklch(0.205 0.008 165)",
+				"dark": "oklch(0.935 0.008 150)"
+			},
+			"muted-ink": {
+				"role": "neutral",
+				"displayName": "Muted Ink",
+				"canonical": "oklch(0.45 0.012 165)",
+				"dark": "oklch(0.72 0.016 160)"
+			},
+			"hairline": {
+				"role": "neutral",
+				"displayName": "Hairline",
+				"canonical": "oklch(0.885 0.008 155)",
+				"dark": "oklch(1 0 0 / 10%)"
+			},
+			"field-stroke": {
+				"role": "neutral",
+				"displayName": "Field Stroke",
+				"canonical": "oklch(0.84 0.01 160)",
+				"dark": "oklch(1 0 0 / 16%)"
+			},
+			"secondary-paper": {
+				"role": "neutral",
+				"displayName": "Secondary Paper",
+				"canonical": "oklch(0.935 0.008 160)",
+				"dark": "oklch(0.25 0.016 170)"
+			},
+			"muted-paper": {
+				"role": "neutral",
+				"displayName": "Muted Paper",
+				"canonical": "oklch(0.94 0.006 155)",
+				"dark": "oklch(0.235 0.014 170)"
+			},
+			"accent-wash": {
+				"role": "neutral",
+				"displayName": "Accent Wash",
+				"canonical": "oklch(0.925 0.018 165)",
+				"dark": "oklch(0.27 0.03 170)"
+			},
+			"focus-ring": {
+				"role": "neutral",
+				"displayName": "Focus Ring",
+				"canonical": "oklch(0.48 0.08 170)",
+				"dark": "oklch(0.7 0.08 165)"
+			},
+			"track": {
+				"role": "neutral",
+				"displayName": "Track",
+				"canonical": "oklch(0.92 0.006 155)",
+				"dark": "oklch(1 0 0 / 9%)"
+			},
+			"account-1": {
+				"role": "tertiary",
+				"displayName": "Account Teal",
+				"canonical": "oklch(0.52 0.085 175)",
+				"dark": "oklch(0.72 0.09 175)"
+			},
+			"account-2": {
+				"role": "tertiary",
+				"displayName": "Account Ochre",
+				"canonical": "oklch(0.64 0.12 75)",
+				"dark": "oklch(0.8 0.11 78)"
+			},
+			"account-3": {
+				"role": "tertiary",
+				"displayName": "Account Indigo",
+				"canonical": "oklch(0.5 0.12 275)",
+				"dark": "oklch(0.72 0.11 275)"
+			},
+			"account-4": {
+				"role": "tertiary",
+				"displayName": "Account Brick",
+				"canonical": "oklch(0.56 0.14 35)",
+				"dark": "oklch(0.72 0.13 38)"
+			},
+			"account-5": {
+				"role": "tertiary",
+				"displayName": "Account Steel",
+				"canonical": "oklch(0.56 0.09 235)",
+				"dark": "oklch(0.73 0.09 235)"
+			},
+			"account-6": {
+				"role": "tertiary",
+				"displayName": "Account Plum",
+				"canonical": "oklch(0.52 0.12 340)",
+				"dark": "oklch(0.72 0.11 340)"
+			},
+			"account-7": {
+				"role": "tertiary",
+				"displayName": "Account Moss",
+				"canonical": "oklch(0.6 0.1 125)",
+				"dark": "oklch(0.78 0.1 125)"
+			},
+			"account-8": {
+				"role": "tertiary",
+				"displayName": "Account Grey",
+				"canonical": "oklch(0.55 0.02 160)",
+				"dark": "oklch(0.68 0.02 160)"
+			}
+		},
+		"typographyMeta": {
+			"display-lg": {
+				"displayName": "Display (lg)",
+				"band": "figures",
+				"purpose": "Portfolio CAD value from lg (5.75rem)."
+			},
+			"display-md": {
+				"displayName": "Display (sm)",
+				"band": "figures",
+				"purpose": "Portfolio CAD value from sm (4.5rem)."
+			},
+			"display-sm": {
+				"displayName": "Display (phone)",
+				"band": "figures",
+				"purpose": "Portfolio CAD value on phones (3.5rem); cents at 0.4em in Muted Ink."
+			},
+			"figure": {
+				"displayName": "Figure",
+				"band": "figures",
+				"purpose": "Headline figures beside the value: total return, dividends, realized (1.75rem from sm)."
+			},
+			"cover-lg": {
+				"displayName": "Cover (sm+)",
+				"band": "heads",
+				"purpose": "Landing headline from sm (3.5rem, 78% width)."
+			},
+			"cover": {
+				"displayName": "Cover",
+				"band": "heads",
+				"purpose": "Landing headline on phones (2.5rem, 78% width)."
+			},
+			"headline-lg": {
+				"displayName": "Headline (sm+)",
+				"band": "heads",
+				"purpose": "PageShell titles from sm (2.25rem)."
+			},
+			"headline": {
+				"displayName": "Headline",
+				"band": "heads",
+				"purpose": "PageShell titles on phones and the auth sheet title (1.875rem)."
+			},
+			"wordmark": {
+				"displayName": "Wordmark",
+				"band": "heads",
+				"purpose": "BrandMark only, 62% width caps."
+			},
+			"title": {
+				"displayName": "Title",
+				"band": "heads",
+				"purpose": "SectionHeader and chart heads."
+			},
+			"line": {
+				"displayName": "Line",
+				"band": "reading",
+				"purpose": "Band section nav, fired-alert and pending-split lines (0.9375rem)."
+			},
+			"body": {
+				"displayName": "Body",
+				"band": "reading",
+				"purpose": "Table cells, subtitles (max 65ch), buttons, inputs."
+			},
+			"tab": {
+				"displayName": "Tab",
+				"band": "printed caps",
+				"purpose": "Tab triggers via the unlayered tabs-trigger rule (0.8125rem)."
+			},
+			"label": {
+				"displayName": "Label",
+				"band": "printed caps",
+				"purpose": "label-caps utility: column heads, figure labels, toggles, admin section nav, auth labels."
+			},
+			"stamp": {
+				"displayName": "Stamp",
+				"band": "printed caps",
+				"purpose": "Desktop publication stamp; mobile tab bar labels (0.6875rem)."
+			},
+			"micro": {
+				"displayName": "Micro",
+				"band": "printed caps",
+				"purpose": "Phone publication stamp; price-chart buy/sell marker letters (0.625rem; 10px literal in price-chart)."
+			}
+		},
+		"shadows": [
+			{
+				"name": "elev-xs",
+				"value": "0 0 0 0 transparent",
+				"purpose": "Zeroes shadcn shadow-xs on buttons, inputs and tabs."
+			},
+			{
+				"name": "elev-sm",
+				"value": "0 0 0 0 transparent",
+				"purpose": "Zeroes shadcn shadow-sm."
+			},
+			{
+				"name": "elev-md",
+				"value": "0 6px 20px -6px oklch(0.2 0.03 170 / 0.22)",
+				"dark": "0 8px 24px -6px oklch(0 0 0 / 0.55)",
+				"purpose": "Overlay lift for menus, popovers and dialogs only."
+			}
+		],
+		"motion": [
+			{
+				"name": "recede",
+				"value": "opacity 200ms",
+				"purpose": "Unselected Accounts' columns and rows fade to 35% when filtering."
+			}
+		],
+		"breakpoints": [
+			{
+				"name": "sm",
+				"value": "640px",
+				"note": "Flat Holdings table replaces the phone list; gutters 24px."
+			},
+			{
+				"name": "md",
+				"value": "768px",
+				"note": "Band nav appears and band becomes 64px; mobile tab bar hidden."
+			},
+			{
+				"name": "lg",
+				"value": "1024px",
+				"note": "Holdings timetable with Account column groups; two-column dashboard head; gutters 32px."
+			},
+			{
+				"name": "xl",
+				"value": "1280px",
+				"note": "Publication stamp moves to the band's right side."
+			}
+		]
+	},
+	"components": [
+		{
+			"name": "App Band",
+			"kind": "nav",
+			"refersTo": "app-band",
+			"description": "Rail-green band on every app page: wordmark, sections with a 3px underline on the current one, publication stamp, the one primary action.",
+			"html": "<header class=\"ds-band\"><a class=\"ds-band-mark\" href=\"#\"><b>Sheppakai</b> <span>Invest</span></a><nav><a class=\"ds-band-link is-active\" href=\"#\">Portfolio</a><a class=\"ds-band-link\" href=\"#\">Transactions</a><a class=\"ds-band-link\" href=\"#\">Accounts</a></nav><p class=\"ds-band-stamp\">Published <em>Dec 6, 8:00 p.m.</em> · closes of <em>Mon, Dec 7</em></p><a class=\"ds-band-action\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Add transaction</a></header>",
+			"css": ".ds-band { display: flex; align-items: center; gap: 32px; height: 64px; padding: 0 32px; background: var(--band, oklch(0.31 0.05 170)); color: var(--band-foreground, oklch(0.975 0.006 150)); font-family: 'Archivo Variable', ui-sans-serif, sans-serif; } .ds-band nav { display: flex; gap: 24px; align-self: stretch; } .ds-band-mark { color: inherit; text-decoration: none; text-transform: uppercase; font-size: 1.375rem; letter-spacing: 0.02em; font-stretch: 62%; } .ds-band-mark b { font-weight: 800; } .ds-band-mark span { opacity: 0.7; } .ds-band-link { display: flex; align-items: center; padding-top: 3px; border-bottom: 3px solid transparent; color: var(--band-muted, oklch(0.8 0.035 165)); font-size: 0.9375rem; font-weight: 500; text-decoration: none; } .ds-band-link:hover { color: var(--band-foreground, oklch(0.975 0.006 150)); } .ds-band-link.is-active { color: var(--band-foreground, oklch(0.975 0.006 150)); border-bottom-color: currentColor; } .ds-band-stamp { margin: 0 16px 0 auto; font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.09em; text-transform: uppercase; font-stretch: 85%; color: var(--band-muted, oklch(0.8 0.035 165)); } .ds-band-stamp em { font-style: normal; color: var(--band-foreground, oklch(0.975 0.006 150)); } .ds-band-action { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 0; background: var(--band-foreground, oklch(0.975 0.006 150)); color: var(--band, oklch(0.31 0.05 170)); font-size: 0.875rem; font-weight: 600; text-decoration: none; } .ds-band-action:hover { background: #fff; } .ds-band-action:focus-visible, .ds-band-link:focus-visible { outline: 2px solid oklch(0.975 0.006 150 / 0.6); outline-offset: 2px; }"
+		},
+		{
+			"name": "Primary Button",
+			"kind": "button",
+			"refersTo": "button-primary",
+			"description": "Depot Green fill, 2px corners, flat.",
+			"html": "<button class=\"ds-btn-primary\">Accept</button>",
+			"css": ".ds-btn-primary { height: 36px; padding: 8px 16px; border: 0; border-radius: 2px; background: var(--primary, oklch(0.335 0.052 170)); color: var(--primary-foreground, oklch(0.975 0.006 150)); font: 500 0.875rem 'Archivo Variable', ui-sans-serif, sans-serif; cursor: pointer; transition: background 0.15s; } .ds-btn-primary:hover { background: color-mix(in oklch, var(--primary, oklch(0.335 0.052 170)) 90%, transparent); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.48 0.08 170)) 50%, transparent); }"
+		},
+		{
+			"name": "Outline Button",
+			"kind": "button",
+			"refersTo": "button-outline",
+			"description": "Field Stroke outline on the paper, ink text.",
+			"html": "<button class=\"ds-btn-outline\">Dismiss</button>",
+			"css": ".ds-btn-outline { height: 36px; padding: 8px 16px; border: 1px solid var(--input, oklch(0.84 0.01 160)); border-radius: 2px; background: var(--background, oklch(0.974 0.004 150)); color: var(--foreground, oklch(0.205 0.008 165)); font: 500 0.875rem 'Archivo Variable', ui-sans-serif, sans-serif; cursor: pointer; } .ds-btn-outline:hover { background: var(--accent, oklch(0.925 0.018 165)); } .ds-btn-outline:focus-visible { outline: none; border-color: var(--ring, oklch(0.48 0.08 170)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.48 0.08 170)) 50%, transparent); }"
+		},
+		{
+			"name": "Account Filter Chips",
+			"kind": "chip",
+			"refersTo": "account-chip",
+			"description": "Small buttons carrying each Account's wheel hue swatch, name and CAD value; selected is Depot Green.",
+			"html": "<div class=\"ds-chips\"><button class=\"ds-chip is-on\" aria-pressed=\"true\">All accounts</button><button class=\"ds-chip\" aria-pressed=\"false\"><i style=\"background: oklch(0.52 0.085 175)\"></i>RRSP <span>129,143.80</span></button><button class=\"ds-chip\" aria-pressed=\"false\"><i style=\"background: oklch(0.64 0.12 75)\"></i>TFSA <span>185,600.20</span></button></div>",
+			"css": ".ds-chips { display: flex; gap: 8px; flex-wrap: wrap; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--input, oklch(0.84 0.01 160)); border-radius: 2px; background: var(--background, oklch(0.974 0.004 150)); color: var(--foreground, oklch(0.205 0.008 165)); font: 500 0.875rem 'Archivo Variable', ui-sans-serif, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; } .ds-chip i { width: 10px; height: 10px; border-radius: 1px; } .ds-chip span { opacity: 0.7; } .ds-chip:hover { background: var(--accent, oklch(0.925 0.018 165)); } .ds-chip.is-on { background: var(--primary, oklch(0.335 0.052 170)); border-color: transparent; color: var(--primary-foreground, oklch(0.975 0.006 150)); } .ds-chip:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.48 0.08 170)) 50%, transparent); }"
+		},
+		{
+			"name": "Input",
+			"kind": "input",
+			"refersTo": "input",
+			"description": "36px field, 1px Field Stroke, 2px corners; auth labels in condensed caps.",
+			"html": "<label class=\"ds-field\"><span>Email</span><input class=\"ds-input\" placeholder=\"you@example.com\"></label>",
+			"css": ".ds-field { display: grid; gap: 6px; font-family: 'Archivo Variable', ui-sans-serif, sans-serif; } .ds-field span { font-size: 0.75rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; font-stretch: 72%; } .ds-input { height: 36px; padding: 0 12px; border: 1px solid var(--input, oklch(0.84 0.01 160)); border-radius: 2px; background: transparent; color: var(--foreground, oklch(0.205 0.008 165)); font: 500 0.875rem 'Archivo Variable', ui-sans-serif, sans-serif; } .ds-input::placeholder { color: var(--muted-foreground, oklch(0.45 0.012 165)); } .ds-input:focus-visible { outline: none; border-color: var(--ring, oklch(0.48 0.08 170)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.48 0.08 170)) 50%, transparent); }"
+		},
+		{
+			"name": "Underline Tabs",
+			"kind": "nav",
+			"refersTo": "tab",
+			"description": "Condensed caps, no well, 3px ink underline on the active tab.",
+			"html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab is-active\" role=\"tab\" aria-selected=\"true\">Holdings (9)</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Dividends</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Watchlist (0)</button></div>",
+			"css": ".ds-tabs { display: flex; gap: 20px; } .ds-tab { padding: 6px 0 4px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted-foreground, oklch(0.45 0.012 165)); font: 650 0.8125rem 'Archivo Variable', ui-sans-serif, sans-serif; font-stretch: 72%; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; } .ds-tab:hover { color: var(--foreground, oklch(0.205 0.008 165)); } .ds-tab.is-active { color: var(--foreground, oklch(0.205 0.008 165)); border-bottom-color: var(--rule, oklch(0.205 0.008 165)); } .ds-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.48 0.08 170)) 50%, transparent); }"
+		},
+		{
+			"name": "Holdings Timetable",
+			"kind": "custom",
+			"refersTo": "table-head",
+			"description": "Account column groups under hue underlines, condensed-caps heads over an ink rule, hairline rows, reference marks and a printed key.",
+			"html": "<div class=\"ds-tt\"><table><thead><tr class=\"ds-tt-groups\"><th></th><th colspan=\"2\" style=\"border-bottom-color: oklch(0.52 0.085 175)\">RRSP</th><th colspan=\"2\" style=\"border-bottom-color: oklch(0.64 0.12 75)\">TFSA</th><th colspan=\"2\" class=\"ds-tt-all\">All accounts</th></tr><tr><th>Security</th><th class=\"ds-sep\">Qty</th><th>Value</th><th class=\"ds-sep\">Qty</th><th>Value</th><th class=\"ds-sep\">Close</th><th>Today</th></tr></thead><tbody><tr><td><b>XEQT</b> <small>TSX</small></td><td class=\"ds-sep\">3020</td><td>101,170.00</td><td class=\"ds-sep\">2140</td><td>71,690.00</td><td class=\"ds-sep\">33.50 <small>CAD</small></td><td class=\"ds-loss\">−1,496.40</td></tr><tr><td><b>SHOP</b> <small>TSX</small> <span class=\"ds-mark\">†</span></td><td class=\"ds-sep ds-dim\">—</td><td class=\"ds-dim\">—</td><td class=\"ds-sep\">120</td><td>17,714.40</td><td class=\"ds-sep\">147.62 <small>CAD</small></td><td class=\"ds-gain\">+19.20</td></tr></tbody></table><ul class=\"ds-key\"><li><span class=\"ds-mark\">†</span> Alert fired at the latest Daily update</li></ul></div>",
+			"css": ".ds-tt { border-top: 2px solid var(--rule, oklch(0.205 0.008 165)); font-family: 'Archivo Variable', ui-sans-serif, sans-serif; font-variant-numeric: tabular-nums; color: var(--foreground, oklch(0.205 0.008 165)); } .ds-tt table { width: 100%; border-collapse: collapse; font-size: 0.875rem; } .ds-tt th { padding: 8px; text-align: right; font-size: 0.75rem; font-weight: 650; font-stretch: 72%; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground, oklch(0.45 0.012 165)); } .ds-tt th:first-child, .ds-tt td:first-child { text-align: left; } .ds-tt-groups th { text-align: center; border-bottom: 3px solid transparent; padding: 12px 8px 6px; } .ds-tt-groups th.ds-tt-all { border-bottom-color: var(--rule, oklch(0.205 0.008 165)); } .ds-tt thead tr:last-child { border-bottom: 1px solid var(--rule, oklch(0.205 0.008 165)); } .ds-tt td { padding: 14px 8px; text-align: right; border-bottom: 1px solid var(--border, oklch(0.885 0.008 155)); } .ds-tt tbody tr:hover { background: color-mix(in oklch, var(--muted, oklch(0.94 0.006 155)) 50%, transparent); } .ds-tt .ds-sep { border-left: 1px solid var(--border, oklch(0.885 0.008 155)); } .ds-tt small { font-size: 0.75rem; color: var(--muted-foreground, oklch(0.45 0.012 165)); } .ds-dim { color: var(--muted-foreground, oklch(0.45 0.012 165)); } .ds-gain { color: var(--positive, oklch(0.47 0.1 158)); } .ds-loss { color: var(--destructive, oklch(0.52 0.16 32)); } .ds-mark { color: var(--mark, oklch(0.55 0.19 27)); font-weight: 700; font-variant-numeric: normal; } .ds-key { display: flex; gap: 32px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.75rem; color: var(--muted-foreground, oklch(0.45 0.012 165)); }"
+		},
+		{
+			"name": "Fired Alert Line",
+			"kind": "custom",
+			"refersTo": "reference-mark",
+			"description": "A notice as one line between hairlines, led by a signal-red reference mark; never a card or banner.",
+			"html": "<p class=\"ds-notice\"><span class=\"ds-notice-mark\">†</span><span><b>SHOP</b> closed at <strong>$147.62</strong> <small>CAD</small>, at or below your $148.00 alert. <em>Fired Dec 07, 2026 · <a href=\"#\">re-arm on Alerts</a></em></span></p>",
+			"css": ".ds-notice { display: flex; align-items: baseline; gap: 12px; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--border, oklch(0.885 0.008 155)); font: 400 0.9375rem 'Archivo Variable', ui-sans-serif, sans-serif; color: var(--foreground, oklch(0.205 0.008 165)); } .ds-notice-mark { font-size: 1.125rem; font-weight: 700; color: var(--mark, oklch(0.55 0.19 27)); } .ds-notice strong { font-weight: 600; } .ds-notice small { font-size: 0.75rem; color: var(--muted-foreground, oklch(0.45 0.012 165)); } .ds-notice em { font-style: normal; color: var(--muted-foreground, oklch(0.45 0.012 165)); } .ds-notice a { color: inherit; text-underline-offset: 0.2em; } .ds-notice a:hover { color: var(--foreground, oklch(0.205 0.008 165)); }"
+		},
+		{
+			"name": "Mobile Tab Bar",
+			"kind": "nav",
+			"refersTo": "mobile-tab-bar",
+			"description": "Five slots on the paper under a 2px ink rule; the active slot gets a 3px Depot Green bar on top.",
+			"html": "<nav class=\"ds-mtab\"><a class=\"is-active\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\"><path d=\"M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg>Portfolio</a><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"><path d=\"M8 3 4 7l4 4\"/><path d=\"M4 7h16\"/><path d=\"m16 21 4-4-4-4\"/><path d=\"M20 17H4\"/></svg>Trades</a><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg>Alerts</a></nav>",
+			"css": ".ds-mtab { display: grid; grid-template-columns: repeat(3, 1fr); height: 64px; max-width: 28rem; border-top: 2px solid var(--rule, oklch(0.205 0.008 165)); background: var(--background, oklch(0.974 0.004 150)); font-family: 'Archivo Variable', ui-sans-serif, sans-serif; } .ds-mtab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin-top: -2px; border-top: 3px solid transparent; color: var(--muted-foreground, oklch(0.45 0.012 165)); font-size: 0.6875rem; font-weight: 500; text-decoration: none; } .ds-mtab a.is-active { border-top-color: var(--primary, oklch(0.335 0.052 170)); color: var(--foreground, oklch(0.205 0.008 165)); } .ds-mtab a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.48 0.08 170)) 50%, transparent); }"
+		}
+	],
+	"narrative": {
+		"northStar": "The Rail Timetable",
+		"overview": "The portfolio is published once a day and read like a railway public timetable. A rail-green band runs across the top carrying the wordmark in condensed caps, the sections, the publication stamp (\"Published … · closes of …\") and the one primary action. Under it is cool table paper with black ink: the CAD value set large and light, then a 2px ink rule, then any fired-alert lines, then Holdings set as a timetable whose Accounts are coloured column groups. Notes are not badges or banners; they are printed reference marks († ‡ §) with a key at the foot of the table.\n\nThe density is a timetable's, not a terminal's: fixed tabular cells, one hairline rule system, generous row height (rows of about 52px on desktop), figures at normal width and labels in condensed caps. Nothing is live, nothing pulses, nothing is padded into a tile. Depth comes from rules, not shadows. Dark mode is the night timetable: the paper turns green-black, the band stays rail green, the rules and marks keep their jobs.\n\nInvest has its own identity inside the Sheppakai family. It explicitly rejects the sidebar-plus-KPI-cards dashboard and the pill tabs that budget ships, and it never uses a cream or warm paper ground.",
+		"keyCharacteristics": [
+			"Rail-green top band; cool table paper; black ink; signal red only for reference marks.",
+			"One family, Archivo Variable: condensed width (62–85%) for wordmark, labels, column heads and page titles; normal width for every figure; tabular numerals on the body.",
+			"Hairline rules between rows, a 2px ink rule under every page head and above every timetable, a 3px underline for the current tab or nav item.",
+			"Each Account owns one hue from an eight-hue wheel, everywhere it appears.",
+			"Missing data is marked, never hidden: † alert fired, ‡ awaiting price or USD/CAD, § stale close, each explained in a printed key."
+		],
+		"rules": [
+			{
+				"name": "The Signal Red Rule",
+				"body": "Signal red marks a note that has a line in the printed key. It never colours a loss, a button or a banner.",
+				"section": "colors"
+			},
+			{
+				"name": "The One Hue Per Account Rule",
+				"body": "An Account's hue comes from its index on the wheel and follows it to every surface (column head, chip, row swatch, chart series). No other element borrows a wheel hue as decoration.",
+				"section": "colors"
+			},
+			{
+				"name": "The Cool Paper Rule",
+				"body": "The ground is cool table paper, faintly green (hue 150). Never cream, never warm off-white.",
+				"section": "colors"
+			},
+			{
+				"name": "The Calm Change Rule",
+				"body": "Gains and losses are coloured text, never filled cells, arrows in circles or flashing figures.",
+				"section": "colors"
+			},
+			{
+				"name": "The Width-Is-Voice Rule",
+				"body": "Words that name things (labels, heads, titles, the wordmark) are condensed; numbers are never condensed. Do not add a second family.",
+				"section": "typography"
+			},
+			{
+				"name": "The Tabular Rule",
+				"body": "Every figure uses tabular numerals; only the reference marks reset to proportional.",
+				"section": "typography"
+			},
+			{
+				"name": "The Timetable Ramp Rule",
+				"body": "New text takes a step from the ramp above. Add a step only when a shipped surface needs it, and record it here with the surfaces it serves.",
+				"section": "typography"
+			},
+			{
+				"name": "The Recede-Don't-Hide Rule",
+				"body": "Filtering by Account fades the other Accounts' columns and rows to 35% opacity (200ms); it never removes them.",
+				"section": "layout"
+			},
+			{
+				"name": "The Rules-Not-Shadows Rule",
+				"body": "Surfaces on the page are flat at rest and on hover. A shadow means a layer is floating above the page, and nothing else.",
+				"section": "elevation"
+			}
+		],
+		"dos": [
+			"Do use `label-caps` for any label, column head or small heading; use the headline voice (bold, 80% width) for page titles.",
+			"Do set every figure at normal width with tabular numerals, and colour signed amounts only through `tone()`.",
+			"Do give each Account its hue from `accountHue(index)` and carry it to every surface the Account appears on.",
+			"Do mark missing or stale data with † ‡ § and print the key on the same surface.",
+			"Do put a 2px ink rule under a page head and above a table; separate rows with hairlines.",
+			"Do restyle shadcn components through tokens or unlayered `[data-slot=…]` rules in `src/app.css`.",
+			"Do fade unselected Accounts to 35% when filtering."
+		],
+		"donts": [
+			"Don't hand-edit `src/lib/components/ui/`.",
+			"Don't use a cream, beige or warm off-white ground.",
+			"Don't reintroduce budget's sidebar, KPI stat cards or pill (segmented) tabs.",
+			"Don't use Signal Red for losses, buttons or banners; losses are Loss Oxide.",
+			"Don't wrap figures in padded tiles or put shadows on in-page surfaces.",
+			"Don't add a second type family or condense a number.",
+			"Don't hide an Account's data when filtering, or value a missing price at zero.",
+			"Don't imply live prices: no tickers, pulses or \"live\" badges."
+		]
+	}
+}

@@ -1,7 +1,5 @@
 <script lang="ts">
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
-	import PageShell from '#lib/components/PageShell.svelte';
-	import PricesUpdated from '#lib/components/PricesUpdated.svelte';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 
 	import type { PageProps } from './$types';
@@ -9,28 +7,38 @@
 	import FiredAlerts from './fired-alerts.svelte';
 	import HoldingsTab from './holdings-tab.svelte';
 	import PendingSplits from './pending-splits.svelte';
-	import StatTiles from './stat-tiles.svelte';
+	import PortfolioHead from './portfolio-head.svelte';
 	import ValueChart from './value-chart.svelte';
 	import WatchlistTab from './watchlist-tab.svelte';
 
 	let { data }: PageProps = $props();
+
+	let firedSecurityIds = $derived(data.firedAlerts.map((alert) => alert.securityId));
 </script>
 
 <svelte:head>
-	<title>Dashboard</title>
+	<title>Portfolio</title>
 </svelte:head>
 
-<PageShell
-	title="Dashboard"
-	subtitle="What you hold across your accounts, what it is worth in CAD, and how it has done."
->
+<div class="flex w-full flex-col gap-6 pt-6 pb-4 sm:pt-9">
 	{#if data.loadError !== undefined || !data.dividends || !data.valuation || !data.valueHistory}
+		<h1 class="sr-only">Portfolio</h1>
 		<LoadErrorBanner message={data.loadError ?? ''} />
 	{:else}
-		<FiredAlerts alerts={data.firedAlerts} />
-		<PendingSplits splits={data.pendingSplits} />
-		<StatTiles valuation={data.valuation} dividendsThisYear={data.dividends.thisYear} />
-		<ValueChart history={data.valueHistory} today={data.today} />
+		<div class="border-rule flex flex-col border-b-2 pb-6">
+			<PortfolioHead
+				valuation={data.valuation}
+				dividendsThisYear={data.dividends.thisYear}
+				history={data.valueHistory}
+				today={data.today}
+			/>
+		</div>
+		{#if data.firedAlerts.length > 0 || data.pendingSplits.length > 0}
+			<div class="-mt-6">
+				<FiredAlerts alerts={data.firedAlerts} />
+				<PendingSplits splits={data.pendingSplits} />
+			</div>
+		{/if}
 	{/if}
 	<!-- The Watchlist loads on its own, so its tab stays when the holdings fail to load. -->
 	<Tabs.Root value={data.valuation ? 'holdings' : 'watchlist'} class="gap-4">
@@ -43,7 +51,11 @@
 		</Tabs.List>
 		{#if data.valuation && data.dividends}
 			<Tabs.Content value="holdings">
-				<HoldingsTab valuation={data.valuation} armedSecurityIds={data.armedSecurityIds} />
+				<HoldingsTab
+					valuation={data.valuation}
+					armedSecurityIds={data.armedSecurityIds}
+					{firedSecurityIds}
+				/>
 			</Tabs.Content>
 			<Tabs.Content value="dividends">
 				<DividendsTab dividends={data.dividends} />
@@ -64,7 +76,7 @@
 			{/if}
 		</Tabs.Content>
 	</Tabs.Root>
-	{#if data.lastDailyUpdate !== undefined}
-		<PricesUpdated run={data.lastDailyUpdate} />
+	{#if data.valueHistory && data.loadError === undefined}
+		<ValueChart history={data.valueHistory} today={data.today} />
 	{/if}
-</PageShell>
+</div>

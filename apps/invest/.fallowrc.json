@@ -9,7 +9,7 @@
 		"src/lib/utils.ts"
 	],
 	"ignoreDependencies": [
-		"@fontsource-variable/inter",
+		"@fontsource-variable/archivo",
 		"@getbrevo/brevo",
 		"@internationalized/date",
 		"@lucide/svelte",

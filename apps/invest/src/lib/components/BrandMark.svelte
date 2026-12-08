@@ -1,15 +1,15 @@
 <script lang="ts">
-	import ChartLineIcon from '@lucide/svelte/icons/chart-line';
+	// The wordmark, set like a timetable cover: condensed caps, "Invest" a step quieter.
+	// Inherits its colour, so it sits on the paper ground or the rail-green band.
+	let { href = '/' }: { href?: string } = $props();
 </script>
 
 <a
-	href="/"
-	class="focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-md outline-none focus-visible:ring-[3px]"
+	{href}
+	class="focus-visible:ring-ring/50 inline-flex items-baseline gap-1.5 rounded-sm leading-none uppercase outline-none focus-visible:ring-[3px]"
 >
-	<span
-		class="bg-primary text-primary-foreground flex size-6 shrink-0 items-center justify-center rounded-md"
-	>
-		<ChartLineIcon class="size-3.5" />
+	<span class="text-[1.375rem] font-extrabold tracking-[0.02em] [font-stretch:62%]">Sheppakai</span>
+	<span class="text-[1.375rem] font-normal tracking-[0.02em] [font-stretch:62%] opacity-70">
+		Invest
 	</span>
-	<span class="text-[0.9375rem] font-semibold tracking-tight">Sheppakai Invest</span>
 </a>

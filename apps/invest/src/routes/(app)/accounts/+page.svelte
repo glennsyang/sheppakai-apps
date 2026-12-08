@@ -56,7 +56,7 @@
 			</Card.Content>
 		</Card.Root>
 	{:else}
-		<Card.Root class="py-0">
+		<div class="border-border border-b">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -82,7 +82,7 @@
 					{/each}
 				</Table.Body>
 			</Table.Root>
-		</Card.Root>
+		</div>
 	{/if}
 </PageShell>
 

@@ -4,7 +4,6 @@
 	import { AnnotationLine, AnnotationPoint, LineChart, Spline } from 'layerchart';
 
 	import { ALERT_DIRECTION_LABELS } from '#lib/alerts.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import type { PriceHistory, PriceLine, TransactionMarker } from '#lib/security-page.js';
@@ -72,29 +71,29 @@
 			: `Alert ${ALERT_DIRECTION_LABELS[line.direction].toLowerCase()} ${price.format(line.price)}`;
 </script>
 
-<Card.Root class="gap-4">
-	<Card.Header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+<section class="border-rule flex flex-col gap-4 border-t-2 pt-3">
+	<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 		<div class="grid gap-1">
-			<Card.Title class="text-base tracking-tight">Price ({currency})</Card.Title>
-			<Card.Description>
+			<h2 class="text-lg leading-tight font-bold [font-stretch:80%]">Price ({currency})</h2>
+			<p class="text-muted-foreground text-sm">
 				Split-adjusted closes, {longRange ? 'weekly' : 'daily'}
-			</Card.Description>
+			</p>
 		</div>
 		<Tabs.Root bind:value={() => range, (v) => (range = v as ChartRange)}>
-			<Tabs.List class="h-9" aria-label="Chart range">
+			<Tabs.List aria-label="Chart range">
 				{#each CHART_RANGES as option (option)}
-					<Tabs.Trigger value={option} class="px-2.5">{option}</Tabs.Trigger>
+					<Tabs.Trigger value={option}>{option}</Tabs.Trigger>
 				{/each}
 			</Tabs.List>
 		</Tabs.Root>
-	</Card.Header>
-	<Card.Content>
+	</div>
+	<div>
 		{#if data.length < 2}
 			<p class="text-muted-foreground flex h-64 items-center justify-center text-sm sm:h-72">
 				Not enough price history to chart this range yet.
 			</p>
 		{:else}
-			<Chart.Container config={chartConfig} class="aspect-auto h-64 w-full sm:h-72">
+			<Chart.Container config={chartConfig} class="aspect-auto h-64 w-full ps-12 sm:h-72">
 				<LineChart
 					{data}
 					x="date"
@@ -129,9 +128,9 @@
 										class:
 											line.kind === 'target'
 												? 'stroke-muted-foreground [stroke-dasharray:6_4]'
-												: 'stroke-amber-500 [stroke-dasharray:3_3]'
+												: 'stroke-warning [stroke-dasharray:3_3]'
 									},
-									label: { class: 'fill-muted-foreground text-[10px]' }
+									label: { class: 'fill-muted-foreground text-[0.625rem]' }
 								}}
 							/>
 						{/each}
@@ -152,10 +151,10 @@
 									circle: {
 										class:
 											marker.type === 'buy'
-												? 'fill-emerald-600 stroke-background'
+												? 'fill-positive stroke-background'
 												: 'fill-destructive stroke-background'
 									},
-									label: { class: 'fill-foreground text-[10px] font-medium' }
+									label: { class: 'fill-foreground text-[0.625rem] font-medium' }
 								}}
 							/>
 						{/each}
@@ -169,17 +168,19 @@
 				</LineChart>
 			</Chart.Container>
 		{/if}
-	</Card.Content>
+	</div>
 	{#if markers.length > 0 || lines.length > 0}
-		<Card.Footer class="text-muted-foreground flex-wrap gap-x-4 gap-y-1 text-xs">
+		<div
+			class="text-muted-foreground border-border flex flex-wrap gap-x-4 gap-y-1 border-t pt-2 text-xs"
+		>
 			{#if markers.length > 0}
-				<span><span class="font-medium text-emerald-600">B</span> buy</span>
+				<span><span class="text-positive font-medium">B</span> buy</span>
 				<span><span class="text-destructive font-medium">S</span> sell, at its price per share</span
 				>
 			{/if}
 			{#if lines.length > 0}
 				<span>Dashed lines: watchlist target and armed alerts</span>
 			{/if}
-		</Card.Footer>
+		</div>
 	{/if}
-</Card.Root>
+</section>

@@ -193,7 +193,7 @@
 		{#if armed.length === 0}
 			<p class="text-muted-foreground py-6 text-center text-sm">No armed alerts.</p>
 		{:else}
-			<Card.Root class="py-0">
+			<div class="border-border border-b">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
@@ -220,14 +220,14 @@
 						{/each}
 					</Table.Body>
 				</Table.Root>
-			</Card.Root>
+			</div>
 		{/if}
 
 		<SectionHeader title="Fired ({fired.length})" />
 		{#if fired.length === 0}
 			<p class="text-muted-foreground py-6 text-center text-sm">No alert has fired yet.</p>
 		{:else}
-			<Card.Root class="py-0">
+			<div class="border-border border-b">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
@@ -272,7 +272,7 @@
 						{/each}
 					</Table.Body>
 				</Table.Root>
-			</Card.Root>
+			</div>
 		{/if}
 	{/if}
 </PageShell>

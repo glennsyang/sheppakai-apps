@@ -5,12 +5,16 @@
 	let { children } = $props();
 </script>
 
-<div class="bg-sidebar flex min-h-dvh flex-col">
-	<header class="flex h-14 items-center justify-between px-4 sm:px-6">
+<div class="flex min-h-dvh flex-col">
+	<header
+		class="bg-band text-band-foreground flex h-14 items-center justify-between px-4 pt-[env(safe-area-inset-top)] sm:px-6"
+	>
 		<BrandMark />
-		<ThemeToggle />
+		<ThemeToggle class="text-band-muted hover:text-band-foreground hover:bg-band-accent" />
 	</header>
-	<main class="flex flex-1 flex-col items-center px-4 pt-[8vh] pb-12 sm:justify-center sm:pt-0">
+	<main
+		class="auth-sheet flex flex-1 flex-col items-center px-4 pt-[8vh] pb-12 sm:justify-center sm:pt-0"
+	>
 		<div class="w-full max-w-sm">
 			{@render children()}
 		</div>

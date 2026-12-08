@@ -66,7 +66,7 @@
 			No securities yet. Search above and pick one to add it.
 		</p>
 	{:else}
-		<Card.Root class="py-0">
+		<div class="border-border border-b">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -93,7 +93,7 @@
 					{/each}
 				</Table.Body>
 			</Table.Root>
-		</Card.Root>
+		</div>
 
 		<SectionHeader title="Splits">
 			{#snippet actions()}
@@ -108,7 +108,7 @@
 				No splits yet. The daily update finds them each Sunday; add one it missed here.
 			</p>
 		{:else}
-			<Card.Root class="py-0">
+			<div class="border-border border-b">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
@@ -143,7 +143,7 @@
 						{/each}
 					</Table.Body>
 				</Table.Root>
-			</Card.Root>
+			</div>
 		{/if}
 	{/if}
 </PageShell>
