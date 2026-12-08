@@ -9,13 +9,15 @@ const push = createPushHandlers(self, { appName: 'Budget', icon: '/icons/icon-19
 
 self.addEventListener('install', () => void self.skipWaiting());
 
-// This worker owns no caches, so delete every one: it clears the `cache-<version>` caches the old
-// caching worker left behind, and does nothing on later activations.
+// This worker owns no caches. Delete the `cache-<version>` caches the old caching worker left
+// behind (issue #527); anything else in Cache Storage is left alone.
 self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches
 			.keys()
-			.then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+			.then((keys) =>
+				Promise.all(keys.filter((key) => key.startsWith('cache-')).map((key) => caches.delete(key)))
+			)
 			.then(() => self.clients.claim())
 	);
 });

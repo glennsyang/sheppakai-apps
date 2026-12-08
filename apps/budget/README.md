@@ -23,7 +23,7 @@ decisions.
 - **External API** — Scoped, revocable API keys for driving the app from external tools (see
   [API.md](./docs/API.md))
 - **Dark Mode** — Full light/dark theme support
-- **PWA** — Installable as a standalone app with offline support
+- **PWA** — Installable as a standalone app (online only: no offline caching)
 - **Error Monitoring** — Sentry integration
 
 ## Tech Stack
