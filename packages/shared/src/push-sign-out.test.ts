@@ -71,6 +71,8 @@ describe('signOutWithPush', () => {
 		);
 		vi.mocked(getPushSubscription).mockResolvedValue(subscription);
 
-		await expect(submit()).resolves.toBeInstanceOf(FormData);
+		const formData = await submit();
+
+		expect(formData.get('endpoint')).toBe(ENDPOINT);
 	});
 });
