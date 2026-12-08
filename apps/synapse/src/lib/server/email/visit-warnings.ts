@@ -1,6 +1,7 @@
 import { loadGroupStatuses, type GroupMemberStatus } from '#lib/server/group-status.js';
 
 import type { Db, NotificationJob } from '../notification-jobs/run-job';
+import { visitPath } from './scheduled-visit-reminder-utils';
 import { buildVisitWarningEmail } from './templates';
 import {
 	buildVisitWarningEntityId,
@@ -56,7 +57,7 @@ export const visitWarningJob: NotificationJob<VisitWarningCandidate> = {
 				warningStatus === 'critical'
 					? `Critical visit warning: ${person.name} needs a visit.`
 					: `Visit warning: ${person.name} is due for a visit.`,
-			url: `/visits/${person.id}`
+			url: visitPath(person.id)
 		}
 	})
 };

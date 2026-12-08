@@ -5,7 +5,8 @@ import {
 	buildScheduledVisitReminderSubject,
 	buildVisitTodayReminderEntityIdForPerson,
 	buildVisitTodayReminderSubject,
-	formatReminderDate
+	formatReminderDate,
+	visitPath
 } from './scheduled-visit-reminder-utils';
 
 describe('formatReminderDate', () => {
@@ -50,5 +51,11 @@ describe('buildVisitTodayReminderSubject', () => {
 		expect(buildVisitTodayReminderSubject('Mum')).toBe(
 			'[Synapse] 🗓️ You have a visit with Mum today'
 		);
+	});
+});
+
+describe('visitPath', () => {
+	it("is the group member's visit page, relative for the installed app", () => {
+		expect(visitPath('person-123')).toBe('/visits/person-123');
 	});
 });
