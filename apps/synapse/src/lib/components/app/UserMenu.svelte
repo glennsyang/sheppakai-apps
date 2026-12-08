@@ -2,8 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { CircleUserIcon, LogOutIcon, Shield } from '@lucide/svelte';
-	import { getPushSubscription } from '@sheppakai/shared/push-client';
-	import { tick } from 'svelte';
+	import { signOutWithPush } from '@sheppakai/shared/push-sign-out';
 
 	import { SIGN_OUT_ROUTE } from '#lib/auth-routes.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -20,29 +19,16 @@
 	let { user, showAdmin = false, side = 'right', class: className = '' }: Props = $props();
 
 	let logoutForm = $state<HTMLFormElement>();
-	let pushEndpoint = $state('');
-
-	// Signing out stops Push Notifications on this device: the form posts this device's
-	// endpoint so the server deletes it, and the browser drops its subscription.
-	async function signOut() {
-		try {
-			const subscription = 'serviceWorker' in navigator ? await getPushSubscription() : null;
-			if (subscription) {
-				pushEndpoint = subscription.endpoint;
-				await subscription.unsubscribe();
-			}
-		} catch {
-			// Never let push cleanup block signing out.
-		}
-		await tick();
-		logoutForm?.requestSubmit();
-	}
 </script>
 
-<!-- Outside the menu: its content unmounts on click, before signOut() submits. -->
-<form method="POST" action={SIGN_OUT_ROUTE} use:enhance bind:this={logoutForm} class="hidden">
-	<input type="hidden" name="endpoint" value={pushEndpoint} />
-</form>
+<!-- Outside the menu: its content unmounts on click, while signOutWithPush is still running. -->
+<form
+	method="POST"
+	action={SIGN_OUT_ROUTE}
+	use:enhance={signOutWithPush}
+	bind:this={logoutForm}
+	class="hidden"
+></form>
 
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
@@ -68,7 +54,7 @@
 			</DropdownMenu.Item>
 		{/if}
 		<DropdownMenu.Separator />
-		<DropdownMenu.Item onclick={signOut}>
+		<DropdownMenu.Item onclick={() => logoutForm?.requestSubmit()}>
 			<LogOutIcon />
 			Logout
 		</DropdownMenu.Item>

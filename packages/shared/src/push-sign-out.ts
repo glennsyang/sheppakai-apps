@@ -1,5 +1,6 @@
 import type { SubmitFunction } from '$app/forms';
-import { getPushSubscription } from '@sheppakai/shared/push-client';
+
+import { getPushSubscription } from './push-client';
 
 /**
  * `use:enhance` callback for the sign-out forms: signing out stops Push Notifications on this

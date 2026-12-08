@@ -8,6 +8,7 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import ShieldIcon from '@lucide/svelte/icons/shield';
 	import SunIcon from '@lucide/svelte/icons/sun';
+	import { signOutWithPush } from '@sheppakai/shared/push-sign-out';
 	import { toggleMode } from 'mode-watcher';
 
 	import type { SidebarData, User } from '#lib';
@@ -16,7 +17,6 @@
 	import PublicationStamp from '#lib/components/PublicationStamp.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import type { Publication } from '#lib/daily-update.js';
-	import { signOutWithPush } from '#lib/push-sign-out.js';
 	import { matchNavUrl } from '#lib/utils/navigation.js';
 
 	// The rail-green band across the top of every app page: wordmark, the sections, the one

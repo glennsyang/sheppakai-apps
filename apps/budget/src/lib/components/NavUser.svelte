@@ -4,12 +4,12 @@
 	import { EllipsisVerticalIcon } from '@lucide/svelte';
 	import { CircleUserIcon } from '@lucide/svelte';
 	import { LogOutIcon } from '@lucide/svelte';
+	import { signOutWithPush } from '@sheppakai/shared/push-sign-out';
 
 	import { SIGN_OUT_ROUTE } from '#lib/auth-routes.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
-	import { signOutWithPush } from '#lib/push-sign-out.js';
 	import type { User } from '#lib/types.js';
 
 	interface Props {
