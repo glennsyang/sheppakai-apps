@@ -151,7 +151,7 @@
 	{/if}
 
 	<section
-		class="bg-card grid gap-x-8 gap-y-4 rounded-xl border p-4 shadow-sm sm:p-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
+		class="border-border grid gap-x-8 gap-y-4 border-t pt-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
 	>
 		<div>
 			<h2 class="text-base font-semibold tracking-tight">Account</h2>
@@ -212,7 +212,7 @@
 	</section>
 
 	<section
-		class="bg-card grid gap-x-8 gap-y-4 rounded-xl border p-4 shadow-sm sm:p-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
+		class="border-border grid gap-x-8 gap-y-4 border-t pt-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
 	>
 		<div>
 			<h2 class="text-base font-semibold tracking-tight">Password</h2>
@@ -306,7 +306,7 @@
 	</section>
 
 	<section
-		class="bg-card grid gap-x-8 gap-y-4 rounded-xl border p-4 shadow-sm sm:p-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
+		class="border-border grid gap-x-8 gap-y-4 border-t pt-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
 		aria-labelledby="passkeys-heading"
 	>
 		<div>

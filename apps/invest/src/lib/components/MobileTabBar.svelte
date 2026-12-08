@@ -31,7 +31,7 @@
 	// five tabs fit a 320px screen.
 	const tabs: { label: string; url: string; icon: Component; owns: string[] }[] = [
 		{
-			label: 'Home',
+			label: 'Portfolio',
 			url: '/dashboard',
 			icon: HouseIcon,
 			owns: ['/dashboard']
@@ -95,7 +95,7 @@
 
 <nav
 	aria-label="Sections"
-	class="bg-background/90 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+	class="bg-background border-rule fixed inset-x-0 bottom-0 z-40 border-t-2 pb-[env(safe-area-inset-bottom)] md:hidden"
 >
 	<ul class="mx-auto grid h-16 max-w-md grid-cols-5">
 		{#each tabs as tab (tab.url)}
@@ -105,16 +105,11 @@
 					href={tab.url}
 					aria-current={active ? 'page' : undefined}
 					class={[
-						'tab focus-visible:ring-ring/50 flex h-full flex-col items-center justify-center gap-1 text-[0.6875rem] leading-none outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
-						active ? 'text-primary font-medium' : 'text-muted-foreground'
+						'tab focus-visible:ring-ring/50 -mt-0.5 flex h-[calc(100%+2px)] flex-col items-center justify-center gap-1 border-t-[3px] text-[0.6875rem] leading-none font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
+						active ? 'border-primary text-foreground' : 'text-muted-foreground border-transparent'
 					]}
 				>
-					<span
-						class={[
-							'flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150',
-							active && 'bg-accent'
-						]}
-					>
+					<span class="flex h-7 w-12 items-center justify-center">
 						<tab.icon class="size-5" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
 					</span>
 					{tab.label}
@@ -129,16 +124,13 @@
 				aria-current={activeTab === 'more' ? 'page' : undefined}
 				onclick={() => (moreOpen = true)}
 				class={[
-					'focus-visible:ring-ring/50 flex h-full w-full flex-col items-center justify-center gap-1 text-[0.6875rem] leading-none outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
-					activeTab === 'more' ? 'text-primary font-medium' : 'text-muted-foreground'
+					'focus-visible:ring-ring/50 -mt-0.5 flex h-[calc(100%+2px)] w-full flex-col items-center justify-center gap-1 border-t-[3px] text-[0.6875rem] leading-none font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
+					activeTab === 'more'
+						? 'border-primary text-foreground'
+						: 'text-muted-foreground border-transparent'
 				]}
 			>
-				<span
-					class={[
-						'flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150',
-						activeTab === 'more' && 'bg-accent'
-					]}
-				>
+				<span class="flex h-7 w-12 items-center justify-center">
 					<EllipsisIcon class="size-5" aria-hidden="true" />
 				</span>
 				More
@@ -150,7 +142,7 @@
 <Sheet.Root bind:open={moreOpen}>
 	<Sheet.Content
 		side="bottom"
-		class="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+		class="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-md pb-[max(1rem,env(safe-area-inset-bottom))]"
 	>
 		<Sheet.Header class="pb-2">
 			<Sheet.Title class="tracking-tight">More</Sheet.Title>
@@ -159,7 +151,7 @@
 
 		{#each moreSections as section (section.title)}
 			<section class="px-2 pb-2">
-				<h3 class="text-muted-foreground px-2 pt-2 pb-1 text-xs">{section.title}</h3>
+				<h3 class="label-caps text-muted-foreground px-2 pt-2 pb-1">{section.title}</h3>
 				<ul class="grid grid-cols-2 gap-1">
 					{#each section.items as item (item.url)}
 						{@const active = activeUrl === item.url}
@@ -168,7 +160,7 @@
 								href={item.url}
 								aria-current={active ? 'page' : undefined}
 								class={[
-									'focus-visible:ring-ring/50 flex h-12 items-center gap-3 rounded-[10px] px-3 text-sm outline-none focus-visible:ring-[3px]',
+									'focus-visible:ring-ring/50 flex h-12 items-center gap-3 rounded-sm px-3 text-sm outline-none focus-visible:ring-[3px]',
 									active ? 'bg-accent text-accent-foreground font-medium' : 'active:bg-muted'
 								]}
 							>
@@ -187,14 +179,14 @@
 		{/each}
 
 		<section class="mx-2 mt-1 border-t px-0 pt-2">
-			<h3 class="text-muted-foreground px-2 pt-1 pb-1 text-xs">Account</h3>
+			<h3 class="label-caps text-muted-foreground px-2 pt-1 pb-1">Account</h3>
 			<ul class="grid grid-cols-2 gap-1">
 				<li>
 					<a
 						href="/profile"
 						aria-current={activeUrl === '/profile' ? 'page' : undefined}
 						class={[
-							'focus-visible:ring-ring/50 flex h-12 items-center gap-3 rounded-[10px] px-3 text-sm outline-none focus-visible:ring-[3px]',
+							'focus-visible:ring-ring/50 flex h-12 items-center gap-3 rounded-sm px-3 text-sm outline-none focus-visible:ring-[3px]',
 							activeUrl === '/profile'
 								? 'bg-accent text-accent-foreground font-medium'
 								: 'active:bg-muted'
@@ -208,7 +200,7 @@
 					<button
 						type="button"
 						onclick={toggleMode}
-						class="focus-visible:ring-ring/50 active:bg-muted flex h-12 w-full items-center gap-3 rounded-[10px] px-3 text-sm outline-none focus-visible:ring-[3px]"
+						class="focus-visible:ring-ring/50 active:bg-muted flex h-12 w-full items-center gap-3 rounded-sm px-3 text-sm outline-none focus-visible:ring-[3px]"
 					>
 						<SunIcon class="text-muted-foreground size-4 shrink-0 dark:hidden" aria-hidden="true" />
 						<MoonIcon
@@ -223,7 +215,7 @@
 					<form method="POST" action={SIGN_OUT_ROUTE} use:enhance>
 						<button
 							type="submit"
-							class="focus-visible:ring-ring/50 active:bg-muted flex h-12 w-full items-center gap-3 rounded-[10px] px-3 text-sm outline-none focus-visible:ring-[3px]"
+							class="focus-visible:ring-ring/50 active:bg-muted flex h-12 w-full items-center gap-3 rounded-sm px-3 text-sm outline-none focus-visible:ring-[3px]"
 						>
 							<LogOutIcon class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
 							Sign out

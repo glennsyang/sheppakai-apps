@@ -28,11 +28,13 @@
 	<title>Sheppakai Invest</title>
 </svelte:head>
 
-<div class="bg-sidebar flex min-h-dvh flex-col">
-	<header class="flex h-14 items-center justify-between px-4 sm:px-6">
+<div class="flex min-h-dvh flex-col">
+	<header
+		class="bg-band text-band-foreground flex h-14 items-center justify-between px-4 pt-[env(safe-area-inset-top)] sm:px-6"
+	>
 		<BrandMark />
 		<div class="flex items-center gap-1">
-			<ThemeToggle />
+			<ThemeToggle class="text-band-muted hover:text-band-foreground hover:bg-band-accent" />
 			<Button href={SIGN_IN_ROUTE} variant="outline" disabled={signingIn} aria-busy={signingIn}>
 				{#if signingIn}
 					<Spinner aria-hidden="true" />
@@ -47,7 +49,9 @@
 			class="mx-auto grid w-full max-w-5xl gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center"
 		>
 			<div class="max-w-xl">
-				<h1 class="text-4xl font-semibold tracking-[-0.035em] text-balance sm:text-5xl">
+				<h1
+					class="text-[2.5rem] leading-[1.02] font-bold tracking-[-0.02em] text-balance [font-stretch:78%] sm:text-[3.5rem]"
+				>
 					Every account’s stocks and ETFs, valued in CAD.
 				</h1>
 				<p class="text-muted-foreground mt-4 max-w-md text-base text-pretty">
@@ -68,11 +72,11 @@
 				</Button>
 			</div>
 
-			<dl class="bg-card divide-y rounded-xl border shadow-sm">
+			<dl class="border-rule divide-border divide-y border-t-2">
 				{#each areas as area (area.name)}
-					<div class="px-5 py-4">
-						<dt class="text-sm font-medium">{area.name}</dt>
-						<dd class="text-muted-foreground mt-0.5 text-sm">{area.text}</dd>
+					<div class="grid gap-1 py-4 sm:grid-cols-[8rem_1fr] sm:gap-4">
+						<dt class="label-caps pt-0.5">{area.name}</dt>
+						<dd class="text-muted-foreground text-sm">{area.text}</dd>
 					</div>
 				{/each}
 			</dl>

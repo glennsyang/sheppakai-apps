@@ -1,0 +1,15 @@
+{
+	"detector": {
+		"ignoreRules": [],
+		"ignoreFiles": [],
+		"ignoreValues": [
+			{
+				"rule": "border-accent-on-rounded",
+				"value": "*",
+				"files": ["src/app.css"],
+				"createdAt": "2026-12-08T00:48:59.999Z",
+				"reason": "Claude triage: app.css tab trigger sets border-radius:0 on the same rule; the 3px bottom border is the active-tab underline, not an accent on a rounded card"
+			}
+		]
+	}
+}

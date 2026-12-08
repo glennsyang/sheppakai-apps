@@ -9,7 +9,7 @@ import type { SidebarData } from '#lib/types.js';
 
 export const sidebarData: SidebarData = {
 	navMain: [
-		{ title: 'Dashboard', url: '/dashboard', icon: HouseIcon },
+		{ title: 'Portfolio', url: '/dashboard', icon: HouseIcon },
 		{ title: 'Transactions', url: '/transactions', icon: ArrowLeftRightIcon },
 		{ title: 'Accounts', url: '/accounts', icon: LandmarkIcon },
 		{ title: 'Securities', url: '/securities', icon: ChartCandlestickIcon },

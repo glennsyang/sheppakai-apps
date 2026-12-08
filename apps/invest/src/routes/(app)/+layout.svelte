@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { navigating, page } from '$app/state';
 
-	import AppSidebar from '#lib/components/AppSidebar.svelte';
+	import AppBand from '#lib/components/AppBand.svelte';
 	import LoadingSpinner from '#lib/components/LoadingSpinner.svelte';
 	import MobileTabBar from '#lib/components/MobileTabBar.svelte';
-	import SiteHeader from '#lib/components/SiteHeader.svelte';
-	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { classifyNavigation } from '#lib/utils/navigation.js';
 
 	import { sidebarData } from './sidebarData';
@@ -21,22 +19,19 @@
 	);
 </script>
 
-<Sidebar.Provider style="--header-height: calc(var(--spacing) * 12);">
-	{#if data.user}
-		<AppSidebar {sidebarData} user={data.user} isAdmin={data.isAdmin} />
-		<Sidebar.Inset>
-			<SiteHeader {sidebarData} />
-			<!-- Phones navigate from the bottom tab bar, so leave room for it under the content. -->
-			<main
-				class="flex flex-1 flex-col space-y-4 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-6 md:py-2 lg:px-8"
-			>
-				{#if isCrossRouteNavigation}
-					<LoadingSpinner fullScreen={true} size="lg" />
-				{:else}
-					{@render children()}
-				{/if}
-			</main>
-		</Sidebar.Inset>
+{#if data.user}
+	<div class="flex min-h-dvh flex-col">
+		<AppBand {sidebarData} user={data.user} isAdmin={data.isAdmin} publication={data.publication} />
+		<!-- Phones navigate from the bottom tab bar, so leave room for it under the content. -->
+		<main
+			class="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-12 lg:px-8"
+		>
+			{#if isCrossRouteNavigation}
+				<LoadingSpinner fullScreen={true} size="lg" />
+			{:else}
+				{@render children()}
+			{/if}
+		</main>
 		<MobileTabBar {sidebarData} user={data.user} isAdmin={data.isAdmin} />
-	{/if}
-</Sidebar.Provider>
+	</div>
+{/if}

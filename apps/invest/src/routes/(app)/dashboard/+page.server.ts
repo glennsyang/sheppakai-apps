@@ -9,12 +9,7 @@ import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
 import { splitReviewActions } from '#lib/server/actions/split-actions.js';
 import { alertsFiredAtLatestRun } from '#lib/server/alerts.js';
-import {
-	alertQueries,
-	dailyUpdateRunQueries,
-	securityQueries,
-	splitQueries
-} from '#lib/server/db/queries/index.js';
+import { alertQueries, securityQueries, splitQueries } from '#lib/server/db/queries/index.js';
 import { dividendsForUser } from '#lib/server/dividends.js';
 import { valuationForUser, valueHistoryForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
@@ -22,19 +17,6 @@ import { type WatchChange, watchlistForUser, writeWatch } from '#lib/server/watc
 import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
 import type { Actions, PageServerLoad } from './$types';
-
-/**
- * The last Daily update, for the footer: `null` before the first run, `undefined` if it can't be
- * read (the footer is then left out rather than claim no update has run).
- */
-function lastRun() {
-	try {
-		return dailyUpdateRunQueries.latest() ?? null;
-	} catch (error) {
-		logger.error('Failed to load the last daily update:', error);
-		return undefined;
-	}
-}
 
 /**
  * The Watchlist tab's data, loaded apart from the holdings so one failing never hides the other.
@@ -62,7 +44,6 @@ async function loadWatchlist(userId: string, today: string) {
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
 	const today = todayInAppTimeZone();
-	const lastDailyUpdate = lastRun();
 	const picker = await loadSecurityPicker();
 	const watchForm = await superValidate(zod4(createWatchSchema), { id: 'addWatch' });
 	const watch = await loadWatchlist(user.id, today);
@@ -71,7 +52,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 			...picker,
 			...watch,
 			watchForm,
-			lastDailyUpdate,
 			today,
 			valuation: await valuationForUser(user.id, today),
 			valueHistory: valueHistoryForUser(user.id, today),
@@ -85,7 +65,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 			...picker,
 			...watch,
 			watchForm,
-			lastDailyUpdate,
 			today,
 			valuation: null,
 			valueHistory: null,

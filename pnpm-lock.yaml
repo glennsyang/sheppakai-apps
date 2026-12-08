@@ -6,9 +6,6 @@ settings:
 
 catalogs:
   default:
-    '@better-auth/api-key':
-      specifier: ^1.7.30
-      version: 1.7.30
     '@better-auth/passkey':
       specifier: 1.7.30
       version: 1.7.30
@@ -33,9 +30,6 @@ catalogs:
     '@sveltejs/vite-plugin-svelte':
       specifier: ^7.3.3
       version: 7.3.3
-    '@tailwindcss/typography':
-      specifier: ^0.5.19
-      version: 0.5.20
     '@tailwindcss/vite':
       specifier: ^4.3.5
       version: 4.3.5
@@ -51,9 +45,6 @@ catalogs:
     '@types/big.js':
       specifier: ^7.0.0
       version: 7.0.0
-    '@types/canvas-confetti':
-      specifier: ^1.9.0
-      version: 1.9.0
     '@types/d3-scale':
       specifier: ^4.0.9
       version: 4.0.9
@@ -78,9 +69,6 @@ catalogs:
     bits-ui:
       specifier: ^2.24.0
       version: 2.24.0
-    canvas-confetti:
-      specifier: ^1.9.4
-      version: 1.9.4
     clsx:
       specifier: ^2.1.1
       version: 2.1.1
@@ -102,9 +90,6 @@ catalogs:
     layerchart:
       specifier: ^2.16.0
       version: 2.16.0
-    lefthook:
-      specifier: ^2.3.2
-      version: 2.3.2
     lint-staged:
       specifier: ^17.7.0
       version: 17.7.0
@@ -367,7 +352,7 @@ importers:
         specifier: 'catalog:'
         version: 0.8.0(@sveltejs/kit@3.5.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.60.2)(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
     devDependencies:
-      '@fontsource-variable/inter':
+      '@fontsource-variable/archivo':
         specifier: ^5.3.1
         version: 5.3.1
       '@internationalized/date':
@@ -1526,6 +1511,9 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource-variable/archivo@5.3.1':
+    resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
 
   '@fontsource-variable/inter@5.3.1':
     resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
@@ -4291,6 +4279,8 @@ snapshots:
       '@floating-ui/utils': 0.2.12
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource-variable/archivo@5.3.1': {}
 
   '@fontsource-variable/inter@5.3.1': {}
 

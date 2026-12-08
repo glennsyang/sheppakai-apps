@@ -85,7 +85,7 @@
 			</Card.Content>
 		</Card.Root>
 	{:else}
-		<Card.Root class="py-0">
+		<div class="border-border border-b">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -106,10 +106,7 @@
 								>
 								<span class="text-muted-foreground text-xs">{row.market}</span>
 								{#if armedSecurityIds.includes(row.securityId)}
-									<BellIcon
-										class="ml-1 inline size-3.5 text-amber-600 dark:text-amber-400"
-										aria-label="Alert armed"
-									/>
+									<BellIcon class="text-warning ml-1 inline size-3.5" aria-label="Alert armed" />
 								{/if}
 								<div class="text-muted-foreground max-w-48 truncate text-xs">{row.name}</div>
 							</Table.Cell>
@@ -176,7 +173,7 @@
 					{/each}
 				</Table.Body>
 			</Table.Root>
-		</Card.Root>
+		</div>
 	{/if}
 </div>
 

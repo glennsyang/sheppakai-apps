@@ -124,7 +124,7 @@
 	{#if data.holdings.length === 0}
 		{@render empty('Not held in any account.')}
 	{:else}
-		<Card.Root class="py-0">
+		<div class="border-border border-b">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -183,14 +183,14 @@
 					{/each}
 				</Table.Body>
 			</Table.Root>
-		</Card.Root>
+		</div>
 	{/if}
 
 	<SectionHeader title="Transactions" />
 	{#if data.transactions.length === 0}
 		{@render empty('No transactions.')}
 	{:else}
-		<Card.Root class="py-0">
+		<div class="border-border border-b">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -230,7 +230,7 @@
 					{/each}
 				</Table.Body>
 			</Table.Root>
-		</Card.Root>
+		</div>
 	{/if}
 
 	<SectionHeader title="Splits">
@@ -244,7 +244,7 @@
 	{#if data.splits.length === 0}
 		{@render empty('No splits.')}
 	{:else}
-		<Card.Root class="py-0">
+		<div class="border-border border-b">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -297,7 +297,7 @@
 					{/each}
 				</Table.Body>
 			</Table.Root>
-		</Card.Root>
+		</div>
 	{/if}
 
 	<SectionHeader title="Alerts">
@@ -308,7 +308,7 @@
 	{#if data.alerts.length === 0}
 		{@render empty('No alerts.')}
 	{:else}
-		<Card.Root class="py-0">
+		<div class="border-border border-b">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -340,7 +340,7 @@
 					{/each}
 				</Table.Body>
 			</Table.Root>
-		</Card.Root>
+		</div>
 	{/if}
 
 	<SectionHeader title="Watchlist">

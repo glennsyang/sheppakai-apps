@@ -67,7 +67,6 @@
 <Card.Root class="w-full">
 	<Card.Header>
 		<Card.Title class="text-xl tracking-tight">Sign in</Card.Title>
-		<Card.Description>Welcome back.</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		<form method="POST" use:enhance>

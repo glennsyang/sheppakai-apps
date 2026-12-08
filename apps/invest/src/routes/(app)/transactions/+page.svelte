@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
 	import CoinsIcon from '@lucide/svelte/icons/coins';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import { onMount } from 'svelte';
 
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
@@ -36,6 +39,16 @@
 		editing = null;
 		dialogOpen = true;
 	}
+
+	// The band's "Add transaction" links here with ?add=trade: open the dialog, then drop the
+	// parameter so a reload doesn't open it again. Needs the router, so it waits for mount.
+	onMount(() => {
+		if (page.url.searchParams.get('add') !== 'trade' || data.accounts.length === 0) return;
+		startAdd();
+		const url = new URL(page.url.href);
+		url.searchParams.delete('add');
+		replaceState(url, page.state);
+	});
 
 	function startAddDividend() {
 		editingDividend = null;
@@ -103,7 +116,7 @@
 			</Card.Content>
 		</Card.Root>
 	{:else}
-		<Card.Root class="py-0">
+		<div class="border-border border-b">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -177,7 +190,7 @@
 					{/each}
 				</Table.Body>
 			</Table.Root>
-		</Card.Root>
+		</div>
 	{/if}
 </PageShell>
 

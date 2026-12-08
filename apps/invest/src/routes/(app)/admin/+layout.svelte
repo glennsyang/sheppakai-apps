@@ -12,18 +12,18 @@
 
 <PageShell title="Admin" subtitle="Users and sign-in access">
 	<nav aria-label="Admin sections">
-		<ul class="bg-muted inline-flex flex-wrap items-center gap-0.5 rounded-lg p-[3px]">
+		<ul class="flex flex-wrap items-center gap-5">
 			{#each tabs as tab (tab.href)}
 				{@const active = currentPath === tab.href}
-				<li class="h-10 md:h-[30px]">
+				<li>
 					<a
 						href={tab.href}
 						aria-current={active ? 'page' : undefined}
 						class={[
-							'focus-visible:ring-ring/50 flex h-full items-center rounded-[10px] px-3 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px]',
+							'label-caps focus-visible:ring-ring/50 flex h-10 items-center border-b-[3px] whitespace-nowrap outline-none focus-visible:ring-[3px] md:h-8',
 							active
-								? 'bg-background text-foreground font-medium shadow-xs'
-								: 'text-muted-foreground hover:text-foreground'
+								? 'border-rule text-foreground'
+								: 'text-muted-foreground hover:text-foreground border-transparent'
 						]}
 					>
 						{tab.label}

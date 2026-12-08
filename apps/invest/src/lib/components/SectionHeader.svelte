@@ -10,9 +10,9 @@
 	let { title, description, actions }: Props = $props();
 </script>
 
-<div class="flex flex-wrap items-end justify-between gap-3 pt-2">
+<div class="border-rule flex flex-wrap items-end justify-between gap-3 border-b pt-4 pb-2">
 	<div class="min-w-0">
-		<h2 class="text-base font-semibold tracking-tight">{title}</h2>
+		<h2 class="text-lg leading-tight font-bold [font-stretch:80%]">{title}</h2>
 		{#if description}
 			<p class="text-muted-foreground mt-0.5 text-sm">{description}</p>
 		{/if}

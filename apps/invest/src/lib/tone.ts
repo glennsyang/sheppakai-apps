@@ -8,7 +8,7 @@ import { dec } from '#lib/decimal.js';
 export function tone(value: string | null, places = 2): string {
 	if (value === null) return '';
 	const d = dec(value).round(places);
-	if (d.gt(0)) return 'text-emerald-600 dark:text-emerald-400';
+	if (d.gt(0)) return 'text-positive';
 	if (d.lt(0)) return 'text-destructive';
 	return '';
 }

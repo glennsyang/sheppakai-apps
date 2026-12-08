@@ -66,25 +66,14 @@
 		</Dialog.Header>
 
 		{#if allowlistCommand}
-			<div
-				class="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
-			>
+			<div class="border-warning/50 bg-warning/10 space-y-3 rounded-sm border p-4 text-sm">
 				<p>
 					<strong>User created, but they can't sign in yet.</strong> Their email isn't in the
 					<code>ALLOWED_EMAILS</code> Fly secret. Run:
 				</p>
 				<div class="flex gap-2">
-					<Input
-						readonly
-						value={allowlistCommand}
-						class="border-amber-300 bg-white font-mono text-xs text-amber-950 dark:bg-white"
-					/>
-					<Button
-						type="button"
-						variant="outline"
-						class="border-amber-300 bg-white text-amber-900 hover:bg-amber-100 hover:text-amber-900 dark:bg-white dark:hover:bg-amber-100"
-						onclick={copyCommand}
-					>
+					<Input readonly value={allowlistCommand} class="bg-background font-mono text-xs" />
+					<Button type="button" variant="outline" onclick={copyCommand}>
 						<CopyIcon class="size-4" />
 						Copy
 					</Button>
