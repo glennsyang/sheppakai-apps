@@ -106,11 +106,12 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   next run). `null` (no close yet) checks only the newest close.
 - In the run, after fetching (even after a stop), `checkArmedAlerts` checks each armed Alert against
   every stored close after `last_checked_date`, fires on the first that meets it (stamping
-  `fired_at` with the run's start), then `notifyFiredAlerts` sends one email per owner and one ntfy
-  push, nothing on quiet days. Channels come from `alertNotifier()`
-  (`src/lib/server/notifications/index.ts`): Brevo email always, push only while `INVEST_ALERTS_URL`
-  isn't the `.invalid` placeholder. A failed send is `logger.error` (Sentry), no retry; the Alert
-  stays fired. Tests inject a fake `AlertNotifier`.
+  `fired_at` with the run's start), then `notifyFiredAlerts` sends each owner one email and one Push
+  Notification per Fired Alert (tapping it opens `/securities/<id>`), nothing on quiet days. Push
+  and email always go to the same owners. Channels come from `alertNotifier()`
+  (`src/lib/server/notifications/index.ts`): Brevo email always, push through the shared Push Sender
+  (`src/lib/server/push/index.ts`) only while both VAPID keys are set. A failed send is
+  `logger.error` (Sentry), no retry; the Alert stays fired. Tests inject a fake `AlertNotifier`.
 - Dashboard: `alertsFiredAtLatestRun` (`fired_at` = latest run's `started_at`) as cards above the
   pending splits (`fired-alerts.svelte`); a bell on Holdings rows whose Security has an armed Alert.
 

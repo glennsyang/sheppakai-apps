@@ -325,17 +325,20 @@ stage "EODHD and ntfy"
 open_url "https://eodhd.com/cp/settings"
 step "Copy the API token from your EODHD settings page."
 ask_secret PROD_EODHD_API_KEY "Paste the EODHD API key:"
-say "ntfy topics: AUTH_ALERTS_URL for sign-in alerts (reuse the other apps' topic if you like),"
-say "INVEST_ALERTS_URL for price Alerts. Full URLs, e.g. https://ntfy.sh/<topic>."
+say "ntfy topic AUTH_ALERTS_URL for Operator Alerts (the topic shared by all four apps)."
+say "Full URL, e.g. https://ntfy.sh/<topic>."
 ask PROD_AUTH_ALERTS_URL "AUTH_ALERTS_URL:"
-ask PROD_INVEST_ALERTS_URL "INVEST_ALERTS_URL:"
 
 # ── 5 ────────────────────────────────────────────────────────────────────
 stage "Fly secrets"
 PROD_BETTER_AUTH_SECRET=$(openssl rand -base64 48 | tr -d '\n')
 PROD_CRON_SECRET=$(openssl rand -hex 32)
-say "Generated BETTER_AUTH_SECRET and CRON_SECRET (CRON_SECRET also goes to GitHub in stage 6)."
-say "Staging 11 secrets on $FLY_APP; they apply on the first deploy."
+# Web Push (Fired Alerts): Invest's own VAPID pair, never shared with the other apps.
+VAPID_JSON=$(pnpm dlx web-push generate-vapid-keys --json)
+PROD_VAPID_PUBLIC_KEY=$(printf '%s' "$VAPID_JSON" | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8")).publicKey)')
+PROD_VAPID_PRIVATE_KEY=$(printf '%s' "$VAPID_JSON" | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8")).privateKey)')
+say "Generated BETTER_AUTH_SECRET, CRON_SECRET (also goes to GitHub in stage 6) and a VAPID key pair."
+say "Staging 12 secrets on $FLY_APP; they apply on the first deploy."
 if confirm "Set the Fly secrets now? (Re-running replaces them, including the generated ones.)"; then
   printf '%s\n' \
     "DATABASE_URL=$DB_PATH" \
@@ -348,7 +351,8 @@ if confirm "Set the Fly secrets now? (Re-running replaces them, including the ge
     "ALLOWED_EMAILS=$PROD_ALLOWED_EMAILS" \
     "AUTH_ALERTS_URL=$PROD_AUTH_ALERTS_URL" \
     "EODHD_API_KEY=$PROD_EODHD_API_KEY" \
-    "INVEST_ALERTS_URL=$PROD_INVEST_ALERTS_URL" \
+    "VAPID_PUBLIC_KEY=$PROD_VAPID_PUBLIC_KEY" \
+    "VAPID_PRIVATE_KEY=$PROD_VAPID_PRIVATE_KEY" \
     | flyctl secrets import -a "$FLY_APP" --stage
   printf '  %s✓ staged%s Fly secrets on %s\n' "$GREEN" "$RESET" "$FLY_APP"
 else

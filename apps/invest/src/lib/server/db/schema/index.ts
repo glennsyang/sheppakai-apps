@@ -14,3 +14,4 @@ export { default as dailyUpdateRun } from './dailyUpdateRun';
 export { default as securitySplit } from './securitySplit';
 export { default as alert } from './alert';
 export { default as watchlistEntry } from './watchlistEntry';
+export { default as pushSubscription, pushSubscriptionRelations } from './pushSubscription';
