@@ -10,6 +10,7 @@ import { addDaysToDateString } from '#lib/utils/date.js';
 
 import { familyWorshipTopics, user } from '../db/schema';
 import { hasTimePassed } from '../notification-jobs/clock';
+import type { EmailContent } from '../notification-jobs/notifier';
 import type { Db, NotificationJob } from '../notification-jobs/run-job';
 import { buildLoggingReminderEmail, buildPlanningReminderEmail } from './templates';
 
@@ -37,6 +38,32 @@ const FAMILY_WORSHIP_PATH = '/family-worship';
 /** Absolute, for the email link; the push opens the path in the installed app. */
 function familyWorshipUrl(): string {
 	return new URL(FAMILY_WORSHIP_PATH, BETTER_AUTH_BASE_URL).href;
+}
+
+type FamilyWorshipReminderSpec = {
+	logSubject: string;
+	title: string;
+	/** Push body when the week names a topic. */
+	bodyWithTopic: (topicTitle: string) => string;
+	/** Push body when there's no topic to name. */
+	bodyWithoutTopic: string;
+	buildEmail: (name: string, topicTitle: string | null, familyWorshipUrl: string) => EmailContent;
+};
+
+/** One shape for both Family Worship reminders, so they can't drift apart; only the wording and email builder differ. */
+function familyWorshipReminderMessage(
+	spec: FamilyWorshipReminderSpec,
+	{ user: owner, topicTitle }: WeekCandidate
+) {
+	return {
+		logSubject: spec.logSubject,
+		email: spec.buildEmail(owner.name, topicTitle, familyWorshipUrl()),
+		push: {
+			title: spec.title,
+			body: topicTitle ? spec.bodyWithTopic(topicTitle) : spec.bodyWithoutTopic,
+			url: FAMILY_WORSHIP_PATH
+		}
+	};
 }
 
 /** Users who use Family Worship: anyone with at least one topic. */
@@ -69,17 +96,18 @@ export const planningReminderJob: NotificationJob<WeekCandidate> = {
 	},
 	recipient: (candidate) => candidate.user,
 	entityId: ({ weekStart }) => weekStart,
-	message: ({ user: owner, topicTitle }) => ({
-		logSubject: 'Planning Reminder',
-		email: buildPlanningReminderEmail(owner.name, topicTitle, familyWorshipUrl()),
-		push: {
-			title: 'Synapse - Plan Family Worship',
-			body: topicTitle
-				? `This week isn't planned yet. Next in your Topic Queue: ${topicTitle}.`
-				: "This week isn't planned yet. Choose a topic for family worship.",
-			url: FAMILY_WORSHIP_PATH
-		}
-	})
+	message: (candidate) =>
+		familyWorshipReminderMessage(
+			{
+				logSubject: 'Planning Reminder',
+				title: 'Synapse - Plan Family Worship',
+				bodyWithTopic: (topicTitle) =>
+					`This week isn't planned yet. Next in your Topic Queue: ${topicTitle}.`,
+				bodyWithoutTopic: "This week isn't planned yet. Choose a topic for family worship.",
+				buildEmail: buildPlanningReminderEmail
+			},
+			candidate
+		)
 };
 
 /**
@@ -110,15 +138,17 @@ export const loggingReminderJob: NotificationJob<WeekCandidate> = {
 	},
 	recipient: (candidate) => candidate.user,
 	entityId: ({ weekStart }) => weekStart,
-	message: ({ user: owner, topicTitle }) => ({
-		logSubject: 'Logging Reminder',
-		email: buildLoggingReminderEmail(owner.name, topicTitle, familyWorshipUrl()),
-		push: {
-			title: 'Synapse - Log Family Worship',
-			body: topicTitle
-				? `No family worship session logged this week. Planned topic: ${topicTitle}.`
-				: 'No family worship session logged this week. Log it, or mark it as a Skipped Week.',
-			url: FAMILY_WORSHIP_PATH
-		}
-	})
+	message: (candidate) =>
+		familyWorshipReminderMessage(
+			{
+				logSubject: 'Logging Reminder',
+				title: 'Synapse - Log Family Worship',
+				bodyWithTopic: (topicTitle) =>
+					`No family worship session logged this week. Planned topic: ${topicTitle}.`,
+				bodyWithoutTopic:
+					'No family worship session logged this week. Log it, or mark it as a Skipped Week.',
+				buildEmail: buildLoggingReminderEmail
+			},
+			candidate
+		)
 };

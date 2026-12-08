@@ -29,3 +29,8 @@ export function buildVisitTodayReminderEntityIdForPerson(personId: string): stri
 export function buildVisitTodayReminderSubject(personName: string): string {
 	return `[Synapse] 🗓️ You have a visit with ${personName} today`;
 }
+
+/** The group member's visit page: the tap target of every visit push (relative, for the installed app). */
+export function visitPath(personId: string): string {
+	return `/visits/${personId}`;
+}

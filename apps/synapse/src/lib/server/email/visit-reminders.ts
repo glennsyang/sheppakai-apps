@@ -9,7 +9,8 @@ import {
 	buildVisitTodayReminderSubject,
 	formatReminderDate,
 	SCHEDULED_VISIT_REMINDER_NOTIFICATION_TYPE,
-	VISIT_TODAY_REMINDER_NOTIFICATION_TYPE
+	VISIT_TODAY_REMINDER_NOTIFICATION_TYPE,
+	visitPath
 } from './scheduled-visit-reminder-utils';
 import { buildScheduledVisitReminderEmail, buildVisitTodayReminderEmail } from './templates';
 
@@ -46,7 +47,7 @@ export const visitTodayReminderJob: NotificationJob<NextVisitCandidate> = {
 			push: {
 				title: 'Synapse - Visit Today',
 				body: `You have a visit with ${person.name} today, ${formattedDate}.`,
-				url: `/visits/${person.id}`
+				url: visitPath(person.id)
 			}
 		};
 	}
@@ -74,7 +75,7 @@ export const scheduledVisitReminderJob: NotificationJob<NextVisitCandidate> = {
 			push: {
 				title: 'Synapse - Upcoming Visit',
 				body: `Upcoming visit with ${person.name} is scheduled for ${formattedNextVisitDate}.`,
-				url: `/visits/${person.id}`
+				url: visitPath(person.id)
 			}
 		};
 	}
