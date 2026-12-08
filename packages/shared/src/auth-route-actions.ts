@@ -18,7 +18,9 @@ import {
 import { getBetterAuthErrorCode } from './better-auth-errors';
 import { FORGOT_PASSWORD_RESPONSE } from './forgot-password-response';
 import { pseudonymize } from './log-pseudonym';
+import { pushEndpointSchema } from './push-schemas';
 import { rateLimitedMessage, type createAuthRateLimiter } from './rate-limiter';
+import type { PushSubscriptionStore } from './web-push';
 
 /** The Better Auth server API calls the auth pages make. */
 export interface AuthPagesApi {
@@ -51,6 +53,11 @@ export interface AuthRouteActionsDeps {
 	createAuthRateLimiter: typeof createAuthRateLimiter;
 	/** Where an already-signed-in visitor, or a successful sign-in, lands. */
 	postLoginRoute: string;
+	/**
+	 * The app's push subscription store, when it sends Push Notifications. Sign-out then
+	 * deletes the subscription of the device signing out (its form posts the `endpoint`).
+	 */
+	pushSubscriptions?: Pick<PushSubscriptionStore, 'deleteByEndpoint'>;
 }
 
 const INVALID_EMAIL_MESSAGE = 'Please enter a valid email address.';
@@ -139,10 +146,31 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 		};
 	}
 
+	/**
+	 * A shared or borrowed device must stop getting the user's notifications once they sign
+	 * out. Best-effort: a failure here never blocks the sign-out.
+	 */
+	async function deleteThisDevicesPushSubscription(request: Request, userId: string | undefined) {
+		const store = deps.pushSubscriptions;
+		if (!store || !userId) return;
+
+		try {
+			const parsed = pushEndpointSchema.safeParse({
+				endpoint: (await request.formData()).get('endpoint') ?? undefined
+			});
+			if (!parsed.success) return;
+			await store.deleteByEndpoint(parsed.data.endpoint, userId);
+		} catch (error) {
+			logger.error('Failed to delete push subscription on sign-out', error);
+		}
+	}
+
 	function signOut() {
 		return {
 			actions: {
-				default: async ({ request }: RequestEvent) => {
+				default: async ({ request, locals }: RequestEvent) => {
+					await deleteThisDevicesPushSubscription(request, locals.user?.id);
+
 					// Sign-out always lands on sign-in: if Better Auth fails to revoke the session,
 					// log it rather than surfacing a 500 the user can't act on. The (app) guard
 					// re-checks the session either way.

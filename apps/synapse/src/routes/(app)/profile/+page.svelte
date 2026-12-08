@@ -19,6 +19,7 @@
 	import { isPasskeySupported, passkeyErrorMessage } from '@sheppakai/shared/passkey-client';
 	import { superForm } from 'sveltekit-superforms';
 
+	import PushNotificationsCard from '#lib/components/profile/PushNotificationsCard.svelte';
 	import LoadErrorAlert from '#lib/components/shared/LoadErrorAlert.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
@@ -1114,6 +1115,15 @@
 				{/if}
 			</div>
 		</div>
+
+		{#if data.vapidPublicKey}
+			<Separator.Root />
+
+			<PushNotificationsCard
+				vapidPublicKey={data.vapidPublicKey}
+				pushEndpoints={data.pushEndpoints}
+			/>
+		{/if}
 	</div>
 </div>
 

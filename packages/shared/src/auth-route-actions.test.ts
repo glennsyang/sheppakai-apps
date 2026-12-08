@@ -152,7 +152,8 @@ describe('signOut', () => {
 	const run = () =>
 		thrown(() =>
 			routes.signOut.actions.default({
-				request: new Request('https://app.example.com/sign-out', { method: 'POST' })
+				request: new Request('https://app.example.com/sign-out', { method: 'POST' }),
+				locals: { user: { id: 'user-1' } }
 			} as never)
 		);
 
@@ -173,6 +174,63 @@ describe('signOut', () => {
 
 		expect(isRedirect(err) && err.location).toBe('/sign-in');
 		expect(logger.error).toHaveBeenCalledWith('Sign-out failed', expect.any(Error));
+	});
+
+	describe("with push subscriptions, deletes this device's", () => {
+		const deleteByEndpoint = vi.fn<(endpoint: string, userId?: string) => Promise<void>>();
+		const pushRoutes = createAuthRouteActions({
+			auth: { api } as unknown as AuthPagesApi,
+			logger,
+			logSecret: LOG_SECRET,
+			handleAuthFormAction: createAuthFormHandler({
+				logger,
+				getErrorMessage: (_error, fallback) => fallback
+			}),
+			createAuthRateLimiter: () => ({ check: rateLimitCheck }) as never,
+			postLoginRoute: '/dashboard',
+			pushSubscriptions: { deleteByEndpoint }
+		});
+		const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/abc123';
+		const signOutWith = (fields: Record<string, string>) =>
+			thrown(() =>
+				pushRoutes.signOut.actions.default({
+					request: post('/sign-out', fields),
+					locals: { user: { id: 'user-1' } }
+				} as never)
+			);
+
+		beforeEach(() => {
+			deleteByEndpoint.mockReset().mockResolvedValue(undefined);
+			api.signOut.mockResolvedValue({ success: true });
+		});
+
+		it('deletes the posted endpoint for the signed-in user, then signs out', async () => {
+			const err = await signOutWith({ endpoint: ENDPOINT });
+
+			expect(deleteByEndpoint).toHaveBeenCalledWith(ENDPOINT, 'user-1');
+			expect(api.signOut).toHaveBeenCalledOnce();
+			expect(isRedirect(err) && err.location).toBe('/sign-in');
+		});
+
+		it('skips the delete when the device has no subscription', async () => {
+			await signOutWith({});
+
+			expect(deleteByEndpoint).not.toHaveBeenCalled();
+			expect(api.signOut).toHaveBeenCalledOnce();
+		});
+
+		it('still signs out and logs when the delete fails', async () => {
+			deleteByEndpoint.mockRejectedValueOnce(new Error('database is locked'));
+
+			const err = await signOutWith({ endpoint: ENDPOINT });
+
+			expect(api.signOut).toHaveBeenCalledOnce();
+			expect(isRedirect(err) && err.location).toBe('/sign-in');
+			expect(logger.error).toHaveBeenCalledWith(
+				'Failed to delete push subscription on sign-out',
+				expect.any(Error)
+			);
+		});
 	});
 });
 

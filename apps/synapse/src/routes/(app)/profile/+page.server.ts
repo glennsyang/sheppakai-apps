@@ -1,6 +1,7 @@
 import { getAuthenticatorName } from '@better-auth/passkey';
 import { getBetterAuthErrorMessage } from '@sheppakai/shared/better-auth-errors';
 import { createProfileActions } from '@sheppakai/shared/profile-actions';
+import { createPushActions } from '@sheppakai/shared/push-actions';
 import { isRedirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { message, superValidate } from 'sveltekit-superforms';
@@ -33,6 +34,7 @@ import {
 	DEFAULT_MORNING_DIGEST_SETTINGS,
 	getMorningDigestSettingsForUser
 } from '#lib/server/morning-digest-settings.js';
+import { pushSender, pushSubscriptions, vapidPublicKey } from '#lib/server/push/index.js';
 import { getVisitStatusThresholdsForUser } from '#lib/server/visit-status-settings.js';
 import { DEFAULT_DASHBOARD_GOALS, normalizeDashboardGoals } from '#lib/utils/dashboard-goals.js';
 import {
@@ -82,13 +84,14 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 
 	try {
 		const db = getDb();
-		const [fullUserData, accountData, visitThresholds, dashboardGoals, morningDigest] =
+		const [fullUserData, accountData, visitThresholds, dashboardGoals, morningDigest, pushDevices] =
 			await Promise.all([
 				db.query.user.findFirst({ where: eq(user.id, userId) }),
 				db.query.account.findFirst({ where: eq(account.userId, userId) }),
 				getVisitStatusThresholdsForUser(userId, db),
 				getDashboardGoalsForUser(userId, db),
-				getMorningDigestSettingsForUser(userId, db)
+				getMorningDigestSettingsForUser(userId, db),
+				vapidPublicKey ? pushSubscriptions.listByUser(userId) : []
 			]);
 
 		// Initialize profile form with current user data
@@ -125,6 +128,9 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 			morningDigestForm,
 			morningDigest,
 			passwordUpdatedAt: accountData?.updatedAt || null,
+			vapidPublicKey,
+			// The page compares this device's subscription against these to show on or off.
+			pushEndpoints: pushDevices.map((device) => device.endpoint),
 			...passkeyData
 		};
 	} catch (err) {
@@ -141,6 +147,8 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 			morningDigestForm: await superValidate(zod4(updateMorningDigestSettingsSchema)),
 			morningDigest: DEFAULT_MORNING_DIGEST_SETTINGS,
 			passwordUpdatedAt: null,
+			vapidPublicKey,
+			pushEndpoints: [] as string[],
 			...passkeyData,
 			loadError: 'Failed to load profile data. Please try refreshing the page.'
 		};
@@ -155,10 +163,19 @@ const profileActions = createProfileActions({
 	logger
 });
 
+// Push Notifications on this device: turn on, turn off, send a test. Shared by every app.
+const pushActions = createPushActions({
+	appName: 'Synapse',
+	store: pushSubscriptions,
+	sender: pushSender,
+	logger
+});
+
 // Adding a passkey runs in the browser (WebAuthn); renaming and removing one are plain
 // form posts. Better Auth checks the passkey belongs to the signed-in user.
 export const actions = {
 	...profileActions,
+	...pushActions,
 
 	renamePasskey: requireAuth(async ({ request }, currentUser) => {
 		const form = await superValidate(request, zod4(renamePasskeySchema));
