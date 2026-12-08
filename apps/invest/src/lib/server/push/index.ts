@@ -1,30 +1,18 @@
 import { BREVO_FROM_ADDRESS, VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY } from '$app/env/private';
-import {
-	createPushSender,
-	createWebPushTransport,
-	isPushConfigured,
-	type VapidDetails
-} from '@sheppakai/shared/web-push';
+import { createDrizzlePushSubscriptionStore, createPushSetup } from '@sheppakai/shared/web-push';
 
 import { getDb } from '#lib/server/db/index.js';
+import { pushSubscription } from '#lib/server/db/schema/index.js';
 import { logger } from '#lib/server/logger.js';
 
-import { createPushSubscriptionStore } from './subscription-store';
-
-const vapid: VapidDetails = {
-	publicKey: VAPID_PUBLIC_KEY ?? '',
-	privateKey: VAPID_PRIVATE_KEY ?? '',
-	subject: `mailto:${BREVO_FROM_ADDRESS}`
-};
-
-/** The key the Profile page subscribes with, or `null` when push is off (section hidden). */
-export const vapidPublicKey = isPushConfigured(vapid) ? vapid.publicKey : null;
-
-export const pushSubscriptions = createPushSubscriptionStore(getDb);
-
-export const pushSender = createPushSender({
-	vapid,
-	store: pushSubscriptions,
-	transport: createWebPushTransport(),
+/**
+ * `vapidPublicKey` is the key the Profile page subscribes with, or `null` when push is off
+ * (section hidden).
+ */
+export const { vapidPublicKey, pushSubscriptions, pushSender } = createPushSetup({
+	publicKey: VAPID_PUBLIC_KEY,
+	privateKey: VAPID_PRIVATE_KEY,
+	contactEmail: BREVO_FROM_ADDRESS,
+	store: createDrizzlePushSubscriptionStore(getDb, pushSubscription),
 	logger
 });

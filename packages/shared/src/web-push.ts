@@ -1,7 +1,10 @@
 // The Push Sender (ADR 0001): sends a Push Notification to every device where a user turned
-// notifications on. Each app implements the subscription store over its own table and binds
-// one sender with its VAPID keys; production uses `createWebPushTransport()`.
+// notifications on. Each app binds the store to its own push subscription table and one sender
+// to its VAPID keys with `createPushSetup()`; production uses `createWebPushTransport()`.
 
+import { and, eq } from 'drizzle-orm';
+import type { ColumnBaseConfig, ColumnDataType } from 'drizzle-orm';
+import type { BaseSQLiteDatabase, SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { sendNotification, WebPushError } from 'web-push';
 
 /** A device's push subscription, as the browser's `PushSubscription.toJSON()` gives it. */
@@ -18,13 +21,85 @@ export interface StoredPushSubscription extends NewPushSubscription {
 	createdAt: Date;
 }
 
-/** Each app implements this over its own push subscription table. */
+/** Each app binds this to its own push subscription table (`createDrizzlePushSubscriptionStore`). */
 export interface PushSubscriptionStore {
 	listByUser(userId: string): Promise<StoredPushSubscription[]>;
 	/** Insert, or replace the row with the same endpoint (a device moves to the new user). */
 	upsert(subscription: NewPushSubscription): Promise<void>;
 	/** Delete the row with this endpoint; with `userId`, only when it belongs to that user. */
 	deleteByEndpoint(endpoint: string, userId?: string): Promise<void>;
+}
+
+/**
+ * An app's push subscription table. The TypeScript field names are the same in every app; the
+ * DB column names differ (camelCase in Synapse, snake_case elsewhere), which Drizzle maps.
+ */
+export type PushSubscriptionTable = SQLiteTable & {
+	userId: Column<string, true>;
+	endpoint: Column<string, true>;
+	p256dh: Column<string, true>;
+	auth: Column<string, true>;
+	userAgent: Column<string, false>;
+	createdAt: Column<Date, true>;
+};
+
+type Column<TData, TNotNull extends boolean> = SQLiteColumn<
+	ColumnBaseConfig<ColumnDataType, string> & { data: TData; notNull: TNotNull }
+>;
+
+/** Any app's synchronous (better-sqlite3) Drizzle database. */
+// oxlint-disable-next-line typescript/no-explicit-any -- each app's schema type differs
+type SyncSqliteDb = BaseSQLiteDatabase<'sync', unknown, any>;
+
+/**
+ * The Push Subscription store over an app's table. Takes `getDb` so it can be bound once at
+ * module scope; the connection opens on first use.
+ */
+export function createDrizzlePushSubscriptionStore(
+	getDb: () => SyncSqliteDb,
+	table: PushSubscriptionTable
+): PushSubscriptionStore {
+	return {
+		async listByUser(userId) {
+			return getDb()
+				.select({
+					userId: table.userId,
+					endpoint: table.endpoint,
+					p256dh: table.p256dh,
+					auth: table.auth,
+					userAgent: table.userAgent,
+					createdAt: table.createdAt
+				})
+				.from(table)
+				.where(eq(table.userId, userId))
+				.all();
+		},
+
+		async upsert({ userId, endpoint, p256dh, auth, userAgent }) {
+			// The endpoint is the device: re-subscribing (rotated keys, or another user signed in
+			// on it) replaces the row rather than adding a second one.
+			const createdAt = new Date();
+			getDb()
+				.insert(table)
+				.values({ userId, endpoint, p256dh, auth, userAgent, createdAt })
+				.onConflictDoUpdate({
+					target: table.endpoint,
+					set: { userId, p256dh, auth, userAgent, createdAt }
+				})
+				.run();
+		},
+
+		async deleteByEndpoint(endpoint, userId) {
+			getDb()
+				.delete(table)
+				.where(
+					userId === undefined
+						? eq(table.endpoint, endpoint)
+						: and(eq(table.endpoint, endpoint), eq(table.userId, userId))
+				)
+				.run();
+		}
+	};
 }
 
 export type PushUrgency = 'very-low' | 'low' | 'normal' | 'high';
@@ -204,6 +279,44 @@ export function createPushSender({ vapid, store, transport, logger }: PushSender
 }
 
 export type PushSender = ReturnType<typeof createPushSender>;
+
+export interface PushSetupOptions {
+	/** `VAPID_PUBLIC_KEY`; unset or blank turns push off. */
+	publicKey: string | undefined;
+	/** `VAPID_PRIVATE_KEY`; unset or blank turns push off. */
+	privateKey: string | undefined;
+	/** The address push services can reach the operator at (sent as `mailto:`). */
+	contactEmail: string | undefined;
+	store: PushSubscriptionStore;
+	logger: PushSenderLogger;
+	/** Defaults to `createWebPushTransport()`. */
+	transport?: PushTransport;
+}
+
+/**
+ * An app's push wiring from its env: the key the Profile page subscribes with (`null` when
+ * push is off, so the section is hidden), the subscription store, and the Push Sender (a
+ * logged no-op when push is off).
+ */
+export function createPushSetup({
+	publicKey,
+	privateKey,
+	contactEmail,
+	store,
+	logger,
+	transport = createWebPushTransport()
+}: PushSetupOptions) {
+	const vapid: VapidDetails = {
+		publicKey: publicKey ?? '',
+		privateKey: privateKey ?? '',
+		subject: contactEmail ? `mailto:${contactEmail}` : ''
+	};
+	return {
+		vapidPublicKey: isPushConfigured(vapid) ? vapid.publicKey : null,
+		pushSubscriptions: store,
+		pushSender: createPushSender({ vapid, store, transport, logger })
+	};
+}
 
 /** A push service that has not answered in this long is treated as a failed send. */
 const SEND_TIMEOUT_MS = 10_000;

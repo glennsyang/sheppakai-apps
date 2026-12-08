@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { detectPushSupport, type PushEnvironment } from './push-client';
+import { detectPushSupport, pushDeviceState, type PushEnvironment } from './push-client';
 
 const IPHONE_UA =
 	'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
@@ -48,4 +48,27 @@ describe('detectPushSupport', () => {
 		const env = { ...capable, userAgent: 'Mozilla/5.0 (X11; Linux)', maxTouchPoints: 0 };
 		expect(detectPushSupport({ ...env, hasPushManager: false })).toBe('unsupported');
 	});
+});
+
+describe('pushDeviceState', () => {
+	const phone = 'https://push.example.com/phone';
+
+	it('is on when this browser is subscribed and the server has its endpoint', () => {
+		expect(pushDeviceState('ready', phone, [phone])).toBe('on');
+	});
+
+	it('is off when this browser is subscribed but the server dropped its endpoint', () => {
+		expect(pushDeviceState('ready', phone, ['https://push.example.com/laptop'])).toBe('off');
+	});
+
+	it('is off when this browser has no subscription', () => {
+		expect(pushDeviceState('ready', null, [phone])).toBe('off');
+	});
+
+	it.each(['loading', 'unsupported', 'needs-home-screen', 'blocked'] as const)(
+		'shows %s until the device is ready, whatever the endpoints',
+		(support) => {
+			expect(pushDeviceState(support, phone, [phone])).toBe(support);
+		}
+	);
 });

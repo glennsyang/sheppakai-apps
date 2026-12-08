@@ -1,6 +1,7 @@
 // Browser-only helpers for the Profile page's Push Notifications section (ADR 0001). The page
 // reads this device's state, subscribes through the Push API, then posts the subscription to
-// the `subscribePush` action (./push-actions) through a button-only form.
+// the `subscribePush` action (./push-actions) through a hidden superForm. `./push-device.svelte`
+// wires these into the state each app's section renders.
 
 /** What the Profile page shows for this device. */
 export type PushSupport = 'supported' | 'unsupported' | 'needs-home-screen';
@@ -26,6 +27,34 @@ export function detectPushSupport(env: PushEnvironment): PushSupport {
 	return env.hasServiceWorker && env.hasPushManager && env.hasNotification
 		? 'supported'
 		: 'unsupported';
+}
+
+/**
+ * Where the browser check stands: `loading` until it runs (so the server render doesn't flash
+ * a state), `blocked` once the user denied the permission prompt (only browser settings can
+ * undo it), `ready` when this device can subscribe.
+ */
+export type PushDeviceSupport =
+	| 'loading'
+	| 'unsupported'
+	| 'needs-home-screen'
+	| 'blocked'
+	| 'ready';
+
+/** What the Profile page's Push Notifications section shows for this device. */
+export type PushDeviceState = Exclude<PushDeviceSupport, 'ready'> | 'off' | 'on';
+
+/**
+ * On only when this browser has a subscription the server also has: after the row was removed
+ * elsewhere (sign-out, an expired endpoint), the device shows off and "Turn on" re-registers it.
+ */
+export function pushDeviceState(
+	support: PushDeviceSupport,
+	browserEndpoint: string | null,
+	serverEndpoints: readonly string[]
+): PushDeviceState {
+	if (support !== 'ready') return support;
+	return browserEndpoint && serverEndpoints.includes(browserEndpoint) ? 'on' : 'off';
 }
 
 export function currentPushSupport(): PushSupport {

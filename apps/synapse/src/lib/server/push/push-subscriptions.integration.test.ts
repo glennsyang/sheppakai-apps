@@ -1,16 +1,20 @@
-// Runs the push subscription store against the app's real schema and migrations.
+import {
+	createDrizzlePushSubscriptionStore,
+	type PushSubscriptionStore
+} from '@sheppakai/shared/web-push';
+// Wiring: the shared push subscription store over this app's real table and migrations. The
+// store's own behaviour is tested in packages/shared (web-push-store.test.ts).
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import * as schema from '../db/schema';
 import type { Db } from '../notification-jobs/run-job';
 import { buildTestDb, TEST_USER } from '../notification-jobs/test-harness';
-import { createPushSubscriptionStore } from './subscription-store';
 
 const OTHER_USER = { id: 'user-2', name: 'Other', email: 'other@example.com' };
 
 let db: Db;
-let store: ReturnType<typeof createPushSubscriptionStore>;
+let store: PushSubscriptionStore;
 
 beforeEach(() => {
 	db = buildTestDb();
@@ -18,7 +22,7 @@ beforeEach(() => {
 	db.insert(schema.user)
 		.values({ ...OTHER_USER, createdAt: now, updatedAt: now })
 		.run();
-	store = createPushSubscriptionStore(() => db);
+	store = createDrizzlePushSubscriptionStore(() => db, schema.pushSubscription);
 });
 
 function device(userId: string, name: string, keys = name) {
@@ -33,7 +37,7 @@ function device(userId: string, name: string, keys = name) {
 
 const endpoints = (rows: { endpoint: string }[]) => rows.map((row) => row.endpoint).sort();
 
-describe('push subscription store', () => {
+describe('push subscription store wiring', () => {
 	it("lists only the user's own devices", async () => {
 		await store.upsert(device(TEST_USER.id, 'phone'));
 		await store.upsert(device(TEST_USER.id, 'laptop'));
@@ -62,25 +66,6 @@ describe('push subscription store', () => {
 		const [row] = await store.listByUser(OTHER_USER.id);
 		expect(row).toMatchObject({ p256dh: 'rotated-p256dh', auth: 'rotated-auth' });
 		expect(db.select().from(schema.pushSubscription).all()).toHaveLength(1);
-	});
-
-	it('deletes by endpoint', async () => {
-		await store.upsert(device(TEST_USER.id, 'phone'));
-		await store.upsert(device(TEST_USER.id, 'laptop'));
-
-		await store.deleteByEndpoint('https://push.example.com/phone');
-
-		expect(endpoints(await store.listByUser(TEST_USER.id))).toEqual([
-			'https://push.example.com/laptop'
-		]);
-	});
-
-	it("leaves another user's device alone when the delete is scoped to a user", async () => {
-		await store.upsert(device(OTHER_USER.id, 'tablet'));
-
-		await store.deleteByEndpoint('https://push.example.com/tablet', TEST_USER.id);
-
-		expect(await store.listByUser(OTHER_USER.id)).toHaveLength(1);
 	});
 
 	it("removes a user's devices when the user is deleted", async () => {

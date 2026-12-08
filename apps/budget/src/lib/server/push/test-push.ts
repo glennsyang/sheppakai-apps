@@ -5,11 +5,15 @@
 //   const state = vi.hoisted(() => ({ db: undefined as unknown, pushes: [] as SentPush[] }));
 //   vi.mock('#lib/server/push/index.js', async () =>
 //     (await import('#lib/server/push/test-push.js')).testPushModule(() => state.db, state.pushes));
-import { createPushSender, type PushTransport } from '@sheppakai/shared/web-push';
+import {
+	createDrizzlePushSubscriptionStore,
+	createPushSetup,
+	type PushTransport
+} from '@sheppakai/shared/web-push';
 
+import { pushSubscription } from '../db/schema';
 import type { TestDb } from '../db/test-db';
 import { createHouseholdPush, listHouseholdMemberIds } from './household';
-import { createPushSubscriptionStore } from './subscription-store';
 
 /** One push a device received: its endpoint and the decoded payload. */
 export interface SentPush {
@@ -32,19 +36,16 @@ export function testPushModule(getDb: () => unknown, sent: SentPush[]) {
 			return { statusCode: 201 };
 		}
 	};
-	const pushSubscriptions = createPushSubscriptionStore(db);
-	const pushSender = createPushSender({
-		vapid: {
-			publicKey: 'test-public',
-			privateKey: 'test-private',
-			subject: 'mailto:test@example.com'
-		},
-		store: pushSubscriptions,
+	const { vapidPublicKey, pushSubscriptions, pushSender } = createPushSetup({
+		publicKey: 'test-public',
+		privateKey: 'test-private',
+		contactEmail: 'test@example.com',
+		store: createDrizzlePushSubscriptionStore(db, pushSubscription),
 		transport,
 		logger: silentLogger
 	});
 	return {
-		vapidPublicKey: 'test-public',
+		vapidPublicKey,
 		pushSubscriptions,
 		pushSender,
 		householdPush: createHouseholdPush({

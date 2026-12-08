@@ -51,6 +51,7 @@
 		"./welcome": "./src/welcome.ts",
 		"./push-actions": "./src/push-actions.ts",
 		"./push-client": "./src/push-client.ts",
+		"./push-device": "./src/push-device.svelte.ts",
 		"./push-schemas": "./src/push-schemas.ts",
 		"./push-service-worker": "./src/push-service-worker.ts",
 		"./web-push": "./src/web-push.ts"
