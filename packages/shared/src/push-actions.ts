@@ -1,7 +1,7 @@
 // Profile page actions for Push Notifications (ADR 0001): turn notifications on or off on
 // this device and send a test. Each app binds its subscription store and Push Sender once in
-// its profile `+page.server.ts` and spreads the result into `actions`. The page posts the
-// browser's subscription as hidden inputs of a button-only form.
+// its profile `+page.server.ts` and spreads the result into `actions`. The page's
+// `PushDevice` (./push-device.svelte) posts the browser's subscription through a hidden superForm.
 
 import { isRedirect } from '@sveltejs/kit';
 import { zod4 } from 'sveltekit-superforms/adapters';
