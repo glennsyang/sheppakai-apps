@@ -43,7 +43,7 @@
 
 <form method="POST" action={SIGN_OUT_ROUTE} use:enhance bind:this={logoutForm} hidden></form>
 
-<div class="flex min-h-dvh flex-col">
+<div class="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
 	<!-- Top of the fridge door: wordmark, the marker tray (desktop), owner controls -->
 	<header
 		class="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 pt-4 pb-3 sm:px-6 sm:pt-6 sm:pb-6"

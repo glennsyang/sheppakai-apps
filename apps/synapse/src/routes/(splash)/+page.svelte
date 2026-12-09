@@ -20,7 +20,7 @@
 	];
 </script>
 
-<div class="text-cover-foreground flex min-h-dvh flex-col bg-cover">
+<div class="text-cover-foreground flex min-h-dvh flex-col bg-cover pt-[env(safe-area-inset-top)]">
 	<header class="flex items-center justify-between px-5 py-4 md:px-10">
 		<a href="/" class="flex items-center gap-2 text-sm font-black tracking-[0.3em] uppercase">
 			<span

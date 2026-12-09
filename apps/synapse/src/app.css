@@ -213,6 +213,18 @@
 		@apply text-foreground bg-cover font-sans;
 		font-feature-settings: 'palt' 0;
 	}
+	/* Installed on iOS, the status bar is black-translucent: white text over the page. This strip in
+	   the cover's colour sits behind it so content scrolling under it never hides the text. The
+	   layouts pad their tops by the same inset; elsewhere the inset is 0 and the strip has no height. */
+	body::before {
+		content: '';
+		position: fixed;
+		inset: 0 0 auto;
+		z-index: 100;
+		height: env(safe-area-inset-top);
+		background: var(--cover);
+		pointer-events: none;
+	}
 	::selection {
 		background: oklch(var(--color-teal) / 0.22);
 		color: inherit;

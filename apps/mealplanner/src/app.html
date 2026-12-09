@@ -2,7 +2,7 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<!-- Pre-paint dark-mode class, mirroring mode-watcher's setInitialMode. <ModeWatcher>'s own
 		     head script can't carry the CSP nonce, so it's disabled and this nonced copy runs instead. -->
 		<script nonce="%sveltekit.nonce%">
@@ -19,13 +19,12 @@
 			href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400..800;1,400&family=Shantell+Sans:wght,BNCE,INFM@400..700,0,60&display=swap"
 			rel="stylesheet"
 		/>
-		<link rel="icon" href="/favicon.ico" sizes="any" type="image/x-icon" />
-		<link rel="manifest" href="/manifest.json" />
-		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-		<meta name="theme-color" content="#eceef1" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.ico" sizes="any" type="image/x-icon" />
+		<link rel="manifest" href="%sveltekit.assets%/manifest.json" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/apple-touch-icon.png" />
+		<meta name="theme-color" content="#0b0c0e" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
-		<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<meta name="apple-mobile-web-app-title" content="MealPlanner" />
 		<!-- iOS launch screens; regenerate with scripts/generate-ios-splash.sh apps/mealplanner '#0b0c0e' static/icons/icon-512.png 25 22 -->
 		<link

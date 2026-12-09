@@ -110,6 +110,22 @@ body {
 	color: var(--ink);
 }
 
+/* Installed on iOS, the status bar is black-translucent: always white text over the page. This strip
+   sits behind it so the text stays readable on the white board and over content scrolling under it.
+   The layouts pad their tops by the same inset; elsewhere the inset is 0 and the strip has no height. */
+body::before {
+	content: '';
+	position: fixed;
+	inset: 0 0 auto;
+	z-index: 100;
+	height: env(safe-area-inset-top);
+	background: #0b0c0e;
+	pointer-events: none;
+}
+.dark body::before {
+	background: var(--door);
+}
+
 ::selection {
 	background: oklch(92% 0.17 102deg);
 	color: oklch(18% 0.01 260deg);
