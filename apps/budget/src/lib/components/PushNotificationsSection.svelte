@@ -3,6 +3,7 @@
 	import { PushDevice } from '@sheppakai/shared/push-device';
 
 	import FormMessage from '#lib/components/FormMessage.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 
@@ -23,19 +24,12 @@
 	});
 </script>
 
-<section
-	class="bg-card grid gap-x-8 gap-y-4 rounded-xl border p-4 shadow-sm sm:p-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
-	aria-labelledby="notifications-heading"
+<SettingsSection
+	id="notifications-heading"
+	title="Notifications"
+	description="Get an alert when a category nears or goes over its budget. Turn them on separately on each phone or computer."
 >
-	<div>
-		<h2 id="notifications-heading" class="text-base font-semibold tracking-tight">Notifications</h2>
-		<p class="text-muted-foreground mt-1 text-sm">
-			Get an alert when a category nears or goes over its budget. Turn them on separately on each
-			phone or computer.
-		</p>
-	</div>
-
-	<div class="flex max-w-lg flex-col items-start gap-3">
+	<div class="flex flex-col items-start gap-3">
 		{#if loadError}
 			<FormMessage type="error" text={loadError} />
 		{/if}
@@ -98,4 +92,4 @@
 			<p class="text-muted-foreground text-sm">This browser doesn't support notifications.</p>
 		{/if}
 	</div>
-</section>
+</SettingsSection>

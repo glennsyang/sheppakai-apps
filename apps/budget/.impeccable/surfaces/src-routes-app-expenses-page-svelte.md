@@ -1,7 +1,7 @@
 ---
 version: 1
-slug: 'src-routes-app-transactions-page-svelte'
-primary_target: 'src/routes/(app)/transactions/+page.svelte'
+slug: 'src-routes-app-expenses-page-svelte'
+primary_target: 'src/routes/(app)/expenses/+page.svelte'
 related_targets:
   ['src/lib/components/ui/data-table/data-table.svelte', 'src/lib/components/PageShell.svelte']
 ---

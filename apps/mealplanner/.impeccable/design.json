@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 2,
-	"generatedAt": "2026-10-01T22:47:02.285206+00:00",
+	"generatedAt": "2026-12-09T00:34:59+00:00",
 	"title": "Design System: Meal Planner",
 	"extensions": {
 		"colorMeta": {
@@ -215,7 +215,7 @@
 			"ink-faint": {
 				"role": "neutral",
 				"displayName": "Faint Ink",
-				"canonical": "oklch(68% 0.013 255deg)",
+				"canonical": "oklch(55% 0.015 258deg)",
 				"tonalRamp": [
 					"oklch(17.5% 0.006 260deg)",
 					"oklch(28% 0.01 260deg)",
@@ -593,7 +593,7 @@
 	],
 	"narrative": {
 		"northStar": "The Fridge Week Board",
-		"overview": "**Creative North Star: \"The Fridge Week Board\"**\n\nThe plan lives where both people already look every evening: a white laminate dry-erase board hung on the fridge door, inside a thin aluminium frame. The page background is the door, every screen's content sits on one board, and everything on that board is either printed (the ruled lines, labels, recipe text) or written on it in marker (day names, \"Tonight\", counts, short notes). Objects that can be taken off again, ingredients and suggestions, are magnets: word tiles and index cards held by a round magnet. In dark mode the same fridge becomes a black stainless door with a black glass board and liquid-chalk brights.\n\nDensity is calm and operational. The week is one ruled board with seven printed rows, not seven cards; sections on a screen are divided by printed hairlines, not boxed. Type is large because the recipe is read at arm's length while cooking. The finish is flat: solid laminate, a solid frame band, solid marker colours; depth comes only from the small physical shadow of things stuck onto the board.",
+		"overview": "The plan lives where both people already look every evening: a white laminate dry-erase board hung on the fridge door, inside a thin aluminium frame. The page background is the door, every screen's content sits on one board, and everything on that board is either printed (the ruled lines, labels, recipe text) or written on it in marker (day names, \"Tonight\", counts, short notes). Objects that can be taken off again, ingredients and suggestions, are magnets: word tiles and index cards held by a round magnet. In dark mode the same fridge becomes a black stainless door with a black glass board and liquid-chalk brights.\n\nDensity is calm and operational. The week is one ruled board with seven printed rows, not seven cards; sections on a screen are divided by printed hairlines, not boxed. Type is large because the recipe is read at arm's length while cooking. The finish is flat: solid laminate, a solid frame band, solid marker colours; depth comes only from the small physical shadow of things stuck onto the board.",
 		"keyCharacteristics": [
 			"One framed board per screen on a pale door; sections separated by printed rules.",
 			"Four marker inks as the only colour: black ink, blue, red, green.",
