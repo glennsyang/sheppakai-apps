@@ -3,10 +3,10 @@
 	"short_name": "Synapse",
 	"description": "Synapse - Your Personal Second Brain",
 	"id": "/",
-	"start_url": "/sign-in",
+	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
-	"orientation": "portrait",
+	"orientation": "portrait-primary",
 	"theme_color": "#0a0f1a",
 	"background_color": "#0a0f1a",
 	"icons": [

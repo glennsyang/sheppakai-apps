@@ -15,7 +15,7 @@
 <!-- Desktop binding: the cover's spine with an index tab per section. -->
 <nav
 	aria-label="Sections"
-	class="sticky top-0 hidden h-dvh w-[6.5rem] shrink-0 flex-col items-end py-3 md:flex"
+	class="sticky top-[env(safe-area-inset-top)] hidden h-[calc(100dvh-env(safe-area-inset-top))] w-[6.5rem] shrink-0 flex-col items-end py-3 md:flex"
 >
 	<ul class="mt-16 flex w-full flex-col items-end gap-1.5">
 		{#each items as item (item.title)}

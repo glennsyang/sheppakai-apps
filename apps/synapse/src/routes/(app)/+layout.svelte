@@ -19,7 +19,7 @@
 <Toaster position="bottom-right" richColors />
 <Tooltip.Provider>
 	{#if data.user}
-		<div class="flex min-h-dvh">
+		<div class="flex min-h-dvh pt-[env(safe-area-inset-top)]">
 			<IndexTabs items={filteredNavItems} />
 			<!-- The sheet: one page of grid paper bound into the cover. -->
 			<div

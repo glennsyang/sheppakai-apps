@@ -5,7 +5,9 @@
 	let { children }: { children: Snippet } = $props();
 </script>
 
-<div class="flex min-h-dvh flex-col items-center justify-center px-0 py-0 sm:px-6 sm:py-12">
+<div
+	class="flex min-h-dvh flex-col items-center justify-center px-0 pt-[env(safe-area-inset-top)] pb-0 sm:px-6 sm:pt-[calc(3rem+env(safe-area-inset-top))] sm:pb-12"
+>
 	<div class="board w-full max-w-md flex-1 px-6 pt-10 pb-10 sm:flex-none sm:px-10 sm:pt-12">
 		<p class="mb-10 flex items-center gap-2">
 			<span class="magnet" aria-hidden="true"></span>

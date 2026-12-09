@@ -7,7 +7,7 @@
 
 <svelte:head><title>Sign Out - Synapse</title></svelte:head>
 
-<div class="bg-muted flex min-h-screen items-center justify-center">
+<div class="bg-muted flex min-h-screen items-center justify-center pt-[env(safe-area-inset-top)]">
 	<div
 		class="grid-paper border-rule w-full max-w-md space-y-6 rounded-[3px] border p-8 text-center"
 	>

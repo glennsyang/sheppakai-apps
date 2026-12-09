@@ -5,7 +5,9 @@
 </script>
 
 <!-- The closed planner: indigo cloth cover, one sheet of paper to sign in on. -->
-<div class="flex min-h-dvh flex-col items-center justify-center bg-cover px-4 py-10">
+<div
+	class="flex min-h-dvh flex-col items-center justify-center bg-cover px-4 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-10"
+>
 	<a href="/" class="text-cover-foreground mb-8 flex flex-col items-center gap-2">
 		<span
 			class="border-cover-foreground/70 grid size-12 place-items-center rounded-full border-2 text-xl font-black"
