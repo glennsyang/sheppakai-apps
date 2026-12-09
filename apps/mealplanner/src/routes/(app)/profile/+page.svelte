@@ -127,282 +127,325 @@
 	<title>Profile — Meal Planner</title>
 </svelte:head>
 
-<div class="max-w-3xl px-5 pt-8 pb-12 sm:px-10 sm:pt-12">
+<div class="max-w-6xl px-5 pt-8 pb-12 sm:px-10 sm:pt-12">
 	<div class="mb-8">
 		<h1 class="text-[2rem] leading-tight font-bold tracking-tight sm:text-[2.5rem]">Profile</h1>
 		<p class="ink-soft mt-2 text-lg">Your name, email, password and passkeys.</p>
 	</div>
 
-	<!-- Profile Information -->
-	<section class="profile-section space-y-5 py-8">
-		<div class="flex items-center justify-between">
-			<h2 class="text-xl font-bold tracking-tight">Profile information</h2>
-			{#if !isEditingName}
-				<Button type="button" variant="outline" onclick={() => (isEditingName = true)}>Edit</Button>
-			{/if}
-		</div>
+	<div class="grid items-start gap-x-12 lg:grid-cols-2">
+		<div class="min-w-0">
+			<!-- Profile Information -->
+			<section class="profile-section space-y-4 py-6" aria-labelledby="profile-heading">
+				<div class="flex items-center justify-between gap-4">
+					<h2 id="profile-heading" class="text-xl font-bold tracking-tight">Profile information</h2>
+					{#if !isEditingName}
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							aria-label="Edit name"
+							onclick={() => (isEditingName = true)}
+						>
+							Edit
+						</Button>
+					{/if}
+				</div>
 
-		{#if $nameMessage}
-			<Alert
-				variant={$nameMessage.type === 'success' ? 'success' : 'destructive'}
-				role={$nameMessage.type === 'success' ? 'status' : 'alert'}
-			>
-				{$nameMessage.text}
-			</Alert>
-		{/if}
-
-		<form method="POST" action="?/updateName" use:nameEnhance class="space-y-4">
-			<Label>
-				<span class="font-semibold">Name</span>
-				<Input
-					type="text"
-					name="name"
-					bind:value={$nameForm.name}
-					class="mt-1"
-					aria-invalid={$nameErrors.name ? 'true' : undefined}
-					disabled={!isEditingName}
-					minlength={$nameConstraints.name?.minlength}
-					maxlength={$nameConstraints.name?.maxlength}
-					required={$nameConstraints.name?.required}
-					autocomplete="name"
-				/>
-				{#if $nameErrors.name}
-					<span class="ink-red mt-1 block text-sm">{$nameErrors.name}</span>
+				{#if $nameMessage}
+					<Alert
+						variant={$nameMessage.type === 'success' ? 'success' : 'destructive'}
+						role={$nameMessage.type === 'success' ? 'status' : 'alert'}
+					>
+						{$nameMessage.text}
+					</Alert>
 				{/if}
-			</Label>
 
-			<Label>
-				<span class="font-semibold">Email</span>
-				<Input type="email" value={data.user.email} class="mt-1" disabled aria-readonly="true" />
-				<span class="ink-soft mt-1 block text-sm">Email address cannot be changed.</span>
-			</Label>
-
-			{#if isEditingName}
-				<div class="flex gap-2 pt-2">
-					<Button type="submit" disabled={$nameSubmitting}>
-						{$nameSubmitting ? 'Saving…' : 'Save changes'}
-					</Button>
-					<Button
-						type="button"
-						variant="outline"
-						disabled={$nameSubmitting}
-						onclick={cancelNameEdit}
-					>
-						Cancel
-					</Button>
-				</div>
-			{/if}
-		</form>
-	</section>
-
-	<!-- Change Password -->
-	<section class="profile-section space-y-5 py-8">
-		<div class="flex items-center justify-between">
-			<h2 class="text-xl font-bold tracking-tight">Change password</h2>
-			{#if !isEditingPassword}
-				<Button type="button" variant="outline" onclick={() => (isEditingPassword = true)}>
-					Change password
-				</Button>
-			{/if}
-		</div>
-
-		{#if $passwordMessage}
-			<Alert
-				variant={$passwordMessage.type === 'success' ? 'success' : 'destructive'}
-				role={$passwordMessage.type === 'success' ? 'status' : 'alert'}
-			>
-				{$passwordMessage.text}
-			</Alert>
-		{/if}
-
-		{#if isEditingPassword}
-			<form method="POST" action="?/changePassword" use:passwordEnhance class="space-y-4">
-				<Label>
-					<span class="font-semibold">Current password</span>
-					<Input
-						type="password"
-						name="currentPassword"
-						bind:value={$passwordForm.currentPassword}
-						class="mt-1"
-						aria-invalid={$passwordErrors.currentPassword ? 'true' : undefined}
-						required
-						autocomplete="current-password"
-					/>
-					{#if $passwordErrors.currentPassword}
-						<span class="ink-red mt-1 block text-sm">{$passwordErrors.currentPassword}</span>
-					{/if}
-				</Label>
-
-				<Label>
-					<span class="font-semibold">New password</span>
-					<Input
-						type="password"
-						name="newPassword"
-						bind:value={$passwordForm.newPassword}
-						class="mt-1"
-						aria-invalid={$passwordErrors.newPassword ? 'true' : undefined}
-						placeholder="12+ characters"
-						required
-						autocomplete="new-password"
-					/>
-					{#if $passwordErrors.newPassword}
-						<span class="ink-red mt-1 block text-sm">{$passwordErrors.newPassword}</span>
-					{/if}
-				</Label>
-
-				<Label>
-					<span class="font-semibold">Confirm new password</span>
-					<Input
-						type="password"
-						name="confirmPassword"
-						bind:value={$passwordForm.confirmPassword}
-						class="mt-1"
-						aria-invalid={$passwordErrors.confirmPassword ? 'true' : undefined}
-						required
-						autocomplete="new-password"
-					/>
-					{#if $passwordErrors.confirmPassword}
-						<span class="ink-red mt-1 block text-sm">{$passwordErrors.confirmPassword}</span>
-					{/if}
-				</Label>
-
-				<div class="flex gap-2 pt-2">
-					<Button type="submit" disabled={$passwordSubmitting}>
-						{$passwordSubmitting ? 'Changing…' : 'Change password'}
-					</Button>
-					<Button
-						type="button"
-						variant="outline"
-						disabled={$passwordSubmitting}
-						onclick={cancelPasswordEdit}
-					>
-						Cancel
-					</Button>
-				</div>
-			</form>
-		{/if}
-	</section>
-
-	<!-- Passkeys -->
-	<section class="profile-section space-y-5 py-8" aria-labelledby="passkeys-heading">
-		<div>
-			<h2 id="passkeys-heading" class="text-xl font-bold tracking-tight">Passkeys</h2>
-			<p class="ink-soft mt-1">
-				Sign in with Face ID, Touch ID or your device PIN instead of a password.
-			</p>
-		</div>
-
-		{#if data.passkeysLoadError}
-			<Alert variant="destructive" role="alert">{data.passkeysLoadError}</Alert>
-		{/if}
-
-		{#if passkeyStatus}
-			<Alert
-				variant={passkeyStatus.type === 'success' ? 'success' : 'destructive'}
-				role={passkeyStatus.type === 'success' ? 'status' : 'alert'}
-			>
-				{passkeyStatus.text}
-			</Alert>
-		{/if}
-
-		{#if data.passkeys.length === 0 && !data.passkeysLoadError}
-			<p class="ink-soft">No passkeys yet.</p>
-		{:else}
-			<ul class="passkey-list">
-				{#each data.passkeys as passkey (passkey.id)}
-					<li class="passkey-row py-4">
-						{#if renamingId === passkey.id}
-							<form
-								method="POST"
-								action="?/renamePasskey"
-								class="flex flex-wrap items-end gap-2"
-								use:enhance={() =>
-									async ({ result, update }) => {
-										if (result.type === 'success') {
-											renamingId = null;
-											passkeyStatus = { type: 'success', text: 'Passkey renamed.' };
-										} else {
-											passkeyStatus = {
-												type: 'error',
-												text: actionFailureText(
-													result,
-													'Could not rename that passkey. Please try again.'
-												)
-											};
-										}
-										await update({ reset: false });
-									}}
-							>
-								<input type="hidden" name="id" value={passkey.id} />
-								<Label class="min-w-48 flex-1">
-									<span class="font-semibold">Passkey name</span>
+				<form method="POST" action="?/updateName" use:nameEnhance class="space-y-4">
+					<dl class="settings-rows">
+						<div>
+							<dt>
+								{#if isEditingName}<label for="profile-name">Name</label>{:else}Name{/if}
+							</dt>
+							<dd>
+								{#if isEditingName}
 									<Input
+										id="profile-name"
 										type="text"
 										name="name"
-										bind:value={renameValue}
-										class="mt-1"
-										required
-										maxlength={PASSKEY_NAME_MAX}
-										autocomplete="off"
+										bind:value={$nameForm.name}
+										aria-invalid={$nameErrors.name ? 'true' : undefined}
+										minlength={$nameConstraints.name?.minlength}
+										maxlength={$nameConstraints.name?.maxlength}
+										required={$nameConstraints.name?.required}
+										autocomplete="name"
 									/>
-								</Label>
-								<Button type="submit">Save</Button>
-								<Button type="button" variant="outline" onclick={() => (renamingId = null)}>
-									Cancel
-								</Button>
-							</form>
-						{:else}
-							<div class="flex flex-wrap items-center justify-between gap-3">
-								<div>
-									<p class="font-semibold">{passkeyLabel(passkey)}</p>
-									{#if passkey.createdAt}
-										<p class="ink-soft text-sm">added {addedFormat.format(passkey.createdAt)}</p>
+									{#if $nameErrors.name}
+										<span class="ink-red mt-1 block text-sm font-normal">{$nameErrors.name}</span>
 									{/if}
-								</div>
-								<div class="flex gap-2">
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										aria-label="Rename {passkeyLabel(passkey)}"
-										onclick={() => startRename(passkey)}
-									>
-										Rename
-									</Button>
-									<Button
-										type="button"
-										variant="tonal-destructive"
-										size="sm"
-										aria-label="Remove {passkeyLabel(passkey)}"
-										onclick={() => {
-											removeTarget = passkey;
-											passkeyStatus = null;
-										}}
-									>
-										Remove
-									</Button>
-								</div>
-							</div>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
+								{:else}
+									{$nameForm.name || data.user.name}
+								{/if}
+							</dd>
+						</div>
+						<div>
+							<dt>Email</dt>
+							<dd>
+								<span class="break-all">{data.user.email}</span>
+								<span class="ink-soft block text-sm font-normal">
+									Email address cannot be changed.
+								</span>
+							</dd>
+						</div>
+					</dl>
 
-		{#if passkeySupported}
-			<Button type="button" disabled={addingPasskey} aria-busy={addingPasskey} onclick={addPasskey}>
-				{#if addingPasskey}
-					<Spinner aria-hidden="true" />
-					Waiting for your device…
-				{:else}
-					<Icon name="plus" />
-					Add a passkey
+					{#if isEditingName}
+						<div class="flex gap-2">
+							<Button type="submit" disabled={$nameSubmitting}>
+								{$nameSubmitting ? 'Saving…' : 'Save changes'}
+							</Button>
+							<Button
+								type="button"
+								variant="outline"
+								disabled={$nameSubmitting}
+								onclick={cancelNameEdit}
+							>
+								Cancel
+							</Button>
+						</div>
+					{/if}
+				</form>
+			</section>
+
+			<!-- Change Password -->
+			<section class="profile-section space-y-4 py-6" aria-labelledby="password-heading">
+				<div class="flex items-center justify-between gap-4">
+					<h2 id="password-heading" class="text-xl font-bold tracking-tight">Password</h2>
+					{#if !isEditingPassword}
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onclick={() => (isEditingPassword = true)}
+						>
+							Change password
+						</Button>
+					{/if}
+				</div>
+
+				{#if $passwordMessage}
+					<Alert
+						variant={$passwordMessage.type === 'success' ? 'success' : 'destructive'}
+						role={$passwordMessage.type === 'success' ? 'status' : 'alert'}
+					>
+						{$passwordMessage.text}
+					</Alert>
 				{/if}
-			</Button>
-		{:else if passkeySupported === false}
-			<p class="ink-soft text-sm">This browser doesn't support passkeys.</p>
-		{/if}
-	</section>
+
+				{#if isEditingPassword}
+					<form method="POST" action="?/changePassword" use:passwordEnhance class="space-y-4">
+						<Label>
+							<span class="font-semibold">Current password</span>
+							<Input
+								type="password"
+								name="currentPassword"
+								bind:value={$passwordForm.currentPassword}
+								class="mt-1"
+								aria-invalid={$passwordErrors.currentPassword ? 'true' : undefined}
+								required
+								autocomplete="current-password"
+							/>
+							{#if $passwordErrors.currentPassword}
+								<span class="ink-red mt-1 block text-sm">{$passwordErrors.currentPassword}</span>
+							{/if}
+						</Label>
+
+						<div class="grid gap-4 sm:grid-cols-2 sm:items-end">
+							<Label>
+								<span class="font-semibold">New password</span>
+								<Input
+									type="password"
+									name="newPassword"
+									bind:value={$passwordForm.newPassword}
+									class="mt-1"
+									aria-invalid={$passwordErrors.newPassword ? 'true' : undefined}
+									placeholder="12+ characters"
+									required
+									autocomplete="new-password"
+								/>
+								{#if $passwordErrors.newPassword}
+									<span class="ink-red mt-1 block text-sm">{$passwordErrors.newPassword}</span>
+								{/if}
+							</Label>
+
+							<Label>
+								<span class="font-semibold">Confirm new password</span>
+								<Input
+									type="password"
+									name="confirmPassword"
+									bind:value={$passwordForm.confirmPassword}
+									class="mt-1"
+									aria-invalid={$passwordErrors.confirmPassword ? 'true' : undefined}
+									required
+									autocomplete="new-password"
+								/>
+								{#if $passwordErrors.confirmPassword}
+									<span class="ink-red mt-1 block text-sm">{$passwordErrors.confirmPassword}</span>
+								{/if}
+							</Label>
+						</div>
+
+						<div class="flex gap-2">
+							<Button type="submit" disabled={$passwordSubmitting}>
+								{$passwordSubmitting ? 'Changing…' : 'Change password'}
+							</Button>
+							<Button
+								type="button"
+								variant="outline"
+								disabled={$passwordSubmitting}
+								onclick={cancelPasswordEdit}
+							>
+								Cancel
+							</Button>
+						</div>
+					</form>
+				{:else}
+					<p class="ink-soft">At least 12 characters.</p>
+				{/if}
+			</section>
+		</div>
+
+		<!-- Passkeys -->
+		<section class="profile-section min-w-0 space-y-4 py-6" aria-labelledby="passkeys-heading">
+			<div class="flex items-center justify-between gap-4">
+				<h2 id="passkeys-heading" class="text-xl font-bold tracking-tight">Passkeys</h2>
+				{#if passkeySupported}
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						disabled={addingPasskey}
+						aria-busy={addingPasskey}
+						onclick={addPasskey}
+					>
+						{#if addingPasskey}
+							<Spinner aria-hidden="true" />
+							Waiting for your device…
+						{:else}
+							<Icon name="plus" />
+							Add a passkey
+						{/if}
+					</Button>
+				{/if}
+			</div>
+			<p class="ink-soft">
+				Sign in with Face ID, Touch ID or your device PIN instead of a password.
+			</p>
+
+			{#if data.passkeysLoadError}
+				<Alert variant="destructive" role="alert">{data.passkeysLoadError}</Alert>
+			{/if}
+
+			{#if passkeyStatus}
+				<Alert
+					variant={passkeyStatus.type === 'success' ? 'success' : 'destructive'}
+					role={passkeyStatus.type === 'success' ? 'status' : 'alert'}
+				>
+					{passkeyStatus.text}
+				</Alert>
+			{/if}
+
+			{#if data.passkeys.length === 0 && !data.passkeysLoadError}
+				<p class="ink-soft">No passkeys yet.</p>
+			{:else}
+				<ul class="passkey-list">
+					{#each data.passkeys as passkey (passkey.id)}
+						<li class="passkey-row py-3">
+							{#if renamingId === passkey.id}
+								<form
+									method="POST"
+									action="?/renamePasskey"
+									class="flex flex-wrap items-end gap-2"
+									use:enhance={() =>
+										async ({ result, update }) => {
+											if (result.type === 'success') {
+												renamingId = null;
+												passkeyStatus = { type: 'success', text: 'Passkey renamed.' };
+											} else {
+												passkeyStatus = {
+													type: 'error',
+													text: actionFailureText(
+														result,
+														'Could not rename that passkey. Please try again.'
+													)
+												};
+											}
+											await update({ reset: false });
+										}}
+								>
+									<input type="hidden" name="id" value={passkey.id} />
+									<Label class="min-w-48 flex-1">
+										<span class="font-semibold">Passkey name</span>
+										<Input
+											type="text"
+											name="name"
+											bind:value={renameValue}
+											class="mt-1"
+											required
+											maxlength={PASSKEY_NAME_MAX}
+											autocomplete="off"
+										/>
+									</Label>
+									<Button type="submit">Save</Button>
+									<Button type="button" variant="outline" onclick={() => (renamingId = null)}>
+										Cancel
+									</Button>
+								</form>
+							{:else}
+								<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+									<div class="min-w-0">
+										<p class="truncate font-semibold">{passkeyLabel(passkey)}</p>
+										{#if passkey.createdAt}
+											<p class="ink-soft text-sm tabular-nums">
+												added {addedFormat.format(passkey.createdAt)}
+											</p>
+										{/if}
+									</div>
+									<div class="flex gap-2">
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											aria-label="Rename {passkeyLabel(passkey)}"
+											onclick={() => startRename(passkey)}
+										>
+											Rename
+										</Button>
+										<Button
+											type="button"
+											variant="tonal-destructive"
+											size="sm"
+											aria-label="Remove {passkeyLabel(passkey)}"
+											onclick={() => {
+												removeTarget = passkey;
+												passkeyStatus = null;
+											}}
+										>
+											Remove
+										</Button>
+									</div>
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+
+			{#if passkeySupported === false}
+				<p class="ink-soft text-sm">This browser doesn't support passkeys.</p>
+			{/if}
+		</section>
+	</div>
 </div>
 
 <Modal
@@ -458,5 +501,30 @@
 	}
 	.passkey-row + .passkey-row {
 		border-top: 1px solid var(--rule);
+	}
+	/* Read-only settings: label left, value right, ruled like board rows. */
+	.settings-rows > div {
+		display: grid;
+		grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr);
+		gap: 0.25rem 1rem;
+		align-items: baseline;
+		padding-block: 0.625rem;
+		border-top: 1px solid var(--rule);
+	}
+	.settings-rows > div:first-child {
+		border-top: 0;
+		padding-top: 0;
+	}
+	.settings-rows dt {
+		color: var(--ink-soft);
+	}
+	.settings-rows dd {
+		min-width: 0;
+		font-weight: 600;
+	}
+	@media (width >= 40rem) {
+		.settings-rows > div {
+			grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+		}
 	}
 </style>
