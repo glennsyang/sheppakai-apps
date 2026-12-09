@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Bell, CircleAlert, CircleCheck } from '@lucide/svelte';
+	import { CircleAlert, CircleCheck } from '@lucide/svelte';
 	import { PushDevice } from '@sheppakai/shared/push-device';
 
+	import SettingsSection from '#lib/components/profile/SettingsSection.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 
@@ -22,24 +23,17 @@
 </script>
 
 {#if vapidPublicKey}
-	<div class="overflow-hidden rounded-lg border shadow">
-		<div class="space-y-4 p-6">
-			<div>
-				<div class="mb-4 flex items-center gap-2">
-					<Bell class="h-5 w-5" />
-					<h2 class="text-xl font-semibold">Notifications</h2>
-				</div>
-				<p class="text-muted-foreground text-sm">
-					Get reminders and your morning digest as notifications on this device. Turn them on
-					separately on each phone or computer.
-				</p>
-			</div>
-
+	<SettingsSection
+		id="notifications-h"
+		title="Notifications"
+		description="Get reminders and your morning digest as notifications on this device. Turn them on separately on each phone or computer."
+	>
+		<div class="space-y-3">
 			{#if device.status}
 				<div
 					class={device.status.type === 'success'
-						? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness flex items-center gap-2 rounded-md border p-3'
-						: 'border-destructive/35 bg-destructive/12 text-destructive flex items-center gap-2 rounded-md border p-3'}
+						? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness flex items-center gap-2 rounded-sm border p-2.5'
+						: 'border-destructive/35 bg-destructive/12 text-destructive flex items-center gap-2 rounded-sm border p-2.5'}
 					role={device.status.type === 'success' ? 'status' : 'alert'}
 				>
 					{#if device.status.type === 'success'}
@@ -65,6 +59,7 @@
 					<form method="POST" action="?/sendTestPush" use:enhance={device.sendTest}>
 						<Button
 							type="submit"
+							size="sm"
 							disabled={device.busy !== null}
 							aria-busy={device.busy === 'test'}
 						>
@@ -76,6 +71,7 @@
 						<input type="hidden" name="endpoint" value={device.browserEndpoint ?? ''} />
 						<Button
 							type="submit"
+							size="sm"
 							variant="outline"
 							disabled={device.busy !== null}
 							aria-busy={device.busy === 'unsubscribe'}
@@ -88,6 +84,7 @@
 			{:else if device.state === 'off'}
 				<Button
 					type="button"
+					size="sm"
 					disabled={device.busy !== null}
 					aria-busy={device.busy === 'subscribe'}
 					onclick={device.turnOn}
@@ -113,5 +110,5 @@
 				<p class="text-muted-foreground text-sm">This browser doesn't support notifications.</p>
 			{/if}
 		</div>
-	</div>
+	</SettingsSection>
 {/if}

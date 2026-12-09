@@ -1,32 +1,19 @@
 <script lang="ts">
 	import { enhance as enhanceAction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import {
-		CircleAlert,
-		CircleCheck,
-		Gauge,
-		KeyRound,
-		Lock,
-		Pencil,
-		Plus,
-		Save,
-		Sunrise,
-		SlidersHorizontal,
-		User,
-		X
-	} from '@lucide/svelte';
+	import { CircleAlert, CircleCheck, Pencil, Plus, Save, X } from '@lucide/svelte';
 	import { actionMessage } from '@sheppakai/shared/action-message';
 	import { isPasskeySupported, passkeyErrorMessage } from '@sheppakai/shared/passkey-client';
 	import { superForm } from 'sveltekit-superforms';
 
 	import PushNotificationsCard from '#lib/components/profile/PushNotificationsCard.svelte';
+	import SettingsSection from '#lib/components/profile/SettingsSection.svelte';
 	import LoadErrorAlert from '#lib/components/shared/LoadErrorAlert.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import * as Separator from '#lib/components/ui/separator/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { authClient } from '#lib/passkey-client.js';
 	import { PASSKEY_NAME_MAX } from '#lib/schemas/passkeys.js';
@@ -302,145 +289,341 @@
 
 <svelte:head><title>Profile</title></svelte:head>
 
-<div class="mx-auto w-full max-w-5xl">
+{#snippet editButton(label: string, onclick: () => void, text = 'Edit')}
+	<Button size="sm" variant="ghost" class="text-(--pen)" aria-label={label} {onclick}>
+		<Pencil aria-hidden="true" />
+		{text}
+	</Button>
+{/snippet}
+
+{#snippet formStatus(message: FormMessage)}
+	{#if message}
+		<div
+			class="mb-3 flex items-center gap-2 rounded-sm border p-2.5 {isSuccessMessage(message)
+				? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness'
+				: 'border-destructive/35 bg-destructive/12 text-destructive'}"
+			role={isSuccessMessage(message) ? 'status' : 'alert'}
+		>
+			{#if isSuccessMessage(message)}
+				<CircleCheck class="size-4 shrink-0" aria-hidden="true" />
+			{:else}
+				<CircleAlert class="size-4 shrink-0" aria-hidden="true" />
+			{/if}
+			<span class="text-sm">{getMessageText(message)}</span>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet formButtons(submitting: boolean, onCancel: () => void, saveLabel = 'Save')}
+	<div class="flex gap-2 pt-1">
+		<Button type="submit" size="sm" disabled={submitting} aria-busy={submitting}>
+			{#if submitting}
+				<Spinner aria-hidden="true" />
+			{:else}
+				<Save aria-hidden="true" />
+			{/if}
+			{saveLabel}
+		</Button>
+		<Button type="button" size="sm" variant="outline" onclick={onCancel} disabled={submitting}>
+			<X aria-hidden="true" />
+			Cancel
+		</Button>
+	</div>
+{/snippet}
+
+{#snippet fieldError(error: string[] | undefined)}
+	{#if error}
+		<p class="text-destructive mt-1 text-sm">{error}</p>
+	{/if}
+{/snippet}
+
+<div class="mx-auto w-full max-w-6xl">
 	<LoadErrorAlert message={data.loadError} />
 	<div class="ruled mb-8 pb-4">
 		<h1 class="page-title" style="--pen: oklch(var(--color-teal))">Profile</h1>
 		<p class="text-muted-foreground mt-2">Manage your account information and security settings</p>
 	</div>
 
-	<div class="space-y-6">
-		<!-- Profile Information Section -->
-		<div class="overflow-hidden rounded-lg border shadow">
-			<div class="p-6">
-				<div class="mb-4 flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<User class="h-5 w-5" />
-						<h2 class="text-xl font-semibold">Profile Information</h2>
-					</div>
-					{#if !isEditingProfile}
-						<Button size="sm" variant="outline" onclick={() => (isEditingProfile = true)}>
-							<Pencil class="mr-2 h-4 w-4" />
-							Edit
-						</Button>
-					{/if}
-				</div>
-
-				<form method="POST" action="?/updateName" use:profileEnhance>
-					<div class="space-y-4">
-						{#if $profileMessage}
-							<div
-								class="flex items-center gap-2 rounded-md p-3 {isSuccessMessage($profileMessage)
-									? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness border'
-									: 'border-destructive/35 bg-destructive/12 text-destructive border'}"
-							>
-								{#if isSuccessMessage($profileMessage)}
-									<CircleCheck class="h-4 w-4" />
-								{:else}
-									<CircleAlert class="h-4 w-4" />
-								{/if}
-								<span class="text-sm">{getMessageText($profileMessage)}</span>
-							</div>
+	<div class="grid items-start gap-x-12 gap-y-12 lg:grid-cols-2">
+		<!-- Account: who you are and how you sign in -->
+		<div class="min-w-0">
+			<h2 class="ruled mb-5 pb-2 text-2xl font-black tracking-tight">Account</h2>
+			<div class="space-y-9">
+				<SettingsSection id="profile-info-h" title="Profile Information">
+					{#snippet action()}
+						{#if !isEditingProfile}
+							{@render editButton('Edit name', () => (isEditingProfile = true))}
 						{/if}
-						<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					{/snippet}
+
+					<form method="POST" action="?/updateName" use:profileEnhance>
+						{@render formStatus($profileMessage)}
+						<dl class="settings-rows">
 							<div>
-								<Label for="name" class="mb-2 block text-sm font-medium">Name</Label>
-								<Input
-									id="name"
-									name="name"
-									type="text"
-									bind:value={$profileForm.name}
-									disabled={!isEditingProfile}
-									placeholder="Enter your first name"
-									class={$profileErrors.name ? 'border-destructive' : ''}
-								/>
-								{#if $profileErrors.name}
-									<p class="text-destructive mt-1 text-sm">{$profileErrors.name}</p>
-								{/if}
-							</div>
-						</div>
-
-						<div>
-							<Label for="email" class="mb-2 block text-sm font-medium">Email Address</Label>
-							<Input
-								id="email"
-								type="email"
-								value={userEmail}
-								disabled={true}
-								placeholder="Email cannot be changed"
-								class="bg-muted"
-							/>
-							<p class="text-muted-foreground mt-1 text-xs">Email address cannot be changed</p>
-						</div>
-
-						{#if isEditingProfile}
-							<div class="flex gap-2 pt-4">
-								<Button type="submit" size="sm" disabled={$profileSubmitting}>
-									{#if $profileSubmitting}
-										<div
-											class="border-primary mr-2 h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
-										></div>
+								<dt>
+									{#if isEditingProfile}
+										<Label for="name">Name</Label>
 									{:else}
-										<Save class="mr-2 h-4 w-4" />
+										Name
 									{/if}
-									Save
-								</Button>
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									onclick={resetProfileForm}
-									disabled={$profileSubmitting}
-								>
-									<X class="mr-2 h-4 w-4" />
-									Cancel
-								</Button>
+								</dt>
+								<dd>
+									{#if isEditingProfile}
+										<Input
+											id="name"
+											name="name"
+											type="text"
+											bind:value={$profileForm.name}
+											placeholder="Enter your first name"
+											autocomplete="name"
+											aria-invalid={$profileErrors.name ? 'true' : undefined}
+										/>
+										{@render fieldError($profileErrors.name)}
+									{:else}
+										{$profileForm.name || data.user?.name}
+									{/if}
+								</dd>
+							</div>
+							<div>
+								<dt>Email Address</dt>
+								<dd>
+									<span class="break-all">{userEmail}</span>
+									<span class="text-muted-foreground block text-xs font-normal">
+										Email address cannot be changed
+									</span>
+								</dd>
+							</div>
+						</dl>
+						{#if isEditingProfile}
+							<div class="mt-3">
+								{@render formButtons($profileSubmitting, resetProfileForm)}
 							</div>
 						{/if}
-					</div>
-				</form>
+					</form>
+				</SettingsSection>
+
+				<SettingsSection id="password-h" title="Password">
+					{#snippet action()}
+						{#if !isEditingPassword}
+							{@render editButton(
+								'Change Password',
+								() => (isEditingPassword = true),
+								'Change Password'
+							)}
+						{/if}
+					{/snippet}
+
+					{#if isEditingPassword}
+						<form method="POST" action="?/changePassword" use:passwordEnhance class="space-y-3">
+							{@render formStatus($passwordMessage)}
+							<div>
+								<Label for="currentPassword" class="mb-1.5 block">Current Password</Label>
+								<Input
+									id="currentPassword"
+									name="currentPassword"
+									type="password"
+									autocomplete="current-password"
+									bind:value={$passwordForm.currentPassword}
+									placeholder="Enter your current password"
+									aria-invalid={$passwordErrors.currentPassword ? 'true' : undefined}
+									required
+								/>
+								{@render fieldError($passwordErrors.currentPassword)}
+							</div>
+							<div class="grid gap-3 sm:grid-cols-2 sm:items-end">
+								<div>
+									<Label for="newPassword" class="mb-1.5 block">New Password</Label>
+									<Input
+										id="newPassword"
+										name="newPassword"
+										type="password"
+										autocomplete="new-password"
+										bind:value={$passwordForm.newPassword}
+										placeholder="Enter your new password"
+										aria-invalid={$passwordErrors.newPassword ? 'true' : undefined}
+										required
+									/>
+									{@render fieldError($passwordErrors.newPassword)}
+								</div>
+								<div>
+									<Label for="confirmPassword" class="mb-1.5 block">Confirm New Password</Label>
+									<Input
+										id="confirmPassword"
+										name="confirmPassword"
+										type="password"
+										autocomplete="new-password"
+										bind:value={$passwordForm.confirmPassword}
+										placeholder="Confirm your new password"
+										aria-invalid={$passwordErrors.confirmPassword ? 'true' : undefined}
+										required
+									/>
+									{@render fieldError($passwordErrors.confirmPassword)}
+								</div>
+							</div>
+							{@render formButtons($passwordSubmitting, resetPasswordForm, 'Change Password')}
+						</form>
+					{:else}
+						{@render formStatus($passwordMessage)}
+						<dl class="settings-rows">
+							<div>
+								<dt>Last updated</dt>
+								<dd class="tabular-nums">
+									{passwordUpdatedAt
+										? new Date(passwordUpdatedAt).toLocaleDateString()
+										: 'Not recorded'}
+								</dd>
+							</div>
+						</dl>
+					{/if}
+				</SettingsSection>
+
+				<SettingsSection
+					id="passkeys-h"
+					title="Passkeys"
+					description="Sign in with Face ID, Touch ID or your device PIN instead of a password."
+				>
+					{#snippet action()}
+						{#if passkeySupported}
+							<Button
+								type="button"
+								size="sm"
+								variant="ghost"
+								class="text-(--pen)"
+								disabled={addingPasskey}
+								aria-busy={addingPasskey}
+								onclick={addPasskey}
+							>
+								{#if addingPasskey}
+									<Spinner aria-hidden="true" />
+									Waiting for your device…
+								{:else}
+									<Plus aria-hidden="true" />
+									Add a passkey
+								{/if}
+							</Button>
+						{/if}
+					{/snippet}
+
+					<LoadErrorAlert message={data.passkeysLoadError} class="" />
+
+					{#if passkeyStatus}
+						{@render formStatus(passkeyStatus)}
+					{/if}
+
+					{#if data.passkeys.length === 0 && !data.passkeysLoadError}
+						<p class="text-muted-foreground text-sm">No passkeys yet.</p>
+					{:else}
+						<ul class="divide-rule divide-y">
+							{#each data.passkeys as passkey (passkey.id)}
+								<li class="py-2">
+									{#if renamingId === passkey.id}
+										<form
+											method="POST"
+											action="?/renamePasskey"
+											class="flex flex-wrap items-end gap-2"
+											use:enhanceAction={() =>
+												async ({ result, update }) => {
+													if (result.type === 'success') {
+														renamingId = null;
+														passkeyStatus = { type: 'success', text: 'Passkey renamed.' };
+													} else {
+														passkeyStatus = {
+															type: 'error',
+															text: actionMessage(result, {
+																success: 'Passkey renamed.',
+																error: 'Could not rename that passkey. Please try again.'
+															}).text
+														};
+													}
+													await update({ reset: false });
+												}}
+										>
+											<input type="hidden" name="id" value={passkey.id} />
+											<Label class="block min-w-48 flex-1">
+												<span class="font-semibold">Passkey name</span>
+												<Input
+													type="text"
+													name="name"
+													bind:value={renameValue}
+													class="mt-1"
+													required
+													maxlength={PASSKEY_NAME_MAX}
+													autocomplete="off"
+												/>
+											</Label>
+											<Button type="submit" size="sm">Save</Button>
+											<Button
+												type="button"
+												size="sm"
+												variant="outline"
+												onclick={() => (renamingId = null)}
+											>
+												Cancel
+											</Button>
+										</form>
+									{:else}
+										<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+											<div class="min-w-0 flex-1">
+												<p class="truncate text-sm font-semibold">{passkeyLabel(passkey)}</p>
+												{#if passkey.createdAt}
+													<p class="text-muted-foreground text-xs">
+														added {formatTimestampShort(passkey.createdAt)}
+													</p>
+												{/if}
+											</div>
+											<div class="flex items-center gap-1">
+												<Button
+													type="button"
+													size="sm"
+													variant="ghost"
+													aria-label="Rename {passkeyLabel(passkey)}"
+													onclick={() => startRename(passkey)}
+												>
+													Rename
+												</Button>
+												<Button
+													type="button"
+													size="sm"
+													variant="ghost"
+													class="text-destructive hover:text-destructive"
+													aria-label="Remove {passkeyLabel(passkey)}"
+													onclick={() => {
+														removeTarget = passkey;
+														passkeyStatus = null;
+													}}
+												>
+													Remove
+												</Button>
+											</div>
+										</div>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+
+					{#if passkeySupported === false}
+						<p class="text-muted-foreground mt-2 text-sm">This browser doesn't support passkeys.</p>
+					{/if}
+				</SettingsSection>
 			</div>
 		</div>
 
-		<Separator.Root />
-
-		<!-- Visit Settings Section -->
-		<div class="overflow-hidden rounded-lg border shadow">
-			<div class="p-6">
-				<div class="mb-4 flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<SlidersHorizontal class="h-5 w-5" />
-						<h2 class="text-xl font-semibold">Settings</h2>
-					</div>
-					{#if !isEditingVisitSettings}
-						<Button size="sm" variant="outline" onclick={() => (isEditingVisitSettings = true)}>
-							<Pencil class="mr-2 h-4 w-4" />
-							Edit
-						</Button>
-					{/if}
-				</div>
-
-				<form method="POST" action="?/updateVisitSettings" use:visitSettingsEnhance>
-					<div class="space-y-4">
-						{#if $visitSettingsMessage}
-							<div
-								class="flex items-center gap-2 rounded-md p-3 {isSuccessMessage(
-									$visitSettingsMessage
-								)
-									? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness border'
-									: 'border-destructive/35 bg-destructive/12 text-destructive border'}"
-							>
-								{#if isSuccessMessage($visitSettingsMessage)}
-									<CircleCheck class="h-4 w-4" />
-								{:else}
-									<CircleAlert class="h-4 w-4" />
-								{/if}
-								<span class="text-sm">{getMessageText($visitSettingsMessage)}</span>
-							</div>
+		<!-- Preferences: how Synapse behaves and reaches you -->
+		<div class="lg:border-rule min-w-0 lg:border-l lg:pl-12">
+			<h2 class="ruled mb-5 pb-2 text-2xl font-black tracking-tight">Preferences</h2>
+			<div class="space-y-9">
+				<SettingsSection id="visit-settings-h" title="Visit Thresholds" pen="pink">
+					{#snippet action()}
+						{#if !isEditingVisitSettings}
+							{@render editButton('Edit visit thresholds', () => (isEditingVisitSettings = true))}
 						{/if}
+					{/snippet}
 
+					<form method="POST" action="?/updateVisitSettings" use:visitSettingsEnhance>
+						{@render formStatus($visitSettingsMessage)}
 						{#if isEditingVisitSettings}
-							<div class="space-y-4">
+							<div class="space-y-3">
 								<p class="text-muted-foreground text-sm">
 									Customize when a person becomes overdue and critical based on days since the last
 									visit.
@@ -453,6 +636,7 @@
 											type="button"
 											size="sm"
 											variant={$visitSettingsForm.thresholdUnit === 'days' ? 'default' : 'ghost'}
+											aria-pressed={$visitSettingsForm.thresholdUnit === 'days'}
 											onclick={() => setVisitSettingsUnit('days')}
 										>
 											Days
@@ -461,6 +645,7 @@
 											type="button"
 											size="sm"
 											variant={$visitSettingsForm.thresholdUnit === 'months' ? 'default' : 'ghost'}
+											aria-pressed={$visitSettingsForm.thresholdUnit === 'months'}
 											onclick={() => setVisitSettingsUnit('months')}
 										>
 											Months
@@ -473,47 +658,40 @@
 									/>
 								</div>
 
-								<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+								<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
 									<div>
-										<Label for="recentToOverdueValue" class="mb-2 block text-sm font-medium">
+										<Label for="recentToOverdueValue" class="mb-1.5 block">
 											Recent to Overdue ({$visitSettingsForm.thresholdUnit})
 										</Label>
 										<Input
 											id="recentToOverdueValue"
 											name="recentToOverdueValue"
 											type="number"
+											inputmode="decimal"
 											step={$visitSettingsForm.thresholdUnit === 'months' ? '0.01' : '1'}
 											bind:value={$visitSettingsForm.recentToOverdueValue}
-											class={$visitSettingsErrors.recentToOverdueValue ? 'border-destructive' : ''}
+											aria-invalid={$visitSettingsErrors.recentToOverdueValue ? 'true' : undefined}
 											required
 										/>
-										{#if $visitSettingsErrors.recentToOverdueValue}
-											<p class="text-destructive mt-1 text-sm">
-												{$visitSettingsErrors.recentToOverdueValue}
-											</p>
-										{/if}
+										{@render fieldError($visitSettingsErrors.recentToOverdueValue)}
 									</div>
-
 									<div>
-										<Label for="overdueToCriticalValue" class="mb-2 block text-sm font-medium">
+										<Label for="overdueToCriticalValue" class="mb-1.5 block">
 											Overdue to Critical ({$visitSettingsForm.thresholdUnit})
 										</Label>
 										<Input
 											id="overdueToCriticalValue"
 											name="overdueToCriticalValue"
 											type="number"
+											inputmode="decimal"
 											step={$visitSettingsForm.thresholdUnit === 'months' ? '0.01' : '1'}
 											bind:value={$visitSettingsForm.overdueToCriticalValue}
-											class={$visitSettingsErrors.overdueToCriticalValue
-												? 'border-destructive'
-												: ''}
+											aria-invalid={$visitSettingsErrors.overdueToCriticalValue
+												? 'true'
+												: undefined}
 											required
 										/>
-										{#if $visitSettingsErrors.overdueToCriticalValue}
-											<p class="text-destructive mt-1 text-sm">
-												{$visitSettingsErrors.overdueToCriticalValue}
-											</p>
-										{/if}
+										{@render fieldError($visitSettingsErrors.overdueToCriticalValue)}
 									</div>
 								</div>
 
@@ -522,168 +700,117 @@
 									{visitThresholdSummary.overdueToCriticalDays} days.
 								</p>
 
-								<div class="flex gap-2 pt-2">
-									<Button type="submit" size="sm" disabled={$visitSettingsSubmitting}>
-										{#if $visitSettingsSubmitting}
-											<div
-												class="border-primary mr-2 h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
-											></div>
-										{:else}
-											<Save class="mr-2 h-4 w-4" />
-										{/if}
-										Save
-									</Button>
-									<Button
-										type="button"
-										size="sm"
-										variant="outline"
-										onclick={resetVisitSettingsForm}
-										disabled={$visitSettingsSubmitting}
-									>
-										<X class="mr-2 h-4 w-4" />
-										Cancel
-									</Button>
-								</div>
+								{@render formButtons($visitSettingsSubmitting, resetVisitSettingsForm)}
 							</div>
 						{:else}
-							<div class="text-muted-foreground space-y-2 text-sm">
-								<p>
-									Recent to Overdue:
-									<strong class="text-foreground ml-1">
-										{data.visitThresholds.recentToOverdueDays} days (~{convertVisitThresholdFromDays(
-											data.visitThresholds.recentToOverdueDays,
-											'months'
-										)} months)
-									</strong>
-								</p>
-								<p>
-									Overdue to Critical:
-									<strong class="text-foreground ml-1">
-										{data.visitThresholds.overdueToCriticalDays} days (~{convertVisitThresholdFromDays(
-											data.visitThresholds.overdueToCriticalDays,
-											'months'
-										)} months)
-									</strong>
-								</p>
-							</div>
+							<dl class="settings-rows">
+								<div>
+									<dt>Recent to Overdue</dt>
+									<dd class="tabular-nums">
+										{data.visitThresholds.recentToOverdueDays} days
+										<span class="text-muted-foreground font-normal">
+											(~{convertVisitThresholdFromDays(
+												data.visitThresholds.recentToOverdueDays,
+												'months'
+											)} months)
+										</span>
+									</dd>
+								</div>
+								<div>
+									<dt>Overdue to Critical</dt>
+									<dd class="tabular-nums">
+										{data.visitThresholds.overdueToCriticalDays} days
+										<span class="text-muted-foreground font-normal">
+											(~{convertVisitThresholdFromDays(
+												data.visitThresholds.overdueToCriticalDays,
+												'months'
+											)} months)
+										</span>
+									</dd>
+								</div>
+							</dl>
 						{/if}
-					</div>
-				</form>
-			</div>
-		</div>
+					</form>
+				</SettingsSection>
 
-		<Separator.Root />
-
-		<!-- Dashboard Goal Settings Section -->
-		<div class="overflow-hidden rounded-lg border shadow">
-			<div class="p-6">
-				<div class="mb-4 flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<Gauge class="h-5 w-5" />
-						<h2 class="text-xl font-semibold">Dashboard Goals</h2>
-					</div>
-					{#if !isEditingDashboardGoals}
-						<Button size="sm" variant="outline" onclick={() => (isEditingDashboardGoals = true)}>
-							<Pencil class="mr-2 h-4 w-4" />
-							Edit
-						</Button>
-					{/if}
-				</div>
-
-				<form method="POST" action="?/updateDashboardGoalSettings" use:dashboardGoalSettingsEnhance>
-					<div class="space-y-4">
-						{#if $dashboardGoalSettingsMessage}
-							<div
-								class="flex items-center gap-2 rounded-md p-3 {isSuccessMessage(
-									$dashboardGoalSettingsMessage
-								)
-									? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness border'
-									: 'border-destructive/35 bg-destructive/12 text-destructive border'}"
-							>
-								{#if isSuccessMessage($dashboardGoalSettingsMessage)}
-									<CircleCheck class="h-4 w-4" />
-								{:else}
-									<CircleAlert class="h-4 w-4" />
-								{/if}
-								<span class="text-sm">{getMessageText($dashboardGoalSettingsMessage)}</span>
-							</div>
+				<SettingsSection id="dashboard-goals-h" title="Dashboard Goals">
+					{#snippet action()}
+						{#if !isEditingDashboardGoals}
+							{@render editButton('Edit dashboard goals', () => (isEditingDashboardGoals = true))}
 						{/if}
+					{/snippet}
 
+					<form
+						method="POST"
+						action="?/updateDashboardGoalSettings"
+						use:dashboardGoalSettingsEnhance
+					>
+						{@render formStatus($dashboardGoalSettingsMessage)}
 						{#if isEditingDashboardGoals}
-							<div class="space-y-4">
+							<div class="space-y-3">
 								<p class="text-muted-foreground text-sm">
 									Customize the meditation weekly goal and the workout pace thresholds shown on your
 									dashboard.
 								</p>
 
-								<div>
-									<Label for="meditationWeeklyGoal" class="mb-2 block text-sm font-medium">
+								<div class="sm:max-w-[calc(50%-0.375rem)]">
+									<Label for="meditationWeeklyGoal" class="mb-1.5 block">
 										Meditation weekly goal (sessions/week)
 									</Label>
 									<Input
 										id="meditationWeeklyGoal"
 										name="meditationWeeklyGoal"
 										type="number"
+										inputmode="numeric"
 										step="1"
 										min="1"
 										bind:value={$dashboardGoalSettingsForm.meditationWeeklyGoal}
-										class={$dashboardGoalSettingsErrors.meditationWeeklyGoal
-											? 'border-destructive'
-											: ''}
+										aria-invalid={$dashboardGoalSettingsErrors.meditationWeeklyGoal
+											? 'true'
+											: undefined}
 										required
 									/>
-									{#if $dashboardGoalSettingsErrors.meditationWeeklyGoal}
-										<p class="text-destructive mt-1 text-sm">
-											{$dashboardGoalSettingsErrors.meditationWeeklyGoal}
-										</p>
-									{/if}
+									{@render fieldError($dashboardGoalSettingsErrors.meditationWeeklyGoal)}
 								</div>
 
-								<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+								<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
 									<div>
-										<Label for="workoutGreenThreshold" class="mb-2 block text-sm font-medium">
+										<Label for="workoutGreenThreshold" class="mb-1.5 block">
 											On-pace threshold (sessions/4 weeks)
 										</Label>
 										<Input
 											id="workoutGreenThreshold"
 											name="workoutGreenThreshold"
 											type="number"
+											inputmode="numeric"
 											step="1"
 											min="1"
 											bind:value={$dashboardGoalSettingsForm.workoutGreenThreshold}
-											class={$dashboardGoalSettingsErrors.workoutGreenThreshold
-												? 'border-destructive'
-												: ''}
+											aria-invalid={$dashboardGoalSettingsErrors.workoutGreenThreshold
+												? 'true'
+												: undefined}
 											required
 										/>
-										{#if $dashboardGoalSettingsErrors.workoutGreenThreshold}
-											<p class="text-destructive mt-1 text-sm">
-												{$dashboardGoalSettingsErrors.workoutGreenThreshold}
-											</p>
-										{/if}
+										{@render fieldError($dashboardGoalSettingsErrors.workoutGreenThreshold)}
 									</div>
-
 									<div>
-										<Label for="workoutAmberThreshold" class="mb-2 block text-sm font-medium">
+										<Label for="workoutAmberThreshold" class="mb-1.5 block">
 											Below-pace threshold (sessions/4 weeks)
 										</Label>
 										<Input
 											id="workoutAmberThreshold"
 											name="workoutAmberThreshold"
 											type="number"
+											inputmode="numeric"
 											step="1"
 											min="0"
 											bind:value={$dashboardGoalSettingsForm.workoutAmberThreshold}
-											class={$dashboardGoalSettingsErrors.workoutAmberThreshold
-												? 'border-destructive'
-												: ''}
+											aria-invalid={$dashboardGoalSettingsErrors.workoutAmberThreshold
+												? 'true'
+												: undefined}
 											required
 										/>
-										{#if $dashboardGoalSettingsErrors.workoutAmberThreshold}
-											<p class="text-destructive mt-1 text-sm">
-												{$dashboardGoalSettingsErrors.workoutAmberThreshold}
-											</p>
-										{/if}
+										{@render fieldError($dashboardGoalSettingsErrors.workoutAmberThreshold)}
 									</div>
 								</div>
 
@@ -692,95 +819,55 @@
 									below the below-pace threshold shows red.
 								</p>
 
-								<div class="flex gap-2 pt-2">
-									<Button type="submit" size="sm" disabled={$dashboardGoalSettingsSubmitting}>
-										{#if $dashboardGoalSettingsSubmitting}
-											<div
-												class="border-primary mr-2 h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
-											></div>
-										{:else}
-											<Save class="mr-2 h-4 w-4" />
-										{/if}
-										Save
-									</Button>
-									<Button
-										type="button"
-										size="sm"
-										variant="outline"
-										onclick={resetDashboardGoalSettingsForm}
-										disabled={$dashboardGoalSettingsSubmitting}
-									>
-										<X class="mr-2 h-4 w-4" />
-										Cancel
-									</Button>
-								</div>
+								{@render formButtons(
+									$dashboardGoalSettingsSubmitting,
+									resetDashboardGoalSettingsForm
+								)}
 							</div>
 						{:else}
-							<div class="text-muted-foreground space-y-2 text-sm">
-								<p>
-									Meditation weekly goal:
-									<strong class="text-foreground ml-1">
+							<dl class="settings-rows">
+								<div>
+									<dt>Meditation weekly goal</dt>
+									<dd class="tabular-nums">
 										{data.dashboardGoals.meditationWeeklyGoal} session{data.dashboardGoals
 											.meditationWeeklyGoal === 1
 											? ''
 											: 's'}/week
-									</strong>
-								</p>
-								<p>
-									Workout pace thresholds:
-									<strong class="text-foreground ml-1">
-										{data.dashboardGoals.workoutGreenThreshold}+ green ·
-										{data.dashboardGoals.workoutAmberThreshold}-{data.dashboardGoals
-											.workoutGreenThreshold - 1} amber · below {data.dashboardGoals
-											.workoutAmberThreshold} red
-									</strong>
-								</p>
-							</div>
+									</dd>
+								</div>
+								<div>
+									<dt>Workout pace thresholds</dt>
+									<dd class="tabular-nums">
+										<span class="text-pen-fitness"
+											>{data.dashboardGoals.workoutGreenThreshold}+ green</span
+										>
+										<span class="text-muted-foreground" aria-hidden="true">·</span>
+										<span class="text-pen-warn">
+											{data.dashboardGoals.workoutAmberThreshold}–{data.dashboardGoals
+												.workoutGreenThreshold - 1} amber
+										</span>
+										<span class="text-muted-foreground" aria-hidden="true">·</span>
+										<span class="text-destructive">
+											below {data.dashboardGoals.workoutAmberThreshold} red
+										</span>
+									</dd>
+								</div>
+							</dl>
 						{/if}
-					</div>
-				</form>
-			</div>
-		</div>
+					</form>
+				</SettingsSection>
 
-		<Separator.Root />
-
-		<!-- Morning Digest Settings Section -->
-		<div class="overflow-hidden rounded-lg border shadow">
-			<div class="p-6">
-				<div class="mb-4 flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<Sunrise class="h-5 w-5" />
-						<h2 class="text-xl font-semibold">Morning Digest</h2>
-					</div>
-					{#if !isEditingMorningDigest}
-						<Button size="sm" variant="outline" onclick={() => (isEditingMorningDigest = true)}>
-							<Pencil class="mr-2 h-4 w-4" />
-							Edit
-						</Button>
-					{/if}
-				</div>
-
-				<form method="POST" action="?/updateMorningDigestSettings" use:morningDigestEnhance>
-					<div class="space-y-4">
-						{#if $morningDigestMessage}
-							<div
-								class="flex items-center gap-2 rounded-md p-3 {isSuccessMessage(
-									$morningDigestMessage
-								)
-									? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness border'
-									: 'border-destructive/35 bg-destructive/12 text-destructive border'}"
-							>
-								{#if isSuccessMessage($morningDigestMessage)}
-									<CircleCheck class="h-4 w-4" />
-								{:else}
-									<CircleAlert class="h-4 w-4" />
-								{/if}
-								<span class="text-sm">{getMessageText($morningDigestMessage)}</span>
-							</div>
+				<SettingsSection id="morning-digest-h" title="Morning Digest">
+					{#snippet action()}
+						{#if !isEditingMorningDigest}
+							{@render editButton('Edit morning digest', () => (isEditingMorningDigest = true))}
 						{/if}
+					{/snippet}
 
+					<form method="POST" action="?/updateMorningDigestSettings" use:morningDigestEnhance>
+						{@render formStatus($morningDigestMessage)}
 						{#if isEditingMorningDigest}
-							<div class="space-y-4">
+							<div class="space-y-3">
 								<p class="text-muted-foreground text-sm">
 									One push each morning with your agenda, tasks due, tonight's dinner, bills due
 									this week and overdue visits. Empty sections are left out.
@@ -796,7 +883,7 @@
 								</label>
 
 								<div>
-									<Label for="morningDigestSendTime" class="mb-2 block text-sm font-medium">
+									<Label for="morningDigestSendTime" class="mb-1.5 block">
 										Send time (Pacific)
 									</Label>
 									<Input
@@ -804,326 +891,38 @@
 										name="sendTime"
 										type="time"
 										bind:value={$morningDigestForm.sendTime}
-										class="w-40 {$morningDigestErrors.sendTime ? 'border-destructive' : ''}"
+										class="w-40"
+										aria-invalid={$morningDigestErrors.sendTime ? 'true' : undefined}
 										required
 									/>
-									{#if $morningDigestErrors.sendTime}
-										<p class="text-destructive mt-1 text-sm">
-											{$morningDigestErrors.sendTime}
-										</p>
-									{/if}
+									{@render fieldError($morningDigestErrors.sendTime)}
 								</div>
 
-								<div class="flex gap-2 pt-2">
-									<Button type="submit" size="sm" disabled={$morningDigestSubmitting}>
-										{#if $morningDigestSubmitting}
-											<div
-												class="border-primary mr-2 h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
-											></div>
-										{:else}
-											<Save class="mr-2 h-4 w-4" />
-										{/if}
-										Save
-									</Button>
-									<Button
-										type="button"
-										size="sm"
-										variant="outline"
-										onclick={resetMorningDigestForm}
-										disabled={$morningDigestSubmitting}
-									>
-										<X class="mr-2 h-4 w-4" />
-										Cancel
-									</Button>
-								</div>
+								{@render formButtons($morningDigestSubmitting, resetMorningDigestForm)}
 							</div>
 						{:else}
-							<div class="text-muted-foreground space-y-2 text-sm">
-								<p>
-									Status:
-									<strong class="text-foreground ml-1">
+							<dl class="settings-rows">
+								<div>
+									<dt>Status</dt>
+									<dd class="tabular-nums">
 										{data.morningDigest.enabled
 											? `On, sent at ${data.morningDigest.sendTime} Pacific`
 											: 'Off'}
-									</strong>
-								</p>
-							</div>
-						{/if}
-					</div>
-				</form>
-			</div>
-		</div>
-
-		<Separator.Root />
-
-		<!-- Password Change Section -->
-		<div class="overflow-hidden rounded-lg border shadow">
-			<div class="p-6">
-				<div class="mb-4 flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<Lock class="h-5 w-5" />
-						<h2 class="text-xl font-semibold">Change Password</h2>
-					</div>
-					{#if !isEditingPassword}
-						<Button size="sm" variant="outline" onclick={() => (isEditingPassword = true)}>
-							<Pencil class="mr-2 h-4 w-4" />
-							Change Password
-						</Button>
-					{/if}
-				</div>
-
-				{#if isEditingPassword}
-					<form method="POST" action="?/changePassword" use:passwordEnhance>
-						<div class="space-y-4">
-							{#if $passwordMessage}
-								<div
-									class="flex items-center gap-2 rounded-md p-3 {isSuccessMessage($passwordMessage)
-										? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness border'
-										: 'border-destructive/35 bg-destructive/12 text-destructive border'}"
-								>
-									{#if isSuccessMessage($passwordMessage)}
-										<CircleCheck class="h-4 w-4" />
-									{:else}
-										<CircleAlert class="h-4 w-4" />
-									{/if}
-									<span class="text-sm">{getMessageText($passwordMessage)}</span>
+									</dd>
 								</div>
-							{/if}
-							<div>
-								<Label for="currentPassword" class="mb-2 block text-sm font-medium">
-									Current Password
-								</Label>
-								<Input
-									id="currentPassword"
-									name="currentPassword"
-									type="password"
-									bind:value={$passwordForm.currentPassword}
-									placeholder="Enter your current password"
-									class={$passwordErrors.currentPassword ? 'border-destructive' : ''}
-									required
-								/>
-								{#if $passwordErrors.currentPassword}
-									<p class="text-destructive mt-1 text-sm">{$passwordErrors.currentPassword}</p>
-								{/if}
-							</div>
-
-							<div>
-								<Label for="newPassword" class="mb-2 block text-sm font-medium">New Password</Label>
-								<Input
-									id="newPassword"
-									name="newPassword"
-									type="password"
-									bind:value={$passwordForm.newPassword}
-									placeholder="Enter your new password"
-									class={$passwordErrors.newPassword ? 'border-destructive' : ''}
-									required
-								/>
-								{#if $passwordErrors.newPassword}
-									<p class="text-destructive mt-1 text-sm">{$passwordErrors.newPassword}</p>
-								{/if}
-							</div>
-
-							<div>
-								<Label for="confirmPassword" class="mb-2 block text-sm font-medium">
-									Confirm New Password
-								</Label>
-								<Input
-									id="confirmPassword"
-									name="confirmPassword"
-									type="password"
-									bind:value={$passwordForm.confirmPassword}
-									placeholder="Confirm your new password"
-									class={$passwordErrors.confirmPassword ? 'border-destructive' : ''}
-									required
-								/>
-								{#if $passwordErrors.confirmPassword}
-									<p class="text-destructive mt-1 text-sm">{$passwordErrors.confirmPassword}</p>
-								{/if}
-							</div>
-
-							<div class="flex gap-2 pt-4">
-								<Button type="submit" size="sm" disabled={$passwordSubmitting}>
-									{#if $passwordSubmitting}
-										<div
-											class="border-primary mr-2 h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
-										></div>
-									{:else}
-										<Save class="mr-2 h-4 w-4" />
-									{/if}
-									Change Password
-								</Button>
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									onclick={resetPasswordForm}
-									disabled={$passwordSubmitting}
-								>
-									<X class="mr-2 h-4 w-4" />
-									Cancel
-								</Button>
-							</div>
-						</div>
+							</dl>
+						{/if}
 					</form>
-				{:else}
-					<div class="text-muted-foreground text-sm">
-						{#if passwordUpdatedAt}
-							<p>Password was last updated on {new Date(passwordUpdatedAt).toLocaleDateString()}</p>
-						{/if}
-						<p class="mt-1">Click "Change Password" to update your password.</p>
-					</div>
+				</SettingsSection>
+
+				{#if data.vapidPublicKey}
+					<PushNotificationsCard
+						vapidPublicKey={data.vapidPublicKey}
+						pushEndpoints={data.pushEndpoints}
+					/>
 				{/if}
 			</div>
 		</div>
-
-		<Separator.Root />
-
-		<!-- Passkeys Section -->
-		<div class="overflow-hidden rounded-lg border shadow">
-			<div class="space-y-4 p-6">
-				<div>
-					<div class="mb-4 flex items-center gap-2">
-						<KeyRound class="h-5 w-5" />
-						<h2 class="text-xl font-semibold">Passkeys</h2>
-					</div>
-					<p class="text-muted-foreground text-sm">
-						Sign in with Face ID, Touch ID or your device PIN instead of a password.
-					</p>
-				</div>
-
-				<LoadErrorAlert message={data.passkeysLoadError} class="" />
-
-				{#if passkeyStatus}
-					<div
-						class={passkeyStatus.type === 'success'
-							? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness flex items-center gap-2 rounded-md border p-3'
-							: 'border-destructive/35 bg-destructive/12 text-destructive flex items-center gap-2 rounded-md border p-3'}
-						role={passkeyStatus.type === 'success' ? 'status' : 'alert'}
-					>
-						{#if passkeyStatus.type === 'success'}
-							<CircleCheck class="h-4 w-4" />
-						{:else}
-							<CircleAlert class="h-4 w-4" />
-						{/if}
-						<span class="text-sm">{passkeyStatus.text}</span>
-					</div>
-				{/if}
-
-				{#if data.passkeys.length === 0 && !data.passkeysLoadError}
-					<p class="text-muted-foreground text-sm">No passkeys yet.</p>
-				{:else}
-					<ul class="space-y-3">
-						{#each data.passkeys as passkey (passkey.id)}
-							<li class="bg-muted/40 rounded-md border p-3">
-								{#if renamingId === passkey.id}
-									<form
-										method="POST"
-										action="?/renamePasskey"
-										class="flex flex-wrap items-end gap-2"
-										use:enhanceAction={() =>
-											async ({ result, update }) => {
-												if (result.type === 'success') {
-													renamingId = null;
-													passkeyStatus = { type: 'success', text: 'Passkey renamed.' };
-												} else {
-													passkeyStatus = {
-														type: 'error',
-														text: actionMessage(result, {
-															success: 'Passkey renamed.',
-															error: 'Could not rename that passkey. Please try again.'
-														}).text
-													};
-												}
-												await update({ reset: false });
-											}}
-									>
-										<input type="hidden" name="id" value={passkey.id} />
-										<Label class="block min-w-48 flex-1">
-											<span class="font-semibold">Passkey name</span>
-											<Input
-												type="text"
-												name="name"
-												bind:value={renameValue}
-												class="mt-1"
-												required
-												maxlength={PASSKEY_NAME_MAX}
-												autocomplete="off"
-											/>
-										</Label>
-										<Button type="submit">Save</Button>
-										<Button type="button" variant="outline" onclick={() => (renamingId = null)}>
-											Cancel
-										</Button>
-									</form>
-								{:else}
-									<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-										<div>
-											<p class="font-medium">{passkeyLabel(passkey)}</p>
-											{#if passkey.createdAt}
-												<p class="text-muted-foreground text-sm">
-													added {formatTimestampShort(passkey.createdAt)}
-												</p>
-											{/if}
-										</div>
-										<div class="flex flex-wrap items-center gap-2">
-											<Button
-												type="button"
-												size="sm"
-												variant="outline"
-												aria-label="Rename {passkeyLabel(passkey)}"
-												onclick={() => startRename(passkey)}
-											>
-												Rename
-											</Button>
-											<Button
-												type="button"
-												size="sm"
-												variant="destructive"
-												aria-label="Remove {passkeyLabel(passkey)}"
-												onclick={() => {
-													removeTarget = passkey;
-													passkeyStatus = null;
-												}}
-											>
-												Remove
-											</Button>
-										</div>
-									</div>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-				{/if}
-
-				{#if passkeySupported}
-					<Button
-						type="button"
-						disabled={addingPasskey}
-						aria-busy={addingPasskey}
-						onclick={addPasskey}
-					>
-						{#if addingPasskey}
-							<Spinner aria-hidden="true" />
-							Waiting for your device…
-						{:else}
-							<Plus />
-							Add a passkey
-						{/if}
-					</Button>
-				{:else if passkeySupported === false}
-					<p class="text-muted-foreground text-sm">This browser doesn't support passkeys.</p>
-				{/if}
-			</div>
-		</div>
-
-		{#if data.vapidPublicKey}
-			<Separator.Root />
-
-			<PushNotificationsCard
-				vapidPublicKey={data.vapidPublicKey}
-				pushEndpoints={data.pushEndpoints}
-			/>
-		{/if}
 	</div>
 </div>
 
@@ -1178,3 +977,41 @@
 		{/if}
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	/* Read-only settings, ruled like planner entries: label left, value right. */
+	.settings-rows > div {
+		display: grid;
+		grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+		gap: 0.25rem 1rem;
+		align-items: baseline;
+		padding-block: 0.5rem;
+		border-bottom: 1px solid var(--rule);
+	}
+	.settings-rows > div:first-child {
+		padding-top: 0;
+	}
+	.settings-rows > div:last-child {
+		border-bottom: 0;
+		padding-bottom: 0;
+	}
+	.settings-rows dt {
+		font-size: 0.875rem;
+		color: var(--muted-foreground);
+	}
+	.settings-rows dd {
+		font-size: 0.875rem;
+		font-weight: 700;
+		min-width: 0;
+	}
+	@media (width >= 40rem) {
+		.settings-rows > div {
+			grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+		}
+	}
+	@media (width < 24rem) {
+		.settings-rows > div {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
