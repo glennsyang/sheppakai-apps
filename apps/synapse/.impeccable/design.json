@@ -603,22 +603,22 @@
 			}
 		],
 		"dos": [
-			"Do put every app screen on the grid-paper sheet inside the indigo cover, with the running head at the top.",
-			"Do declare a section's pen once as `--pen: oklch(var(--color-<pen>))` and let marks, ticks, squares and links read it.",
-			"Do lead page titles with the 12px pen square and section headings with the 10px square, set on a strong rule.",
-			"Do write key figures as black-weight tabular numerals in the domain pen, labelled in plain type.",
-			"Do separate entries with hairline rows (min 44px) and use dashed hairline bands for empty states.",
-			"Do keep corners at 1-3px, and use circles only for the monogram, today's ring and status dots.",
-			"Do animate as ink: 150-220ms ease-out on colour and stroke, stroke-dashoffset for ticks, fades of 160ms."
+			"**Do** put every app screen on the grid-paper sheet inside the indigo cover, with the running head at the top.",
+			"**Do** declare a section's pen once as `--pen: oklch(var(--color-<pen>))` and let marks, ticks, squares and links read it.",
+			"**Do** lead page titles with the 12px pen square and section headings with the 10px square, set on a strong rule.",
+			"**Do** write key figures as black-weight tabular numerals in the domain pen, labelled in plain type.",
+			"**Do** separate entries with hairline rows (min 44px) and use dashed hairline bands for empty states.",
+			"**Do** keep corners at 1-3px, and use circles only for the monogram, today's ring and status dots.",
+			"**Do** animate as ink: 150-220ms ease-out on colour and stroke, stroke-dashoffset for ticks, fades of 160ms."
 		],
 		"donts": [
-			"Don't put drop shadows on anything written on the sheet; shadows belong only to floating layers.",
-			"Don't wrap dashboard readings or list sections in rounded stat tiles or card grids; rule them instead.",
-			"Don't use a pen for another domain's content, or fill a large area of paper with a solid pen.",
-			"Don't add a second typeface for headings or text, or a gradient greeting.",
-			"Don't make pill-shaped buttons, tags or containers.",
-			"Don't set a small tracked uppercase label or ID above a heading as a kicker; small uppercase is for register column heads, minor list headings and the wordmark.",
-			"Don't let paper bounce: no spring, overshoot or scale-up motion on sheet content."
+			"**Don't** put drop shadows on anything written on the sheet; shadows belong only to floating layers.",
+			"**Don't** wrap dashboard readings or list sections in rounded stat tiles or card grids; rule them instead.",
+			"**Don't** use a pen for another domain's content, or fill a large area of paper with a solid pen.",
+			"**Don't** add a second typeface for headings or text, or a gradient greeting.",
+			"**Don't** make pill-shaped buttons, tags or containers.",
+			"**Don't** set a small tracked uppercase label or ID above a heading as a kicker; small uppercase is for register column heads, minor list headings and the wordmark.",
+			"**Don't** let paper bounce: no spring, overshoot or scale-up motion on sheet content."
 		]
 	}
 }
