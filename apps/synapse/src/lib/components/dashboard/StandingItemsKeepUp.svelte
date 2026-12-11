@@ -10,13 +10,13 @@
 		'too-new': { label: 'Too new to tell', textClass: 'text-muted-foreground' }
 	};
 
-	const judged = $derived(items.filter((item) => item.verdict !== 'too-new'));
-	const onTrack = $derived(judged.filter((item) => item.verdict === 'on-track').length);
-	const headline = $derived.by(() => {
-		if (judged.length === 0) return 'Not enough days yet to judge.';
-		if (onTrack === judged.length) return `All ${onTrack} on track.`;
-		return `${onTrack} of ${judged.length} on track.`;
-	});
+	const hasTooNew = $derived(items.some((item) => item.verdict === 'too-new'));
+	const LEGEND = $derived<{ verdict: KeepUpVerdict; rule: string }[]>([
+		{ verdict: 'on-track', rule: '70%+' },
+		{ verdict: 'slipping', rule: '40–69%' },
+		{ verdict: 'off-track', rule: 'under 40%' },
+		...(hasTooNew ? [{ verdict: 'too-new' as const, rule: 'under 4 days' }] : [])
+	]);
 </script>
 
 {#if items.length === 0}
@@ -29,7 +29,6 @@
 		>
 	</div>
 {:else}
-	<p class="mb-3 text-2xl leading-tight font-black tracking-tight">{headline}</p>
 	<ul>
 		{#each items as item (item.key)}
 			<li class="border-rule flex min-h-11 items-baseline gap-3 border-b py-2">
@@ -44,4 +43,16 @@
 			</li>
 		{/each}
 	</ul>
+	<!-- Thresholds mirror toVerdict() in #lib/server/dashboard/agenda-stats.ts -->
+	<dl
+		class="text-muted-foreground mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs"
+		aria-label="Share of scheduled days done"
+	>
+		{#each LEGEND as entry (entry.verdict)}
+			<div class="flex gap-1">
+				<dt class="font-bold {VERDICT[entry.verdict].textClass}">{VERDICT[entry.verdict].label}</dt>
+				<dd class="tabular-nums">{entry.rule}</dd>
+			</div>
+		{/each}
+	</dl>
 {/if}
