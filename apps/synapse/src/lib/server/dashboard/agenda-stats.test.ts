@@ -1,66 +1,110 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildAgendaItemStats, buildDateRanges } from './agenda-stats';
+import { addDaysToDateString } from '#lib/utils/date.js';
 
-type AgendaEntry = {
-	id: string;
-	date: string;
-	completed: boolean;
-	title: string;
-	templateGroupId: string | null;
-	sortOrder: number;
-};
+import { buildKeepUpItems } from './agenda-stats';
 
-function createEntry(input: Partial<AgendaEntry> & Pick<AgendaEntry, 'id' | 'date'>): AgendaEntry {
-	return {
-		id: input.id,
-		date: input.date,
-		completed: input.completed ?? false,
-		title: input.title ?? 'Exercise / Walk',
-		templateGroupId: input.templateGroupId ?? 'group-exercise',
-		sortOrder: input.sortOrder ?? 0
-	};
+const TODAY = '2026-11-24';
+
+type Entry = { date: string; completed: boolean; title: string; templateGroupId: string | null };
+
+/** One entry per day for the `days` days ending yesterday; the first `done` are ticked off. */
+function standingItem(
+	group: string,
+	{ days, done, title = group }: { days: number; done: number; title?: string }
+): Entry[] {
+	return Array.from({ length: days }, (_, i) => ({
+		date: addDaysToDateString(TODAY, -(i + 1)),
+		completed: i < done,
+		title,
+		templateGroupId: group
+	}));
 }
 
-describe('buildAgendaItemStats', () => {
-	it('computes DOW percentages from real counts (guards against NaN/-1 regression)', () => {
-		const ranges = buildDateRanges('2026-05-26');
-		const entries: AgendaEntry[] = [
-			createEntry({ id: 'last4-mon-1', date: '2026-05-04', completed: true }),
-			createEntry({ id: 'last4-mon-2', date: '2026-05-11', completed: false }),
-			createEntry({ id: 'last4-tue-1', date: '2026-05-05', completed: true }),
-			createEntry({ id: 'prev4-1', date: '2026-04-07', completed: true }),
-			createEntry({ id: 'prev4-2', date: '2026-04-08', completed: false }),
-			createEntry({ id: 'prev4-3', date: '2026-04-09', completed: false }),
-			createEntry({ id: 'prev4-4', date: '2026-04-10', completed: false }),
-			createEntry({ id: 'prev4-5', date: '2026-04-11', completed: false })
+function build(entries: Entry[], active: string[] = [...new Set(entries.map(groupOf))]) {
+	return buildKeepUpItems(entries, new Set(active), TODAY);
+}
+
+function groupOf(entry: Entry): string {
+	return entry.templateGroupId ?? '';
+}
+
+describe('buildKeepUpItems', () => {
+	it('counts the scheduled days ticked off in the 28 days ending yesterday', () => {
+		const entries = [
+			...standingItem('stretch', { days: 20, done: 15 }),
+			// 29 days ago: outside the window.
+			{
+				date: addDaysToDateString(TODAY, -29),
+				completed: false,
+				title: 'stretch',
+				templateGroupId: 'stretch'
+			}
 		];
 
-		const stats = buildAgendaItemStats(entries, ranges);
-
-		expect(stats).toHaveLength(1);
-		expect(stats[0]?.completionPct).toBe(67);
-		expect(stats[0]?.dowCompletionPct[0]).toBe(50); // Monday: 1/2
-		expect(stats[0]?.dowCompletionPct[1]).toBe(100); // Tuesday: 1/1
+		expect(build(entries)).toEqual([
+			{ key: 'stretch', title: 'stretch', done: 15, scheduled: 20, verdict: 'on-track' }
+		]);
 	});
 
-	it('uses only last 4 weeks for DOW dots (prev 4 should not affect dot colors/titles)', () => {
-		const ranges = buildDateRanges('2026-05-26');
-		const entries: AgendaEntry[] = [
-			createEntry({ id: 'last4-mon-1', date: '2026-05-12', completed: false }),
-			createEntry({ id: 'prev4-fri-1', date: '2026-04-10', completed: true }),
-			createEntry({ id: 'prev4-fri-2', date: '2026-04-17', completed: true }),
-			createEntry({ id: 'prev4-fri-3', date: '2026-04-24', completed: true }),
-			createEntry({ id: 'prev4-thu-1', date: '2026-04-09', completed: false }),
-			createEntry({ id: 'prev4-wed-1', date: '2026-04-08', completed: false }),
-			createEntry({ id: 'prev4-tue-1', date: '2026-04-07', completed: false })
-		];
+	it('counts today only once it is ticked off', () => {
+		const base = standingItem('stretch', { days: 10, done: 10 });
+		const today = (completed: boolean): Entry => ({
+			date: TODAY,
+			completed,
+			title: 'stretch',
+			templateGroupId: 'stretch'
+		});
 
-		const stats = buildAgendaItemStats(entries, ranges);
+		expect(build([...base, today(false)])[0]).toMatchObject({ done: 10, scheduled: 10 });
+		expect(build([...base, today(true)])[0]).toMatchObject({ done: 11, scheduled: 11 });
+	});
 
-		expect(stats).toHaveLength(1);
-		expect(stats[0]?.dowCompletionPct[4]).toBe(-1); // Friday exists only in prev4 window
-		expect(stats[0]?.completionPct).toBe(0);
-		expect(stats[0]?.prevCompletionPct).toBe(50);
+	it('gives a verdict at 70% and 40%, and none under 4 scheduled days', () => {
+		const verdictFor = (days: number, done: number) =>
+			build(standingItem('item', { days, done }))[0]?.verdict;
+
+		expect(verdictFor(10, 7)).toBe('on-track');
+		expect(verdictFor(10, 6)).toBe('slipping');
+		expect(verdictFor(10, 4)).toBe('slipping');
+		expect(verdictFor(10, 3)).toBe('off-track');
+		expect(verdictFor(4, 0)).toBe('off-track');
+		expect(verdictFor(3, 3)).toBe('too-new');
+	});
+
+	it('leaves out one-off agenda items and ended standing items', () => {
+		const oneOff = standingItem('x', { days: 10, done: 0 }).map((e) => ({
+			...e,
+			templateGroupId: null
+		}));
+		const ended = standingItem('ended', { days: 10, done: 0 });
+		const kept = standingItem('kept', { days: 10, done: 10 });
+
+		expect(build([...oneOff, ...ended, ...kept], ['kept']).map((i) => i.key)).toEqual(['kept']);
+	});
+
+	it('puts the worst verdict first, then the lowest rate', () => {
+		const items = build([
+			...standingItem('new', { days: 2, done: 0 }),
+			...standingItem('on-track-90', { days: 10, done: 9 }),
+			...standingItem('on-track-70', { days: 10, done: 7 }),
+			...standingItem('slipping', { days: 10, done: 5 }),
+			...standingItem('off-track', { days: 10, done: 1 })
+		]);
+
+		expect(items.map((i) => i.key)).toEqual([
+			'off-track',
+			'slipping',
+			'on-track-70',
+			'on-track-90',
+			'new'
+		]);
+	});
+
+	it('uses the title from the most recent day', () => {
+		const entries = standingItem('read', { days: 10, done: 5, title: 'Read' });
+		entries[0] = { ...entries[0], title: 'Read daily text' };
+
+		expect(build(entries)[0]?.title).toBe('Read daily text');
 	});
 });

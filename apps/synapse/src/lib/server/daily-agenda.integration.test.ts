@@ -19,7 +19,7 @@ import {
 	toggleDailyAgendaEntry,
 	updateDailyAgendaTemplate
 } from './daily-agenda';
-import { buildDateRanges, buildAgendaItemStats } from './dashboard/agenda-stats';
+import { buildDateRanges, buildKeepUpItems } from './dashboard/agenda-stats';
 import { runDashboardQueries } from './dashboard/queries';
 import * as schema from './db/schema';
 import type { Db } from './notification-jobs/run-job';
@@ -259,8 +259,25 @@ describe('dashboard agenda stats', () => {
 		expect(data.agendaEntriesForTrend.map((entry) => entry.date)).toEqual(
 			getDateRange(ranges.agenda8WeeksStart, today)
 		);
-		const [stat] = buildAgendaItemStats(data.agendaEntriesForTrend, ranges);
-		expect(stat).toMatchObject({ title: 'Stretch', completionPct: 0 });
-		expect(stat.last4Days).toBeGreaterThan(0);
+		const items = buildKeepUpItems(data.agendaEntriesForTrend, data.activeStandingItemIds, today);
+		expect(items).toEqual([
+			expect.objectContaining({ title: 'Stretch', done: 0, scheduled: 28, verdict: 'off-track' })
+		]);
+	});
+
+	it('keeps an edited Standing Item and drops a deleted one', async () => {
+		const today = '2026-11-24';
+		const ranges = buildDateRanges(today);
+		const start = on(ranges.agenda8WeeksStart);
+		await createDailyAgendaTemplate(start, 'Stretch', EVERY_DAY);
+		await createDailyAgendaTemplate(start, 'Journal', EVERY_DAY);
+		const idOf = (title: string) => versions().find((v) => v.title === title)?.id ?? '';
+		await updateDailyAgendaTemplate(on('2026-11-10'), idOf('Stretch'), 'Stretch', WEEKDAYS);
+		await deleteDailyAgendaTemplate(on('2026-11-20'), idOf('Journal'));
+
+		const data = await runDashboardQueries(db, TEST_USER.id, ranges);
+		const items = buildKeepUpItems(data.agendaEntriesForTrend, data.activeStandingItemIds, today);
+
+		expect(items.map((item) => item.title)).toEqual(['Stretch']);
 	});
 });
