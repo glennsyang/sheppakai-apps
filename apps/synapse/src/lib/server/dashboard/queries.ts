@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, gte, lt, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 
 import { ensureStandingItemEntries } from '#lib/server/daily-agenda.js';
 import type { getDb } from '#lib/server/db/index.js';
 import {
 	dailyAgendaEntries,
+	dailyAgendaTemplates,
 	dailyCalorieTargets,
 	journalEntries,
 	mealLogs,
@@ -36,6 +37,7 @@ export async function runDashboardQueries(
 		recentWorkoutRaw,
 		recentMeditationRaw,
 		agendaEntriesForTrend,
+		activeStandingItemsRaw,
 		tasksCompletionRaw,
 		openHighPriorityResult,
 		openTotalResult,
@@ -118,6 +120,16 @@ export async function runDashboardQueries(
 					eq(dailyAgendaEntries.userId, userId),
 					gte(dailyAgendaEntries.date, r.agenda8WeeksStart),
 					sql`${dailyAgendaEntries.date} < ${r.endOfThisWeekDate}`
+				)
+			),
+		// Standing Items with a version that hasn't ended; editing one ends only its old version.
+		db
+			.selectDistinct({ id: dailyAgendaTemplates.templateGroupId })
+			.from(dailyAgendaTemplates)
+			.where(
+				and(
+					eq(dailyAgendaTemplates.userId, userId),
+					or(isNull(dailyAgendaTemplates.endsOn), gte(dailyAgendaTemplates.endsOn, r.today))
 				)
 			),
 		db
@@ -234,6 +246,7 @@ export async function runDashboardQueries(
 		recentWorkoutRaw,
 		recentMeditationRaw,
 		agendaEntriesForTrend,
+		activeStandingItemIds: new Set(activeStandingItemsRaw.map((row) => row.id)),
 		tasksCompletionRaw,
 		openHighPriorityResult,
 		openTotalResult,

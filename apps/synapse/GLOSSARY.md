@@ -20,6 +20,17 @@ an optional end date.
 
 _Avoid_: Template, routine, recurring item
 
+**Keep-Up Rate**: The share of a standing item's scheduled days in the last 28 days on which it was
+ticked off. Today counts only once it is ticked off.
+
+_Avoid_: Completion rate, score, streak
+
+**Keep-Up Verdict**: A plain judgement of a standing item's keep-up rate: **On track** (70% or
+more), **Slipping** (40–69%), **Off track** (under 40%), or **Too new to tell** (scheduled on fewer
+than 4 days).
+
+_Avoid_: Status, score, grade
+
 ### Tasks
 
 **Task**: A piece of one-off work with a state and a priority. It never appears on the daily agenda.

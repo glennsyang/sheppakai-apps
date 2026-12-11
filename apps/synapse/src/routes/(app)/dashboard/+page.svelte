@@ -15,8 +15,8 @@
 	import { fade } from 'svelte/transition';
 
 	import AgendaCompletionChart from '#lib/components/dashboard/AgendaCompletionChart.svelte';
-	import AgendaItemScorecard from '#lib/components/dashboard/AgendaItemScorecard.svelte';
 	import FamilyWorshipSection from '#lib/components/dashboard/FamilyWorshipSection.svelte';
+	import StandingItemsKeepUp from '#lib/components/dashboard/StandingItemsKeepUp.svelte';
 	import TodayMealsSection from '#lib/components/dashboard/TodayMealsSection.svelte';
 	import VisitHealthPanel from '#lib/components/dashboard/VisitHealthPanel.svelte';
 	import WorkoutTypeChart from '#lib/components/dashboard/WorkoutTypeChart.svelte';
@@ -427,9 +427,9 @@
 				<AgendaCompletionChart trend={data.agendaCompletionTrend} />
 			</section>
 			<section class="min-w-0">
-				{@render heading('Agenda items', 'orange')}
-				<p class="text-muted-foreground -mt-2 mb-3 text-xs">4-week completion · worst first</p>
-				<AgendaItemScorecard items={data.agendaItemStats} />
+				{@render heading('Standing items', 'orange')}
+				<p class="text-muted-foreground -mt-2 mb-3 text-xs">Last 28 days</p>
+				<StandingItemsKeepUp items={data.keepUpItems} />
 			</section>
 		</div>
 

@@ -1,9 +1,4 @@
-import {
-	addDaysToDateString,
-	getISODayOfWeek,
-	getStartOfWeek,
-	getWeekDates
-} from '#lib/utils/date.js';
+import { addDaysToDateString, getStartOfWeek, getWeekDates } from '#lib/utils/date.js';
 
 export type DashboardDateRanges = {
 	today: string;
@@ -16,7 +11,6 @@ export type DashboardDateRanges = {
 	meditationRangeStart: Date;
 	meditationRangeEnd: Date;
 	agenda8WeeksStart: string;
-	last4WeeksStart: string;
 	workout4WeeksStart: string;
 	upcomingEndDate: string;
 	tasksCompletionRangeStart: Date;
@@ -39,7 +33,6 @@ export function buildDateRanges(today: string): DashboardDateRanges {
 		meditationRangeStart: new Date(`${addDaysToDateString(startOfLastWeekDate, -1)}T00:00:00.000Z`),
 		meditationRangeEnd: new Date(`${addDaysToDateString(endOfThisWeekDate, 1)}T00:00:00.000Z`),
 		agenda8WeeksStart: addDaysToDateString(startOfThisWeekDate, -49),
-		last4WeeksStart: addDaysToDateString(startOfThisWeekDate, -21),
 		workout4WeeksStart: addDaysToDateString(today, -28),
 		upcomingEndDate: addDaysToDateString(today, 90),
 		tasksCompletionRangeStart: new Date(
@@ -50,129 +43,83 @@ export function buildDateRanges(today: string): DashboardDateRanges {
 	};
 }
 
-type AgendaTrendEntry = {
-	id: string;
+/** See GLOSSARY.md: Keep-Up Verdict. */
+export type KeepUpVerdict = 'off-track' | 'slipping' | 'on-track' | 'too-new';
+
+export type KeepUpItem = {
+	/** The Standing Item's group id. */
+	key: string;
+	title: string;
+	done: number;
+	scheduled: number;
+	verdict: KeepUpVerdict;
+};
+
+type KeepUpEntry = {
 	date: string;
 	completed: boolean;
 	title: string;
 	templateGroupId: string | null;
-	sortOrder: number;
 };
 
-type AgendaItemStat = {
-	title: string;
-	completionPct: number;
-	prevCompletionPct: number;
-	dowCompletionPct: number[];
-	last4Days: number;
-};
+const KEEP_UP_DAYS = 28;
+const MIN_SCHEDULED_DAYS = 4;
+const VERDICT_ORDER: KeepUpVerdict[] = ['off-track', 'slipping', 'on-track', 'too-new'];
 
-type AgendaRangeWindow = 'last4' | 'prev4';
-
-type ItemBucket = {
-	title: string;
-	titleDate: string;
-	last4: { total: number; completed: number };
-	prev4: { total: number; completed: number };
-	dowLast4: { total: number[]; completed: number[] };
-};
-
-function getAgendaRangeWindow(
-	date: string,
-	ranges: Pick<DashboardDateRanges, 'agenda8WeeksStart' | 'last4WeeksStart' | 'endOfThisWeekDate'>
-): AgendaRangeWindow | null {
-	if (date >= ranges.last4WeeksStart && date < ranges.endOfThisWeekDate) {
-		return 'last4';
-	}
-	if (date >= ranges.agenda8WeeksStart && date < ranges.last4WeeksStart) {
-		return 'prev4';
-	}
-	return null;
+function toVerdict(done: number, scheduled: number): KeepUpVerdict {
+	if (scheduled < MIN_SCHEDULED_DAYS) return 'too-new';
+	const rate = done / scheduled;
+	if (rate >= 0.7) return 'on-track';
+	if (rate >= 0.4) return 'slipping';
+	return 'off-track';
 }
 
-function createItemBucket(entry: AgendaTrendEntry): ItemBucket {
-	return {
-		title: entry.title,
-		titleDate: entry.date,
-		last4: { total: 0, completed: 0 },
-		prev4: { total: 0, completed: 0 },
-		dowLast4: {
-			total: Array.from({ length: 7 }, () => 0),
-			completed: Array.from({ length: 7 }, () => 0)
-		}
-	};
+function rateOf(item: KeepUpItem): number {
+	return item.scheduled > 0 ? item.done / item.scheduled : 0;
 }
 
-function getOrCreateItemBucket(
-	itemBuckets: Map<string, ItemBucket>,
-	groupKey: string,
-	entry: AgendaTrendEntry
-): ItemBucket {
-	let bucket = itemBuckets.get(groupKey);
-	if (!bucket) {
-		bucket = createItemBucket(entry);
-		itemBuckets.set(groupKey, bucket);
-	}
-	return bucket;
-}
-
-function addEntryToBucket(
-	bucket: ItemBucket,
-	entry: AgendaTrendEntry,
-	window: AgendaRangeWindow
-): void {
-	if (entry.date > bucket.titleDate) {
-		bucket.title = entry.title;
-		bucket.titleDate = entry.date;
-	}
-
-	const period = window === 'last4' ? bucket.last4 : bucket.prev4;
-	period.total++;
-	if (entry.completed) period.completed++;
-
-	if (window === 'last4') {
-		const dowIndex = getISODayOfWeek(entry.date);
-		bucket.dowLast4.total[dowIndex]++;
-		if (entry.completed) bucket.dowLast4.completed[dowIndex]++;
-	}
-}
-
-function toPct(completed: number, total: number): number {
-	return total > 0 ? Math.round((completed / total) * 100) : 0;
-}
-
-function toDowCompletionPct(bucket: ItemBucket): number[] {
-	return bucket.dowLast4.total.map((tot, i) =>
-		tot > 0 ? Math.round((bucket.dowLast4.completed[i] / tot) * 100) : -1
-	);
-}
-
-function toAgendaItemStat(bucket: ItemBucket): AgendaItemStat {
-	return {
-		title: bucket.title,
-		completionPct: toPct(bucket.last4.completed, bucket.last4.total),
-		prevCompletionPct: toPct(bucket.prev4.completed, bucket.prev4.total),
-		dowCompletionPct: toDowCompletionPct(bucket),
-		last4Days: bucket.last4.total
-	};
-}
-
-export function buildAgendaItemStats(
-	entries: AgendaTrendEntry[],
-	ranges: DashboardDateRanges
-): AgendaItemStat[] {
-	const itemBuckets = new Map<string, ItemBucket>();
+/**
+ * The Keep-Up Rate and Verdict of each Standing Item that hasn't ended, over the 28 days ending
+ * yesterday. Today counts only once it's ticked off. Worst verdict first, then the lowest rate.
+ */
+export function buildKeepUpItems(
+	entries: KeepUpEntry[],
+	activeStandingItemIds: Set<string>,
+	today: string
+): KeepUpItem[] {
+	const windowStart = addDaysToDateString(today, -KEEP_UP_DAYS);
+	const tallies = new Map<
+		string,
+		{ title: string; titleDate: string; done: number; scheduled: number }
+	>();
 
 	for (const entry of entries) {
-		const window = getAgendaRangeWindow(entry.date, ranges);
-		if (!window) continue;
-		const groupKey = entry.templateGroupId ?? entry.title;
-		const bucket = getOrCreateItemBucket(itemBuckets, groupKey, entry);
-		addEntryToBucket(bucket, entry, window);
+		const key = entry.templateGroupId;
+		if (!key || !activeStandingItemIds.has(key)) continue;
+		if (entry.date < windowStart || entry.date > today) continue;
+		if (entry.date === today && !entry.completed) continue;
+
+		let tally = tallies.get(key);
+		if (!tally) {
+			tally = { title: entry.title, titleDate: entry.date, done: 0, scheduled: 0 };
+			tallies.set(key, tally);
+		}
+		if (entry.date > tally.titleDate) {
+			tally.title = entry.title;
+			tally.titleDate = entry.date;
+		}
+		tally.scheduled++;
+		if (entry.completed) tally.done++;
 	}
 
-	return Array.from(itemBuckets.values())
-		.filter((b) => b.last4.total + b.prev4.total >= 7)
-		.map(toAgendaItemStat)
-		.sort((a, b) => a.completionPct - b.completionPct);
+	return Array.from(tallies, ([key, { title, done, scheduled }]) => ({
+		key,
+		title,
+		done,
+		scheduled,
+		verdict: toVerdict(done, scheduled)
+	})).sort(
+		(a, b) =>
+			VERDICT_ORDER.indexOf(a.verdict) - VERDICT_ORDER.indexOf(b.verdict) || rateOf(a) - rateOf(b)
+	);
 }

@@ -5,7 +5,7 @@ import { sessionSchema } from '#lib/schemas/family-worship.js';
 import { logMealSchema } from '#lib/schemas/fitness.js';
 import { getUser } from '#lib/server/actions/auth-guard.js';
 import { getDashboardGoalsForUser } from '#lib/server/dashboard-goal-settings.js';
-import { buildAgendaItemStats, buildDateRanges } from '#lib/server/dashboard/agenda-stats.js';
+import { buildDateRanges, buildKeepUpItems } from '#lib/server/dashboard/agenda-stats.js';
 import {
 	buildActivityFeed,
 	buildAgendaCompletionTrend,
@@ -105,7 +105,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				today
 			),
 			recentActivity: buildActivityFeed(data),
-			agendaItemStats: buildAgendaItemStats(data.agendaEntriesForTrend, ranges),
+			keepUpItems: buildKeepUpItems(data.agendaEntriesForTrend, data.activeStandingItemIds, today),
 			daysSinceLastWorkout: buildDaysSinceLastWorkout(data.recentWorkoutRaw, today),
 			todayAgendaSummary: buildTodayAgendaSummary(data.agendaEntriesForTrend, today),
 			todayMeals: buildTodayMeals(data.todayMealsRaw, data.calorieTargetRaw),

@@ -18,6 +18,7 @@ import { sumCalories, type TodayMeals } from '#lib/utils/meal.js';
 import type { VisitStatus } from '#lib/utils/visit-status.js';
 import { getWorkoutLabel } from '#lib/utils/workout.js';
 
+import type { KeepUpItem } from './agenda-stats';
 import type { QueryData } from './queries';
 
 /** Pure helpers that shape the dashboard query results into the page's data. */
@@ -323,13 +324,7 @@ export function emptyDashboardReturn() {
 		},
 		upcomingVisits: [] as { dayLabel: string; names: string[]; isToday: boolean }[],
 		recentActivity: [] as ActivityItem[],
-		agendaItemStats: [] as {
-			title: string;
-			completionPct: number;
-			prevCompletionPct: number;
-			dowCompletionPct: number[];
-			last4Days: number;
-		}[],
+		keepUpItems: [] as KeepUpItem[],
 		daysSinceLastWorkout: null as number | null,
 		todayAgendaSummary: {
 			completed: 0,
