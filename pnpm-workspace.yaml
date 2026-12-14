@@ -18,7 +18,7 @@ catalog:
   '@lucide/svelte': ^1.88.0
   '@sentry/sveltekit': ^11.24.0
   '@sveltejs/adapter-node': ^6.0.6
-  '@sveltejs/kit': ^3.5.0
+  '@sveltejs/kit': ^3.5.2
   '@sveltejs/vite-plugin-svelte': ^7.3.3
   '@tailwindcss/typography': ^0.5.19
   '@tailwindcss/vite': ^4.3.5
