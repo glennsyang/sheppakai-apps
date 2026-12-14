@@ -59,8 +59,9 @@
 			>
 				${value.dollars}<span
 					class="text-muted-foreground ms-1 text-[0.4em] font-normal tracking-normal"
-					>.{value.cents}</span
 				>
+					.{value.cents}
+				</span>
 			</p>
 		{/if}
 		<p class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-lg sm:text-xl">

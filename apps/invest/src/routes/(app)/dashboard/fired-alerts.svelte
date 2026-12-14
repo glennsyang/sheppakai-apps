@@ -17,9 +17,9 @@
 				<li class="flex items-baseline gap-3 py-3 text-[0.9375rem]">
 					<span class="ref-mark text-lg" aria-hidden="true">†</span>
 					<p class="min-w-0">
-						<a href="/securities/{alert.securityId}" class="font-bold hover:underline"
-							>{alert.ticker}</a
-						>
+						<a href="/securities/{alert.securityId}" class="font-bold hover:underline">
+							{alert.ticker}
+						</a>
 						closed at
 						<span class="font-semibold">${formatMoney(alert.firedClose ?? '0')}</span>
 						<span class="text-muted-foreground text-xs">{alert.currency}</span>,

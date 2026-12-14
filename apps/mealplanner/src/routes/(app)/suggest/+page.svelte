@@ -186,9 +186,9 @@
 		{#if suggestions.length > 0 && !isLoading}
 			<h2 class="mb-8 flex items-baseline gap-3">
 				<span class="marker ink-green text-2xl">{suggestions.length} ideas</span>
-				<span class="ink-soft text-sm font-semibold"
-					>Put one on the week, or read the recipe first.</span
-				>
+				<span class="ink-soft text-sm font-semibold">
+					Put one on the week, or read the recipe first.
+				</span>
 			</h2>
 			<div class="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3" use:autoAnimate>
 				{#each suggestions as suggestion, i (suggestion.name)}

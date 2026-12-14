@@ -86,9 +86,9 @@
 									<span class="truncate">{item.category}</span>
 								</span>
 								<span class="font-medium tabular-nums">{formatCurrency(item.amount)}</span>
-								<span class="text-muted-foreground text-right text-xs tabular-nums"
-									>{share.toFixed(0)}%</span
-								>
+								<span class="text-muted-foreground text-right text-xs tabular-nums">
+									{share.toFixed(0)}%
+								</span>
 							</button>
 						</li>
 					{/each}

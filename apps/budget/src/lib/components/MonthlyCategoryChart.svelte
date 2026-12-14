@@ -37,9 +37,9 @@
 			></span>
 			<span class="truncate">{chartTitle}</span>
 		</Card.Title>
-		<Card.Description class="text-xs"
-			>{chartDescription ?? 'Monthly spending vs budget'}</Card.Description
-		>
+		<Card.Description class="text-xs">
+			{chartDescription ?? 'Monthly spending vs budget'}
+		</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		<Chart.Container config={chartConfig} class="aspect-auto h-44 w-full">
@@ -83,8 +83,8 @@
 		</Chart.Container>
 	</Card.Content>
 	<Card.Footer class="text-muted-foreground text-xs">
-		Average <span class="text-foreground ms-1 font-medium tabular-nums"
-			>{formatCurrency(averageSpent)}</span
-		>/month
+		Average <span class="text-foreground ms-1 font-medium tabular-nums">
+			{formatCurrency(averageSpent)}
+		</span>/month
 	</Card.Footer>
 </Card.Root>

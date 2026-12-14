@@ -44,9 +44,9 @@
 	class:opacity-60={!reminder.enabled}
 >
 	<div class="flex items-center gap-3">
-		<Badge class={getWorkoutBadgeClass(reminder.workoutType)}
-			>{getWorkoutLabel(reminder.workoutType)}</Badge
-		>
+		<Badge class={getWorkoutBadgeClass(reminder.workoutType)}>
+			{getWorkoutLabel(reminder.workoutType)}
+		</Badge>
 		<div>
 			<p class="text-sm font-medium">{formatTime12Hour(reminder.time)}</p>
 			<p class="text-muted-foreground text-xs">

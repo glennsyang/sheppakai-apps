@@ -60,13 +60,13 @@
 								<div class="flex items-center gap-2">
 									{#if isCurrentMonth}
 										{#if item.paid}
-											<Badge class="bg-positive/12 text-positive border-transparent text-xs"
-												>Paid</Badge
-											>
+											<Badge class="bg-positive/12 text-positive border-transparent text-xs">
+												Paid
+											</Badge>
 										{:else}
-											<Badge variant="outline" class="text-muted-foreground text-xs"
-												>Not yet paid</Badge
-											>
+											<Badge variant="outline" class="text-muted-foreground text-xs">
+												Not yet paid
+											</Badge>
 										{/if}
 									{/if}
 									{#if item.cadence !== 'Monthly'}
@@ -74,9 +74,9 @@
 											{item.cadence}
 										</Badge>
 									{/if}
-									<span class="text-sm font-semibold tabular-nums"
-										>{formatCurrency(item.amount)}</span
-									>
+									<span class="text-sm font-semibold tabular-nums">
+										{formatCurrency(item.amount)}
+									</span>
 								</div>
 							</div>
 						{/each}

@@ -39,8 +39,9 @@
 		<a
 			href="/fitness"
 			class="text-pen-fitness ml-auto flex items-center gap-1 text-xs font-bold hover:underline"
-			>Fitness<ArrowRight class="size-3" aria-hidden="true" /></a
 		>
+			Fitness<ArrowRight class="size-3" aria-hidden="true" />
+		</a>
 	</div>
 
 	<ul>

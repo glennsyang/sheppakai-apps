@@ -86,8 +86,9 @@
 
 			<div class="day-label">
 				<span class="marker text-lg leading-none sm:text-xl" class:ink-red={isToday}>
-					<span class="sm:hidden">{day.slice(0, 3)}</span><span class="hidden sm:inline">{day}</span
-					>
+					<span class="sm:hidden">{day.slice(0, 3)}</span><span class="hidden sm:inline">
+						{day}
+					</span>
 				</span>
 				<span class="ink-soft tabular mt-1 block text-xs">{getDateForDay(i)}</span>
 			</div>

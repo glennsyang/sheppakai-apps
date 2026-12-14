@@ -67,8 +67,10 @@
 								<span class="flex min-w-0 items-center gap-1.5 font-medium">
 									<span
 										class="truncate group-hover:underline group-hover:underline-offset-4"
-										title={goal.name}>{goal.name}</span
+										title={goal.name}
 									>
+										{goal.name}
+									</span>
 									{#if goal.status === 'completed'}
 										<CheckIcon class="text-positive size-3.5 shrink-0" aria-label="Completed" />
 									{:else if goal.status === 'paused'}
@@ -79,9 +81,9 @@
 										</span>
 									{/if}
 								</span>
-								<span class="text-muted-foreground shrink-0 text-xs tabular-nums"
-									>{Math.round(goal.percentage)}%</span
-								>
+								<span class="text-muted-foreground shrink-0 text-xs tabular-nums">
+									{Math.round(goal.percentage)}%
+								</span>
 							</span>
 							<span
 								class="bg-track mt-2 block h-1.5 overflow-hidden rounded-full"
@@ -95,12 +97,12 @@
 							<span
 								class="text-muted-foreground mt-1.5 flex justify-between gap-3 text-xs tabular-nums"
 							>
-								<span
-									><span class="text-foreground font-medium"
-										>{formatCurrency(goal.currentAmount)}</span
-									>
-									of {formatCurrency(goal.targetAmount)}</span
-								>
+								<span>
+									<span class="text-foreground font-medium">
+										{formatCurrency(goal.currentAmount)}
+									</span>
+									of {formatCurrency(goal.targetAmount)}
+								</span>
 								{#if goal.targetDate}<span>by {formatLocalTimestamp(goal.targetDate)}</span>{/if}
 							</span>
 							{#if goal.status === 'active' && goal.percentage < 100}

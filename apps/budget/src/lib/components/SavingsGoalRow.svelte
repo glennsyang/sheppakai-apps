@@ -78,8 +78,9 @@
 	<div class="col-span-2 flex flex-col gap-1.5 lg:order-2 lg:col-span-1">
 		<div class="flex items-baseline justify-between gap-3 text-xs tabular-nums">
 			<span>
-				<span class="text-foreground text-sm font-medium">{formatCurrency(goal.currentAmount)}</span
-				>
+				<span class="text-foreground text-sm font-medium">
+					{formatCurrency(goal.currentAmount)}
+				</span>
 				<span class="text-muted-foreground"> of {formatCurrency(goal.targetAmount)}</span>
 			</span>
 			<span class="text-muted-foreground">

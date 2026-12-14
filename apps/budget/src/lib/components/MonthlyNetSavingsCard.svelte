@@ -35,9 +35,9 @@
 <Card.Root>
 	<Card.Header>
 		<Card.Title class="text-base tracking-tight">Month by month</Card.Title>
-		<Card.Description
-			>{rangeLabel}, spending against budget and income less all spending.</Card.Description
-		>
+		<Card.Description>
+			{rangeLabel}, spending against budget and income less all spending.
+		</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		{#if chartData.length === 0}
@@ -64,36 +64,42 @@
 							<tr>
 								<td class="py-2.5">
 									{row.month}
-									<span class="text-muted-foreground block text-xs tabular-nums sm:hidden"
-										>{formatCurrency(row.in)} in · {formatCurrency(row.out)} of {formatCurrency(
+									<span class="text-muted-foreground block text-xs tabular-nums sm:hidden">
+										{formatCurrency(row.in)} in · {formatCurrency(row.out)} of {formatCurrency(
 											row.budgeted ?? 0
-										)}</span
-									>
+										)}
+									</span>
 									<span
 										class={[
 											'block text-xs tabular-nums sm:hidden',
 											delta.over ? 'text-destructive font-medium' : 'text-muted-foreground'
-										]}>{delta.label}</span
+										]}
 									>
-									<span class="text-muted-foreground hidden text-xs tabular-nums sm:block md:hidden"
-										>{formatCurrency(row.in)} in</span
+										{delta.label}
+									</span>
+									<span
+										class="text-muted-foreground hidden text-xs tabular-nums sm:block md:hidden"
 									>
+										{formatCurrency(row.in)} in
+									</span>
 								</td>
-								<td class="hidden py-2.5 text-right tabular-nums md:table-cell"
-									>{formatCurrency(row.in)}</td
-								>
-								<td class="hidden py-2.5 text-right tabular-nums sm:table-cell"
-									>{formatCurrency(row.budgeted ?? 0)}</td
-								>
-								<td class="hidden py-2.5 text-right tabular-nums sm:table-cell"
-									>{formatCurrency(row.out)}</td
-								>
+								<td class="hidden py-2.5 text-right tabular-nums md:table-cell">
+									{formatCurrency(row.in)}
+								</td>
+								<td class="hidden py-2.5 text-right tabular-nums sm:table-cell">
+									{formatCurrency(row.budgeted ?? 0)}
+								</td>
+								<td class="hidden py-2.5 text-right tabular-nums sm:table-cell">
+									{formatCurrency(row.out)}
+								</td>
 								<td
 									class={[
 										'hidden py-2.5 text-right text-xs tabular-nums sm:table-cell',
 										delta.over ? 'text-destructive font-medium' : 'text-muted-foreground'
-									]}>{delta.label}</td
+									]}
 								>
+									{delta.label}
+								</td>
 								<td
 									class={[
 										'py-2.5 text-right font-medium tabular-nums',
@@ -109,39 +115,46 @@
 						<tr class="border-t">
 							<td class="pt-3 font-semibold">
 								Total
-								<span class="text-muted-foreground block text-xs font-normal tabular-nums sm:hidden"
-									>{formatCurrency(totalIncome)} in · {formatCurrency(totalSpent)} of {formatCurrency(
-										totalBudgeted
-									)}</span
+								<span
+									class="text-muted-foreground block text-xs font-normal tabular-nums sm:hidden"
 								>
+									{formatCurrency(totalIncome)} in · {formatCurrency(totalSpent)} of {formatCurrency(
+										totalBudgeted
+									)}
+								</span>
 								<span
 									class={[
 										'block text-xs tabular-nums sm:hidden',
 										totalDelta.over
 											? 'text-destructive font-medium'
 											: 'text-muted-foreground font-normal'
-									]}>{totalDelta.label}</span
+									]}
 								>
+									{totalDelta.label}
+								</span>
 								<span
 									class="text-muted-foreground hidden text-xs font-normal tabular-nums sm:block md:hidden"
-									>{formatCurrency(totalIncome)} in</span
 								>
+									{formatCurrency(totalIncome)} in
+								</span>
 							</td>
-							<td class="hidden pt-3 text-right font-semibold tabular-nums md:table-cell"
-								>{formatCurrency(totalIncome)}</td
-							>
-							<td class="hidden pt-3 text-right font-semibold tabular-nums sm:table-cell"
-								>{formatCurrency(totalBudgeted)}</td
-							>
-							<td class="hidden pt-3 text-right font-semibold tabular-nums sm:table-cell"
-								>{formatCurrency(totalSpent)}</td
-							>
+							<td class="hidden pt-3 text-right font-semibold tabular-nums md:table-cell">
+								{formatCurrency(totalIncome)}
+							</td>
+							<td class="hidden pt-3 text-right font-semibold tabular-nums sm:table-cell">
+								{formatCurrency(totalBudgeted)}
+							</td>
+							<td class="hidden pt-3 text-right font-semibold tabular-nums sm:table-cell">
+								{formatCurrency(totalSpent)}
+							</td>
 							<td
 								class={[
 									'hidden pt-3 text-right text-xs tabular-nums sm:table-cell',
 									totalDelta.over ? 'text-destructive font-semibold' : 'text-muted-foreground'
-								]}>{totalDelta.label}</td
+								]}
 							>
+								{totalDelta.label}
+							</td>
 							<td
 								class={[
 									'pt-3 text-right font-semibold tabular-nums',

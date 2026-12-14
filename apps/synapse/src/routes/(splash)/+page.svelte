@@ -25,8 +25,10 @@
 		<a href="/" class="flex items-center gap-2 text-sm font-black tracking-[0.3em] uppercase">
 			<span
 				class="border-cover-foreground/70 grid size-8 place-items-center rounded-full border-[1.5px] tracking-normal"
-				aria-hidden="true">S</span
+				aria-hidden="true"
 			>
+				S
+			</span>
 			Synapse
 		</a>
 		<div class="flex items-center gap-2">

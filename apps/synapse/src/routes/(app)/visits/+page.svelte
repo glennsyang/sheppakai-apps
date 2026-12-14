@@ -197,8 +197,10 @@
 							class="text-muted-foreground border-foreground hidden grid-cols-[minmax(0,1.3fr)_7rem_minmax(0,1.4fr)_minmax(0,1fr)_8rem] gap-4 border-b-2 pb-1.5 text-xs font-bold tracking-[0.12em] uppercase md:grid"
 						>
 							<span>Name</span><span>Status</span><span>Last visit</span><span>With</span><span
-								class="text-right">Next change</span
+								class="text-right"
 							>
+								Next change
+							</span>
 						</div>
 						<ul>
 							{#each peopleInTab as person (person.id)}
@@ -235,9 +237,9 @@
 											<span class="truncate">{person.name}</span>
 										</span>
 
-										<span class="text-xs font-bold {statusText}"
-											>{getStatusLabel(person.status)}</span
-										>
+										<span class="text-xs font-bold {statusText}">
+											{getStatusLabel(person.status)}
+										</span>
 
 										<span class="text-muted-foreground col-span-2 min-w-0 md:col-span-1">
 											{#if isScheduledTab && person.nextVisitDate}
@@ -249,8 +251,9 @@
 											{:else if person.lastVisit}
 												{formatDateHeuristic(person.lastVisit.date, { fallback: 'short' })}
 												{#if person.daysSinceLastVisit !== null}
-													<span class="text-xs">({formatTimeSince(person.daysSinceLastVisit)})</span
-													>
+													<span class="text-xs">
+														({formatTimeSince(person.daysSinceLastVisit)})
+													</span>
 												{/if}
 											{:else}
 												No visits logged yet

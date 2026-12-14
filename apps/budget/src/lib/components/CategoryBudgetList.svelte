@@ -43,19 +43,19 @@
 
 					<span class="text-right text-sm tabular-nums sm:order-3">
 						{#if state === 'over'}
-							<span class="text-destructive font-medium"
-								>{formatCurrency(row.status.overBy)} over</span
-							>
+							<span class="text-destructive font-medium">
+								{formatCurrency(row.status.overBy)} over
+							</span>
 						{:else if state === 'unbudgeted'}
-							<span class="text-muted-foreground"
-								>{formatCurrency(row.status.spent)} unbudgeted</span
-							>
+							<span class="text-muted-foreground">
+								{formatCurrency(row.status.spent)} unbudgeted
+							</span>
 						{:else if state === 'empty'}
 							<span class="text-muted-foreground">No budget</span>
 						{:else}
-							<span class={state === 'near' ? 'text-warning font-medium' : 'font-medium'}
-								>{formatCurrency(row.status.budgeted - row.status.spent)}</span
-							>
+							<span class={state === 'near' ? 'text-warning font-medium' : 'font-medium'}>
+								{formatCurrency(row.status.budgeted - row.status.spent)}
+							</span>
 							<span class="text-muted-foreground">left</span>
 						{/if}
 					</span>
@@ -82,8 +82,9 @@
 						<span class="text-muted-foreground w-28 shrink-0 text-right text-xs tabular-nums">
 							{formatCurrency(row.status.spent)}{#if row.status.budgeted > 0}<span
 									class="text-muted-foreground/70"
-									>&nbsp;/ {formatCurrency(row.status.budgeted)}</span
-								>{/if}
+								>
+									&nbsp;/ {formatCurrency(row.status.budgeted)}
+								</span>{/if}
 						</span>
 					</span>
 

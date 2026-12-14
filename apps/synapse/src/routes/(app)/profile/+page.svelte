@@ -838,9 +838,9 @@
 								<div>
 									<dt>Workout pace thresholds</dt>
 									<dd class="tabular-nums">
-										<span class="text-pen-fitness"
-											>{data.dashboardGoals.workoutGreenThreshold}+ green</span
-										>
+										<span class="text-pen-fitness">
+											{data.dashboardGoals.workoutGreenThreshold}+ green
+										</span>
 										<span class="text-muted-foreground" aria-hidden="true">·</span>
 										<span class="text-pen-warn">
 											{data.dashboardGoals.workoutAmberThreshold}–{data.dashboardGoals

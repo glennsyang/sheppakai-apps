@@ -276,9 +276,9 @@
 					{$planSubmitting ? 'Sticking it on…' : `Put on ${DAY_LABELS[$planForm.dayOfWeek]}`}
 				</Button>
 
-				<Button type="button" onclick={closeDayPicker} variant="outline" class="py-2.5"
-					>Cancel</Button
-				>
+				<Button type="button" onclick={closeDayPicker} variant="outline" class="py-2.5">
+					Cancel
+				</Button>
 			</div>
 		</div>
 	{/if}
@@ -341,9 +341,9 @@
 		</Label>
 
 		<div class="flex gap-2">
-			<Button type="submit" disabled={$customSubmitting} class="flex-1 py-2.5"
-				>{$customSubmitting ? 'Writing it in…' : 'Write it in'}</Button
-			>
+			<Button type="submit" disabled={$customSubmitting} class="flex-1 py-2.5">
+				{$customSubmitting ? 'Writing it in…' : 'Write it in'}
+			</Button>
 
 			<Button
 				type="button"

@@ -154,8 +154,9 @@
 	{:else}
 		<DropdownMenu.Item onclick={() => (openBanDialog = true)}>Ban user</DropdownMenu.Item>
 	{/if}
-	<DropdownMenu.Item onclick={() => (openWelcomeModal = true)}>Send Welcome Email</DropdownMenu.Item
-	>
+	<DropdownMenu.Item onclick={() => (openWelcomeModal = true)}>
+		Send Welcome Email
+	</DropdownMenu.Item>
 	<DropdownMenu.Item onclick={() => (openSessionsSheet = true)}>List Sessions</DropdownMenu.Item>
 	<DropdownMenu.Item onclick={() => (openRevokeDialog = true)}>Revoke Sessions</DropdownMenu.Item>
 </RowActionsMenu>

@@ -246,8 +246,10 @@
 		<span
 			class="text-muted-foreground bg-card/80 pointer-events-none absolute right-0 -translate-y-full pb-1 text-[0.6875rem] tabular-nums"
 			style="top: {y(budget)}%"
-			aria-hidden="true">Budget {formatCurrencyRounded(budget)}</span
+			aria-hidden="true"
 		>
+			Budget {formatCurrencyRounded(budget)}
+		</span>
 	</div>
 
 	<div
@@ -270,14 +272,14 @@
 			{#if Math.abs(paceDelta) < 1}
 				<span class="text-muted-foreground">Right on pace.</span>
 			{:else if paceDelta > 0}
-				<span class="text-destructive font-medium tabular-nums"
-					>{formatCurrency(paceDelta)} ahead of pace</span
-				>
+				<span class="text-destructive font-medium tabular-nums">
+					{formatCurrency(paceDelta)} ahead of pace
+				</span>
 				<span class="text-muted-foreground">for day {lastDay}.</span>
 			{:else}
-				<span class="text-positive font-medium tabular-nums"
-					>{formatCurrency(-paceDelta)} under pace</span
-				>
+				<span class="text-positive font-medium tabular-nums">
+					{formatCurrency(-paceDelta)} under pace
+				</span>
 				<span class="text-muted-foreground">for day {lastDay}.</span>
 			{/if}
 		</p>
@@ -286,8 +288,10 @@
 			No discretionary budget set for {monthNames[month - 1]}.
 			<a
 				href={resolve('budget')}
-				class="text-primary font-medium underline-offset-4 hover:underline">Set one</a
+				class="text-primary font-medium underline-offset-4 hover:underline"
 			>
+				Set one
+			</a>
 			to see your pace.
 		</p>
 	{/if}

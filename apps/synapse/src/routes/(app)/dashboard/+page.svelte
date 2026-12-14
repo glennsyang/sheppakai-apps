@@ -151,8 +151,10 @@
 			class={[
 				'washi tabular-nums',
 				value >= 0 ? 'bg-pen-fitness/12 text-pen-fitness' : 'bg-destructive/10 text-destructive'
-			]}>{signed(value)} vs last week</span
+			]}
 		>
+			{signed(value)} vs last week
+		</span>
 	{/if}
 {/snippet}
 
@@ -208,8 +210,10 @@
 							class={[
 								'grid size-7 place-items-center rounded-full text-sm',
 								d.isToday && 'ring-pen-brand ring-[1.5px]'
-							]}>{d.day}</span
+							]}
 						>
+							{d.day}
+						</span>
 					</li>
 				{/each}
 			</ol>
@@ -241,8 +245,9 @@
 						<a
 							href="/tasks?tab=agenda"
 							class="text-pen-tasks ml-auto flex items-center gap-1 text-xs font-bold hover:underline"
-							>Open agenda<ArrowRight class="size-3" aria-hidden="true" /></a
 						>
+							Open agenda<ArrowRight class="size-3" aria-hidden="true" />
+						</a>
 					</div>
 
 					{#if data.todayAgendaSummary.total === 0}
@@ -251,8 +256,9 @@
 							<a
 								href="/tasks?tab=agenda"
 								class="text-pen-tasks mt-1 inline-block text-sm font-bold hover:underline"
-								>Set up your daily agenda</a
 							>
+								Set up your daily agenda
+							</a>
 						</div>
 					{:else}
 						<div class="bg-rule mb-2 h-1 w-full" aria-hidden="true">
@@ -409,8 +415,10 @@
 											task.dueDate === data.today
 												? 'text-pen-tasks font-black'
 												: 'text-muted-foreground'
-										]}>{dueDateLabel(task.dueDate)}</span
+										]}
 									>
+										{dueDateLabel(task.dueDate)}
+									</span>
 								</a>
 							</li>
 						{/each}

@@ -25,8 +25,9 @@
 		<a
 			href="/family-worship"
 			class="text-pen-worship ml-auto flex items-center gap-1 text-xs font-bold hover:underline"
-			>Plan<ArrowRight class="size-3" aria-hidden="true" /></a
 		>
+			Plan<ArrowRight class="size-3" aria-hidden="true" />
+		</a>
 	</div>
 
 	<div class="border-rule flex min-h-14 items-center gap-3 border-b py-2">

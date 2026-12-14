@@ -160,9 +160,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label for="contribution-description" class="text-sm font-medium"
-					>Description (Optional)</label
-				>
+				<label for="contribution-description" class="text-sm font-medium">
+					Description (Optional)
+				</label>
 				<Textarea
 					id="contribution-description"
 					name="description"

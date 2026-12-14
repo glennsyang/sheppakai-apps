@@ -273,8 +273,10 @@
 									class="text-pen-mind row-span-2 hidden text-3xl leading-none font-black tabular-nums md:block"
 								>
 									{routine.durationMinutes}<span
-										class="text-muted-foreground ml-0.5 text-xs font-bold">min</span
+										class="text-muted-foreground ml-0.5 text-xs font-bold"
 									>
+										min
+									</span>
 								</span>
 								<div class="min-w-0">
 									<a
@@ -348,16 +350,16 @@
 										</div>
 										<div class="flex flex-col items-end gap-2">
 											{#if session.preMoodRating && session.moodRating}
-												<Badge variant="outline"
-													>Mood: {session.preMoodRating} → {session.moodRating}</Badge
-												>
+												<Badge variant="outline">
+													Mood: {session.preMoodRating} → {session.moodRating}
+												</Badge>
 											{:else if session.moodRating}
 												<Badge variant="outline">Mood: {session.moodRating}/5</Badge>
 											{/if}
-											<span class="text-muted-foreground text-sm"
-												>{session.routine.durationMinutes}
-												min</span
-											>
+											<span class="text-muted-foreground text-sm">
+												{session.routine.durationMinutes}
+												min
+											</span>
 											<div class="flex gap-1">
 												<Tooltip.Root>
 													<Tooltip.Trigger>

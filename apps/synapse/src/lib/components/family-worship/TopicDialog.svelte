@@ -181,8 +181,9 @@
 					{/if}
 				</div>
 				<fieldset class="grid gap-2">
-					<legend class="mb-2 text-sm leading-none font-medium">Publication links (optional)</legend
-					>
+					<legend class="mb-2 text-sm leading-none font-medium">
+						Publication links (optional)
+					</legend>
 					{#each $form.publicationLinks as _, index (index)}
 						{@const linkErrors = $errors.publicationLinks?.[index]}
 						<div class="grid gap-1.5 rounded-[3px] border p-2.5">

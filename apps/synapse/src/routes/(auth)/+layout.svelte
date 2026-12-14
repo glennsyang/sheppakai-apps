@@ -11,8 +11,10 @@
 	<a href="/" class="text-cover-foreground mb-8 flex flex-col items-center gap-2">
 		<span
 			class="border-cover-foreground/70 grid size-12 place-items-center rounded-full border-2 text-xl font-black"
-			aria-hidden="true">S</span
+			aria-hidden="true"
 		>
+			S
+		</span>
 		<span class="text-sm font-black tracking-[0.3em] uppercase">Synapse</span>
 		<span class="text-cover-muted text-xs">Your Second Brain</span>
 	</a>

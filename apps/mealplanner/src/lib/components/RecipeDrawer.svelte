@@ -147,9 +147,9 @@
 						<ol class="space-y-6">
 							{#each suggestion.steps as step, i (i)}
 								<li class="grid grid-cols-[2rem_1fr] gap-3">
-									<span class="marker ink-blue tabular text-2xl leading-none" aria-hidden="true"
-										>{i + 1}</span
-									>
+									<span class="marker ink-blue tabular text-2xl leading-none" aria-hidden="true">
+										{i + 1}
+									</span>
 									<p class="max-w-[62ch] text-[1.1rem] leading-[1.6]">{step}</p>
 								</li>
 							{/each}

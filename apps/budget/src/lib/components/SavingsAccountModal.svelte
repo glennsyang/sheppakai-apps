@@ -88,9 +88,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label for="savings-account-description" class="text-sm font-medium"
-					>Description (Optional)</label
-				>
+				<label for="savings-account-description" class="text-sm font-medium">
+					Description (Optional)
+				</label>
 				<Textarea
 					id="savings-account-description"
 					name="description"

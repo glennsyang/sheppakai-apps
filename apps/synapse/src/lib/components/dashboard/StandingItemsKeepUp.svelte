@@ -25,8 +25,9 @@
 		<a
 			href="/tasks?tab=agenda"
 			class="text-pen-tasks mt-1 inline-block text-sm font-bold hover:underline"
-			>Set up your daily agenda</a
 		>
+			Set up your daily agenda
+		</a>
 	</div>
 {:else}
 	<ul>

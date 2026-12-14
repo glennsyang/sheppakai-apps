@@ -24,5 +24,7 @@
 		muted ? 'text-muted-foreground' : 'font-medium',
 		tone === 'positive' && 'text-positive',
 		tone === 'negative' && 'text-destructive'
-	]}>{formatted}</span
+	]}
 >
+	{formatted}
+</span>

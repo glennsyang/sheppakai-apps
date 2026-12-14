@@ -49,20 +49,22 @@
 					class="mt-2 text-[2.75rem] leading-none font-semibold tracking-[-0.035em] tabular-nums sm:text-[3.5rem]"
 				>
 					{formatCurrency(dailyDiscretionary)}<span
-						class="text-muted-foreground ms-1 text-base font-normal tracking-normal">/day</span
+						class="text-muted-foreground ms-1 text-base font-normal tracking-normal"
 					>
+						/day
+					</span>
 				</p>
 				<p class="mt-3 text-sm">
 					{#if discretionaryRemaining < 0}
-						<span class="text-destructive font-medium tabular-nums"
-							>{formatCurrency(-discretionaryRemaining)} past this month's income</span
-						>
+						<span class="text-destructive font-medium tabular-nums">
+							{formatCurrency(-discretionaryRemaining)} past this month's income
+						</span>
 						<span class="text-muted-foreground">with {daysRemaining} days to go.</span>
 					{:else}
 						<span class="font-medium tabular-nums">{formatCurrency(discretionaryRemaining)}</span>
-						<span class="text-muted-foreground"
-							>left to spend over {daysRemaining} day{daysRemaining === 1 ? '' : 's'}.</span
-						>
+						<span class="text-muted-foreground">
+							left to spend over {daysRemaining} day{daysRemaining === 1 ? '' : 's'}.
+						</span>
 					{/if}
 				</p>
 			{:else if monthStatus === 'past' && discretionaryBudget > 0}
@@ -76,12 +78,12 @@
 					{formatCurrency(Math.abs(budgetResult))}
 				</p>
 				<p class="mt-3 text-sm">
-					<span class={['font-medium', budgetResult < 0 ? 'text-destructive' : 'text-positive']}
-						>{budgetResult < 0 ? 'Over' : 'Under'} the discretionary budget</span
-					>
-					<span class="text-muted-foreground tabular-nums"
-						>of {formatCurrency(discretionaryBudget)}.</span
-					>
+					<span class={['font-medium', budgetResult < 0 ? 'text-destructive' : 'text-positive']}>
+						{budgetResult < 0 ? 'Over' : 'Under'} the discretionary budget
+					</span>
+					<span class="text-muted-foreground tabular-nums">
+						of {formatCurrency(discretionaryBudget)}.
+					</span>
 				</p>
 			{:else if monthStatus === 'past'}
 				<h2 class="text-muted-foreground text-sm">{monthNames[month - 1]} finished</h2>

@@ -131,9 +131,9 @@
 									: 'bg-muted-foreground/40'}"
 							></span>
 							<div>
-								<span class="font-medium {day.isToday ? 'text-[oklch(var(--color-pink))]' : ''}"
-									>{day.dayLabel}</span
-								>
+								<span class="font-medium {day.isToday ? 'text-[oklch(var(--color-pink))]' : ''}">
+									{day.dayLabel}
+								</span>
 								<span class="text-muted-foreground ml-1">{day.names.join(', ')}</span>
 							</div>
 						</div>

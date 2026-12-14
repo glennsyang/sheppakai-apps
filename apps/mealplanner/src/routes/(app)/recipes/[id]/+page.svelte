@@ -186,9 +186,9 @@
 							{#each recipe.ingredientsJson as ing, i (i)}
 								<li>
 									{#if ing.quantity || ing.unit}
-										<span class="tabular font-semibold"
-											>{[ing.quantity, ing.unit].filter(Boolean).join(' ')}</span
-										>
+										<span class="tabular font-semibold">
+											{[ing.quantity, ing.unit].filter(Boolean).join(' ')}
+										</span>
 									{/if}
 									{ing.name}
 								</li>

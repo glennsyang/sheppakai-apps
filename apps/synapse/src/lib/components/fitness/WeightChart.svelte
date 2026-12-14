@@ -137,9 +137,9 @@
 						{@const change = entries[0].weightLbs - entries[entries.length - 1].weightLbs}
 						<div class="flex items-center gap-1 text-sm font-semibold">
 							{#if change < 0}
-								<span class="text-pen-fitness"
-									>Trending down by {Math.abs(change).toFixed(1)} lbs</span
-								>
+								<span class="text-pen-fitness">
+									Trending down by {Math.abs(change).toFixed(1)} lbs
+								</span>
 								<TrendingDown class="text-pen-fitness size-4" />
 							{:else if change > 0}
 								<span class="text-destructive">Trending up by {change.toFixed(1)} lbs</span>

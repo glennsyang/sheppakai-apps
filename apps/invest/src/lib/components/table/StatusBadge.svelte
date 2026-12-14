@@ -23,5 +23,7 @@
 	class={[
 		'inline-flex h-5 items-center rounded-md px-1.5 text-xs font-medium whitespace-nowrap',
 		toneClass[tone]
-	]}>{label}</span
+	]}
 >
+	{label}
+</span>

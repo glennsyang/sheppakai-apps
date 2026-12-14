@@ -69,9 +69,9 @@
 				<p>{$message.text}</p>
 				{#if allowlistCommand}
 					<div class="flex flex-wrap items-center gap-2">
-						<code class="bg-tonal-surface rounded px-2 py-1 text-xs break-all"
-							>{allowlistCommand}</code
-						>
+						<code class="bg-tonal-surface rounded px-2 py-1 text-xs break-all">
+							{allowlistCommand}
+						</code>
 						<Button type="button" variant="outline" size="sm" onclick={copyCommand}>
 							{copied ? 'Copied' : 'Copy'}
 						</Button>

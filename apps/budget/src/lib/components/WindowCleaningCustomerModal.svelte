@@ -85,9 +85,9 @@
 			<input type="hidden" name="id" bind:value={$form.id} />
 
 			<div class="space-y-2">
-				<label for="customer-name" class="text-sm font-medium"
-					>Name <span class="text-destructive">*</span></label
-				>
+				<label for="customer-name" class="text-sm font-medium">
+					Name <span class="text-destructive">*</span>
+				</label>
 				<Input
 					id="customer-name"
 					name="name"
@@ -102,9 +102,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label for="customer-address" class="text-sm font-medium"
-					>Address <span class="text-destructive">*</span></label
-				>
+				<label for="customer-address" class="text-sm font-medium">
+					Address <span class="text-destructive">*</span>
+				</label>
 				<Input
 					id="customer-address"
 					name="address"
@@ -120,9 +120,9 @@
 
 			<div class="grid grid-cols-2 gap-4">
 				<div class="space-y-2">
-					<label for="customer-city" class="text-sm font-medium"
-						>City <span class="text-destructive">*</span></label
-					>
+					<label for="customer-city" class="text-sm font-medium">
+						City <span class="text-destructive">*</span>
+					</label>
 					<Input
 						id="customer-city"
 						name="city"
@@ -137,9 +137,9 @@
 				</div>
 
 				<div class="space-y-2">
-					<label for="customer-unit" class="text-sm font-medium"
-						>Unit # <span class="text-muted-foreground text-xs">(optional)</span></label
-					>
+					<label for="customer-unit" class="text-sm font-medium">
+						Unit # <span class="text-muted-foreground text-xs">(optional)</span>
+					</label>
 					<Input
 						id="customer-unit"
 						name="unitNumber"
@@ -152,9 +152,9 @@
 
 			<div class="grid grid-cols-2 gap-4">
 				<div class="space-y-2">
-					<label for="customer-buzzer" class="text-sm font-medium"
-						>Buzzer # <span class="text-muted-foreground text-xs">(optional)</span></label
-					>
+					<label for="customer-buzzer" class="text-sm font-medium">
+						Buzzer # <span class="text-muted-foreground text-xs">(optional)</span>
+					</label>
 					<Input
 						id="customer-buzzer"
 						name="buzzerNumber"
@@ -165,9 +165,9 @@
 				</div>
 
 				<div class="space-y-2">
-					<label for="customer-phone" class="text-sm font-medium"
-						>Phone <span class="text-muted-foreground text-xs">(optional)</span></label
-					>
+					<label for="customer-phone" class="text-sm font-medium">
+						Phone <span class="text-muted-foreground text-xs">(optional)</span>
+					</label>
 					<Input
 						id="customer-phone"
 						name="phoneNumber"
@@ -179,9 +179,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label for="customer-email" class="text-sm font-medium"
-					>Email <span class="text-muted-foreground text-xs">(optional)</span></label
-				>
+				<label for="customer-email" class="text-sm font-medium">
+					Email <span class="text-muted-foreground text-xs">(optional)</span>
+				</label>
 				<Input
 					id="customer-email"
 					name="email"
@@ -195,9 +195,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label for="customer-interval" class="text-sm font-medium"
-					>Clean every (days) <span class="text-muted-foreground text-xs">(optional)</span></label
-				>
+				<label for="customer-interval" class="text-sm font-medium">
+					Clean every (days) <span class="text-muted-foreground text-xs">(optional)</span>
+				</label>
 				<Input
 					id="customer-interval"
 					name="recleanIntervalDays"
@@ -215,9 +215,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label for="customer-notes" class="text-sm font-medium"
-					>Notes <span class="text-muted-foreground text-xs">(optional)</span></label
-				>
+				<label for="customer-notes" class="text-sm font-medium">
+					Notes <span class="text-muted-foreground text-xs">(optional)</span>
+				</label>
 				<Textarea
 					id="customer-notes"
 					name="notes"
