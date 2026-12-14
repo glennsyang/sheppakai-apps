@@ -238,8 +238,16 @@ their email in `ALLOWED_EMAILS`.
 Fly app `sheppakai-invest` (`fly.toml`, region `yyz`, volume `sheppakai_invest_data` at `/data`, DB
 `/data/sheppakaiinvest.db`), deployed by the root `fly-deploy.yml` and backed up by
 `backup-database.yml` (`app=invest`). Secrets live in Fly and in the GitHub `invest` environment.
-`scripts/provision-prod.sh` (run from the repo root) is the one-time wizard that set them up; read
-it to see where each value came from.
+Where they came from:
+
+- **Fly:** `DATABASE_URL`, `BETTER_AUTH_BASE_URL`, `ALLOWED_EMAILS`, `ADMIN_USER_IDS` (your budget
+  user id, reused), `AUTH_ALERTS_URL` (the ntfy topic all apps share), `EODHD_API_KEY`, a Brevo key
+  of Invest's own plus `BREVO_FROM_ADDRESS`, and generated `BETTER_AUTH_SECRET`, `CRON_SECRET` and
+  an Invest-only VAPID pair.
+- **GitHub `invest` environment:** `FLY_API_TOKEN` (Fly deploy token), `APP_URL`, `CRON_SECRET`
+  (same as Fly's), `BACKUP_ENCRYPTION_PASSPHRASE` (also in the local `.env` for the
+  `restore-db-backup` skill) and `SENTRY_AUTH_TOKEN`.
+- The first user was copied from budget's prod DB (same email and password hash; no passkeys).
 
 ---
 
