@@ -53,12 +53,12 @@
 					{net < 0 ? '−' : '+'}{formatCurrency(Math.abs(net))}
 				</p>
 				<p class="mt-3 text-sm">
-					<span class={['font-medium', net < 0 ? 'text-destructive' : 'text-positive']}
-						>{net < 0 ? 'Net deficit' : 'Net saved'}</span
-					>
-					<span class="text-muted-foreground tabular-nums"
-						>from {formatCurrency(totalIncome)} in and {formatCurrency(totalSpent)} out.</span
-					>
+					<span class={['font-medium', net < 0 ? 'text-destructive' : 'text-positive']}>
+						{net < 0 ? 'Net deficit' : 'Net saved'}
+					</span>
+					<span class="text-muted-foreground tabular-nums">
+						from {formatCurrency(totalIncome)} in and {formatCurrency(totalSpent)} out.
+					</span>
 				</p>
 			{/if}
 		</div>

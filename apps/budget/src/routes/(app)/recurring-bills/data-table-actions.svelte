@@ -49,9 +49,9 @@
 		>
 			<input type="hidden" name="id" value={id} />
 			<input type="hidden" name="paid" value={recurringBill?.paid ? 'false' : 'true'} />
-			<Button type="submit" size="sm" variant="ghost" disabled={togglingPaid}
-				>{recurringBill?.paid ? 'Mark Unpaid' : 'Mark Paid'}</Button
-			>
+			<Button type="submit" size="sm" variant="ghost" disabled={togglingPaid}>
+				{recurringBill?.paid ? 'Mark Unpaid' : 'Mark Paid'}
+			</Button>
 		</form>
 	</DropdownMenu.Item>
 </RowActionsMenu>

@@ -99,8 +99,10 @@
 							class={[
 								'ms-2 text-xs font-medium',
 								isOverspent ? 'text-destructive' : 'text-positive'
-							]}>{statusLabel}</span
+							]}
 						>
+							{statusLabel}
+						</span>
 					</dt>
 					<dd
 						class={[
@@ -117,9 +119,9 @@
 				{#if excludedSpendTotal > 0}
 					<div class="text-muted-foreground mt-3 flex justify-between gap-3 text-xs">
 						<dt class="flex min-w-0 items-center gap-1">
-							<span class="truncate"
-								>Not counted: {excludedSpendBreakdown.map((c) => c.categoryName).join(', ')}</span
-							>
+							<span class="truncate">
+								Not counted: {excludedSpendBreakdown.map((c) => c.categoryName).join(', ')}
+							</span>
 							<InfoTooltip
 								size="sm"
 								text="Spending in categories excluded from the budget. It still leaves your account but isn't counted against income or budget here."
@@ -146,15 +148,16 @@
 				{#if discretionaryBudget > 0}
 					<p class="text-xs">
 						{#if discretionarySpent > discretionaryBudget}
-							<span class="text-destructive font-medium tabular-nums"
-								>Over by {formatCurrency(discretionarySpent - discretionaryBudget)}</span
-							>
+							<span class="text-destructive font-medium tabular-nums">
+								Over by {formatCurrency(discretionarySpent - discretionaryBudget)}
+							</span>
 						{:else}
-							<span class="font-medium tabular-nums"
-								>{formatCurrency(discretionaryBudget - discretionarySpent)}</span
-							>
-							<span class="text-muted-foreground">{monthStatus === 'past' ? 'unused' : 'left'}</span
-							>
+							<span class="font-medium tabular-nums">
+								{formatCurrency(discretionaryBudget - discretionarySpent)}
+							</span>
+							<span class="text-muted-foreground">
+								{monthStatus === 'past' ? 'unused' : 'left'}
+							</span>
 						{/if}
 					</p>
 				{/if}

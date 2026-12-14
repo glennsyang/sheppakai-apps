@@ -35,9 +35,9 @@
 						class="hover:bg-muted focus-visible:ring-ring/50 flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]"
 					>
 						{cat.name}
-						<span class="text-destructive tabular-nums"
-							>+{formatCurrency(cat.actual - cat.planned)}</span
-						>
+						<span class="text-destructive tabular-nums">
+							+{formatCurrency(cat.actual - cat.planned)}
+						</span>
 					</button>
 				{/each}
 			</span>

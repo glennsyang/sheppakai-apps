@@ -39,13 +39,15 @@
 		{#if marginDate}
 			<span
 				class="group-hover:text-pen-journal text-5xl font-black tracking-[-0.04em] tabular-nums transition-colors md:text-6xl"
-				>{marginDate.day}</span
 			>
+				{marginDate.day}
+			</span>
 			<span class="text-pen-journal mt-1.5 text-sm font-black">{marginDate.weekday}</span>
 			<span class="text-muted-foreground mt-1 text-xs">{marginDate.month}</span>
 		{:else}
-			<span class="text-sm font-black">{formatDateHeuristic(entry.date, { fallback: 'long' })}</span
-			>
+			<span class="text-sm font-black">
+				{formatDateHeuristic(entry.date, { fallback: 'long' })}
+			</span>
 		{/if}
 	</a>
 

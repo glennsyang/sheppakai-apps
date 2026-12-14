@@ -247,9 +247,9 @@
 <Sheet.Root bind:open={openSheet}>
 	<Sheet.Content side="right" class="flex w-full flex-col gap-0 sm:max-w-xl">
 		<Sheet.Header class="border-b pe-12">
-			<Sheet.Title class="text-xl tracking-tight"
-				>{selectedCustomer?.name ?? 'Customer'}</Sheet.Title
-			>
+			<Sheet.Title class="text-xl tracking-tight">
+				{selectedCustomer?.name ?? 'Customer'}
+			</Sheet.Title>
 			<Sheet.Description>
 				{#if selectedCustomer}
 					{selectedCustomer.address}{selectedCustomer.unitNumber
@@ -351,8 +351,10 @@
 								class={[
 									'font-medium',
 									selectedCustomer.reclean.overdueDays > 0 && 'text-destructive'
-								]}>{formatLocalTimestamp(selectedCustomer.reclean.dueDate)}</span
+								]}
 							>
+								{formatLocalTimestamp(selectedCustomer.reclean.dueDate)}
+							</span>
 						</p>
 					{/if}
 

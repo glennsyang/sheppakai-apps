@@ -113,8 +113,9 @@
 					type="submit"
 					disabled={$submitting}
 					class="bg-pen-fitness hover:bg-pen-fitness text-white"
-					>{$submitting ? 'Setting...' : 'Set Goal'}</Button
 				>
+					{$submitting ? 'Setting...' : 'Set Goal'}
+				</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

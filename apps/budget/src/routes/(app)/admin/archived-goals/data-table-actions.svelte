@@ -63,9 +63,9 @@
 			<input type="hidden" name="goalId" bind:value={$form.goalId} />
 
 			<div class="flex justify-end gap-2 pt-4">
-				<Button type="button" variant="outline" onclick={() => (openUnarchiveDialog = false)}
-					>Cancel</Button
-				>
+				<Button type="button" variant="outline" onclick={() => (openUnarchiveDialog = false)}>
+					Cancel
+				</Button>
 				<Button type="submit" disabled={isSubmitting}>
 					{isSubmitting ? 'Unarchiving...' : 'Unarchive'}
 				</Button>

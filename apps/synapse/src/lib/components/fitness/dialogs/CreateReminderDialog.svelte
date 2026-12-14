@@ -76,9 +76,9 @@
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
 			<Dialog.Title>Schedule Workout Reminder</Dialog.Title>
-			<Dialog.Description
-				>Get email reminders to stay consistent with your routine</Dialog.Description
-			>
+			<Dialog.Description>
+				Get email reminders to stay consistent with your routine
+			</Dialog.Description>
 		</Dialog.Header>
 		<form method="POST" action="?/createReminder" use:enhance>
 			<div class="grid gap-4 py-4">
@@ -91,8 +91,9 @@
 							</Select.Trigger>
 							<Select.Content>
 								{#each workoutTypeOptions as option (option.value)}
-									<Select.Item value={option.value} label={option.label}>{option.label}</Select.Item
-									>
+									<Select.Item value={option.value} label={option.label}>
+										{option.label}
+									</Select.Item>
 								{/each}
 							</Select.Content>
 						</Select.Root>

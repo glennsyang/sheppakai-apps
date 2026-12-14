@@ -100,8 +100,9 @@
 	<Card.Header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 		<div class="grid gap-1">
 			<Card.Title class="text-base tracking-tight">{categoryName} over time</Card.Title>
-			<Card.Description>Spent against budgeted, {selectedRangeLabel.toLowerCase()}</Card.Description
-			>
+			<Card.Description>
+				Spent against budgeted, {selectedRangeLabel.toLowerCase()}
+			</Card.Description>
 		</div>
 		<Tabs.Root bind:value={() => timeRange, (v) => (timeRange = v as TimeRange)}>
 			<Tabs.List class="h-9" aria-label="Chart range">

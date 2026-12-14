@@ -313,9 +313,9 @@
 				{#each sortedLines as line (line.securityId)}
 					<Table.Row>
 						<Table.Cell>
-							<a class="font-bold hover:underline" href="/securities/{line.securityId}"
-								>{line.ticker}</a
-							>
+							<a class="font-bold hover:underline" href="/securities/{line.securityId}">
+								{line.ticker}
+							</a>
 							<span class="text-muted-foreground text-xs">{line.market}</span>
 							{@render marksFor(
 								line.securityId,
@@ -327,17 +327,19 @@
 							{@const row = line.byAccount.get(account.id)}
 							{@const dim = recededAccount(account.id) && 'opacity-35'}
 							{#if !row}
-								<Table.Cell class={['text-muted-foreground border-border border-l text-right', dim]}
-									>—</Table.Cell
+								<Table.Cell
+									class={['text-muted-foreground border-border border-l text-right', dim]}
 								>
+									—
+								</Table.Cell>
 								<Table.Cell class={['text-muted-foreground text-right', dim]}>—</Table.Cell>
 								<Table.Cell class={['text-muted-foreground text-right', dim]}>—</Table.Cell>
 							{:else}
 								{@const value = native ? row.valueNative : row.valueCad}
 								{@const ret = native ? row.totalReturnNative : row.totalReturnCad}
-								<Table.Cell class={['border-border border-l text-right', dim]}
-									>{row.quantity}</Table.Cell
-								>
+								<Table.Cell class={['border-border border-l text-right', dim]}>
+									{row.quantity}
+								</Table.Cell>
 								<Table.Cell class={['text-right', dim]}>
 									{#if value === null}
 										<span class="text-muted-foreground text-xs italic">awaiting</span>
@@ -454,9 +456,9 @@
 						{@const todayPct = native ? row.todayPctNative : row.todayPctCad}
 						<Table.Row class={['transition-opacity duration-200', receded(row) && 'opacity-35']}>
 							<Table.Cell>
-								<a class="font-bold hover:underline" href="/securities/{row.securityId}"
-									>{row.ticker}</a
-								>
+								<a class="font-bold hover:underline" href="/securities/{row.securityId}">
+									{row.ticker}
+								</a>
 								<span class="text-muted-foreground text-xs">{row.market}</span>
 								{#if firedSecurityIds.includes(row.securityId)}
 									<span class="ref-mark" title="Alert fired at the latest Daily update">†</span>
@@ -530,8 +532,9 @@
 											{row.totalReturnCad.pct === null
 												? '—'
 												: formatPercent(row.totalReturnCad.pct)}
-											<span class="text-xs">{formatSignedMoney(row.totalReturnCad.amount)} CAD</span
-											>
+											<span class="text-xs">
+												{formatSignedMoney(row.totalReturnCad.amount)} CAD
+											</span>
 										</div>
 									{/if}
 									{#if row.currency !== 'CAD' && row.totalReturnNative}

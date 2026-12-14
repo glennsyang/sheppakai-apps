@@ -127,8 +127,9 @@
 									<span class="font-medium">{row.ticker}</span>
 									<span class="text-muted-foreground text-xs">{row.market}</span>
 								</Table.Cell>
-								<Table.Cell class="whitespace-nowrap">{formatLocalTimestamp(row.exDate)}</Table.Cell
-								>
+								<Table.Cell class="whitespace-nowrap">
+									{formatLocalTimestamp(row.exDate)}
+								</Table.Cell>
 								<Table.Cell class="tabular-nums">
 									{formatRatio(row.numerator, row.denominator)}
 								</Table.Cell>

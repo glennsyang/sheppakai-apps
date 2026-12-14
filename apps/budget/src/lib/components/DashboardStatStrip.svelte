@@ -69,9 +69,9 @@
 						<span class="truncate">{stat.label}</span>
 					{/if}
 					{#if stat.tooltip}
-						<span class="relative z-10 inline-flex"
-							><InfoTooltip text={stat.tooltip} size="sm" /></span
-						>
+						<span class="relative z-10 inline-flex">
+							<InfoTooltip text={stat.tooltip} size="sm" />
+						</span>
 					{/if}
 				</dt>
 				<dd class={['text-xl font-semibold tracking-tight tabular-nums', toneText[tone]]}>

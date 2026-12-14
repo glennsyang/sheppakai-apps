@@ -48,16 +48,18 @@
 	>
 		<span
 			class="border-foreground/70 grid size-6 place-items-center rounded-full border-[1.5px] text-[0.7rem] tracking-normal"
-			aria-hidden="true">S</span
+			aria-hidden="true"
 		>
+			S
+		</span>
 		Synapse
 	</a>
 
 	<nav aria-label="Breadcrumb" class="hidden min-w-0 items-center gap-2 md:ml-4 md:flex">
 		{#if section && detail}
-			<a href={section.url} class="font-bold tracking-[0.14em] uppercase" style="color: var(--pen)"
-				>{section.title}</a
-			>
+			<a href={section.url} class="font-bold tracking-[0.14em] uppercase" style="color: var(--pen)">
+				{section.title}
+			</a>
 		{/if}
 		{#if detail}
 			<span aria-hidden="true">/</span>

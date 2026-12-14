@@ -93,9 +93,9 @@
 
 			<div class="grid grid-cols-2 gap-4">
 				<div class="space-y-2">
-					<label for="job-date" class="text-sm font-medium"
-						>Date <span class="text-destructive">*</span></label
-					>
+					<label for="job-date" class="text-sm font-medium">
+						Date <span class="text-destructive">*</span>
+					</label>
 					<Input id="job-date" name="jobDate" type="date" bind:value={$form.jobDate} required />
 					{#if $errors.jobDate}
 						<p class="text-destructive text-sm">{$errors.jobDate}</p>
@@ -103,18 +103,18 @@
 				</div>
 
 				<div class="space-y-2">
-					<label for="job-time" class="text-sm font-medium"
-						>Time <span class="text-muted-foreground text-xs">(optional)</span></label
-					>
+					<label for="job-time" class="text-sm font-medium">
+						Time <span class="text-muted-foreground text-xs">(optional)</span>
+					</label>
 					<Input id="job-time" name="jobTime" type="time" bind:value={$form.jobTime} />
 				</div>
 			</div>
 
 			<div class="grid grid-cols-2 gap-4">
 				<div class="space-y-2">
-					<label for="job-charged" class="text-sm font-medium"
-						>Charged ($) <span class="text-destructive">*</span></label
-					>
+					<label for="job-charged" class="text-sm font-medium">
+						Charged ($) <span class="text-destructive">*</span>
+					</label>
 					<Input
 						id="job-charged"
 						name="amountCharged"
@@ -132,9 +132,9 @@
 				</div>
 
 				<div class="space-y-2">
-					<label for="job-tip" class="text-sm font-medium"
-						>Tip ($) <span class="text-muted-foreground text-xs">(optional)</span></label
-					>
+					<label for="job-tip" class="text-sm font-medium">
+						Tip ($) <span class="text-muted-foreground text-xs">(optional)</span>
+					</label>
 					<Input
 						id="job-tip"
 						name="tip"
@@ -152,10 +152,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label for="job-duration" class="text-sm font-medium"
-					>Duration (hrs) <span class="text-muted-foreground text-xs">(optional, e.g. 1.5)</span
-					></label
-				>
+				<label for="job-duration" class="text-sm font-medium">
+					Duration (hrs) <span class="text-muted-foreground text-xs">(optional, e.g. 1.5)</span>
+				</label>
 				<Input
 					id="job-duration"
 					name="durationHours"
@@ -172,9 +171,9 @@
 			</div>
 
 			<div class="space-y-2">
-				<label for="job-notes" class="text-sm font-medium"
-					>Notes <span class="text-muted-foreground text-xs">(optional)</span></label
-				>
+				<label for="job-notes" class="text-sm font-medium">
+					Notes <span class="text-muted-foreground text-xs">(optional)</span>
+				</label>
 				<Textarea
 					id="job-notes"
 					name="notes"

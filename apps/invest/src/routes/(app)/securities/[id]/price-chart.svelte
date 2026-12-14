@@ -175,8 +175,9 @@
 		>
 			{#if markers.length > 0}
 				<span><span class="text-positive font-medium">B</span> buy</span>
-				<span><span class="text-destructive font-medium">S</span> sell, at its price per share</span
-				>
+				<span>
+					<span class="text-destructive font-medium">S</span> sell, at its price per share
+				</span>
 			{/if}
 			{#if lines.length > 0}
 				<span>Dashed lines: watchlist target and armed alerts</span>

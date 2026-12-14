@@ -101,9 +101,9 @@
 					{#each watchlist as row (row.id)}
 						<Table.Row>
 							<Table.Cell>
-								<a class="font-medium hover:underline" href="/securities/{row.securityId}"
-									>{row.ticker}</a
-								>
+								<a class="font-medium hover:underline" href="/securities/{row.securityId}">
+									{row.ticker}
+								</a>
 								<span class="text-muted-foreground text-xs">{row.market}</span>
 								{#if armedSecurityIds.includes(row.securityId)}
 									<BellIcon class="text-warning ml-1 inline size-3.5" aria-label="Alert armed" />

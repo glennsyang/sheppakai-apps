@@ -83,9 +83,9 @@
 		<div>
 			<h2 class="text-xl font-bold tracking-tight">New API key</h2>
 			<p class="ink-soft text-sm">
-				For outside tools like an assistant or a script. Give each key only the scopes it needs. See <code
-					>apps/mealplanner/docs/API.md</code
-				> for the endpoints.
+				For outside tools like an assistant or a script. Give each key only the scopes it needs. See <code>
+					apps/mealplanner/docs/API.md
+				</code> for the endpoints.
 			</p>
 		</div>
 

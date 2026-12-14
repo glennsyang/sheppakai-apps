@@ -969,9 +969,9 @@
 			</div>
 
 			<Dialog.Footer>
-				<Button type="button" variant="outline" onclick={() => (defaultsDialogOpen = false)}
-					>Close</Button
-				>
+				<Button type="button" variant="outline" onclick={() => (defaultsDialogOpen = false)}>
+					Close
+				</Button>
 			</Dialog.Footer>
 		</Dialog.Content>
 	</Dialog.Root>

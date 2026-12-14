@@ -190,13 +190,13 @@
 									<Dumbbell class="text-muted-foreground h-4 w-4 shrink-0" />
 									<div class="min-w-0 flex-1">
 										<div class="flex items-center gap-2">
-											<Badge class="text-xs {getWorkoutBadgeClass(item.data.type)}"
-												>{getWorkoutLabel(item.data.type)}</Badge
-											>
+											<Badge class="text-xs {getWorkoutBadgeClass(item.data.type)}">
+												{getWorkoutLabel(item.data.type)}
+											</Badge>
 											{#if item.data.durationMinutes}
-												<span class="text-muted-foreground text-xs"
-													>{item.data.durationMinutes} min</span
-												>
+												<span class="text-muted-foreground text-xs">
+													{item.data.durationMinutes} min
+												</span>
 											{/if}
 										</div>
 										{#if item.data.time}

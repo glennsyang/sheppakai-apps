@@ -29,9 +29,9 @@
 <Card.Root class="w-full">
 	<Card.Header>
 		<Card.Title class="text-xl tracking-tight">Reset your password</Card.Title>
-		<Card.Description
-			>Enter your email and we'll send a reset link. It expires in 10 minutes.</Card.Description
-		>
+		<Card.Description>
+			Enter your email and we'll send a reset link. It expires in 10 minutes.
+		</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		<form method="POST" use:enhance>
@@ -67,8 +67,10 @@
 					<FieldDescription>
 						Remember your password? <a
 							href={SIGN_IN_ROUTE}
-							class="text-primary font-medium hover:underline">Sign in</a
+							class="text-primary font-medium hover:underline"
 						>
+							Sign in
+						</a>
 					</FieldDescription>
 				</Field>
 			</FieldGroup>

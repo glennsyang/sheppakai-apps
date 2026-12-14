@@ -115,9 +115,9 @@
 	{#if data.items.length === 0}
 		<p class="marker ink-faint text-xl">Nothing to buy.</p>
 		<p class="ink-soft mt-2">
-			Plan some dinners on <a href="/planner?week={data.weekStartDate}" class="act-text ink-blue"
-				>the week</a
-			>, or add an item below.
+			Plan some dinners on <a href="/planner?week={data.weekStartDate}" class="act-text ink-blue">
+				the week
+			</a>, or add an item below.
 		</p>
 	{:else}
 		<div class="space-y-6">

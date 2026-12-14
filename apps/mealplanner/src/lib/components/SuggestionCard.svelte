@@ -54,9 +54,11 @@
 		{#if keyIngredients.length > 0}
 			<p class="text-sm leading-relaxed">
 				<span class="marker ink-blue">uses</span>
-				{keyIngredients.map((ing) => ing.name).join(', ')}{#if moreCount > 0}<span class="ink-faint"
-						>, +{moreCount} more</span
-					>{/if}
+				{keyIngredients.map((ing) => ing.name).join(', ')}{#if moreCount > 0}<span
+						class="ink-faint"
+					>
+						, +{moreCount} more
+					</span>{/if}
 			</p>
 		{/if}
 
