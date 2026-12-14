@@ -42,7 +42,7 @@ catalog:
   d3-shape: ^3.2.1
   drizzle-kit: ^0.31.11
   drizzle-orm: ^0.45.4
-  fallow: ^3.54.0
+  fallow: ^3.56.0
   layerchart: ^2.16.0
   lefthook: ^2.3.2
   lint-staged: ^17.7.0
