@@ -1,6 +1,7 @@
 import { dec } from '#lib/decimal.js';
 import type { SecurityKey } from '#lib/securities.js';
 
+import { ourTicker, providerTicker } from './ticker-spelling';
 import type {
 	MarketDataAdapter,
 	MarketDataResult,
@@ -58,8 +59,9 @@ type AlphaVantageOptions = {
 	fetch?: typeof globalThis.fetch;
 };
 
+/** `SHOP` + `TSX` → `SHOP.TRT`; `BRK.B` + `US` → `BRK-B`. */
 function symbol({ ticker, market }: SecurityKey): string {
-	return `${ticker}${MARKET_SUFFIX[market]}`;
+	return `${providerTicker(ticker)}${MARKET_SUFFIX[market]}`;
 }
 
 const DAY_MS = 86_400_000;
@@ -185,7 +187,7 @@ export function createAlphaVantageAdapter({
 				// A TSX hit without `.TRT` is some other Toronto listing (e.g. TSX Venture's `.TRV`).
 				if (suffix && !code.endsWith(suffix)) continue;
 				hits.push({
-					ticker: suffix ? code.slice(0, -suffix.length) : code,
+					ticker: ourTicker(suffix ? code.slice(0, -suffix.length) : code),
 					market,
 					name: row['2. name'],
 					type: SEARCH_TYPE[row['3. type']] ?? row['3. type'],

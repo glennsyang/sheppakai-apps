@@ -89,6 +89,18 @@ describe('Alpha Vantage adapter', () => {
 			});
 		});
 
+		it.each([
+			[{ ticker: 'SHOP', market: 'TSX' } as const, 'SHOP.TRT'],
+			[{ ticker: 'BRK.B', market: 'US' } as const, 'BRK-B'],
+			[{ ticker: 'RCI.B', market: 'TSX' } as const, 'RCI-B.TRT']
+		])('derives the Alpha Vantage symbol for %o', async (security, expected) => {
+			const { av, urls } = adapterFor({ body: dailyXeqt });
+
+			await av.getCloses(security, '2026-12-03', '2026-12-09');
+
+			expect(urls[0].searchParams.get('symbol')).toBe(expected);
+		});
+
 		it('answers notSupported for a catch-up older than the compact series, rather than leave a gap', async () => {
 			const { av } = adapterFor({ body: dailyXeqt });
 
@@ -186,7 +198,7 @@ describe('Alpha Vantage adapter', () => {
 			});
 		});
 
-		it('maps United States hits to US and drops other regions and Toronto listings off the TSX', async () => {
+		it('maps United States hits to US, restores dotted tickers, and drops other regions and Toronto listings off the TSX', async () => {
 			const row = (symbol: string, region: string, type: string, currency: string) => ({
 				'1. symbol': symbol,
 				'2. name': `${symbol} name`,
@@ -202,6 +214,8 @@ describe('Alpha Vantage adapter', () => {
 				body: {
 					bestMatches: [
 						row('SHOP', 'United States', 'Equity', 'USD'),
+						row('BRK-B', 'United States', 'Equity', 'USD'),
+						row('RCI-B.TRT', 'Toronto', 'Equity', 'CAD'),
 						row('SHOP.TRT', 'Toronto', 'Equity', 'CAD'),
 						row('BBB.TRV', 'Toronto Venture', 'Equity', 'CAD'),
 						row('VOD.LON', 'United Kingdom', 'Equity', 'GBX')
@@ -215,6 +229,8 @@ describe('Alpha Vantage adapter', () => {
 				result.kind === 'ok' && result.value.map((hit) => [hit.ticker, hit.market, hit.type])
 			).toEqual([
 				['SHOP', 'US', 'stock'],
+				['BRK.B', 'US', 'stock'],
+				['RCI.B', 'TSX', 'stock'],
 				['SHOP', 'TSX', 'stock']
 			]);
 		});

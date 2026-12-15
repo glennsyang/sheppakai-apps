@@ -1,5 +1,6 @@
 import { CURRENCIES, type SecurityKey } from '#lib/securities.js';
 
+import { ourTicker, providerTicker } from './ticker-spelling';
 import type {
 	MarketDataAdapter,
 	MarketDataFailure,
@@ -57,12 +58,7 @@ type EodhdOptions = {
 
 /** `SHOP` + `TSX` → `SHOP.TO`; `BRK.B` + `US` → `BRK-B.US`. */
 function symbol({ ticker, market }: SecurityKey): string {
-	return `${ticker.replaceAll('.', '-')}.${MARKET_SUFFIX[market]}`;
-}
-
-/** A search hit's `Code` back to our ticker, the inverse of `symbol`: `BRK-B` → `BRK.B`. */
-function tickerFromCode(code: string): string {
-	return code.replaceAll('-', '.');
+	return `${providerTicker(ticker)}.${MARKET_SUFFIX[market]}`;
 }
 
 export function createEodhdAdapter({
@@ -122,7 +118,7 @@ export function createEodhdAdapter({
 				const market = EXCHANGE_MARKET[row.Exchange];
 				if (!market || !(CURRENCIES as readonly string[]).includes(row.Currency)) continue;
 				hits.push({
-					ticker: tickerFromCode(row.Code),
+					ticker: ourTicker(row.Code),
 					market,
 					name: row.Name,
 					type: SEARCH_TYPE[row.Type] ?? row.Type,

@@ -78,7 +78,8 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   `notSupported`, anything else → `unavailable`. Result `detail`s are logged, so they never carry
   the API key. Its tests replay recorded payloads from `market-data/fixtures/eodhd/`; no live calls.
 - `alphavantage.ts` is the fallback for closes, USD/CAD and search (never first, so never splits or
-  a Backfill). Symbols: TSX → `TICKER.TRT`, US → the bare ticker; search region `Toronto` → TSX
+  a Backfill). Symbols: TSX → `TICKER.TRT`, US → the bare ticker, a share class with a hyphen both
+  ways (`BRK.B` ↔ `BRK-B`, shared with EODHD in `ticker-spelling.ts`); search region `Toronto` → TSX
   (`.TRT` stripped), `United States` → US. It answers HTTP 200 for its own errors, so the body
   decides: `Error Message` → `notSupported`, `Information` / `Note` → `rateLimited` (unconfirmed
   live). It can't detect a bad key, so never `authFailed`. Daily series are compact (last 100
