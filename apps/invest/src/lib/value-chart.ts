@@ -34,7 +34,7 @@ const MONTHS_BACK: Partial<Record<ChartRange, number>> = {
 
 /** `YYYY-MM-DD` that many calendar months before `date`, clamped to the end of a shorter month. */
 function monthsBefore(date: string, months: number): string {
-	const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+	const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
 	const index = year * 12 + (month - 1) - months;
 	const y = Math.floor(index / 12);
 	const m = (index % 12) + 1;

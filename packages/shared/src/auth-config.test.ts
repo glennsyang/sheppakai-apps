@@ -99,7 +99,7 @@ describe('createAppAuth session allowlist guard', () => {
 		);
 		const before = auth.options.databaseHooks?.session?.create?.before;
 		if (!before) throw new Error('session guard missing');
-		return () => before({ userId: 'user-1' } as never);
+		return () => before({ userId: 'user-1' });
 	}
 
 	it("allows a session for an allowlisted user, looked up through Better Auth's adapter", async () => {

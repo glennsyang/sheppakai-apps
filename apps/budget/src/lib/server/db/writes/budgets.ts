@@ -1,3 +1,4 @@
+import type { PresetType } from '#lib/server/budgets/category-history.js';
 import { getDb } from '#lib/server/db/index.js';
 import { budget } from '#lib/server/db/schema/index.js';
 
@@ -6,7 +7,7 @@ type SaveBudgetInput = {
 	month: string;
 	year: string;
 	categoryId: string;
-	presetType?: string | null;
+	presetType?: PresetType | null;
 };
 
 /**

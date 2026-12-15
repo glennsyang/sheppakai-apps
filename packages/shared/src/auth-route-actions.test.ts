@@ -2,7 +2,7 @@ import { isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAuthFormHandler } from './auth-form-handler';
-import { createAuthRouteActions, type AuthPagesApi } from './auth-route-actions';
+import { createAuthRouteActions } from './auth-route-actions';
 import { FORGOT_PASSWORD_RESPONSE } from './forgot-password-response';
 import { pseudonymize } from './log-pseudonym';
 
@@ -21,7 +21,7 @@ const LOG_SECRET = 'test_secret_at_least_32_characters_long';
 const rateLimitCheck = vi.fn<() => Promise<{ limited: boolean; retryAfter: number }>>();
 
 const routes = createAuthRouteActions({
-	auth: { api } as unknown as AuthPagesApi,
+	auth: { api },
 	logger,
 	logSecret: LOG_SECRET,
 	handleAuthFormAction: createAuthFormHandler({
@@ -179,7 +179,7 @@ describe('signOut', () => {
 	describe("with push subscriptions, deletes this device's", () => {
 		const deleteByEndpoint = vi.fn<(endpoint: string, userId?: string) => Promise<void>>();
 		const pushRoutes = createAuthRouteActions({
-			auth: { api } as unknown as AuthPagesApi,
+			auth: { api },
 			logger,
 			logSecret: LOG_SECRET,
 			handleAuthFormAction: createAuthFormHandler({

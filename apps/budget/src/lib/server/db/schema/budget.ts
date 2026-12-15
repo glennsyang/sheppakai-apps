@@ -1,6 +1,7 @@
 import { relations } from 'drizzle-orm';
 import { integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
+import type { PresetType } from '../../budgets/category-history';
 import { generateId } from '../utils';
 import category from './category';
 import user from './user';
@@ -12,7 +13,7 @@ const budget = sqliteTable(
 		amount: real('amount').notNull(),
 		month: text('month').notNull(),
 		year: text('year').notNull(),
-		presetType: text('preset_type'),
+		presetType: text('preset_type').$type<PresetType>(),
 		categoryId: text('category_id')
 			.notNull()
 			.references(() => category.id),

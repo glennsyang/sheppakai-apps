@@ -35,7 +35,7 @@ describe('createWelcomeSender', () => {
 		await sendWelcome(user);
 
 		expect(createVerificationValue).toHaveBeenCalledOnce();
-		const row = createVerificationValue.mock.calls[0]![0];
+		const row = createVerificationValue.mock.calls[0][0];
 		expect(row.identifier).toMatch(/^reset-password:[\w-]{32}$/);
 		expect(row.value).toBe('user-1');
 		expect(row.expiresAt.getTime()).toBe(NOW.getTime() + WELCOME_LINK_TTL_MS);
@@ -46,7 +46,7 @@ describe('createWelcomeSender', () => {
 
 		await sendWelcome(user);
 
-		const token = createVerificationValue.mock.calls[0]![0].identifier.slice(
+		const token = createVerificationValue.mock.calls[0][0].identifier.slice(
 			'reset-password:'.length
 		);
 		expect(sendWelcomeEmail).toHaveBeenCalledWith({

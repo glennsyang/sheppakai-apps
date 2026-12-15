@@ -7,7 +7,7 @@ import * as schema from '../db/schema';
 import { createTestDb, type TestDb } from '../db/test-db';
 import type { SentPush } from '../push/test-push';
 
-const state = vi.hoisted(() => ({ db: undefined as unknown, pushes: [] as SentPush[] }));
+const state = vi.hoisted(() => ({ db: undefined as TestDb | undefined, pushes: [] as SentPush[] }));
 
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('#lib/server/push/index.js', async () =>

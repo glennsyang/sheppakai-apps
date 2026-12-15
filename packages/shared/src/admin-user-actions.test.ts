@@ -31,7 +31,7 @@ const logger = {
 function makeActions(overrides: Partial<AdminUserActionsDeps> = {}) {
 	return createAdminUserActions({
 		appName: 'TestApp',
-		auth: { api } as unknown as AdminUserActionsDeps['auth'],
+		auth: { api },
 		isAdminUser: (user) => user.role === 'admin',
 		allowedEmails: new Set(['admin@example.com', 'target@example.com']),
 		flyAppName: 'test-app',
