@@ -4,6 +4,7 @@
 	import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
 	import CoinsIcon from '@lucide/svelte/icons/coins';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import UploadIcon from '@lucide/svelte/icons/upload';
 	import { onMount } from 'svelte';
 
 	import CashTransactionDialog from '#lib/components/CashTransactionDialog.svelte';
@@ -120,6 +121,10 @@
 	subtitle="Buys, sells, dividends and cash moves in every account. Holdings and Cash are worked out from these."
 >
 	{#snippet actions()}
+		<Button variant="outline" href="/transactions/import" disabled={data.accounts.length === 0}>
+			<UploadIcon class="size-4" />
+			Import from Wealthsimple
+		</Button>
 		<Button variant="outline" onclick={startAddDividend} disabled={buys.length === 0}>
 			<CoinsIcon class="size-4" />
 			Add dividend
