@@ -444,6 +444,25 @@ describe('createCashTransaction', () => {
 	});
 });
 
+describe('updateAccount and Cash transactions', () => {
+	it('refuses a base currency change while the Account has a Cash transaction, even with no cash start', async () => {
+		const account = await tfsaWith25();
+		await moveCash(account.id, 'deposit', '2026-12-16', '10000');
+		await post('clearCashStart', { id: account.id });
+
+		const result = await post('updateAccount', {
+			id: account.id,
+			name: 'TFSA',
+			type: 'tfsa',
+			baseCurrency: 'USD'
+		});
+
+		expect(result).toMatchObject({ status: 409, data: { form: { message: { type: 'error' } } } });
+		expect(result.data?.form.message?.text).toMatch(/cash transactions/);
+		expect(await loadAccounts()).toMatchObject([{ baseCurrency: 'CAD' }]);
+	});
+});
+
 describe('clearCashStart', () => {
 	it('clears the cash start, so the Account shows no Cash again', async () => {
 		const account = await tfsaCad();

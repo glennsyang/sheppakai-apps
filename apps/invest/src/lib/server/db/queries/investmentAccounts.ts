@@ -1,8 +1,8 @@
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, notExists, or, sql } from 'drizzle-orm';
 
 import type { Account, AccountValues, CashStart } from '../../../accounts';
 import { getDb } from '../index';
-import { investmentAccount } from '../schema';
+import { investmentAccount, investmentTransaction } from '../schema';
 import { withUpdatedAt } from '../utils';
 import type { SyncDb } from './transactions';
 
@@ -68,15 +68,16 @@ export const investmentAccountQueries = {
 	},
 
 	/**
-	 * Updates the user's Account: `notFound` when they have no Account with that id, and
-	 * `cashStartSet` (nothing changed) for a new base currency while a cash start is set, whose
-	 * opening amount is in the old one.
+	 * Updates the user's Account: `notFound` when they have no Account with that id. A new base
+	 * currency changes nothing while amounts are stored in the old one: `cashStartSet` while a cash
+	 * start is set (its opening amount), else `cashTransactions` while it has a Deposit, Withdrawal
+	 * or Cash correction.
 	 */
 	update: async (
 		userId: string,
 		id: string,
 		values: AccountValues
-	): Promise<'updated' | 'notFound' | 'cashStartSet'> => {
+	): Promise<'updated' | 'notFound' | 'cashStartSet' | 'cashTransactions'> => {
 		const db = getDb();
 		const mine = and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId));
 		const changed = db
@@ -87,19 +88,40 @@ export const investmentAccountQueries = {
 					mine,
 					or(
 						eq(investmentAccount.baseCurrency, values.baseCurrency),
-						// Cleared only when both columns are: a lone amount is still in the old currency.
-						and(isNull(investmentAccount.cashStartDate), isNull(investmentAccount.cashStartAmount))
+						and(
+							// Cleared only when both columns are: a lone amount is still in the old currency.
+							isNull(investmentAccount.cashStartDate),
+							isNull(investmentAccount.cashStartAmount),
+							// A Cash transaction (no Security) is in the base currency too.
+							notExists(
+								db
+									.select({ id: investmentTransaction.id })
+									.from(investmentTransaction)
+									.where(
+										and(
+											eq(investmentTransaction.accountId, investmentAccount.id),
+											isNull(investmentTransaction.securityId)
+										)
+									)
+							)
+						)
 					)
 				)
 			)
 			.run().changes;
 		if (changed > 0) return 'updated';
-		const exists = db
-			.select({ id: investmentAccount.id })
+		const found = db
+			.select({
+				cashStartDate: investmentAccount.cashStartDate,
+				cashStartAmount: investmentAccount.cashStartAmount
+			})
 			.from(investmentAccount)
 			.where(mine)
 			.get();
-		return exists ? 'cashStartSet' : 'notFound';
+		if (!found) return 'notFound';
+		return found.cashStartDate === null && found.cashStartAmount === null
+			? 'cashTransactions'
+			: 'cashStartSet';
 	},
 
 	/**

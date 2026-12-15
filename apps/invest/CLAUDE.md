@@ -251,9 +251,9 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   the Accounts page and the dashboard's CAD total (`totalCashCad`, a USD Account at the latest
   USD/CAD; one awaiting USD/CAD or whose Cash can't be worked out is left out and counted, never
   dropped silently). `updateAccount` refuses (409) a base currency change while a cash start is set,
-  as its opening amount is in the old currency. Below zero is red (`formatCash`, `#lib/cash.ts`),
-  never refused: the Transaction write guard never looks at Cash, and Cash never enters Cost,
-  Average cost, Realized gain or Total return.
+  or the Account has any Cash transaction, as those amounts are in the old currency. Below zero is
+  red (`formatCash`, `#lib/cash.ts`), never refused: the Transaction write guard never looks at
+  Cash, and Cash never enters Cost, Average cost, Realized gain or Total return.
 - Deposit, Withdrawal and Cash correction (`CASH_TRANSACTION_TYPES`, `#lib/transactions.ts`) are
   `investment_transaction` rows with `security_id` null (migration 0013), an FX rate of 1 and only
   an `amount` in the Account's base currency. They go through `writeTransaction` like any other
@@ -267,8 +267,8 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   Transactions on earlier dates, or on its date with a lower `entry_order`); later Transactions
   still move it, and an earlier one added afterwards is not undone. It is refused (409) with no cash
   start, dated before it, or when Cash can't be counted. Its edit form shows the Cash it set
-  (`cashCorrectionTargetsForUser`, the list's `cashTo`). A Transaction never changes kind on edit
-  (Buy/Sell, Dividend and each Cash type are separate).
+  (`cashCorrectionTargetsForUser`, the list's `cashTo`; null once the cash start moves past it). A
+  Transaction never changes kind on edit (Buy/Sell, Dividend and each Cash type are separate).
 
 ---
 

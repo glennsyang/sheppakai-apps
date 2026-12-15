@@ -144,7 +144,8 @@ function accountsWithCash(userId: string) {
 
 /**
  * The Cash each of the user's Cash corrections set, by Transaction id: the Cash just before it
- * plus the difference it recorded. Missing when its Account's Cash can't be counted then.
+ * plus the difference it recorded. Missing when it doesn't count (no cash start, or dated before
+ * it) or its Account's Cash can't be counted then.
  */
 export function cashCorrectionTargetsForUser(userId: string): Map<string, string> {
 	const accounts = new Map(investmentAccountQueries.listByUserId(userId).map((a) => [a.id, a]));
@@ -153,7 +154,9 @@ export function cashCorrectionTargetsForUser(userId: string): Map<string, string
 	const targets = new Map<string, string>();
 	for (const t of transactions) {
 		const account = accounts.get(t.accountId);
-		if (t.type !== 'cash_correction' || !account) continue;
+		// One dated before the cash start (moved later since) no longer counts, so set nothing.
+		const start = account?.cashStart;
+		if (t.type !== 'cash_correction' || !account || !start || t.date < start.date) continue;
 		const before = cashBefore(account, byAccount.get(t.accountId) ?? [], t);
 		if (before !== null) targets.set(t.id, before.plus(t.amount).toString());
 	}

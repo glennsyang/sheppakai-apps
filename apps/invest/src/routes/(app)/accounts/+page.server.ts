@@ -83,12 +83,12 @@ export const actions: Actions = {
 		if (!form.valid) return invalidForm(form);
 
 		const { id, ...values } = form.data;
-		let cashStartSet = false;
+		let locked: 'cashStartSet' | 'cashTransactions' | undefined;
 		const result = await handleAccountWrite(
 			form,
 			async () => {
 				const outcome = await investmentAccountQueries.update(user.id, id, values);
-				cashStartSet = outcome === 'cashStartSet';
+				if (outcome === 'cashStartSet' || outcome === 'cashTransactions') locked = outcome;
 				return outcome !== 'notFound';
 			},
 			{
@@ -98,13 +98,17 @@ export const actions: Actions = {
 				logFields: { userId: user.id, accountId: id }
 			}
 		);
-		if (!cashStartSet) return result;
-		// The cash start's opening amount is in the current base currency (ADR 0003).
+		if (!locked) return result;
+		// The cash start's opening amount and every Cash transaction are in the current base
+		// currency (ADR 0003): a new one would silently reinterpret them.
 		return message(
 			form,
 			{
 				type: 'error',
-				text: 'This account has a cash start in its current currency. Clear the cash start first, then change the base currency.'
+				text:
+					locked === 'cashStartSet'
+						? 'This account has a cash start in its current currency. Clear the cash start first, then change the base currency.'
+						: 'This account has cash transactions (deposits, withdrawals or cash corrections) in its current currency. Delete them first, then change the base currency.'
 			},
 			{ status: 409 }
 		);

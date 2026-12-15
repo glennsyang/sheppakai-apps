@@ -815,6 +815,18 @@ describe('Cash transactions', () => {
 		]);
 	});
 
+	it('shows no Cash it set for a Cash correction dated before the cash start, which no longer counts', async () => {
+		addCash('cash_correction', '5');
+		const db = state.db as ReturnType<typeof createTestDb>;
+		db.update(investmentAccount)
+			.set({ cashStartDate: '2026-12-17', cashStartAmount: '40' })
+			.where(eq(investmentAccount.id, 'tfsa'))
+			.run();
+
+		expect(await listTransactions()).toMatchObject([{ type: 'cash_correction', cashTo: null }]);
+		expect(await tfsaCash()).toBe('40');
+	});
+
 	it('leaves them out of Holdings', async () => {
 		addCash('deposit', '25');
 
