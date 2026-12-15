@@ -12,8 +12,8 @@ import type {
 // for closes, USD/CAD and search after EODHD. Symbols are derived from a Security's
 // `{ticker, market}` (ADR 0002): TSX → `TICKER.TRT`, US → the bare ticker.
 //
-// The free plan's daily series are "compact": the last 100 trading days. A catch-up that reaches
-// further back than that answers `notSupported` rather than leave a gap, so Alpha Vantage never
+// The free plan's daily series are "compact": the last 100 trading days. A catch-up that would miss
+// a weekday before them answers `notSupported` rather than leave a gap, so Alpha Vantage never
 // suits a Backfill (which the seam only asks of the first provider anyway).
 //
 // Alpha Vantage answers HTTP 200 for its own errors, so the body decides: `Error Message` (an
@@ -60,6 +60,21 @@ type AlphaVantageOptions = {
 
 function symbol({ ticker, market }: SecurityKey): string {
 	return `${ticker}${MARKET_SUFFIX[market]}`;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Whether a weekday falls strictly between `from` (a date the app already has) and `oldest` (the
+ * first row of a compact series): a day the catch-up would miss. Weekends are no gap, since Alpha
+ * Vantage serves none, even where EODHD stored a weekend USD/CAD row.
+ */
+function weekdayBetween(from: string, oldest: string): boolean {
+	const end = Date.parse(`${oldest}T00:00:00Z`);
+	for (let day = Date.parse(`${from}T00:00:00Z`) + DAY_MS; day < end; day += DAY_MS) {
+		if (new Date(day).getUTCDay() % 6 !== 0) return true;
+	}
+	return false;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -132,7 +147,7 @@ export function createAlphaVantageAdapter({
 			return { kind: 'unavailable', detail: `Alpha Vantage answered without "${seriesKey}"` };
 		}
 		const dates = Object.keys(series).toSorted();
-		if (dates.length >= COMPACT_ROWS && dates[0] > from) {
+		if (dates.length >= COMPACT_ROWS && weekdayBetween(from, dates[0])) {
 			return {
 				kind: 'notSupported',
 				detail: `Alpha Vantage's compact series starts ${dates[0]}, after ${from}`

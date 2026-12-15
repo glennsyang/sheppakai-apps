@@ -121,6 +121,46 @@ describe('Alpha Vantage adapter', () => {
 				]
 			});
 		});
+		/** A full compact FX series: 100 weekday rows from Monday 2026-06-01, no weekends. */
+		function compactFxFromMonday() {
+			const series: Record<string, { '4. close': string }> = {};
+			for (let day = new Date('2026-06-01T00:00:00Z'); Object.keys(series).length < 100;) {
+				if (day.getUTCDay() % 6 !== 0) {
+					series[day.toISOString().slice(0, 10)] = { '4. close': '1.40000' };
+				}
+				day = new Date(day.getTime() + 86_400_000);
+			}
+			return { 'Meta Data': {}, 'Time Series FX (Daily)': series };
+		}
+
+		it.each([
+			['a Sunday (an EODHD weekend row)', '2026-05-31'],
+			['the Friday before', '2026-05-29']
+		])(
+			'catches up from %s when the compact series starts the next weekday: no gap',
+			async (_, from) => {
+				const { av } = adapterFor({ body: compactFxFromMonday() });
+
+				const result = await av.getFxRates('USD', 'CAD', from, '2026-06-02');
+
+				expect(result).toEqual({
+					kind: 'ok',
+					value: [
+						{ date: '2026-06-01', rate: '1.4' },
+						{ date: '2026-06-02', rate: '1.4' }
+					]
+				});
+			}
+		);
+
+		it('answers notSupported when a weekday falls between the catch-up start and the series', async () => {
+			const { av } = adapterFor({ body: compactFxFromMonday() });
+
+			// Friday 2026-05-29 would be missing.
+			const result = await av.getFxRates('USD', 'CAD', '2026-05-28', '2026-06-02');
+
+			expect(result.kind).toBe('notSupported');
+		});
 	});
 
 	describe('search', () => {

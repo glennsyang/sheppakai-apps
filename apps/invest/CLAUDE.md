@@ -82,8 +82,9 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   (`.TRT` stripped), `United States` → US. It answers HTTP 200 for its own errors, so the body
   decides: `Error Message` → `notSupported`, `Information` / `Note` → `rateLimited` (unconfirmed
   live). It can't detect a bad key, so never `authFailed`. Daily series are compact (last 100
-  trading days): a range starting before them is `notSupported`, never a gap. Split factors are
-  decimals: whole → n:1, otherwise kept as is, so they wait as Pending splits. Tests replay
+  trading days): a catch-up that would miss a weekday before them is `notSupported`, never a gap
+  (weekends don't count, as Alpha Vantage's USD/CAD has none). Split factors are decimals: whole →
+  n:1, otherwise kept as is, so they wait as Pending splits. Tests replay
   `market-data/fixtures/alphavantage/`.
 - The shared security picker is `#lib/components/SecurityPicker.svelte`. A page that shows it
   spreads `securityPickerActions` into its actions and `await loadSecurityPicker()` into its load
