@@ -23,13 +23,13 @@
 	let editOpen = $state(false);
 	let deleting = $state<Account | null>(null);
 	let deleteOpen = $state(false);
-	let cashStarting = $state<Account | null>(null);
+	let cashStartAccount = $state<Account | null>(null);
 	let cashStartOpen = $state(false);
 	let clearing = $state<Account | null>(null);
 	let clearOpen = $state(false);
 
 	function startCashStart(account: Account) {
-		cashStarting = account;
+		cashStartAccount = account;
 		cashStartOpen = true;
 	}
 
@@ -92,14 +92,19 @@
 							<Table.Cell>{ACCOUNT_TYPE_LABELS[account.type]}</Table.Cell>
 							<Table.Cell>{account.baseCurrency}</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">
-								{#if account.cash === null}
+								{#if account.cash === null && account.cashStart}
+									<!-- A CAD Transaction in a USD Account has no USD rate to convert at. -->
+									<span class="text-muted-foreground text-sm">
+										Can't count: a CAD transaction in a USD account
+									</span>
+								{:else if account.cash === null}
 									<span class="text-muted-foreground">—</span>
 								{:else}
 									{@const figure = formatCash(account.cash)}
 									<span class={figure.belowZero ? 'text-destructive' : ''}>{figure.text}</span>
-									{#if account.cashStartDate}
+									{#if account.cashStart}
 										<span class="text-muted-foreground block text-xs">
-											since {formatLocalTimestamp(account.cashStartDate)}
+											since {formatLocalTimestamp(account.cashStart.date)}
 										</span>
 									{/if}
 								{/if}
@@ -110,9 +115,9 @@
 									onDelete={() => startDelete(account)}
 								>
 									<DropdownMenu.Item onclick={() => startCashStart(account)}>
-										{account.cashStartDate ? 'Change cash start' : 'Set cash start'}
+										{account.cashStart ? 'Change cash start' : 'Set cash start'}
 									</DropdownMenu.Item>
-									{#if account.cashStartDate}
+									{#if account.cashStart}
 										<DropdownMenu.Item onclick={() => startClear(account)}>
 											Clear cash start
 										</DropdownMenu.Item>
@@ -129,7 +134,7 @@
 
 <EditAccountDialog bind:open={editOpen} account={editing} />
 
-<CashStartDialog bind:open={cashStartOpen} account={cashStarting} today={data.today} />
+<CashStartDialog bind:open={cashStartOpen} account={cashStartAccount} today={data.today} />
 
 <ConfirmModal
 	bind:open={clearOpen}

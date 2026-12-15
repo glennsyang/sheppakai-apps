@@ -48,8 +48,8 @@
 		if (open && account) {
 			$form = {
 				id: account.id,
-				date: account.cashStartDate ?? today,
-				amount: account.cashStartAmount ?? ''
+				date: account.cashStart?.date ?? today,
+				amount: account.cashStart?.amount ?? ''
 			};
 			$errors = {};
 			$message = undefined;

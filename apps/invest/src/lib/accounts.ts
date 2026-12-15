@@ -29,6 +29,6 @@ export type CashStart = { date: string; amount: string };
 /** An Account as the page lists it. */
 export type Account = AccountValues & {
 	id: string;
-	cashStartDate: string | null;
-	cashStartAmount: string | null;
+	/** `null` while Cash isn't counted: the Account shows no Cash. */
+	cashStart: CashStart | null;
 };

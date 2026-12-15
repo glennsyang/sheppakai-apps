@@ -36,7 +36,7 @@ export async function valuationForUser(userId: string, today: string) {
 	const splits = appliedSplits();
 	// A Split with a future ex-date doesn't apply yet: today's close is in today's share terms.
 	const { holdings, realized } = deriveStoredHoldings(transactions, splitsUpTo(splits, today));
-	const accounts = await investmentAccountQueries.listByUserId(userId);
+	const accounts = investmentAccountQueries.listByUserId(userId);
 	const accountNames = new Map(accounts.map((a) => [a.id, a.name]));
 	const securities = new Map((await securityQueries.list()).map((s) => [s.id, s]));
 
@@ -134,32 +134,26 @@ export function realizedGainsForUser(userId: string): Map<string, RealizedRow> {
 	);
 }
 
-/**
- * The user's Accounts (by name), each with its Cash in its base currency (`null` = no Cash shown,
- * never $0), and the CAD total the dashboard shows (`null` when no Account has Cash). See `cash.ts`.
- */
-export async function cashForUser(userId: string) {
-	const accounts = await investmentAccountQueries.listByUserId(userId);
+/** The user's Accounts with each one's Cash as a Decimal (`null` = no Cash shown, never $0). */
+function accountsWithCash(userId: string) {
+	const accounts = investmentAccountQueries.listByUserId(userId);
 	const transactions = transactionQueries.forCashByUserId(userId);
-	const withCash = accounts.map((a) => ({
-		...a,
-		cash: deriveCash(
-			{
-				id: a.id,
-				baseCurrency: a.baseCurrency,
-				cashStart:
-					a.cashStartDate === null || a.cashStartAmount === null
-						? null
-						: { date: a.cashStartDate, amount: a.cashStartAmount }
-			},
-			transactions
-		)
-	}));
-	const usdCad = withCash.some((a) => a.baseCurrency === 'USD' && a.cash !== null)
+	return accounts.map((a) => ({ ...a, cash: deriveCash(a, transactions) }));
+}
+
+/** The user's Accounts (by name), each with its Cash in its base currency. See `cash.ts`. */
+export function cashByAccountForUser(userId: string) {
+	return accountsWithCash(userId).map((a) => ({ ...a, cash: a.cash?.toString() ?? null }));
+}
+
+/**
+ * The dashboard's Cash total in CAD, a USD Account at the latest stored USD/CAD; `null` when no
+ * Account has Cash. See `totalCashCad`.
+ */
+export function cashTotalForUser(userId: string) {
+	const accounts = accountsWithCash(userId);
+	const usdCad = accounts.some((a) => a.baseCurrency === 'USD' && a.cash !== null)
 		? (priceQueries.fxRates('USD').at(-1)?.rate ?? null)
 		: null;
-	return {
-		accounts: withCash.map((a) => ({ ...a, cash: a.cash?.toString() ?? null })),
-		total: totalCashCad(withCash, usdCad)
-	};
+	return totalCashCad(accounts, usdCad);
 }

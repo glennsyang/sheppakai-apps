@@ -13,7 +13,7 @@ import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { handleDomainAction } from '#lib/server/actions/domain-action.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { investmentAccountQueries, transactionQueries } from '#lib/server/db/queries/index.js';
-import { cashForUser } from '#lib/server/holdings/index.js';
+import { cashByAccountForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
 import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
@@ -51,8 +51,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const today = todayInAppTimeZone();
 
 	try {
-		const { accounts } = await cashForUser(user.id);
-		return { accounts, createForm, today };
+		return { accounts: cashByAccountForUser(user.id), createForm, today };
 	} catch (error) {
 		logger.error('Failed to load accounts:', error, { userId: user.id });
 		return {

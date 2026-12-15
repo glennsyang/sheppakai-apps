@@ -81,11 +81,11 @@
 				</span>
 			{/if}
 			<span class="text-muted-foreground">Cost ${formatMoney(portfolio.investedCad)}</span>
-			{#if cash !== null && cashFigure !== null}
+			{#if cash && cashFigure}
 				<span class={cashFigure.belowZero ? 'text-destructive' : 'text-muted-foreground'}>
 					Cash {cashFigure.text}
 					{#if cash.awaitingUsdCad > 0}
-						<span class="text-sm">({cash.awaitingUsdCad} USD account awaiting USD/CAD)</span>
+						<span class="text-sm">({cash.awaitingUsdCad} awaiting USD/CAD, not included)</span>
 					{/if}
 				</span>
 			{/if}

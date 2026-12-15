@@ -23,8 +23,7 @@ type LoadResult = {
 		name: string;
 		type: string;
 		baseCurrency: string;
-		cashStartDate: string | null;
-		cashStartAmount: string | null;
+		cashStart: { date: string; amount: string } | null;
 		cash: string | null;
 	}[];
 	loadError?: string;
@@ -259,7 +258,7 @@ describe('setCashStart', () => {
 	it('shows no Cash (not $0) for an Account with no cash start', async () => {
 		await tfsaCad();
 
-		expect(await loadAccounts()).toMatchObject([{ cashStartDate: null, cash: null }]);
+		expect(await loadAccounts()).toMatchObject([{ cashStart: null, cash: null }]);
 	});
 
 	it('counts Cash from the cash start: $25 from today, then a $4.50 Buy → $20.50', async () => {
@@ -275,7 +274,7 @@ describe('setCashStart', () => {
 
 		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
 		expect(await loadAccounts()).toMatchObject([
-			{ cashStartDate: '2026-12-15', cashStartAmount: '25', cash: '20.5' }
+			{ cashStart: { date: '2026-12-15', amount: '25' }, cash: '20.5' }
 		]);
 	});
 
@@ -286,7 +285,7 @@ describe('setCashStart', () => {
 
 		await post('setCashStart', { id: account.id, date: '2026-12-11', amount: '30' });
 
-		expect(await loadAccounts()).toMatchObject([{ cashStartDate: '2026-12-11', cash: '30' }]);
+		expect(await loadAccounts()).toMatchObject([{ cashStart: { date: '2026-12-11' }, cash: '30' }]);
 	});
 
 	it.each([
@@ -300,7 +299,7 @@ describe('setCashStart', () => {
 
 		expect(result.status).toBe(400);
 		expect(result.data?.form.errors[field]).toBeDefined();
-		expect(await loadAccounts()).toMatchObject([{ cashStartDate: null, cash: null }]);
+		expect(await loadAccounts()).toMatchObject([{ cashStart: null, cash: null }]);
 	});
 
 	it("refuses another user's Account with a 404", async () => {
@@ -309,7 +308,7 @@ describe('setCashStart', () => {
 		const result = await post('setCashStart', { id: theirs.id, date: '2026-12-15', amount: '25' });
 
 		expect(result).toMatchObject({ status: 404, data: { form: { message: { type: 'error' } } } });
-		expect(await loadAccounts(OTHER_USER)).toMatchObject([{ cashStartDate: null }]);
+		expect(await loadAccounts(OTHER_USER)).toMatchObject([{ cashStart: null }]);
 	});
 });
 
@@ -321,9 +320,7 @@ describe('clearCashStart', () => {
 		const result = await post('clearCashStart', { id: account.id });
 
 		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
-		expect(await loadAccounts()).toMatchObject([
-			{ cashStartDate: null, cashStartAmount: null, cash: null }
-		]);
+		expect(await loadAccounts()).toMatchObject([{ cashStart: null, cash: null }]);
 	});
 
 	it("refuses another user's Account with a 404", async () => {
@@ -347,7 +344,7 @@ describe('updateAccount keeps the cash start', () => {
 			baseCurrency: 'CAD'
 		});
 
-		expect(await loadAccounts()).toMatchObject([{ cashStartDate: '2026-12-15', cash: '25' }]);
+		expect(await loadAccounts()).toMatchObject([{ cashStart: { date: '2026-12-15' }, cash: '25' }]);
 	});
 });
 

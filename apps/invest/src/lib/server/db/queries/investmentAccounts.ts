@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 
-import type { AccountValues, CashStart } from '../../../accounts';
+import type { Account, AccountValues, CashStart } from '../../../accounts';
 import { getDb } from '../index';
 import { investmentAccount } from '../schema';
 import { withUpdatedAt } from '../utils';
@@ -8,7 +8,7 @@ import type { SyncDb } from './transactions';
 
 export const investmentAccountQueries = {
 	/** The user's Accounts, by name (ignoring case). */
-	listByUserId: (userId: string) =>
+	listByUserId: (userId: string): Account[] =>
 		getDb()
 			.select({
 				id: investmentAccount.id,
@@ -20,7 +20,16 @@ export const investmentAccountQueries = {
 			})
 			.from(investmentAccount)
 			.where(eq(investmentAccount.userId, userId))
-			.orderBy(sql`${investmentAccount.name} collate nocase`),
+			.orderBy(sql`${investmentAccount.name} collate nocase`)
+			.all()
+			.map(({ cashStartDate, cashStartAmount, ...account }) => ({
+				...account,
+				// Both columns are set together, or both null.
+				cashStart:
+					cashStartDate === null || cashStartAmount === null
+						? null
+						: { date: cashStartDate, amount: cashStartAmount }
+			})),
 
 	/** The user's Account's name; `undefined` when they have no Account with that id. */
 	findNameForUser: (db: SyncDb, userId: string, id: string) =>

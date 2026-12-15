@@ -11,7 +11,11 @@ import { splitReviewActions } from '#lib/server/actions/split-actions.js';
 import { alertsFiredAtLatestRun } from '#lib/server/alerts.js';
 import { alertQueries, securityQueries, splitQueries } from '#lib/server/db/queries/index.js';
 import { dividendsForUser } from '#lib/server/dividends.js';
-import { cashForUser, valuationForUser, valueHistoryForUser } from '#lib/server/holdings/index.js';
+import {
+	cashTotalForUser,
+	valuationForUser,
+	valueHistoryForUser
+} from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
 import { type WatchChange, watchlistForUser, writeWatch } from '#lib/server/watchlist.js';
 import { todayInAppTimeZone } from '#lib/utils/dates.js';
@@ -54,7 +58,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			watchForm,
 			today,
 			valuation: await valuationForUser(user.id, today),
-			cash: (await cashForUser(user.id)).total,
+			cash: cashTotalForUser(user.id),
 			valueHistory: valueHistoryForUser(user.id, today),
 			dividends: dividendsForUser(user.id, today),
 			pendingSplits: splitQueries.pending(),

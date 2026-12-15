@@ -1,4 +1,4 @@
-import type { BaseCurrency } from '#lib/accounts.js';
+import type { BaseCurrency, CashStart } from '#lib/accounts.js';
 import { dec, type Decimal, ZERO } from '#lib/decimal.js';
 import type { Currency } from '#lib/securities.js';
 
@@ -8,7 +8,7 @@ import type { HoldingTransaction } from './derive';
 export type CashAccount = {
 	id: string;
 	baseCurrency: BaseCurrency;
-	cashStart: { date: string; amount: string } | null;
+	cashStart: CashStart | null;
 };
 
 /** What Cash derivation needs from a stored Transaction, with its Security's native currency. */
@@ -62,12 +62,13 @@ export function totalCashCad(
 	accounts: { baseCurrency: BaseCurrency; cash: Decimal | null }[],
 	usdCad: string | null
 ): { totalCad: string; awaitingUsdCad: number } | null {
-	const counted = accounts.filter((a) => a.cash !== null);
+	const counted = accounts.filter(
+		(a): a is { baseCurrency: BaseCurrency; cash: Decimal } => a.cash !== null
+	);
 	if (counted.length === 0) return null;
 	let total = ZERO;
 	let awaitingUsdCad = 0;
 	for (const { baseCurrency, cash } of counted) {
-		if (cash === null) continue;
 		if (baseCurrency === 'CAD') total = total.plus(cash);
 		else if (usdCad === null) awaitingUsdCad += 1;
 		else total = total.plus(cash.times(usdCad));
