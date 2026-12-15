@@ -3,6 +3,7 @@
 
 	import { ACCOUNT_TYPE_LABELS, type Account } from '#lib/accounts.js';
 	import { formatCash } from '#lib/cash.js';
+	import CashTransactionDialog from '#lib/components/CashTransactionDialog.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -10,6 +11,11 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
+	import {
+		CASH_TRANSACTION_ACTIONS,
+		CASH_TRANSACTION_TYPES,
+		type CashTransactionType
+	} from '#lib/transactions.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageProps } from './$types';
@@ -27,6 +33,16 @@
 	let cashStartOpen = $state(false);
 	let clearing = $state<Account | null>(null);
 	let clearOpen = $state(false);
+
+	let cashAccount = $state<Account | null>(null);
+	let cashType = $state<CashTransactionType>('deposit');
+	let cashOpen = $state(false);
+
+	function startCash(account: Account, type: CashTransactionType) {
+		cashAccount = account;
+		cashType = type;
+		cashOpen = true;
+	}
 
 	function startCashStart(account: Account) {
 		cashStartAccount = account;
@@ -114,6 +130,14 @@
 									onEdit={() => startEdit(account)}
 									onDelete={() => startDelete(account)}
 								>
+									{#if account.cashStart}
+										{#each CASH_TRANSACTION_TYPES as type (type)}
+											<DropdownMenu.Item onclick={() => startCash(account, type)}>
+												{CASH_TRANSACTION_ACTIONS[type]}
+											</DropdownMenu.Item>
+										{/each}
+										<DropdownMenu.Separator />
+									{/if}
 									<DropdownMenu.Item onclick={() => startCashStart(account)}>
 										{account.cashStart ? 'Change cash start' : 'Set cash start'}
 									</DropdownMenu.Item>
@@ -133,6 +157,14 @@
 </PageShell>
 
 <EditAccountDialog bind:open={editOpen} account={editing} />
+
+<CashTransactionDialog
+	bind:open={cashOpen}
+	account={cashAccount}
+	type={cashType}
+	transaction={null}
+	defaultDate={data.today}
+/>
 
 <CashStartDialog bind:open={cashStartOpen} account={cashStartAccount} today={data.today} />
 

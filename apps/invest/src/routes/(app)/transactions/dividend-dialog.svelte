@@ -26,7 +26,7 @@
 	interface Props {
 		open: boolean;
 		/** The Dividend being edited, or `null` to add one. */
-		dividend: (TransactionValues & { id: string }) | null;
+		dividend: (TransactionValues & { id: string; securityId: string }) | null;
 		accounts: Account[];
 		/** Stored USD/CAD, oldest first, for the FX rate pre-fill. */
 		usdCadRates: StoredFxRate[];

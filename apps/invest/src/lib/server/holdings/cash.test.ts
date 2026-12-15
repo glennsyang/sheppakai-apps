@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { dec } from '#lib/decimal.js';
 
-import { type CashAccount, type CashTransaction, deriveCash, totalCashCad } from './cash';
+import {
+	type CashAccount,
+	cashBefore,
+	type CashTransaction,
+	deriveCash,
+	totalCashCad
+} from './cash';
 
 const tfsa = (cashStart: CashAccount['cashStart']): CashAccount => ({
 	id: 'tfsa',
@@ -40,6 +46,14 @@ const sell = (
 
 const dividend = (date: string, amount: string, extra: Partial<CashTransaction> = {}) =>
 	buy(date, '0', '0', { type: 'dividend', amount, ...extra });
+
+/** A Cash transaction in the TFSA: no Security, so no currency of its own (its base currency). */
+const cashMove = (
+	type: 'deposit' | 'withdrawal' | 'cash_correction',
+	date: string,
+	amount: string,
+	extra: Partial<CashTransaction> = {}
+) => buy(date, '0', '0', { type, amount, currency: null, ...extra });
 
 /** The TFSA's Cash as a plain string, or `null`. */
 function cash(account: CashAccount, transactions: CashTransaction[]) {
@@ -141,6 +155,62 @@ describe('deriveCash', () => {
 				buy('2026-12-15', '1', '4.5', { accountId: 'rrsp' })
 			])
 		).toBe('25');
+	});
+});
+
+describe('deriveCash with Cash transactions', () => {
+	const start = { date: '2026-12-15', amount: '25' };
+
+	it('adds a Deposit: $25 → Add cash $25 → $50', () => {
+		expect(cash(tfsa(start), [cashMove('deposit', '2026-12-15', '25')])).toBe('50');
+	});
+
+	it('takes a Withdrawal', () => {
+		expect(cash(tfsa(start), [cashMove('withdrawal', '2026-12-16', '10.5')])).toBe('14.5');
+	});
+
+	it('adds a Cash correction’s signed difference: $50 → Set cash to $49.98 → $49.98', () => {
+		expect(
+			cash(tfsa(start), [
+				cashMove('deposit', '2026-12-15', '25'),
+				cashMove('cash_correction', '2026-12-16', '-0.02')
+			])
+		).toBe('49.98');
+	});
+
+	it('ignores Cash transactions dated before the cash start', () => {
+		expect(
+			cash(tfsa(start), [
+				cashMove('deposit', '2026-12-14', '100'),
+				cashMove('withdrawal', '2026-12-14', '5'),
+				cashMove('cash_correction', '2026-12-14', '7')
+			])
+		).toBe('25');
+	});
+
+	it('counts a Deposit in a USD Account in USD, whatever its FX rate', () => {
+		const usd: CashAccount = { id: 'tfsa', baseCurrency: 'USD', cashStart: start };
+		expect(cash(usd, [cashMove('deposit', '2026-12-15', '10', { fxRate: '1.4' })])).toBe('35');
+	});
+});
+
+describe('cashBefore', () => {
+	const start = { date: '2026-12-15', amount: '25' };
+	const at = (date: string, entryOrder: number) => ({ date, entryOrder });
+
+	it('counts Transactions on earlier dates, and on the same date only those entered before', () => {
+		const transactions = [
+			{ ...cashMove('deposit', '2026-12-15', '10'), ...at('2026-12-15', 5) },
+			{ ...cashMove('deposit', '2026-12-16', '1'), ...at('2026-12-16', 1) },
+			{ ...cashMove('deposit', '2026-12-16', '2'), ...at('2026-12-16', 3) },
+			{ ...cashMove('deposit', '2026-12-17', '4'), ...at('2026-12-17', 0) }
+		];
+
+		expect(cashBefore(tfsa(start), transactions, at('2026-12-16', 3))?.toString()).toBe('36');
+	});
+
+	it('is null for an Account with no cash start', () => {
+		expect(cashBefore(tfsa(null), [], at('2026-12-16', 1))).toBeNull();
 	});
 });
 

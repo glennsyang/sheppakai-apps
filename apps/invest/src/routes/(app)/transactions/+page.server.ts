@@ -1,17 +1,17 @@
-import { MAX_TRACKED_SECURITIES } from '$app/env/private';
-import { superValidate, type SuperValidated } from 'sveltekit-superforms';
+import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
 import {
 	createDividendSchema,
 	createTransactionSchema,
 	deleteTransactionSchema,
+	updateCashTransactionSchema,
 	updateDividendSchema,
 	updateTransactionSchema
 } from '#lib/formSchemas/index.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
-import { handleGuardedWrite } from '#lib/server/actions/guarded-write.js';
+import { handleTransactionWrite } from '#lib/server/actions/guarded-write.js';
 import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
 import {
 	investmentAccountQueries,
@@ -19,26 +19,11 @@ import {
 	priceQueries,
 	transactionQueries
 } from '#lib/server/db/queries/index.js';
-import { realizedGainsForUser } from '#lib/server/holdings/index.js';
+import { cashCorrectionTargetsForUser, realizedGainsForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
-import { type TransactionChange, writeTransaction } from '#lib/server/transactions.js';
-import { TRANSACTION_TYPE_LABELS } from '#lib/transactions.js';
+import { CASH_SAVED_MESSAGES, TRANSACTION_TYPE_LABELS } from '#lib/transactions.js';
 
 import type { Actions, PageServerLoad } from './$types';
-
-/** `handleGuardedWrite` around `writeTransaction` for the user. */
-function handleTransactionWrite<T extends Record<string, unknown>>(
-	form: SuperValidated<T>,
-	userId: string,
-	change: TransactionChange,
-	options: Parameters<typeof handleGuardedWrite>[2]
-) {
-	return handleGuardedWrite(
-		form,
-		() => writeTransaction(userId, change, { maxTracked: MAX_TRACKED_SECURITIES }),
-		options
-	);
-}
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
@@ -46,10 +31,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	try {
 		const realized = realizedGainsForUser(user.id);
+		const cashTo = cashCorrectionTargetsForUser(user.id);
 		const transactions = (await transactionQueries.listByUserId(user.id)).map((row) => ({
 			...row,
 			realizedNative: realized.get(row.id)?.native ?? null,
-			realizedCad: realized.get(row.id)?.cad ?? null
+			realizedCad: realized.get(row.id)?.cad ?? null,
+			// The Cash a Cash correction set; it stores only the difference.
+			cashTo: cashTo.get(row.id) ?? null
 		}));
 		return {
 			...picker,
@@ -135,6 +123,24 @@ export const actions: Actions = {
 				loggerContext: 'Failed to update dividend',
 				fallbackMessage: 'Could not save that dividend. Please try again.',
 				successMessage: 'Dividend saved.',
+				logFields: { userId: user.id, transactionId: id }
+			}
+		);
+	}),
+	/** Edits a Deposit, Withdrawal or Cash correction (created from the Accounts page). */
+	updateCashTransaction: requireAuth(async ({ request }, user) => {
+		const form = await superValidate(request, zod4(updateCashTransactionSchema));
+		if (!form.valid) return invalidForm(form);
+
+		const { id, ...values } = form.data;
+		return handleTransactionWrite(
+			form,
+			user.id,
+			{ kind: 'update', id, values },
+			{
+				loggerContext: 'Failed to update cash transaction',
+				fallbackMessage: 'Could not save that. Please try again.',
+				successMessage: CASH_SAVED_MESSAGES[form.data.type],
 				logFields: { userId: user.id, transactionId: id }
 			}
 		);

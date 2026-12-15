@@ -55,9 +55,8 @@ export async function securityPageForUser(userId: string, securityId: string, to
 	const transactions = await transactionQueries.listForSecurity(userId, securityId);
 	const markers: TransactionMarker[] = transactions
 		.flatMap((t) =>
-			t.type === 'dividend'
-				? []
-				: [
+			t.type === 'buy' || t.type === 'sell'
+				? [
 						{
 							date: t.date,
 							type: t.type,
@@ -65,6 +64,7 @@ export async function securityPageForUser(userId: string, securityId: string, to
 							price: chartNumber(inTodaysTerms({ date: t.date, close: t.price }))
 						}
 					]
+				: []
 		)
 		.toReversed();
 

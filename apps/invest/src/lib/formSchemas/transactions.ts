@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { AMOUNT_DP, dec, FX_RATE_DP, parseDecimal, PRICE_DP, QUANTITY_DP } from '../decimal';
-import { TRADE_TYPES, TRANSACTION_NOTE_MAX } from '../transactions';
+import { CASH_TRANSACTION_TYPES, TRADE_TYPES, TRANSACTION_NOTE_MAX } from '../transactions';
 
 /**
  * A plain decimal string with at most `dp` places, kept as a string (never a float). `positive`
@@ -79,5 +79,39 @@ export const createDividendSchema = z.object({
 });
 
 export const updateDividendSchema = createDividendSchema.extend({ id: transactionId });
+
+const cashTransactionFields = z.object({
+	type: z.enum(CASH_TRANSACTION_TYPES, { error: 'Choose add, remove or set cash' }),
+	date: isoDate,
+	accountId,
+	// A Deposit's or Withdrawal's size, or the Cash a Cash correction sets (zero allowed).
+	amount: decimalField('amount', AMOUNT_DP, { positive: false }),
+	note
+});
+
+/** Only a Cash correction may be zero: "Set cash to $0" is real, adding or removing $0 isn't. */
+function refineCashAmount(
+	value: { type: string; amount: string },
+	ctx: z.RefinementCtx<{ type: string; amount: string }>
+) {
+	const parsed = parseDecimal(value.amount, AMOUNT_DP);
+	if (value.type !== 'cash_correction' && parsed !== null && !dec(parsed).gt(0)) {
+		ctx.addIssue({
+			code: 'custom',
+			path: ['amount'],
+			message: 'The amount must be more than zero'
+		});
+	}
+}
+
+/**
+ * Add cash (Deposit), Remove cash (Withdrawal) or Set cash to (Cash correction): a dated amount in
+ * the Account's base currency.
+ */
+export const createCashTransactionSchema = cashTransactionFields.superRefine(refineCashAmount);
+
+export const updateCashTransactionSchema = cashTransactionFields
+	.extend({ id: transactionId })
+	.superRefine(refineCashAmount);
 
 export const deleteTransactionSchema = z.object({ id: transactionId });

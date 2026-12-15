@@ -1,6 +1,8 @@
+import { MAX_TRACKED_SECURITIES } from '$app/env/private';
 import { message, type SuperValidated } from 'sveltekit-superforms';
 
 import { type SplitChange, writeSplit } from '../splits';
+import { type TransactionChange, writeTransaction } from '../transactions';
 import type { WriteResult } from '../write-result';
 import { handleDomainAction } from './domain-action';
 
@@ -9,7 +11,7 @@ import { handleDomainAction } from './domain-action';
  * (below zero, the tracked cap, or a row that no longer exists) answers its own status and reason
  * in place of the success message.
  */
-export async function handleGuardedWrite<T extends Record<string, unknown>>(
+async function handleGuardedWrite<T extends Record<string, unknown>>(
 	form: SuperValidated<T>,
 	write: () => WriteResult,
 	options: Parameters<typeof handleDomainAction>[2]
@@ -35,4 +37,18 @@ export function handleSplitWrite<T extends Record<string, unknown>>(
 	options: Parameters<typeof handleDomainAction>[2]
 ) {
 	return handleGuardedWrite(form, () => writeSplit(userId, change), options);
+}
+
+/** `handleGuardedWrite` around `writeTransaction` for the user. */
+export function handleTransactionWrite<T extends Record<string, unknown>>(
+	form: SuperValidated<T>,
+	userId: string,
+	change: TransactionChange,
+	options: Parameters<typeof handleDomainAction>[2]
+) {
+	return handleGuardedWrite(
+		form,
+		() => writeTransaction(userId, change, { maxTracked: MAX_TRACKED_SECURITIES }),
+		options
+	);
 }

@@ -244,15 +244,31 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   `cash_start_amount`, base currency), set and cleared on the Accounts page (`setCashStart` /
   `clearCashStart`, `cash-start-dialog.svelte`). An Account with none shows no Cash, never $0.
 - Cash is derived, never stored, by the pure `deriveCash` (`src/lib/server/holdings/cash.ts`, ADR
-  0003): opening amount, plus Sells (after Commission) and Dividends (net), minus Buys (including
-  Commission), each dated on or after the cash start. A USD Transaction in a CAD Account converts at
-  its own FX rate; a CAD one in a USD Account has no USD rate, so that Account shows no Cash.
-  `cashForUser` (`holdings/index.ts`) feeds the Accounts page and the dashboard's CAD total
-  (`totalCashCad`, a USD Account at the latest USD/CAD; one awaiting USD/CAD or whose Cash can't be
-  worked out is left out and counted, never dropped silently). `updateAccount` refuses (409) a base
-  currency change while a cash start is set, as its opening amount is in the old currency. Below
-  zero is red (`formatCash`, `#lib/cash.ts`), never refused: the Transaction write guard never looks
-  at Cash, and Cash never enters Cost, Average cost, Realized gain or Total return.
+  0003): opening amount, plus Deposits, Sells (after Commission) and Dividends (net), minus
+  Withdrawals and Buys (including Commission), plus Cash corrections, each dated on or after the
+  cash start. A USD Transaction in a CAD Account converts at its own FX rate; a CAD one in a USD
+  Account has no USD rate, so that Account shows no Cash. `cashForUser` (`holdings/index.ts`) feeds
+  the Accounts page and the dashboard's CAD total (`totalCashCad`, a USD Account at the latest
+  USD/CAD; one awaiting USD/CAD or whose Cash can't be worked out is left out and counted, never
+  dropped silently). `updateAccount` refuses (409) a base currency change while a cash start is set,
+  or the Account has any Cash transaction, as those amounts are in the old currency. Below zero is
+  red (`formatCash`, `#lib/cash.ts`), never refused: the Transaction write guard never looks at
+  Cash, and Cash never enters Cost, Average cost, Realized gain or Total return.
+- Deposit, Withdrawal and Cash correction (`CASH_TRANSACTION_TYPES`, `#lib/transactions.ts`) are
+  `investment_transaction` rows with `security_id` null (migration 0013), an FX rate of 1 and only
+  an `amount` in the Account's base currency. They go through `writeTransaction` like any other
+  (`resolveCashValues`), skip the Holdings and cap guards, and the derivation queries
+  (`allForDerivation`, `forDerivationByUserId`) leave them out, so `HoldingTransaction` is only ever
+  a Buy, Sell or Dividend. The Accounts page adds them ("Add cash", "Remove cash", "Set cash to",
+  `createCashTransaction`, shown once a cash start is set); the Transactions page lists, edits
+  (`updateCashTransaction`) and deletes them, all through
+  `#lib/components/CashTransactionDialog.svelte`.
+- A Cash correction stores the difference between the Cash typed and `cashBefore` (Cash from
+  Transactions on earlier dates, or on its date with a lower `entry_order`); later Transactions
+  still move it, and an earlier one added afterwards is not undone. It is refused (409) with no cash
+  start, dated before it, or when Cash can't be counted. Its edit form shows the Cash it set
+  (`cashCorrectionTargetsForUser`, the list's `cashTo`; null once the cash start moves past it). A
+  Transaction never changes kind on edit (Buy/Sell, Dividend and each Cash type are separate).
 
 ---
 

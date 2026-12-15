@@ -6,7 +6,7 @@ import investmentAccount from './investmentAccount';
 import security from './security';
 import user from './user';
 
-// A glossary **Transaction**: a Buy, Sell or Dividend. Named `investment_transaction`
+// A glossary **Transaction**: a Buy, Sell or Dividend, or a Deposit, Withdrawal or Cash correction. Named `investment_transaction`
 // to match `investment_account` and stay clear of the SQL keyword. Amounts are decimal strings
 // (`#lib/decimal.ts`), never REAL. Holdings are derived from these rows and never stored.
 const investmentTransaction = sqliteTable(
@@ -22,9 +22,8 @@ const investmentTransaction = sqliteTable(
 		accountId: text('account_id')
 			.notNull()
 			.references(() => investmentAccount.id),
-		securityId: text('security_id')
-			.notNull()
-			.references(() => security.id),
+		// Null on a Cash transaction (Deposit, Withdrawal, Cash correction), which has no Security.
+		securityId: text('security_id').references(() => security.id),
 		type: text('type', { enum: TRANSACTION_TYPES }).notNull(),
 		date: text('date').notNull(),
 		// Breaks same-date ties: the order the Transactions were entered in. Kept on edit.

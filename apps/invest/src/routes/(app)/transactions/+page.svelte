@@ -6,6 +6,7 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { onMount } from 'svelte';
 
+	import CashTransactionDialog from '#lib/components/CashTransactionDialog.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -13,8 +14,12 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { formatMoney } from '#lib/decimal.js';
-	import { type TradeType, TRANSACTION_TYPE_LABELS } from '#lib/transactions.js';
+	import { dec, formatMoney, formatSignedMoney } from '#lib/decimal.js';
+	import {
+		type CashTransactionType,
+		type TradeType,
+		TRANSACTION_TYPE_LABELS
+	} from '#lib/transactions.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageProps } from './$types';
@@ -24,16 +29,34 @@
 	let { data }: PageProps = $props();
 
 	type Row = (typeof data.transactions)[number];
-	type TradeRow = Row & { type: TradeType };
+	type TradeRow = Extract<Row, { type: TradeType }>;
+	type DividendRow = Extract<Row, { type: 'dividend' }>;
+	type CashRow = Extract<Row, { type: CashTransactionType }>;
 
 	let editing = $state<TradeRow | null>(null);
 	let dialogOpen = $state(false);
-	let editingDividend = $state<Row | null>(null);
+	let editingDividend = $state<DividendRow | null>(null);
 	let dividendOpen = $state(false);
+	let editingCash = $state<CashRow | null>(null);
+	let cashOpen = $state(false);
 	let deleting = $state<Row | null>(null);
 	let deleteOpen = $state(false);
 
-	let buys = $derived(data.transactions.filter((row) => row.type === 'buy'));
+	let buys = $derived(
+		data.transactions.flatMap((row) => (row.ticker !== null && row.type === 'buy' ? [row] : []))
+	);
+	let baseCurrencies = $derived(new Map(data.accounts.map((a) => [a.id, a.baseCurrency])));
+	let cashAccount = $derived(
+		editingCash ? (data.accounts.find((a) => a.id === editingCash?.accountId) ?? null) : null
+	);
+	// A Cash correction is edited by the Cash it set; the stored amount is only the difference.
+	let cashEdit = $derived(
+		editingCash && {
+			...editingCash,
+			amount:
+				editingCash.type === 'cash_correction' ? (editingCash.cashTo ?? '') : editingCash.amount
+		}
+	);
 
 	function startAdd() {
 		editing = null;
@@ -56,17 +79,25 @@
 	}
 
 	function startEdit(row: Row) {
-		if (row.type === 'dividend') {
+		// A Cash transaction is the only kind with no Security.
+		if (row.ticker === null) {
+			editingCash = row;
+			cashOpen = true;
+		} else if (row.type === 'dividend') {
 			editingDividend = row;
 			dividendOpen = true;
 		} else {
-			editing = row as TradeRow;
+			editing = row;
 			dialogOpen = true;
 		}
 	}
 
 	function deleteMessage(row: Row) {
 		const date = formatLocalTimestamp(row.date);
+		if (row.ticker === null) {
+			const label = TRANSACTION_TYPE_LABELS[row.type].toLowerCase();
+			return `Delete the ${label} in ${row.accountName} on ${date}? Cash is worked out again without it.`;
+		}
 		const what =
 			row.type === 'dividend'
 				? `${row.ticker} dividend of ${formatMoney(row.amount)} ${row.currency}`
@@ -86,7 +117,7 @@
 
 <PageShell
 	title="Transactions"
-	subtitle="Buys, sells and dividends in every account. Holdings are worked out from these."
+	subtitle="Buys, sells, dividends and cash moves in every account. Holdings and Cash are worked out from these."
 >
 	{#snippet actions()}
 		<Button variant="outline" onclick={startAddDividend} disabled={buys.length === 0}>
@@ -139,13 +170,21 @@
 							<Table.Cell>{TRANSACTION_TYPE_LABELS[row.type]}</Table.Cell>
 							<Table.Cell>{row.accountName}</Table.Cell>
 							<Table.Cell>
-								<span class="font-medium">{row.ticker}</span>
-								<span class="text-muted-foreground text-xs">{row.market}</span>
+								{#if row.ticker === null}
+									<span class="text-muted-foreground">Cash</span>
+								{:else}
+									<span class="font-medium">{row.ticker}</span>
+									<span class="text-muted-foreground text-xs">{row.market}</span>
+								{/if}
 								{#if row.note}
 									<p class="text-muted-foreground max-w-48 truncate text-xs">{row.note}</p>
 								{/if}
 							</Table.Cell>
-							{#if row.type === 'dividend'}
+							{#if row.ticker === null}
+								<Table.Cell class="text-muted-foreground text-right">—</Table.Cell>
+								<Table.Cell class="text-muted-foreground text-right">—</Table.Cell>
+								<Table.Cell class="text-muted-foreground text-right">—</Table.Cell>
+							{:else if row.type === 'dividend'}
 								<Table.Cell class="text-muted-foreground text-right">—</Table.Cell>
 								<Table.Cell class="text-muted-foreground text-right">—</Table.Cell>
 								<Table.Cell class="text-right whitespace-nowrap tabular-nums">
@@ -166,9 +205,32 @@
 									{formatMoney(row.commission)}
 								</Table.Cell>
 							{/if}
-							<Table.Cell class="text-right tabular-nums">{row.fxRate}</Table.Cell>
+							<Table.Cell class="text-right tabular-nums">
+								{#if row.ticker === null}
+									<span class="text-muted-foreground">—</span>
+								{:else}
+									{row.fxRate}
+								{/if}
+							</Table.Cell>
 							<Table.Cell class="text-right whitespace-nowrap tabular-nums">
-								{#if row.type === 'dividend'}
+								{#if row.ticker === null}
+									{@const currency = baseCurrencies.get(row.accountId) ?? ''}
+									{#if row.type === 'cash_correction'}
+										{#if row.cashTo !== null}
+											Set to {formatMoney(row.cashTo)}
+											<span class="text-muted-foreground text-xs">{currency}</span>
+										{/if}
+										<p class="text-muted-foreground text-xs">
+											{formatSignedMoney(row.amount)}
+											{currency}
+										</p>
+									{:else}
+										{formatSignedMoney(
+											row.type === 'withdrawal' ? dec(row.amount).neg().toString() : row.amount
+										)}
+										<span class="text-muted-foreground text-xs">{currency}</span>
+									{/if}
+								{:else if row.type === 'dividend'}
 									{formatMoney(row.amount)}
 									<span class="text-muted-foreground text-xs">{row.currency}</span>
 								{:else if row.realizedNative !== null && row.realizedCad !== null}
@@ -211,6 +273,14 @@
 	usdCadRates={data.usdCadRates}
 	securities={data.securities}
 	{buys}
+/>
+
+<CashTransactionDialog
+	bind:open={cashOpen}
+	account={cashAccount}
+	type={editingCash?.type ?? 'deposit'}
+	transaction={cashEdit}
+	defaultDate={editingCash?.date ?? ''}
 />
 
 <ConfirmModal

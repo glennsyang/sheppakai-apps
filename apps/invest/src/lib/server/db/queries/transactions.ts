@@ -1,8 +1,16 @@
 import { and, desc, eq, type SQL, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
-import type { TransactionValues } from '../../../transactions';
-import type { CashTransaction } from '../../holdings/cash';
+import type { Currency, Market } from '../../../securities';
+import {
+	type CashTransactionType,
+	isCashTransactionType,
+	type SecurityTransactionType,
+	type TradeType,
+	type TransactionType,
+	type TransactionValues
+} from '../../../transactions';
+import type { CashPosition, CashTransaction } from '../../holdings/cash';
 import type { HoldingTransaction } from '../../holdings/derive';
 import { getDb } from '../index';
 import type * as schema from '../schema';
@@ -26,8 +34,60 @@ const derivationColumns = {
 	fxRate: investmentTransaction.fxRate
 };
 
-/** Transactions matching `where`, with their Account and Security, newest first. */
-const listWithDetails = (where: SQL | undefined) =>
+type StoredRow = { type: TransactionType; securityId: string | null };
+
+/** Whether a stored row is a Buy, Sell or Dividend (which always has a Security). */
+function isSecurityRow<T extends StoredRow>(
+	row: T
+): row is T & { type: SecurityTransactionType; securityId: string } {
+	return !isCashTransactionType(row.type) && row.securityId !== null;
+}
+
+/** Whether a stored row is a Deposit, Withdrawal or Cash correction (which has no Security). */
+function isCashRow<T extends StoredRow>(
+	row: T
+): row is T & { type: CashTransactionType; securityId: null } {
+	return isCashTransactionType(row.type) && row.securityId === null;
+}
+
+type ListedBase = {
+	id: string;
+	accountId: string;
+	date: string;
+	entryOrder: number;
+	quantity: string;
+	price: string;
+	commission: string;
+	amount: string;
+	withholdingTax: string;
+	fxRate: string;
+	note: string | null;
+	accountName: string;
+};
+
+type ListedSecurity = { securityId: string; ticker: string; market: Market; currency: Currency };
+
+/**
+ * A Transaction as the lists show it: a Buy or Sell, a Dividend, or a Cash transaction with no
+ * Security. Checking `type` tells them apart.
+ */
+type ListedTransaction =
+	| (ListedBase & ListedSecurity & { type: TradeType })
+	| (ListedBase & ListedSecurity & { type: 'dividend' })
+	| (ListedBase & {
+			type: CashTransactionType;
+			securityId: null;
+			ticker: null;
+			market: null;
+			currency: null;
+	  });
+
+/**
+ * Transactions matching `where`, with their Account and Security, newest first. A Cash transaction
+ * has no Security, so its `securityId`, `ticker`, `market` and `currency` are null; narrowing on
+ * `type` narrows those too.
+ */
+const listWithDetails = async (where: SQL | undefined) =>
 	getDb()
 		.select({
 			...derivationColumns,
@@ -40,9 +100,43 @@ const listWithDetails = (where: SQL | undefined) =>
 		})
 		.from(investmentTransaction)
 		.innerJoin(investmentAccount, eq(investmentAccount.id, investmentTransaction.accountId))
-		.innerJoin(security, eq(security.id, investmentTransaction.securityId))
+		.leftJoin(security, eq(security.id, investmentTransaction.securityId))
 		.where(where)
-		.orderBy(desc(investmentTransaction.date), desc(investmentTransaction.entryOrder));
+		.orderBy(desc(investmentTransaction.date), desc(investmentTransaction.entryOrder))
+		.all()
+		.flatMap(({ ticker, market, currency, ...row }): ListedTransaction[] => {
+			if (isCashRow(row)) return [{ ...row, ticker: null, market: null, currency: null }];
+			const { securityId, type } = row;
+			if (securityId === null || ticker === null || market === null || currency === null) {
+				return [];
+			}
+			const listed = { ...row, securityId, ticker, market, currency };
+			// Two branches, so each narrows `type` to its own member of the union.
+			if (type === 'buy' || type === 'sell') return [{ ...listed, type }];
+			if (type === 'dividend') return [{ ...listed, type }];
+			return [];
+		});
+
+/** Every Transaction matching `where`, as Cash derivation needs it. */
+const cashDerivationRows = (db: SyncDb, where: SQL | undefined) =>
+	db
+		.select({
+			id: investmentTransaction.id,
+			accountId: investmentTransaction.accountId,
+			type: investmentTransaction.type,
+			date: investmentTransaction.date,
+			entryOrder: investmentTransaction.entryOrder,
+			quantity: investmentTransaction.quantity,
+			price: investmentTransaction.price,
+			commission: investmentTransaction.commission,
+			amount: investmentTransaction.amount,
+			fxRate: investmentTransaction.fxRate,
+			currency: security.currency
+		})
+		.from(investmentTransaction)
+		.leftJoin(security, eq(security.id, investmentTransaction.securityId))
+		.where(where)
+		.all();
 
 export const transactionQueries = {
 	/** The user's Transactions with their Account and Security, newest first. */
@@ -57,9 +151,12 @@ export const transactionQueries = {
 			)
 		),
 
-	/** What the derivation needs, for every user's Transactions (the tracked cap counts them all). */
+	/**
+	 * What the derivation needs, for every user's Buys, Sells and Dividends (the tracked cap counts
+	 * them all).
+	 */
 	allForDerivation: (db: SyncDb): HoldingTransaction[] =>
-		db.select(derivationColumns).from(investmentTransaction).all(),
+		db.select(derivationColumns).from(investmentTransaction).all().filter(isSecurityRow),
 
 	/** The user's Dividends with their Account and Security, newest first. */
 	dividendsByUserId: (userId: string) =>
@@ -84,32 +181,28 @@ export const transactionQueries = {
 			.orderBy(desc(investmentTransaction.date), desc(investmentTransaction.entryOrder))
 			.all(),
 
-	/** What the derivation needs, for the user's Transactions. */
+	/** What the derivation needs, for the user's Buys, Sells and Dividends. */
 	forDerivationByUserId: (userId: string): HoldingTransaction[] =>
 		getDb()
 			.select(derivationColumns)
 			.from(investmentTransaction)
 			.where(eq(investmentTransaction.userId, userId))
-			.all(),
+			.all()
+			.filter(isSecurityRow),
 
-	/** What Cash derivation needs, for the user's Transactions, with each Security's currency. */
-	forCashByUserId: (userId: string): CashTransaction[] =>
-		getDb()
-			.select({
-				accountId: investmentTransaction.accountId,
-				type: investmentTransaction.type,
-				date: investmentTransaction.date,
-				quantity: investmentTransaction.quantity,
-				price: investmentTransaction.price,
-				commission: investmentTransaction.commission,
-				amount: investmentTransaction.amount,
-				fxRate: investmentTransaction.fxRate,
-				currency: security.currency
-			})
-			.from(investmentTransaction)
-			.innerJoin(security, eq(security.id, investmentTransaction.securityId))
-			.where(eq(investmentTransaction.userId, userId))
-			.all(),
+	/**
+	 * What Cash derivation needs, for the user's Transactions, with each Security's currency (`null`
+	 * for a Cash transaction, which has none).
+	 */
+	forCashByUserId: (userId: string): (CashTransaction & CashPosition & { id: string })[] =>
+		cashDerivationRows(getDb(), eq(investmentTransaction.userId, userId)),
+
+	/** `forCashByUserId` for one of the user's Accounts, inside a write's transaction. */
+	forCashInAccount: (db: SyncDb, userId: string, accountId: string) =>
+		cashDerivationRows(
+			db,
+			and(eq(investmentTransaction.userId, userId), eq(investmentTransaction.accountId, accountId))
+		),
 
 	/** The user's Transaction with this id, or `undefined`. */
 	findForUser: (db: SyncDb, userId: string, id: string) =>

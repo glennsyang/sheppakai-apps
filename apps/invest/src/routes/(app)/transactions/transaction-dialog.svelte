@@ -34,7 +34,7 @@
 	interface Props {
 		open: boolean;
 		/** The Buy or Sell being edited, or `null` to add one. */
-		transaction: (TransactionValues & { id: string; type: TradeType }) | null;
+		transaction: (TransactionValues & { id: string; type: TradeType; securityId: string }) | null;
 		accounts: Account[];
 		/** Stored USD/CAD, oldest first, for the FX rate pre-fill. */
 		usdCadRates: StoredFxRate[];

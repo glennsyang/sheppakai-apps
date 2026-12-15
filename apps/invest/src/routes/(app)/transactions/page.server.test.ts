@@ -40,6 +40,7 @@ import { createMarketData } from '#lib/server/market-data/seam.js';
 import { writeWatch } from '#lib/server/watchlist.js';
 import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
 
+import { load as loadAccountsPage } from '../accounts/+page.server';
 import { load as loadDashboard } from '../dashboard/+page.server';
 import { actions, load } from './+page.server';
 
@@ -51,7 +52,8 @@ type Row = {
 	withholdingTax: string;
 	date: string;
 	accountName: string;
-	ticker: string;
+	ticker: string | null;
+	cashTo?: string | null;
 	quantity: string;
 	price: string;
 	realizedNative: string | null;
@@ -734,5 +736,217 @@ describe('load', () => {
 		expect(await runDashboard(loadEvent('/dashboard'))).toMatchObject({
 			loadError: expect.any(String)
 		});
+	});
+});
+
+describe('Cash transactions', () => {
+	/** The TFSA gets $25 of Cash from 2026-12-15. */
+	beforeEach(() => {
+		const db = state.db as ReturnType<typeof createTestDb>;
+		db.update(investmentAccount)
+			.set({ cashStartDate: '2026-12-15', cashStartAmount: '25' })
+			.where(eq(investmentAccount.id, 'tfsa'))
+			.run();
+	});
+
+	async function tfsaCash() {
+		const run = loadAccountsPage as unknown as (
+			e: unknown
+		) => Promise<{ accounts: { id: string; cash: string | null }[] }>;
+		const { accounts } = await run(loadEvent('/accounts'));
+		return accounts.find((a) => a.id === 'tfsa')?.cash;
+	}
+
+	function addCash(
+		type: 'deposit' | 'withdrawal' | 'cash_correction',
+		amount: string,
+		date = '2026-12-16'
+	) {
+		const db = state.db as ReturnType<typeof createTestDb>;
+		const order = db.select().from(investmentTransaction).all().length + 1;
+		// A Cash correction's stored amount is its difference; the tests below post the Cash it sets.
+		db.insert(investmentTransaction)
+			.values({
+				userId: TEST_USER.id,
+				accountId: 'tfsa',
+				securityId: null,
+				type,
+				date,
+				entryOrder: order,
+				quantity: '0',
+				price: '0',
+				amount,
+				fxRate: '1'
+			})
+			.run();
+	}
+
+	function editCash(id: string, fields: Record<string, string>, user = TEST_USER) {
+		return post(
+			'updateCashTransaction',
+			{
+				id,
+				type: 'deposit',
+				date: '2026-12-16',
+				accountId: 'tfsa',
+				amount: '10',
+				note: '',
+				...fields
+			},
+			user
+		);
+	}
+
+	it('lists them with their type and Account and no Security; a Cash correction with the Cash it set', async () => {
+		addCash('deposit', '25');
+		addCash('withdrawal', '5', '2026-12-17');
+		addCash('cash_correction', '-0.02', '2026-12-18');
+
+		expect(await listTransactions()).toMatchObject([
+			{
+				type: 'cash_correction',
+				accountName: 'TFSA',
+				ticker: null,
+				amount: '-0.02',
+				cashTo: '44.98'
+			},
+			{ type: 'withdrawal', accountName: 'TFSA', ticker: null, amount: '5', cashTo: null },
+			{ type: 'deposit', accountName: 'TFSA', ticker: null, amount: '25', cashTo: null }
+		]);
+	});
+
+	it('shows no Cash it set for a Cash correction dated before the cash start, which no longer counts', async () => {
+		addCash('cash_correction', '5');
+		const db = state.db as ReturnType<typeof createTestDb>;
+		db.update(investmentAccount)
+			.set({ cashStartDate: '2026-12-17', cashStartAmount: '40' })
+			.where(eq(investmentAccount.id, 'tfsa'))
+			.run();
+
+		expect(await listTransactions()).toMatchObject([{ type: 'cash_correction', cashTo: null }]);
+		expect(await tfsaCash()).toBe('40');
+	});
+
+	it('leaves them out of Holdings', async () => {
+		addCash('deposit', '25');
+
+		expect(await listHoldings()).toEqual([]);
+	});
+
+	it('edits a Deposit, which moves Cash', async () => {
+		addCash('deposit', '25');
+
+		const result = await editCash(await idOf({ type: 'deposit' }), { amount: '30' });
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await tfsaCash()).toBe('55');
+	});
+
+	it('edits a Cash correction to set a new amount, recording the new difference', async () => {
+		addCash('deposit', '25');
+		addCash('cash_correction', '-0.02', '2026-12-18');
+		addCash('withdrawal', '5', '2026-12-19');
+
+		const result = await editCash(await idOf({ type: 'cash_correction' }), {
+			type: 'cash_correction',
+			date: '2026-12-18',
+			amount: '60'
+		});
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await listTransactions()).toMatchObject([
+			{ type: 'withdrawal' },
+			{ type: 'cash_correction', amount: '10', cashTo: '60' },
+			{ type: 'deposit' }
+		]);
+		expect(await tfsaCash()).toBe('55');
+	});
+
+	it('refuses editing a Cash correction to a date before the cash start, with a 409', async () => {
+		addCash('cash_correction', '5');
+
+		const result = await editCash(await idOf({ type: 'cash_correction' }), {
+			type: 'cash_correction',
+			date: '2026-12-01'
+		});
+
+		expect(result.status).toBe(409);
+		expect(await tfsaCash()).toBe('30');
+	});
+
+	it.each([
+		['a Deposit into a Withdrawal', 'updateCashTransaction', { type: 'withdrawal' }],
+		[
+			'a Deposit into a Buy',
+			'updateTransaction',
+			{ type: 'buy', securityId: 'vti', quantity: '1', price: '1', commission: '', fxRate: '1' }
+		]
+	] as const)('refuses turning %s, with a 409', async (_, action, fields) => {
+		addCash('deposit', '25');
+
+		const result = await post(action, {
+			id: await idOf({ type: 'deposit' }),
+			date: '2026-12-16',
+			accountId: 'tfsa',
+			amount: '10',
+			note: '',
+			...fields
+		});
+
+		expect(result.status).toBe(409);
+		expect(result.data?.form.message?.text).toMatch(/deposit can't become/);
+		expect(await tfsaCash()).toBe('50');
+	});
+
+	it('refuses editing a Buy as a Cash transaction, with a 409', async () => {
+		await buy();
+
+		const result = await editCash(await idOf({ type: 'buy' }), {});
+
+		expect(result.status).toBe(409);
+	});
+
+	it('edits a Withdrawal, which moves Cash', async () => {
+		addCash('withdrawal', '5');
+
+		const result = await editCash(await idOf({ type: 'withdrawal' }), {
+			type: 'withdrawal',
+			amount: '7.5'
+		});
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await tfsaCash()).toBe('17.5');
+	});
+
+	it.each([
+		['Deposit', 'deposit', '10'],
+		['Cash correction', 'cash_correction', '-3']
+	] as const)('deletes a %s, which undoes its effect on Cash', async (_, type, amount) => {
+		addCash(type, amount);
+
+		const result = await post('deleteTransaction', { id: await idOf({ type }) });
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await listTransactions()).toEqual([]);
+		expect(await tfsaCash()).toBe('25');
+	});
+
+	it('deletes a Withdrawal, which gives the Cash back', async () => {
+		addCash('withdrawal', '5');
+
+		const result = await post('deleteTransaction', { id: await idOf({ type: 'withdrawal' }) });
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await listTransactions()).toEqual([]);
+		expect(await tfsaCash()).toBe('25');
+	});
+
+	it("refuses another user's Cash transaction with a 404", async () => {
+		addCash('deposit', '25');
+
+		const result = await editCash(await idOf({ type: 'deposit' }), {}, OTHER_USER);
+
+		expect(result.status).toBe(404);
+		expect(await tfsaCash()).toBe('50');
 	});
 });
