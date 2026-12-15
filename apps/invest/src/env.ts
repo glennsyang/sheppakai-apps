@@ -42,8 +42,9 @@ function providerList(value: string | undefined) {
 	});
 }
 
-// `EODHD_API_KEY` is required only when `MARKET_DATA_PROVIDERS` includes eodhd. Each validator here sees
-// only its own value, so that rule runs at startup in `src/hooks.server.ts` (`init`), through
+// `EODHD_API_KEY` / `ALPHA_VANTAGE_API_KEY` are required only when `MARKET_DATA_PROVIDERS` includes
+// their provider, and alphavantage may not be first. Each validator here sees only its own value, so
+// those rules run at startup in `src/hooks.server.ts` (`init`), through
 // `resolveMarketDataConfig` in `#lib/server/market-data/config.ts`.
 export const variables = defineEnvVars({
 	// DATABASE_URL, BETTER_AUTH_*, BREVO_*, ADMIN_USER_IDS, ALLOWED_EMAILS, AUTH_ALERTS_URL,
@@ -55,12 +56,21 @@ export const variables = defineEnvVars({
 		description:
 			'Market data providers for prices, USD/CAD, splits and search, comma-separated in the ' +
 			'order to try them (splits and Backfills ask only the first): fake (canned data, no ' +
-			'network) and eodhd. Defaults to fake.',
+			'network), eodhd and alphavantage (never first). Defaults to fake.',
 		schema: providerList
 	},
 	EODHD_API_KEY: {
 		description:
 			'EODHD API key. Required when MARKET_DATA_PROVIDERS includes eodhd, ignored otherwise.',
+		schema: z
+			.string()
+			.optional()
+			.transform((value) => value || undefined)
+	},
+	ALPHA_VANTAGE_API_KEY: {
+		description:
+			'Alpha Vantage API key. Required when MARKET_DATA_PROVIDERS includes alphavantage, ' +
+			'ignored otherwise.',
 		schema: z
 			.string()
 			.optional()
@@ -83,11 +93,17 @@ export const variables = defineEnvVars({
 			'Defaults to 20, the EODHD free plan.',
 		schema: positiveInt('EODHD_DAILY_CALL_LIMIT', 20)
 	},
+	ALPHA_VANTAGE_DAILY_CALL_LIMIT: {
+		description:
+			'Alpha Vantage calls the app allows itself per UTC day (search and Daily update ' +
+			'together). Defaults to 25, the Alpha Vantage free plan.',
+		schema: positiveInt('ALPHA_VANTAGE_DAILY_CALL_LIMIT', 25)
+	},
 	MAX_TRACKED_SECURITIES: {
 		description:
 			'Most Tracked securities (held, watched or alerted) at once, so the Daily update fits ' +
-			'in the daily call limit. Defaults to 6.',
-		schema: positiveInt('MAX_TRACKED_SECURITIES', 6)
+			'in the providers’ daily call limits together. Defaults to 15.',
+		schema: positiveInt('MAX_TRACKED_SECURITIES', 15)
 	},
 	SENTRY_DSN: {
 		description:

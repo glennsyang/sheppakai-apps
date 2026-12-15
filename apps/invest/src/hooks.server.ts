@@ -1,5 +1,11 @@
 import { building, dev } from '$app/env';
-import { EODHD_API_KEY, EODHD_DAILY_CALL_LIMIT, MARKET_DATA_PROVIDERS } from '$app/env/private';
+import {
+	ALPHA_VANTAGE_API_KEY,
+	ALPHA_VANTAGE_DAILY_CALL_LIMIT,
+	EODHD_API_KEY,
+	EODHD_DAILY_CALL_LIMIT,
+	MARKET_DATA_PROVIDERS
+} from '$app/env/private';
 import { SENTRY_DSN } from '$app/env/public';
 import * as Sentry from '@sentry/sveltekit';
 import { createHandleError, createServerHandle } from '@sheppakai/shared/server-handle';
@@ -56,7 +62,9 @@ export const init: ServerInit = () => {
 	const providers = resolveMarketDataConfig({
 		MARKET_DATA_PROVIDERS,
 		EODHD_API_KEY,
-		EODHD_DAILY_CALL_LIMIT
+		EODHD_DAILY_CALL_LIMIT,
+		ALPHA_VANTAGE_API_KEY,
+		ALPHA_VANTAGE_DAILY_CALL_LIMIT
 	});
 	logger.info('Market data providers', { providers: providers.map((provider) => provider.name) });
 };

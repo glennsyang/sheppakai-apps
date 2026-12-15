@@ -8,8 +8,9 @@ primary_region = 'iad'
   # client's. Make getClientAddress() (used by the auth rate limiter) read the
   # real client IP from the header Fly sets on every proxied request.
   ADDRESS_HEADER = 'Fly-Client-IP'
-  # Real prices from EODHD (the default, fake, serves canned data). EODHD_API_KEY is a Fly secret.
-  MARKET_DATA_PROVIDERS = 'eodhd'
+  # Real prices from EODHD, then Alpha Vantage when EODHD is out of calls or down (the default,
+  # fake, serves canned data). EODHD_API_KEY and ALPHA_VANTAGE_API_KEY are Fly secrets.
+  MARKET_DATA_PROVIDERS = 'eodhd,alphavantage'
 
 [[mounts]]
   source = 'sheppakai_invest_data'

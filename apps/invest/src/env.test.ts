@@ -32,9 +32,10 @@ describe('invest env variables', () => {
 		expect(validate('MARKET_DATA_PROVIDERS', 'eodhd,eodhd').issues).toBeDefined();
 	});
 
-	it('defaults the EODHD daily call limit to 20 and tracked securities to 6', () => {
+	it('defaults the daily call limits to EODHD 20 and Alpha Vantage 25, tracked securities to 15', () => {
 		expect(valueOf('EODHD_DAILY_CALL_LIMIT', undefined)).toBe(20);
-		expect(valueOf('MAX_TRACKED_SECURITIES', undefined)).toBe(6);
+		expect(valueOf('ALPHA_VANTAGE_DAILY_CALL_LIMIT', undefined)).toBe(25);
+		expect(valueOf('MAX_TRACKED_SECURITIES', undefined)).toBe(15);
 	});
 
 	it('reads the limits as whole numbers', () => {
@@ -42,11 +43,22 @@ describe('invest env variables', () => {
 		expect(validate('MAX_TRACKED_SECURITIES', 'six').issues).toBeDefined();
 		expect(validate('MAX_TRACKED_SECURITIES', '0').issues).toBeDefined();
 		expect(validate('EODHD_DAILY_CALL_LIMIT', '2.5').issues).toBeDefined();
+		expect(valueOf('ALPHA_VANTAGE_DAILY_CALL_LIMIT', '75')).toBe(75);
+		expect(validate('ALPHA_VANTAGE_DAILY_CALL_LIMIT', '0').issues).toBeDefined();
 	});
 
-	it('treats an empty EODHD_API_KEY as unset', () => {
+	it('treats an empty API key as unset', () => {
 		expect(valueOf('EODHD_API_KEY', '')).toBeUndefined();
 		expect(valueOf('EODHD_API_KEY', 'key-123')).toBe('key-123');
+		expect(valueOf('ALPHA_VANTAGE_API_KEY', '')).toBeUndefined();
+		expect(valueOf('ALPHA_VANTAGE_API_KEY', 'av-456')).toBe('av-456');
+	});
+
+	it('accepts alphavantage as a market data provider', () => {
+		expect(valueOf('MARKET_DATA_PROVIDERS', 'eodhd,alphavantage')).toEqual([
+			'eodhd',
+			'alphavantage'
+		]);
 	});
 
 	it('leaves Push Notifications off until the VAPID keys are set', () => {
