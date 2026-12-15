@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatCash } from '#lib/cash.js';
 	import { formatMoney, formatPercent, formatSignedMoney } from '#lib/decimal.js';
 	import { tone } from '#lib/tone.js';
 	import { pointsForRange, type ValueHistory } from '#lib/value-chart.js';
@@ -10,11 +11,14 @@
 
 	let {
 		valuation,
+		cash,
 		dividendsThisYear,
 		history,
 		today
 	}: {
 		valuation: NonNullable<PageData['valuation']>;
+		/** Every Account's Cash in CAD; `null` while no Account has a cash start (shows nothing). */
+		cash: PageData['cash'];
 		dividendsThisYear: string;
 		/** The last three months of it draw the trend line under the figures. */
 		history: ValueHistory | null;
@@ -36,6 +40,8 @@
 	});
 
 	let portfolio = $derived(valuation.portfolio);
+
+	let cashFigure = $derived(cash === null ? null : formatCash(cash.totalCad));
 
 	// "412,836.20" → dollars and cents, so the cents can sit a step smaller.
 	let value = $derived.by(() => {
@@ -75,6 +81,21 @@
 				</span>
 			{/if}
 			<span class="text-muted-foreground">Cost ${formatMoney(portfolio.investedCad)}</span>
+			{#if cash && cashFigure}
+				<span class={cashFigure.belowZero ? 'text-destructive' : 'text-muted-foreground'}>
+					Cash {cashFigure.text}
+					{#if cash.awaitingUsdCad > 0 || cash.uncountable > 0}
+						<span class="text-sm">
+							({[
+								cash.awaitingUsdCad > 0 && `${cash.awaitingUsdCad} awaiting USD/CAD`,
+								cash.uncountable > 0 && `${cash.uncountable} can't be counted`
+							]
+								.filter(Boolean)
+								.join(', ')}, not included)
+						</span>
+					{/if}
+				</span>
+			{/if}
 		</p>
 		{#if portfolio.awaitingPrice > 0 || portfolio.awaitingUsdCad > 0}
 			<p class="text-muted-foreground mt-1 text-sm">

@@ -1,6 +1,6 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, or, sql } from 'drizzle-orm';
 
-import type { AccountValues } from '../../../accounts';
+import type { Account, AccountValues, CashStart } from '../../../accounts';
 import { getDb } from '../index';
 import { investmentAccount } from '../schema';
 import { withUpdatedAt } from '../utils';
@@ -8,17 +8,28 @@ import type { SyncDb } from './transactions';
 
 export const investmentAccountQueries = {
 	/** The user's Accounts, by name (ignoring case). */
-	listByUserId: (userId: string) =>
+	listByUserId: (userId: string): Account[] =>
 		getDb()
 			.select({
 				id: investmentAccount.id,
 				name: investmentAccount.name,
 				type: investmentAccount.type,
-				baseCurrency: investmentAccount.baseCurrency
+				baseCurrency: investmentAccount.baseCurrency,
+				cashStartDate: investmentAccount.cashStartDate,
+				cashStartAmount: investmentAccount.cashStartAmount
 			})
 			.from(investmentAccount)
 			.where(eq(investmentAccount.userId, userId))
-			.orderBy(sql`${investmentAccount.name} collate nocase`),
+			.orderBy(sql`${investmentAccount.name} collate nocase`)
+			.all()
+			.map(({ cashStartDate, cashStartAmount, ...account }) => ({
+				...account,
+				// Both columns are set together, or both null.
+				cashStart:
+					cashStartDate === null || cashStartAmount === null
+						? null
+						: { date: cashStartDate, amount: cashStartAmount }
+			})),
 
 	/** The user's Account's name; `undefined` when they have no Account with that id. */
 	findNameForUser: (db: SyncDb, userId: string, id: string) =>
@@ -35,11 +46,54 @@ export const investmentAccountQueries = {
 			.run();
 	},
 
-	/** Updates the user's Account; `false` when they have no Account with that id. */
-	update: async (userId: string, id: string, values: AccountValues) =>
-		getDb()
+	/**
+	 * Updates the user's Account: `notFound` when they have no Account with that id, and
+	 * `cashStartSet` (nothing changed) for a new base currency while a cash start is set, whose
+	 * opening amount is in the old one.
+	 */
+	update: async (
+		userId: string,
+		id: string,
+		values: AccountValues
+	): Promise<'updated' | 'notFound' | 'cashStartSet'> => {
+		const db = getDb();
+		const mine = and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId));
+		const changed = db
 			.update(investmentAccount)
 			.set(withUpdatedAt(values))
+			.where(
+				and(
+					mine,
+					or(
+						eq(investmentAccount.baseCurrency, values.baseCurrency),
+						// Cleared only when both columns are: a lone amount is still in the old currency.
+						and(isNull(investmentAccount.cashStartDate), isNull(investmentAccount.cashStartAmount))
+					)
+				)
+			)
+			.run().changes;
+		if (changed > 0) return 'updated';
+		const exists = db
+			.select({ id: investmentAccount.id })
+			.from(investmentAccount)
+			.where(mine)
+			.get();
+		return exists ? 'cashStartSet' : 'notFound';
+	},
+
+	/**
+	 * Sets (or with `null` clears) the user's Account's cash start; `false` when they have no
+	 * Account with that id.
+	 */
+	setCashStart: async (userId: string, id: string, cashStart: CashStart | null) =>
+		getDb()
+			.update(investmentAccount)
+			.set(
+				withUpdatedAt({
+					cashStartDate: cashStart?.date ?? null,
+					cashStartAmount: cashStart?.amount ?? null
+				})
+			)
 			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
 			.run().changes > 0,
 

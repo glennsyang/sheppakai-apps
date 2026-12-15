@@ -17,6 +17,11 @@ const investmentAccount = sqliteTable(
 		name: text('name').notNull(),
 		type: text('type', { enum: ACCOUNT_TYPES }).notNull(),
 		baseCurrency: text('base_currency', { enum: BASE_CURRENCIES }).notNull(),
+		// The cash start (glossary **Cash start**, ADR 0003): Cash is counted from this date
+		// (`YYYY-MM-DD`) and opening amount (a decimal string in the base currency). Both null, or
+		// both set: an Account with no cash start shows no Cash.
+		cashStartDate: text('cash_start_date'),
+		cashStartAmount: text('cash_start_amount'),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()
 			.$defaultFn(() => new Date()),

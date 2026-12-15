@@ -8,6 +8,7 @@ import {
 	splitQueries,
 	transactionQueries
 } from '../db/queries';
+import { deriveCash, totalCashCad } from './cash';
 import { deriveStoredHoldings, type HoldingSplit } from './derive';
 import { valueHoldings } from './valuation';
 import { buildValueHistory } from './value-history';
@@ -35,7 +36,7 @@ export async function valuationForUser(userId: string, today: string) {
 	const splits = appliedSplits();
 	// A Split with a future ex-date doesn't apply yet: today's close is in today's share terms.
 	const { holdings, realized } = deriveStoredHoldings(transactions, splitsUpTo(splits, today));
-	const accounts = await investmentAccountQueries.listByUserId(userId);
+	const accounts = investmentAccountQueries.listByUserId(userId);
 	const accountNames = new Map(accounts.map((a) => [a.id, a.name]));
 	const securities = new Map((await securityQueries.list()).map((s) => [s.id, s]));
 
@@ -131,4 +132,29 @@ export function realizedGainsForUser(userId: string): Map<string, RealizedRow> {
 			{ native: gain.native.toString(), cad: gain.cad.toString() }
 		])
 	);
+}
+
+/** The user's Accounts with each one's Cash as a Decimal (`null` = no Cash shown, never $0). */
+function accountsWithCash(userId: string) {
+	const accounts = investmentAccountQueries.listByUserId(userId);
+	// Grouped once, so each Account's derivation sees only its own Transactions.
+	const byAccount = Map.groupBy(transactionQueries.forCashByUserId(userId), (t) => t.accountId);
+	return accounts.map((a) => ({ ...a, cash: deriveCash(a, byAccount.get(a.id) ?? []) }));
+}
+
+/** The user's Accounts (by name), each with its Cash in its base currency. See `cash.ts`. */
+export function cashByAccountForUser(userId: string) {
+	return accountsWithCash(userId).map((a) => ({ ...a, cash: a.cash?.toString() ?? null }));
+}
+
+/**
+ * The dashboard's Cash total in CAD, a USD Account at the latest stored USD/CAD; `null` when no
+ * Account has Cash. See `totalCashCad`.
+ */
+export function cashTotalForUser(userId: string) {
+	const accounts = accountsWithCash(userId);
+	const usdCad = accounts.some((a) => a.baseCurrency === 'USD' && a.cash !== null)
+		? (priceQueries.fxRates('USD').at(-1)?.rate ?? null)
+		: null;
+	return totalCashCad(accounts, usdCad);
 }

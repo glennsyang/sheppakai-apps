@@ -54,7 +54,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return {
 			...picker,
 			transactions,
-			accounts: await investmentAccountQueries.listByUserId(user.id),
+			accounts: investmentAccountQueries.listByUserId(user.id),
 			securities: await securityQueries.list(),
 			usdCadRates: priceQueries.fxRates('USD')
 		};

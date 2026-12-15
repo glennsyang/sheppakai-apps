@@ -2,14 +2,18 @@
 	import LandmarkIcon from '@lucide/svelte/icons/landmark';
 
 	import { ACCOUNT_TYPE_LABELS, type Account } from '#lib/accounts.js';
+	import { formatCash } from '#lib/cash.js';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import RowActionsMenu from '#lib/components/RowActionsMenu.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
+	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageProps } from './$types';
+	import CashStartDialog from './cash-start-dialog.svelte';
 	import CreateAccountDialog from './create-account-dialog.svelte';
 	import EditAccountDialog from './edit-account-dialog.svelte';
 
@@ -19,6 +23,20 @@
 	let editOpen = $state(false);
 	let deleting = $state<Account | null>(null);
 	let deleteOpen = $state(false);
+	let cashStartAccount = $state<Account | null>(null);
+	let cashStartOpen = $state(false);
+	let clearing = $state<Account | null>(null);
+	let clearOpen = $state(false);
+
+	function startCashStart(account: Account) {
+		cashStartAccount = account;
+		cashStartOpen = true;
+	}
+
+	function startClear(account: Account) {
+		clearing = account;
+		clearOpen = true;
+	}
 
 	function startEdit(account: Account) {
 		editing = account;
@@ -63,6 +81,7 @@
 						<Table.Head>Name</Table.Head>
 						<Table.Head>Type</Table.Head>
 						<Table.Head>Base currency</Table.Head>
+						<Table.Head class="text-right">Cash</Table.Head>
 						<Table.Head class="w-12"><span class="sr-only">Actions</span></Table.Head>
 					</Table.Row>
 				</Table.Header>
@@ -72,11 +91,38 @@
 							<Table.Cell class="font-medium">{account.name}</Table.Cell>
 							<Table.Cell>{ACCOUNT_TYPE_LABELS[account.type]}</Table.Cell>
 							<Table.Cell>{account.baseCurrency}</Table.Cell>
+							<Table.Cell class="text-right tabular-nums">
+								{#if account.cash === null && account.cashStart}
+									<!-- A CAD Transaction in a USD Account has no USD rate to convert at. -->
+									<span class="text-muted-foreground text-sm">
+										Can't count: a CAD transaction in a USD account
+									</span>
+								{:else if account.cash === null}
+									<span class="text-muted-foreground">—</span>
+								{:else}
+									{@const figure = formatCash(account.cash)}
+									<span class={figure.belowZero ? 'text-destructive' : ''}>{figure.text}</span>
+									{#if account.cashStart}
+										<span class="text-muted-foreground block text-xs">
+											since {formatLocalTimestamp(account.cashStart.date)}
+										</span>
+									{/if}
+								{/if}
+							</Table.Cell>
 							<Table.Cell class="text-right">
 								<RowActionsMenu
 									onEdit={() => startEdit(account)}
 									onDelete={() => startDelete(account)}
-								/>
+								>
+									<DropdownMenu.Item onclick={() => startCashStart(account)}>
+										{account.cashStart ? 'Change cash start' : 'Set cash start'}
+									</DropdownMenu.Item>
+									{#if account.cashStart}
+										<DropdownMenu.Item onclick={() => startClear(account)}>
+											Clear cash start
+										</DropdownMenu.Item>
+									{/if}
+								</RowActionsMenu>
 							</Table.Cell>
 						</Table.Row>
 					{/each}
@@ -87,6 +133,17 @@
 </PageShell>
 
 <EditAccountDialog bind:open={editOpen} account={editing} />
+
+<CashStartDialog bind:open={cashStartOpen} account={cashStartAccount} today={data.today} />
+
+<ConfirmModal
+	bind:open={clearOpen}
+	title="Clear cash start"
+	message={`Stop counting cash for ${clearing?.name ?? 'this account'}? It will show no cash until you set a new cash start.`}
+	confirmButtonText="Clear"
+	id={clearing?.id}
+	actionUrl="?/clearCashStart"
+/>
 
 <ConfirmModal
 	bind:open={deleteOpen}

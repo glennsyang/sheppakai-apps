@@ -2,6 +2,7 @@ import { and, desc, eq, type SQL, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import type { TransactionValues } from '../../../transactions';
+import type { CashTransaction } from '../../holdings/cash';
 import type { HoldingTransaction } from '../../holdings/derive';
 import { getDb } from '../index';
 import type * as schema from '../schema';
@@ -88,6 +89,25 @@ export const transactionQueries = {
 		getDb()
 			.select(derivationColumns)
 			.from(investmentTransaction)
+			.where(eq(investmentTransaction.userId, userId))
+			.all(),
+
+	/** What Cash derivation needs, for the user's Transactions, with each Security's currency. */
+	forCashByUserId: (userId: string): CashTransaction[] =>
+		getDb()
+			.select({
+				accountId: investmentTransaction.accountId,
+				type: investmentTransaction.type,
+				date: investmentTransaction.date,
+				quantity: investmentTransaction.quantity,
+				price: investmentTransaction.price,
+				commission: investmentTransaction.commission,
+				amount: investmentTransaction.amount,
+				fxRate: investmentTransaction.fxRate,
+				currency: security.currency
+			})
+			.from(investmentTransaction)
+			.innerJoin(security, eq(security.id, investmentTransaction.securityId))
 			.where(eq(investmentTransaction.userId, userId))
 			.all(),
 

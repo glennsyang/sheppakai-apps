@@ -45,7 +45,7 @@
 		<Dialog.Header>
 			<Dialog.Title>Add account</Dialog.Title>
 			<Dialog.Description>
-				Base currency is a label only; values are always worked out in CAD.
+				Holdings are always valued in CAD; cash is counted in the base currency.
 			</Dialog.Description>
 		</Dialog.Header>
 

@@ -28,6 +28,7 @@
 		<div class="border-rule flex flex-col border-b-2 pb-6">
 			<PortfolioHead
 				valuation={data.valuation}
+				cash={data.cash}
 				dividendsThisYear={data.dividends.thisYear}
 				history={data.valueHistory}
 				today={data.today}

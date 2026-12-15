@@ -1,0 +1,79 @@
+import type { BaseCurrency, CashStart } from '#lib/accounts.js';
+import { dec, type Decimal, ZERO } from '#lib/decimal.js';
+import type { Currency } from '#lib/securities.js';
+
+import type { HoldingTransaction } from './derive';
+
+/** What Cash derivation needs from an Account. */
+export type CashAccount = {
+	id: string;
+	baseCurrency: BaseCurrency;
+	cashStart: CashStart | null;
+};
+
+/** What Cash derivation needs from a stored Transaction, with its Security's native currency. */
+export type CashTransaction = Pick<
+	HoldingTransaction,
+	'accountId' | 'type' | 'date' | 'quantity' | 'price' | 'commission' | 'amount' | 'fxRate'
+> & { currency: Currency };
+
+/**
+ * An Account's Cash in its base currency (glossary **Cash**, ADR 0003): the cash start's opening
+ * amount, plus Sells (proceeds after Commission) and Dividends (net), minus Buys (cost including
+ * Commission), each dated on or after the cash start. A USD Transaction in a CAD Account converts
+ * at its own FX rate (ADR 0001). Never refused below zero.
+ *
+ * `null` means no Cash to show, never $0: the Account has no cash start, or a CAD Transaction in a
+ * USD Account has no USD rate to convert at (its FX rate is CAD per CAD, so 1).
+ */
+export function deriveCash(account: CashAccount, transactions: CashTransaction[]): Decimal | null {
+	const start = account.cashStart;
+	if (!start) return null;
+	let cash = dec(start.amount);
+	for (const t of transactions) {
+		if (t.accountId !== account.id || t.date < start.date) continue;
+		const movement = cashMovement(t);
+		if (t.currency === account.baseCurrency) cash = cash.plus(movement);
+		else if (account.baseCurrency === 'CAD') cash = cash.plus(movement.times(t.fxRate));
+		else return null;
+	}
+	return cash;
+}
+
+/** What a Transaction adds to (or, negative, takes from) cash, in its Security's currency. */
+function cashMovement(t: CashTransaction): Decimal {
+	const gross = dec(t.quantity).times(t.price);
+	switch (t.type) {
+		case 'buy':
+			return gross.plus(t.commission).times(-1);
+		case 'sell':
+			return gross.minus(t.commission);
+		case 'dividend':
+			return dec(t.amount);
+	}
+}
+
+/**
+ * The dashboard's Cash total in CAD over the Accounts with a cash start, or `null` when none has
+ * one. A USD Account's Cash converts at the latest stored USD/CAD (`usdCad`); with none stored it
+ * is left out and counted in `awaitingUsdCad`. An Account whose Cash can't be worked out (`cash`
+ * null despite a cash start, see `deriveCash`) is left out and counted in `uncountable`, so the
+ * total never silently drops it.
+ */
+export function totalCashCad(
+	accounts: { baseCurrency: BaseCurrency; cashStart: CashStart | null; cash: Decimal | null }[],
+	usdCad: string | null
+): { totalCad: string; awaitingUsdCad: number; uncountable: number } | null {
+	const started = accounts.filter((a) => a.cashStart !== null);
+	if (started.length === 0) return null;
+	let total = ZERO;
+	let awaitingUsdCad = 0;
+	let uncountable = 0;
+	for (const { baseCurrency, cash } of started) {
+		if (cash === null) uncountable += 1;
+		else if (baseCurrency === 'CAD') total = total.plus(cash);
+		else if (usdCad === null) awaitingUsdCad += 1;
+		else total = total.plus(cash.times(usdCad));
+	}
+	return { totalCad: total.toString(), awaitingUsdCad, uncountable };
+}
