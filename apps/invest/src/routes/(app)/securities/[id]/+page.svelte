@@ -35,6 +35,9 @@
 	const cur = $derived(security.currency);
 	const armed = $derived(data.alerts.filter((a) => a.state === 'armed'));
 	const fired = $derived(data.alerts.filter((a) => a.state === 'fired'));
+	const couldBuyLine = $derived(
+		couldBuyText(data.couldBuy.chosen, data.couldBuy.shares, security.ticker)
+	);
 
 	let editing = $state<SplitRow | null>(null);
 	let dialogOpen = $state(false);
@@ -114,17 +117,8 @@
 			{#if data.couldBuy.accounts.length > 0}
 				<div class="ml-auto space-y-1 text-right">
 					<BuyWithPicker couldBuy={data.couldBuy} />
-					{#if data.couldBuy.chosen?.cash != null && data.couldBuy.shares !== null}
-						<p class="font-medium tabular-nums">
-							{couldBuyText(
-								{
-									cash: data.couldBuy.chosen.cash,
-									baseCurrency: data.couldBuy.chosen.baseCurrency
-								},
-								data.couldBuy.shares,
-								security.ticker
-							)}
-						</p>
+					{#if couldBuyLine}
+						<p class="font-medium tabular-nums">{couldBuyLine}</p>
 					{/if}
 				</div>
 			{/if}

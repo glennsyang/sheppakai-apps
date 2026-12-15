@@ -12,14 +12,26 @@ export function formatCash(cash: string): { text: string; belowZero: boolean } {
 }
 
 /**
- * What could I buy, as a sentence: "$25.00 buys 0.555555 XEQT". USD Cash says so, as the rest of
- * the app reads as CAD.
+ * An Account's Cash as shown (`formatCash`), naming USD so it never reads as CAD, as the rest of
+ * the app does.
+ */
+export function formatAccountCash(
+	cash: string,
+	baseCurrency: BaseCurrency
+): { text: string; belowZero: boolean } {
+	const shown = formatCash(cash);
+	return { ...shown, text: baseCurrency === 'USD' ? `${shown.text} USD` : shown.text };
+}
+
+/**
+ * What could I buy, as a sentence: "$25.00 buys 0.555555 XEQT". Takes the load's chosen Account
+ * and quantity as they come; `null` when either is missing.
  */
 export function couldBuyText(
-	chosen: { cash: string; baseCurrency: BaseCurrency },
-	shares: string,
+	chosen: { cash: string | null; baseCurrency: BaseCurrency } | null,
+	shares: string | null,
 	ticker: string
-): string {
-	const usd = chosen.baseCurrency === 'USD' ? ' USD' : '';
-	return `${formatCash(chosen.cash).text}${usd} buys ${shares} ${ticker}`;
+): string | null {
+	if (chosen?.cash == null || shares === null) return null;
+	return `${formatAccountCash(chosen.cash, chosen.baseCurrency).text} buys ${shares} ${ticker}`;
 }

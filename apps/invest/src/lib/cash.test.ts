@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { couldBuyText, formatCash } from './cash';
+import { couldBuyText, formatAccountCash, formatCash } from './cash';
 
 describe('formatCash', () => {
 	it.each([
@@ -10,6 +10,16 @@ describe('formatCash', () => {
 		['1234.565', { text: '$1,234.57', belowZero: false }]
 	])('shows %s as %o', (cash, expected) => {
 		expect(formatCash(cash)).toEqual(expected);
+	});
+});
+
+describe('formatAccountCash', () => {
+	it('shows CAD Cash as formatCash does', () => {
+		expect(formatAccountCash('-5', 'CAD')).toEqual({ text: '−$5.00', belowZero: true });
+	});
+
+	it('names USD Cash, so it never reads as CAD', () => {
+		expect(formatAccountCash('20', 'USD')).toEqual({ text: '$20.00 USD', belowZero: false });
 	});
 });
 
@@ -24,5 +34,11 @@ describe('couldBuyText', () => {
 		expect(couldBuyText({ cash: '20', baseCurrency: 'USD' }, '0.066666', 'VTI')).toBe(
 			'$20.00 USD buys 0.066666 VTI'
 		);
+	});
+
+	it('says nothing with no Account chosen, no Cash or no quantity', () => {
+		expect(couldBuyText(null, '1', 'VTI')).toBeNull();
+		expect(couldBuyText({ cash: null, baseCurrency: 'CAD' }, '1', 'VTI')).toBeNull();
+		expect(couldBuyText({ cash: '25', baseCurrency: 'CAD' }, null, 'VTI')).toBeNull();
 	});
 });

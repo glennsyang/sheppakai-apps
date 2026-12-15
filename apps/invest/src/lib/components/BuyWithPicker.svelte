@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 
 	import type { BaseCurrency } from '#lib/accounts.js';
-	import { formatCash } from '#lib/cash.js';
+	import { formatAccountCash } from '#lib/cash.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 
 	// What could I buy: picks the Account whose Cash the page counts shares with. The choice is the
@@ -45,10 +45,8 @@
 			</Select.Content>
 		</Select.Root>
 		{#if couldBuy.chosen?.cash != null}
-			{@const cash = formatCash(couldBuy.chosen.cash)}
-			<span class="tabular-nums {cash.belowZero ? 'text-destructive' : ''}">
-				{cash.text}{couldBuy.chosen.baseCurrency === 'USD' ? ' USD' : ''}
-			</span>
+			{@const cash = formatAccountCash(couldBuy.chosen.cash, couldBuy.chosen.baseCurrency)}
+			<span class="tabular-nums {cash.belowZero ? 'text-destructive' : ''}">{cash.text}</span>
 		{/if}
 	</div>
 {/if}
