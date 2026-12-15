@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatCash } from './cash';
+import { couldBuyText, formatCash } from './cash';
 
 describe('formatCash', () => {
 	it.each([
@@ -10,5 +10,19 @@ describe('formatCash', () => {
 		['1234.565', { text: '$1,234.57', belowZero: false }]
 	])('shows %s as %o', (cash, expected) => {
 		expect(formatCash(cash)).toEqual(expected);
+	});
+});
+
+describe('couldBuyText', () => {
+	it('says what the Cash buys', () => {
+		expect(couldBuyText({ cash: '25', baseCurrency: 'CAD' }, '0.555555', 'XEQT')).toBe(
+			'$25.00 buys 0.555555 XEQT'
+		);
+	});
+
+	it('names USD Cash, so it never reads as CAD', () => {
+		expect(couldBuyText({ cash: '20', baseCurrency: 'USD' }, '0.066666', 'VTI')).toBe(
+			'$20.00 USD buys 0.066666 VTI'
+		);
 	});
 });

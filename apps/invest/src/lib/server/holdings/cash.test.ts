@@ -7,6 +7,7 @@ import {
 	cashBefore,
 	type CashTransaction,
 	deriveCash,
+	sharesCashBuys,
 	totalCashCad
 } from './cash';
 
@@ -265,5 +266,51 @@ describe('totalCashCad', () => {
 			awaitingUsdCad: 0,
 			uncountable: 1
 		});
+	});
+});
+
+describe('sharesCashBuys', () => {
+	const cad = { currency: 'CAD', baseCurrency: 'CAD', usdCad: null } as const;
+
+	it('divides CAD Cash by a CAD close, to 6 dp rounded down', () => {
+		expect(sharesCashBuys({ ...cad, cash: dec(25), close: '45' })).toBe('0.555555');
+	});
+
+	it('converts CAD Cash to USD at the latest USD/CAD for a USD Security', () => {
+		// $100 CAD at 1.25 is $80 USD; at $30 that is 2.666666 shares.
+		expect(
+			sharesCashBuys({ ...cad, currency: 'USD', usdCad: '1.25', cash: dec(100), close: '30' })
+		).toBe('2.666666');
+	});
+
+	it('converts USD Cash to CAD at the latest USD/CAD for a CAD Security', () => {
+		// $10 USD at 1.4 is $14 CAD; at $3 that is 4.666666 shares.
+		expect(
+			sharesCashBuys({
+				cash: dec(10),
+				close: '3',
+				currency: 'CAD',
+				baseCurrency: 'USD',
+				usdCad: '1.4'
+			})
+		).toBe('4.666666');
+	});
+
+	it('shows nothing for a USD Security from a CAD Account with no USD/CAD stored', () => {
+		expect(sharesCashBuys({ ...cad, currency: 'USD', cash: dec(100), close: '30' })).toBeNull();
+	});
+
+	it('shows nothing while the Security has no close', () => {
+		expect(sharesCashBuys({ ...cad, cash: dec(25), close: null })).toBeNull();
+	});
+
+	it('shows nothing with no cash start, no Cash or Cash below zero', () => {
+		expect(sharesCashBuys({ ...cad, cash: null, close: '45' })).toBeNull();
+		expect(sharesCashBuys({ ...cad, cash: dec(0), close: '45' })).toBeNull();
+		expect(sharesCashBuys({ ...cad, cash: dec(-5), close: '45' })).toBeNull();
+	});
+
+	it('shows 0 when Cash is too little for a millionth of a share', () => {
+		expect(sharesCashBuys({ ...cad, cash: dec('0.0001'), close: '1000' })).toBe('0');
 	});
 });

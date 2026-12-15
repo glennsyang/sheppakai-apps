@@ -9,6 +9,7 @@ import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
 import { splitReviewActions } from '#lib/server/actions/split-actions.js';
 import { alertsFiredAtLatestRun } from '#lib/server/alerts.js';
+import { loadCouldBuy, NO_COULD_BUY } from '#lib/server/could-buy.js';
 import { alertQueries, securityQueries, splitQueries } from '#lib/server/db/queries/index.js';
 import { dividendsForUser } from '#lib/server/dividends.js';
 import {
@@ -22,14 +23,25 @@ import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
+/** The Watchlist tab's rows, each with the shares the chosen Account's Cash buys (`couldBuy`). */
+function watchlistWithCouldBuy(userId: string, today: string, url: URL) {
+	const { couldBuy, sharesFor } = loadCouldBuy(userId, url);
+	const watchlist = watchlistForUser(userId, today).map((entry) => ({
+		...entry,
+		couldBuy: sharesFor(entry.latestClose?.close ?? null, entry.currency)
+	}));
+	return { watchlist, couldBuy };
+}
+
 /**
  * The Watchlist tab's data, loaded apart from the holdings so one failing never hides the other.
- * `armedSecurityIds` (the bells on Holdings and Watchlist rows) comes with it.
+ * `armedSecurityIds` (the bells on Holdings and Watchlist rows) comes with it, and What could I
+ * buy for the Account picked in `url`.
  */
-async function loadWatchlist(userId: string, today: string) {
+async function loadWatchlist(userId: string, today: string, url: URL) {
 	try {
 		return {
-			watchlist: watchlistForUser(userId, today),
+			...watchlistWithCouldBuy(userId, today, url),
 			// The Watchlist dialog's choices, besides searching.
 			securities: await securityQueries.list(),
 			armedSecurityIds: [...alertQueries.armedSecurityIds()]
@@ -37,7 +49,8 @@ async function loadWatchlist(userId: string, today: string) {
 	} catch (error) {
 		logger.error('Failed to load the watchlist:', error, { userId });
 		return {
-			watchlist: [] as ReturnType<typeof watchlistForUser>,
+			watchlist: [] as ReturnType<typeof watchlistWithCouldBuy>['watchlist'],
+			couldBuy: NO_COULD_BUY,
 			securities: [],
 			armedSecurityIds: [] as string[],
 			watchlistError: 'Failed to load your watchlist. Please try refreshing the page.'
@@ -45,12 +58,12 @@ async function loadWatchlist(userId: string, today: string) {
 	}
 }
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = getUser(locals);
 	const today = todayInAppTimeZone();
 	const picker = await loadSecurityPicker();
 	const watchForm = await superValidate(zod4(createWatchSchema), { id: 'addWatch' });
-	const watch = await loadWatchlist(user.id, today);
+	const watch = await loadWatchlist(user.id, today, url);
 	try {
 		return {
 			...picker,

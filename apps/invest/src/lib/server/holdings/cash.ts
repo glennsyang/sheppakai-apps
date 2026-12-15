@@ -1,5 +1,5 @@
 import type { BaseCurrency, CashStart } from '#lib/accounts.js';
-import { dec, type Decimal, ZERO } from '#lib/decimal.js';
+import { dec, type Decimal, QUANTITY_DP, ZERO } from '#lib/decimal.js';
 import type { Currency } from '#lib/securities.js';
 import type { TransactionType } from '#lib/transactions.js';
 
@@ -109,4 +109,40 @@ export function totalCashCad(
 		else total = total.plus(cash.times(usdCad));
 	}
 	return { totalCad: total.toString(), awaitingUsdCad, uncountable };
+}
+
+/** What `sharesCashBuys` needs: an Account's Cash and a Security's latest close. */
+type CouldBuyInput = {
+	/** The Account's Cash in its base currency; `null` with no cash start. */
+	cash: Decimal | null;
+	/** The Security's latest close in its native currency; `null` awaiting a price. */
+	close: string | null;
+	/** The Security's native currency. */
+	currency: Currency;
+	baseCurrency: BaseCurrency;
+	/** The latest stored USD/CAD (CAD per USD); `null` with none stored. */
+	usdCad: string | null;
+};
+
+/**
+ * What could I buy: how many shares the Account's Cash buys at the Security's latest close,
+ * fractional to 6 dp rounded down (Commission assumed zero: Wealthsimple charges none). Cash in a
+ * different currency from the Security's converts at the latest USD/CAD. `null`, never `'0'`
+ * for want of data, when there is no close, no Cash, Cash ≤ 0, or no USD/CAD to convert at.
+ */
+export function sharesCashBuys({
+	cash,
+	close,
+	currency,
+	baseCurrency,
+	usdCad
+}: CouldBuyInput): string | null {
+	if (cash === null || cash.lte(0) || close === null || dec(close).lte(0)) return null;
+	let native = cash;
+	if (currency !== baseCurrency) {
+		if (usdCad === null || dec(usdCad).lte(0)) return null;
+		native = baseCurrency === 'CAD' ? cash.div(usdCad) : cash.times(usdCad);
+	}
+	// Rounding mode 0 is big.js's round down: a share Cash can't quite pay for is never shown.
+	return native.div(close).round(QUANTITY_DP, 0).toString();
 }

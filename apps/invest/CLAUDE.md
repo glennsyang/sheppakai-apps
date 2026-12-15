@@ -269,6 +269,14 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   start, dated before it, or when Cash can't be counted. Its edit form shows the Cash it set
   (`cashCorrectionTargetsForUser`, the list's `cashTo`; null once the cash start moves past it). A
   Transaction never changes kind on edit (Buy/Sell, Dividend and each Cash type are separate).
+- What could I buy: the pure `sharesCashBuys` (`holdings/cash.ts`) gives the shares an Account's
+  Cash buys at a Security's latest close, 6 dp rounded down, Commission zero, converting at the
+  latest USD/CAD when the currencies differ; `null` with no close, no cash start, Cash ≤ 0 or no
+  USD/CAD. `couldBuyForUser` (`holdings/index.ts`) picks the Account from the page's `?buyWith=`
+  (else the only one with Cash above zero, else none). Both the dashboard load (each Watchlist row's
+  `couldBuy`) and the Security page load (`couldBuy.shares`) call it through `loadCouldBuy`
+  (`src/lib/server/could-buy.ts`), which logs a failure and shows nothing rather than failing the
+  page. `#lib/components/BuyWithPicker.svelte` sets `buyWith` with `goto`, which reruns the load.
 
 ---
 

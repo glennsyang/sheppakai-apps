@@ -68,6 +68,7 @@
 			{:else}
 				<WatchlistTab
 					watchlist={data.watchlist}
+					couldBuy={data.couldBuy}
 					armedSecurityIds={data.armedSecurityIds}
 					watchForm={data.watchForm}
 					searchForm={data.searchForm}
