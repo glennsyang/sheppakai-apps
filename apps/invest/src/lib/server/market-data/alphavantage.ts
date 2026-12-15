@@ -4,6 +4,7 @@ import type { SecurityKey } from '#lib/securities.js';
 import { ourTicker, providerTicker } from './ticker-spelling';
 import type {
 	MarketDataAdapter,
+	MarketDataFailure,
 	MarketDataResult,
 	ProviderSearchResult,
 	ProviderSplit
@@ -18,8 +19,9 @@ import type {
 // suits a Backfill (which the seam only asks of the first provider anyway).
 //
 // Alpha Vantage answers HTTP 200 for its own errors, so the body decides: `Error Message` (an
-// unknown symbol) → `notSupported`; `Information` / `Note` → `rateLimited` (community reports of
-// the rate-limit body; not yet seen live). It accepted an invalid key with data when tested, so it
+// unknown symbol) → `notSupported`; `Information` / `Note` → `rateLimited` when it is the daily
+// limit, else `unavailable` (`noticeKind`; the wording is from community reports, not yet seen
+// live). It accepted an invalid key with data when tested, so it
 // never answers `authFailed`.
 
 const BASE_URL = 'https://www.alphavantage.co/query';
@@ -79,6 +81,21 @@ function weekdayBetween(from: string, oldest: string): boolean {
 	return false;
 }
 
+/** The per-second throttle: it passes, so the series is skipped but the run goes on. */
+const BURST_NOTICE = /per second|sparingly|spreading out/i;
+/** The daily allowance, spent until the next day. */
+const DAILY_LIMIT_NOTICE = /rate limit|per day|daily/i;
+
+/**
+ * An `Information` / `Note` body. Only the daily limit is `rateLimited` (every provider rate
+ * limited stops the Daily update); the per-second throttle and any other notice, such as a premium
+ * endpoint, are `unavailable`.
+ */
+function noticeKind(text: string): MarketDataFailure {
+	if (BURST_NOTICE.test(text)) return 'unavailable';
+	return DAILY_LIMIT_NOTICE.test(text) ? 'rateLimited' : 'unavailable';
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -126,8 +143,9 @@ export function createAlphaVantageAdapter({
 		}
 		const message = (key: string) => redact(String(body[key]));
 		if ('Error Message' in body) return { kind: 'notSupported', detail: message('Error Message') };
-		if ('Information' in body) return { kind: 'rateLimited', detail: message('Information') };
-		if ('Note' in body) return { kind: 'rateLimited', detail: message('Note') };
+		for (const key of ['Information', 'Note']) {
+			if (key in body) return { kind: noticeKind(String(body[key])), detail: message(key) };
+		}
 		return { kind: 'ok', value: body };
 	}
 

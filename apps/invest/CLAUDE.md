@@ -81,7 +81,8 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   a Backfill). Symbols: TSX → `TICKER.TRT`, US → the bare ticker, a share class with a hyphen both
   ways (`BRK.B` ↔ `BRK-B`, shared with EODHD in `ticker-spelling.ts`); search region `Toronto` → TSX
   (`.TRT` stripped), `United States` → US. It answers HTTP 200 for its own errors, so the body
-  decides: `Error Message` → `notSupported`, `Information` / `Note` → `rateLimited` (unconfirmed
+  decides: `Error Message` → `notSupported`, `Information` / `Note` → `rateLimited` only for the
+  daily limit, `unavailable` for the per-second throttle or any other notice (wording unconfirmed
   live). It can't detect a bad key, so never `authFailed`. Daily series are compact (last 100
   trading days): a catch-up that would miss a weekday before them is `notSupported`, never a gap
   (weekends don't count, as Alpha Vantage's USD/CAD has none). Split factors are decimals: whole →

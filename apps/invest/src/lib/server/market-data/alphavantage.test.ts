@@ -302,10 +302,20 @@ describe('Alpha Vantage adapter', () => {
 			expect(result.kind).toBe('notSupported');
 		});
 
+		// Community-reported wording; not yet seen live.
+		const DAILY_LIMIT =
+			'Thank you for using Alpha Vantage! Our standard API rate limit is 25 requests per day.';
+		const PER_SECOND =
+			'Thank you for using Alpha Vantage! Please consider spreading out your free API requests ' +
+			'more sparingly (1 request per second).';
+		const PREMIUM =
+			'Thank you for using Alpha Vantage! This is a premium endpoint. You may subscribe to any ' +
+			'of the premium plans to instantly unlock all premium endpoints.';
+
 		it.each(['Information', 'Note'])(
-			'answers rateLimited for an HTTP 200 body carrying %s, without leaking the key',
+			'answers rateLimited for an HTTP 200 body carrying the daily limit as %s, without leaking the key',
 			async (key) => {
-				const { av } = adapterFor({ body: { [key]: `Rate limit for key ${API_KEY}` } });
+				const { av } = adapterFor({ body: { [key]: `${DAILY_LIMIT} Key: ${API_KEY}` } });
 
 				const results = await Promise.all([
 					av.search('XEQT'),
@@ -318,6 +328,17 @@ describe('Alpha Vantage adapter', () => {
 				expect(JSON.stringify(results)).not.toContain(API_KEY);
 			}
 		);
+
+		it.each([
+			['the per-second throttle, which passes', PER_SECOND],
+			['any other notice, such as a premium endpoint', PREMIUM]
+		])('answers unavailable, not rateLimited, for %s', async (_, text) => {
+			const { av } = adapterFor({ body: { Information: text } });
+
+			const result = await av.getCloses(xeqt, '2026-12-03', '2026-12-09');
+
+			expect(result).toEqual({ kind: 'unavailable', detail: text });
+		});
 
 		it.each([
 			[429, 'rateLimited'],
