@@ -1,4 +1,5 @@
 import { ZERO } from '#lib/decimal.js';
+import type { Currency } from '#lib/securities.js';
 
 import { getDb } from '../db/index';
 import {
@@ -8,7 +9,7 @@ import {
 	splitQueries,
 	transactionQueries
 } from '../db/queries';
-import { cashBefore, deriveCash, totalCashCad } from './cash';
+import { cashBefore, deriveCash, sharesCashBuys, totalCashCad } from './cash';
 import { deriveStoredHoldings, type HoldingSplit } from './derive';
 import { valueHoldings } from './valuation';
 import { buildValueHistory } from './value-history';
@@ -134,6 +135,9 @@ export function realizedGainsForUser(userId: string): Map<string, RealizedRow> {
 	);
 }
 
+/** The latest stored USD/CAD (CAD per USD), or `null` with none stored. */
+const latestUsdCad = () => priceQueries.fxRates('USD').at(-1)?.rate ?? null;
+
 /** The user's Accounts with each one's Cash as a Decimal (`null` = no Cash shown, never $0). */
 function accountsWithCash(userId: string) {
 	const accounts = investmentAccountQueries.listByUserId(userId);
@@ -175,7 +179,43 @@ export function cashByAccountForUser(userId: string) {
 export function cashTotalForUser(userId: string) {
 	const accounts = accountsWithCash(userId);
 	const usdCad = accounts.some((a) => a.baseCurrency === 'USD' && a.cash !== null)
-		? (priceQueries.fxRates('USD').at(-1)?.rate ?? null)
+		? latestUsdCad()
 		: null;
 	return totalCashCad(accounts, usdCad);
+}
+
+/**
+ * What could I buy, for the user: the Accounts to choose from (those with a cash start), the
+ * chosen one, and `sharesFor`, the shares its Cash buys of a Security at a close (see
+ * `sharesCashBuys`). `chosenId` is the Account the user picked; when it names none of theirs with
+ * a cash start, the only Account with Cash above zero is chosen, or none when several have some.
+ */
+export function couldBuyForUser(userId: string, chosenId: string | null) {
+	const accounts = accountsWithCash(userId).filter((a) => a.cashStart !== null);
+	const withCash = accounts.filter((a) => a.cash !== null && a.cash.gt(0));
+	const chosen =
+		accounts.find((a) => a.id === chosenId) ?? (withCash.length === 1 ? withCash[0] : null);
+	const usdCad = chosen ? latestUsdCad() : null;
+	return {
+		couldBuy: {
+			accounts: accounts.map((a) => ({ id: a.id, name: a.name })),
+			chosen: chosen
+				? {
+						id: chosen.id,
+						baseCurrency: chosen.baseCurrency,
+						cash: chosen.cash?.toString() ?? null
+					}
+				: null
+		},
+		sharesFor: (close: string | null, currency: Currency) =>
+			chosen
+				? sharesCashBuys({
+						cash: chosen.cash,
+						close,
+						currency,
+						baseCurrency: chosen.baseCurrency,
+						usdCad
+					})
+				: null
+	};
 }

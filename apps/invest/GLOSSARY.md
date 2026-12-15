@@ -69,6 +69,11 @@ outside the portfolio. _Avoid_: Transfer, contribution
 **Cash correction**: A transaction that sets an account's cash to the amount the brokerage shows,
 recording the difference; earlier transactions are left as they are. _Avoid_: Adjustment
 
+**What could I buy**: How many shares (fractional, 6 dp, rounded down) one chosen account's cash
+buys of a security at its latest close, converted at the latest USD/CAD when their currencies
+differ. Nothing when the security has no close or the account no cash above zero. _Avoid_: Buying
+power, affordability
+
 **Reporting currency**: The single currency (CAD) the portfolio is rolled up and reported in.
 _Avoid_: Base currency (reserved for an account's own currency), home currency
 

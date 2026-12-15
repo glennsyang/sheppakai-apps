@@ -5,6 +5,8 @@
 	import { toast } from 'svelte-sonner';
 
 	import { ALERT_DIRECTION_LABELS } from '#lib/alerts.js';
+	import { couldBuyText } from '#lib/cash.js';
+	import BuyWithPicker from '#lib/components/BuyWithPicker.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import RowActionsMenu from '#lib/components/RowActionsMenu.svelte';
@@ -33,6 +35,9 @@
 	const cur = $derived(security.currency);
 	const armed = $derived(data.alerts.filter((a) => a.state === 'armed'));
 	const fired = $derived(data.alerts.filter((a) => a.state === 'fired'));
+	const couldBuyLine = $derived(
+		couldBuyText(data.couldBuy.chosen, data.couldBuy.shares, security.ticker)
+	);
 
 	let editing = $state<SplitRow | null>(null);
 	let dialogOpen = $state(false);
@@ -108,6 +113,14 @@
 				<p class="text-muted-foreground text-sm italic">
 					Awaiting price: the next daily update fetches its closes.
 				</p>
+			{/if}
+			{#if data.couldBuy.accounts.length > 0}
+				<div class="ml-auto space-y-1 text-right">
+					<BuyWithPicker couldBuy={data.couldBuy} />
+					{#if couldBuyLine}
+						<p class="font-medium tabular-nums">{couldBuyLine}</p>
+					{/if}
+				</div>
 			{/if}
 		</Card.Content>
 	</Card.Root>

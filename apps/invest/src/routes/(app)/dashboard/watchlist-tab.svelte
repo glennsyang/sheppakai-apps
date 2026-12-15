@@ -3,6 +3,7 @@
 	import EyeIcon from '@lucide/svelte/icons/eye';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 
+	import BuyWithPicker from '#lib/components/BuyWithPicker.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -16,11 +17,13 @@
 	import EditWatchDialog from './edit-watch-dialog.svelte';
 
 	// The dashboard's Watchlist tab: Security + name + bell, Close, Change since added + date
-	// added, Target price (with its distance from the close) and Note. Baseline and target are
-	// split-adjusted to the close's share terms, with a hint when a Split changed them.
+	// added, Target price (with its distance from the close), Could buy (the shares the picked
+	// Account's Cash buys at the close) and Note. Baseline and target are split-adjusted to the
+	// close's share terms, with a hint when a Split changed them.
 
 	let {
 		watchlist,
+		couldBuy,
 		armedSecurityIds,
 		watchForm,
 		searchForm,
@@ -28,7 +31,13 @@
 		securities
 	}: Pick<
 		PageData,
-		'watchlist' | 'armedSecurityIds' | 'watchForm' | 'searchForm' | 'callsLeft' | 'securities'
+		| 'watchlist'
+		| 'couldBuy'
+		| 'armedSecurityIds'
+		| 'watchForm'
+		| 'searchForm'
+		| 'callsLeft'
+		| 'securities'
 	> = $props();
 
 	type Row = (typeof watchlist)[number];
@@ -67,8 +76,9 @@
 </script>
 
 <div class="space-y-3">
-	<div class="flex justify-end">
-		<Button size="sm" onclick={() => (addOpen = true)}>
+	<div class="flex flex-wrap items-center justify-between gap-2">
+		<BuyWithPicker {couldBuy} />
+		<Button class="ml-auto" size="sm" onclick={() => (addOpen = true)}>
 			<PlusIcon class="size-4" aria-hidden="true" />
 			Add to watchlist
 		</Button>
@@ -93,6 +103,9 @@
 						<Table.Head class="text-right">Close</Table.Head>
 						<Table.Head class="text-right">Change since added</Table.Head>
 						<Table.Head class="text-right">Target price</Table.Head>
+						{#if couldBuy.chosen}
+							<Table.Head class="text-right">Could buy</Table.Head>
+						{/if}
 						<Table.Head>Note</Table.Head>
 						<Table.Head class="w-32"><span class="sr-only">Actions</span></Table.Head>
 					</Table.Row>
@@ -160,6 +173,16 @@
 									</div>
 								{/if}
 							</Table.Cell>
+							{#if couldBuy.chosen}
+								<Table.Cell class="text-right tabular-nums">
+									{#if row.couldBuy === null}
+										<span class="text-muted-foreground">—</span>
+									{:else}
+										{row.couldBuy}
+										<span class="text-muted-foreground text-xs">shares</span>
+									{/if}
+								</Table.Cell>
+							{/if}
 							<Table.Cell class="text-muted-foreground max-w-64 text-sm whitespace-normal">
 								{row.note ?? ''}
 							</Table.Cell>

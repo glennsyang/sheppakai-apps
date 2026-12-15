@@ -24,7 +24,8 @@ import {
 	investmentAccount,
 	investmentTransaction,
 	security,
-	securitySplit
+	securitySplit,
+	watchlistEntry
 } from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
@@ -34,12 +35,12 @@ import { actions, load } from './+page.server';
 type Loaded = Exclude<Awaited<ReturnType<typeof load>>, void>;
 
 // `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
-async function loadDashboard() {
+async function loadDashboard(search = '') {
 	const run = load as unknown as (e: unknown) => Promise<Loaded>;
 	return run({
 		locals: { user: TEST_USER },
-		request: new Request('https://invest.example.com/dashboard'),
-		url: new URL('https://invest.example.com/dashboard'),
+		request: new Request(`https://invest.example.com/dashboard${search}`),
+		url: new URL(`https://invest.example.com/dashboard${search}`),
 		route: { id: '/(app)/dashboard' }
 	});
 }
@@ -511,6 +512,71 @@ describe('alerts on the dashboard', () => {
 			})
 		]);
 		expect(data.armedSecurityIds).toEqual(['xeqt']);
+	});
+});
+
+describe('what could I buy on the watchlist', () => {
+	function setCashStart(id: string, date: string, amount: string) {
+		(state.db as ReturnType<typeof createTestDb>)
+			.update(investmentAccount)
+			.set({ cashStartDate: date, cashStartAmount: amount })
+			.where(sql`${investmentAccount.id} = ${id}`)
+			.run();
+	}
+
+	beforeEach(() => {
+		(state.db as ReturnType<typeof createTestDb>)
+			.insert(watchlistEntry)
+			.values(
+				['xeqt', 'vti', 'vfv'].map((securityId) => ({
+					userId: TEST_USER.id,
+					securityId,
+					addedDate: '2026-12-01'
+				}))
+			)
+			.run();
+	});
+
+	const couldBuyOf = (watchlist: { ticker: string; couldBuy: string | null }[]) =>
+		Object.fromEntries(watchlist.map((w) => [w.ticker, w.couldBuy]));
+
+	it('shows what the only Account with Cash buys, a USD Security at the latest USD/CAD', async () => {
+		setCashStart('tfsa', '2026-12-01', '25');
+
+		const loaded = await loadDashboard();
+
+		expect(loaded.couldBuy).toEqual({
+			accounts: [{ id: 'tfsa', name: 'TFSA' }],
+			chosen: { id: 'tfsa', baseCurrency: 'CAD', cash: '25' }
+		});
+		// $25 at XEQT's $33; $25 ÷ 1.41 = $17.730496 USD at VTI's $310; VFV has no close.
+		expect(couldBuyOf(loaded.watchlist)).toEqual({ VFV: null, VTI: '0.057195', XEQT: '0.757575' });
+	});
+
+	it('uses the Account picked, and shows nothing while none is', async () => {
+		setCashStart('tfsa', '2026-12-01', '25');
+		setCashStart('rrsp', '2026-12-01', '100');
+
+		// Two Accounts with Cash: none is pre-selected.
+		expect((await loadDashboard()).couldBuy.chosen).toBeNull();
+		// $100 USD at VTI's $310; × 1.41 = $141 CAD at XEQT's $33.
+		expect(couldBuyOf((await loadDashboard('?buyWith=rrsp')).watchlist)).toEqual({
+			VFV: null,
+			VTI: '0.32258',
+			XEQT: '4.272727'
+		});
+		expect(couldBuyOf((await loadDashboard('?buyWith=nope')).watchlist)).toEqual({
+			VFV: null,
+			VTI: null,
+			XEQT: null
+		});
+	});
+
+	it('shows nothing while the Account’s Cash is below zero', async () => {
+		setCashStart('tfsa', '2026-12-01', '25');
+		transaction({ accountId: 'tfsa', type: 'withdrawal', date: '2026-12-01', amount: '30' });
+
+		expect(couldBuyOf((await loadDashboard('?buyWith=tfsa')).watchlist).XEQT).toBeNull();
 	});
 });
 
