@@ -71,10 +71,10 @@ export default defineConfig({
 			],
 			reporter: ['text', 'lcov', 'html', 'json-summary', 'json'],
 			thresholds: {
-				statements: 40,
-				branches: 40,
-				functions: 40,
-				lines: 40
+				statements: 87,
+				branches: 84,
+				functions: 81,
+				lines: 87
 			}
 		},
 		reporters: process.env.GITHUB_ACTIONS ? ['default', 'github-actions'] : ['default']
