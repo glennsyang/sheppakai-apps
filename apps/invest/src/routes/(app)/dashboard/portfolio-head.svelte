@@ -84,8 +84,15 @@
 			{#if cash && cashFigure}
 				<span class={cashFigure.belowZero ? 'text-destructive' : 'text-muted-foreground'}>
 					Cash {cashFigure.text}
-					{#if cash.awaitingUsdCad > 0}
-						<span class="text-sm">({cash.awaitingUsdCad} awaiting USD/CAD, not included)</span>
+					{#if cash.awaitingUsdCad > 0 || cash.uncountable > 0}
+						<span class="text-sm">
+							({[
+								cash.awaitingUsdCad > 0 && `${cash.awaitingUsdCad} awaiting USD/CAD`,
+								cash.uncountable > 0 && `${cash.uncountable} can't be counted`
+							]
+								.filter(Boolean)
+								.join(', ')}, not included)
+						</span>
 					{/if}
 				</span>
 			{/if}

@@ -332,7 +332,39 @@ describe('clearCashStart', () => {
 	});
 });
 
-describe('updateAccount keeps the cash start', () => {
+describe('updateAccount and the cash start', () => {
+	it('refuses a base currency change while a cash start is set, with a 409 and a reason', async () => {
+		const account = await tfsaCad();
+		await post('setCashStart', { id: account.id, date: '2026-12-15', amount: '25' });
+
+		const result = await post('updateAccount', {
+			id: account.id,
+			name: 'TFSA',
+			type: 'tfsa',
+			baseCurrency: 'USD'
+		});
+
+		expect(result).toMatchObject({ status: 409, data: { form: { message: { type: 'error' } } } });
+		expect(result.data?.form.message?.text).toMatch(/clear the cash start/i);
+		expect(await loadAccounts()).toMatchObject([
+			{ baseCurrency: 'CAD', cashStart: { date: '2026-12-15', amount: '25' }, cash: '25' }
+		]);
+	});
+
+	it('changes the base currency of an Account with no cash start', async () => {
+		const account = await tfsaCad();
+
+		const result = await post('updateAccount', {
+			id: account.id,
+			name: 'TFSA',
+			type: 'tfsa',
+			baseCurrency: 'USD'
+		});
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await loadAccounts()).toMatchObject([{ baseCurrency: 'USD', cashStart: null }]);
+	});
+
 	it('leaves the cash start alone when the Account is renamed', async () => {
 		const account = await tfsaCad();
 		await post('setCashStart', { id: account.id, date: '2026-12-15', amount: '25' });

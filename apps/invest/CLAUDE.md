@@ -218,9 +218,11 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   Commission), each dated on or after the cash start. A USD Transaction in a CAD Account converts at
   its own FX rate; a CAD one in a USD Account has no USD rate, so that Account shows no Cash.
   `cashForUser` (`holdings/index.ts`) feeds the Accounts page and the dashboard's CAD total
-  (`totalCashCad`, a USD Account at the latest USD/CAD). Below zero is red (`formatCash`,
-  `#lib/cash.ts`), never refused: the Transaction write guard never looks at Cash, and Cash never
-  enters Cost, Average cost, Realized gain or Total return.
+  (`totalCashCad`, a USD Account at the latest USD/CAD; one awaiting USD/CAD or whose Cash can't be
+  worked out is left out and counted, never dropped silently). `updateAccount` refuses (409) a base
+  currency change while a cash start is set, as its opening amount is in the old currency. Below
+  zero is red (`formatCash`, `#lib/cash.ts`), never refused: the Transaction write guard never looks
+  at Cash, and Cash never enters Cost, Average cost, Realized gain or Total return.
 
 ---
 

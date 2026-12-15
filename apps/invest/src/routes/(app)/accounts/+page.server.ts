@@ -80,12 +80,31 @@ export const actions: Actions = {
 		if (!form.valid) return invalidForm(form);
 
 		const { id, ...values } = form.data;
-		return handleAccountWrite(form, () => investmentAccountQueries.update(user.id, id, values), {
-			loggerContext: 'Failed to update account',
-			fallbackMessage: 'Could not save that account. Please try again.',
-			successMessage: `${form.data.name} saved.`,
-			logFields: { userId: user.id, accountId: id }
-		});
+		let cashStartSet = false;
+		const result = await handleAccountWrite(
+			form,
+			async () => {
+				const outcome = await investmentAccountQueries.update(user.id, id, values);
+				cashStartSet = outcome === 'cashStartSet';
+				return outcome !== 'notFound';
+			},
+			{
+				loggerContext: 'Failed to update account',
+				fallbackMessage: 'Could not save that account. Please try again.',
+				successMessage: `${form.data.name} saved.`,
+				logFields: { userId: user.id, accountId: id }
+			}
+		);
+		if (!cashStartSet) return result;
+		// The cash start's opening amount is in the current base currency (ADR 0003).
+		return message(
+			form,
+			{
+				type: 'error',
+				text: 'This account has a cash start in its current currency. Clear the cash start first, then change the base currency.'
+			},
+			{ status: 409 }
+		);
 	}),
 	/** Sets or moves the cash start; Cash is then counted from it (ADR 0003). */
 	setCashStart: requireAuth(async ({ request }, user) => {

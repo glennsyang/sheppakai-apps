@@ -145,33 +145,55 @@ describe('deriveCash', () => {
 });
 
 describe('totalCashCad', () => {
-	it('is null when no Account has Cash', () => {
-		expect(totalCashCad([{ baseCurrency: 'CAD', cash: null }], '1.37')).toBeNull();
+	const start = { date: '2026-12-01', amount: '0' };
+
+	it('is null when no Account has a cash start', () => {
+		expect(totalCashCad([{ baseCurrency: 'CAD', cashStart: null, cash: null }], '1.37')).toBeNull();
 	});
 
 	it('adds CAD Cash, below-zero included, and USD Cash at the latest USD/CAD', () => {
 		expect(
 			totalCashCad(
 				[
-					{ baseCurrency: 'CAD', cash: dec('20.5') },
-					{ baseCurrency: 'CAD', cash: dec('-5') },
-					{ baseCurrency: 'CAD', cash: null },
-					{ baseCurrency: 'USD', cash: dec('10') }
+					{ baseCurrency: 'CAD', cashStart: start, cash: dec('20.5') },
+					{ baseCurrency: 'CAD', cashStart: start, cash: dec('-5') },
+					{ baseCurrency: 'CAD', cashStart: null, cash: null },
+					{ baseCurrency: 'USD', cashStart: start, cash: dec('10') }
 				],
 				'1.37'
 			)
-		).toEqual({ totalCad: '29.2', awaitingUsdCad: 0 });
+		).toEqual({ totalCad: '29.2', awaitingUsdCad: 0, uncountable: 0 });
 	});
 
 	it('leaves out USD Cash while there is no stored USD/CAD, and counts it', () => {
 		expect(
 			totalCashCad(
 				[
-					{ baseCurrency: 'CAD', cash: dec('20.5') },
-					{ baseCurrency: 'USD', cash: dec('10') }
+					{ baseCurrency: 'CAD', cashStart: start, cash: dec('20.5') },
+					{ baseCurrency: 'USD', cashStart: start, cash: dec('10') }
 				],
 				null
 			)
-		).toEqual({ totalCad: '20.5', awaitingUsdCad: 1 });
+		).toEqual({ totalCad: '20.5', awaitingUsdCad: 1, uncountable: 0 });
+	});
+
+	it('counts an Account with a cash start whose Cash can’t be worked out, never silently', () => {
+		expect(
+			totalCashCad(
+				[
+					{ baseCurrency: 'CAD', cashStart: start, cash: dec('20.5') },
+					{ baseCurrency: 'USD', cashStart: start, cash: null }
+				],
+				'1.37'
+			)
+		).toEqual({ totalCad: '20.5', awaitingUsdCad: 0, uncountable: 1 });
+	});
+
+	it('still shows a total when every Account with a cash start can’t be counted', () => {
+		expect(totalCashCad([{ baseCurrency: 'USD', cashStart: start, cash: null }], '1.37')).toEqual({
+			totalCad: '0',
+			awaitingUsdCad: 0,
+			uncountable: 1
+		});
 	});
 });

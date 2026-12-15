@@ -54,24 +54,26 @@ function cashMovement(t: CashTransaction): Decimal {
 }
 
 /**
- * The dashboard's Cash total in CAD over the Accounts' Cash (`null` = no Cash shown), or `null`
- * when no Account has Cash. A USD Account's Cash converts at the latest stored USD/CAD
- * (`usdCad`); with none stored it is left out and counted in `awaitingUsdCad`.
+ * The dashboard's Cash total in CAD over the Accounts with a cash start, or `null` when none has
+ * one. A USD Account's Cash converts at the latest stored USD/CAD (`usdCad`); with none stored it
+ * is left out and counted in `awaitingUsdCad`. An Account whose Cash can't be worked out (`cash`
+ * null despite a cash start, see `deriveCash`) is left out and counted in `uncountable`, so the
+ * total never silently drops it.
  */
 export function totalCashCad(
-	accounts: { baseCurrency: BaseCurrency; cash: Decimal | null }[],
+	accounts: { baseCurrency: BaseCurrency; cashStart: CashStart | null; cash: Decimal | null }[],
 	usdCad: string | null
-): { totalCad: string; awaitingUsdCad: number } | null {
-	const counted = accounts.filter(
-		(a): a is { baseCurrency: BaseCurrency; cash: Decimal } => a.cash !== null
-	);
-	if (counted.length === 0) return null;
+): { totalCad: string; awaitingUsdCad: number; uncountable: number } | null {
+	const started = accounts.filter((a) => a.cashStart !== null);
+	if (started.length === 0) return null;
 	let total = ZERO;
 	let awaitingUsdCad = 0;
-	for (const { baseCurrency, cash } of counted) {
-		if (baseCurrency === 'CAD') total = total.plus(cash);
+	let uncountable = 0;
+	for (const { baseCurrency, cash } of started) {
+		if (cash === null) uncountable += 1;
+		else if (baseCurrency === 'CAD') total = total.plus(cash);
 		else if (usdCad === null) awaitingUsdCad += 1;
 		else total = total.plus(cash.times(usdCad));
 	}
-	return { totalCad: total.toString(), awaitingUsdCad };
+	return { totalCad: total.toString(), awaitingUsdCad, uncountable };
 }

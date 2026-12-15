@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, or, sql } from 'drizzle-orm';
 
 import type { Account, AccountValues, CashStart } from '../../../accounts';
 import { getDb } from '../index';
@@ -46,13 +46,39 @@ export const investmentAccountQueries = {
 			.run();
 	},
 
-	/** Updates the user's Account; `false` when they have no Account with that id. */
-	update: async (userId: string, id: string, values: AccountValues) =>
-		getDb()
+	/**
+	 * Updates the user's Account: `notFound` when they have no Account with that id, and
+	 * `cashStartSet` (nothing changed) for a new base currency while a cash start is set, whose
+	 * opening amount is in the old one.
+	 */
+	update: async (
+		userId: string,
+		id: string,
+		values: AccountValues
+	): Promise<'updated' | 'notFound' | 'cashStartSet'> => {
+		const db = getDb();
+		const mine = and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId));
+		const changed = db
 			.update(investmentAccount)
 			.set(withUpdatedAt(values))
-			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
-			.run().changes > 0,
+			.where(
+				and(
+					mine,
+					or(
+						eq(investmentAccount.baseCurrency, values.baseCurrency),
+						isNull(investmentAccount.cashStartDate)
+					)
+				)
+			)
+			.run().changes;
+		if (changed > 0) return 'updated';
+		const exists = db
+			.select({ id: investmentAccount.id })
+			.from(investmentAccount)
+			.where(mine)
+			.get();
+		return exists ? 'cashStartSet' : 'notFound';
+	},
 
 	/**
 	 * Sets (or with `null` clears) the user's Account's cash start; `false` when they have no
