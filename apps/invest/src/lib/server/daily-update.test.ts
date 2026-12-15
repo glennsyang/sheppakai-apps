@@ -1091,7 +1091,11 @@ describe('Alpha Vantage as the fallback in the Daily update', () => {
 					{ name: 'eodhd', adapter: eodhd, dailyLimit: 20 },
 					{
 						name: 'alphavantage',
-						adapter: createAlphaVantageAdapter({ apiKey: 'av-key', fetch: alphaVantageFetch }),
+						adapter: createAlphaVantageAdapter({
+							apiKey: 'av-key',
+							fetch: alphaVantageFetch,
+							minIntervalMs: 0
+						}),
 						dailyLimit: 25
 					}
 				],

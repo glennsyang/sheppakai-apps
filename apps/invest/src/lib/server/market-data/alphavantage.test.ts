@@ -34,7 +34,7 @@ function fakeFetch(reply: Reply) {
 
 function adapterFor(reply: Reply) {
 	const { fetch, urls } = fakeFetch(reply);
-	return { av: createAlphaVantageAdapter({ apiKey: API_KEY, fetch }), urls };
+	return { av: createAlphaVantageAdapter({ apiKey: API_KEY, fetch, minIntervalMs: 0 }), urls };
 }
 
 describe('Alpha Vantage adapter', () => {
@@ -369,6 +369,49 @@ describe('Alpha Vantage adapter', () => {
 			const { av } = adapterFor({ body });
 
 			expect((await av.getCloses(xeqt, '2026-12-03', '2026-12-09')).kind).toBe('unavailable');
+		});
+	});
+
+	describe('pacing', () => {
+		/** A clock that only moves when the adapter waits, or when the test says. */
+		function pacedAdapter() {
+			let clock = 0;
+			const waits: number[] = [];
+			const { fetch, urls } = fakeFetch({ body: dailyXeqt });
+			const av = createAlphaVantageAdapter({
+				apiKey: API_KEY,
+				fetch,
+				now: () => clock,
+				wait: async (ms) => {
+					waits.push(ms);
+					clock += ms;
+				}
+			});
+			return { av, urls, waits, advance: (ms: number) => (clock += ms) };
+		}
+		const xeqt = { ticker: 'XEQT', market: 'TSX' } as const;
+
+		it('spaces calls at least 1.2 s apart, so the per-second throttle never answers', async () => {
+			const { av, urls, waits } = pacedAdapter();
+
+			await Promise.all([
+				av.getCloses(xeqt, '2026-12-03', '2026-12-09'),
+				av.getFxRates('USD', 'CAD', '2026-12-03', '2026-12-09'),
+				av.search('XEQT')
+			]);
+
+			expect(urls).toHaveLength(3);
+			expect(waits).toEqual([1200, 1200]);
+		});
+
+		it('doesn’t wait when the last call was long enough ago', async () => {
+			const { av, waits, advance } = pacedAdapter();
+
+			await av.getCloses(xeqt, '2026-12-03', '2026-12-09');
+			advance(5000);
+			await av.getCloses(xeqt, '2026-12-03', '2026-12-09');
+
+			expect(waits).toEqual([]);
 		});
 	});
 });

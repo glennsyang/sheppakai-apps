@@ -28,6 +28,9 @@ const BASE_URL = 'https://www.alphavantage.co/query';
 
 const TIMEOUT_MS = 15_000;
 
+/** The free plan throttles more than one request a second; a margin on top. */
+const MIN_INTERVAL_MS = 1200;
+
 /** What `outputsize=compact` serves: a series this long may have been cut short. */
 const COMPACT_ROWS = 100;
 
@@ -59,6 +62,11 @@ type AlphaVantageOptions = {
 	apiKey: string;
 	/** Injected for tests; defaults to the global `fetch`. */
 	fetch?: typeof globalThis.fetch;
+	/** Least time between two calls' starts; tests pass 0. */
+	minIntervalMs?: number;
+	/** Injected for tests: the clock (ms) and the pause between calls. */
+	now?: () => number;
+	wait?: (ms: number) => Promise<void>;
 };
 
 /** `SHOP` + `TSX` → `SHOP.TRT`; `BRK.B` + `US` → `BRK-B`. */
@@ -102,8 +110,28 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 export function createAlphaVantageAdapter({
 	apiKey,
-	fetch = globalThis.fetch
+	fetch = globalThis.fetch,
+	minIntervalMs = MIN_INTERVAL_MS,
+	now = Date.now,
+	wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 }: AlphaVantageOptions): MarketDataAdapter {
+	/**
+	 * Calls take turns, each starting at least `minIntervalMs` after the one before, so the
+	 * per-second throttle never answers in place of data. The Daily update calls back to back.
+	 */
+	let lastStart = Number.NEGATIVE_INFINITY;
+	let turns: Promise<void> = Promise.resolve();
+	function nextTurn(): Promise<void> {
+		const turn = turns.then(async () => {
+			const delay = lastStart + minIntervalMs - now();
+			if (delay > 0) await wait(delay);
+			lastStart = now();
+		});
+		// A failed turn must not hold up the ones after it.
+		turns = turn.catch(() => {});
+		return turn;
+	}
+
 	/** Never let the key reach a `detail`: details are logged and can end up in Sentry. */
 	const redact = (text: string) => text.replaceAll(apiKey, '***');
 
@@ -118,6 +146,7 @@ export function createAlphaVantageAdapter({
 		// Alpha Vantage only takes the key as a query param; `redact` keeps it out of `detail`s.
 		url.searchParams.set('apikey', apiKey);
 
+		await nextTurn();
 		let response: Response;
 		try {
 			response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
