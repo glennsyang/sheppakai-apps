@@ -126,7 +126,7 @@ export function suggestPreset(
 	amounts: PresetAmounts
 ): PresetType | null {
 	if (!budget) return null;
-	if (budget.presetType) return budget.presetType as PresetType;
+	if (budget.presetType) return budget.presetType;
 
 	const { amount } = budget;
 	if (amount === amounts.lastMonthSpent && amounts.lastMonthSpent > 0) return 'lastMonth';

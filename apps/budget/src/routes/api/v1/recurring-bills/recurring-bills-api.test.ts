@@ -44,7 +44,7 @@ describe('GET /api/v1/recurring-bills', () => {
 	it('lists active recurring bills', async () => {
 		mockFindActive.mockResolvedValue([bill]);
 
-		const response = await call(GET as Handler, '/api/v1/recurring-bills');
+		const response = await call(GET, '/api/v1/recurring-bills');
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ data: [bill] });
@@ -57,7 +57,7 @@ describe('PATCH /api/v1/recurring-bills/[id]', () => {
 		mockMarkPaid.mockResolvedValue({ ...bill, paid: true });
 
 		const response = await call(
-			PATCH as Handler,
+			PATCH,
 			'/api/v1/recurring-bills/rb1',
 			{
 				method: 'PATCH',

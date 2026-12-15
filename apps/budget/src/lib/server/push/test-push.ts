@@ -24,8 +24,12 @@ export interface SentPush {
 
 const silentLogger = { info() {}, warn() {}, error() {} };
 
-export function testPushModule(getDb: () => unknown, sent: SentPush[]) {
-	const db = () => getDb() as TestDb;
+export function testPushModule(getDb: () => TestDb | undefined, sent: SentPush[]) {
+	const db = (): TestDb => {
+		const current = getDb();
+		if (!current) throw new Error('testPushModule: test database not set');
+		return current;
+	};
 	const transport: PushTransport = {
 		async send(subscription, payload, options) {
 			sent.push({

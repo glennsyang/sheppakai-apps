@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createProfileActions, type ProfileActionsDeps } from './profile-actions';
+import { createProfileActions } from './profile-actions';
 
 const api = {
 	updateUser: vi.fn<(ctx: unknown) => Promise<unknown>>(),
@@ -13,7 +13,7 @@ const logger = {
 };
 
 const actions = createProfileActions({
-	auth: { api } as unknown as ProfileActionsDeps['auth'],
+	auth: { api },
 	sendPasswordChangedEmail,
 	getErrorMessage: (_error, fallback) => fallback,
 	logger

@@ -66,7 +66,7 @@ function fakeAuth(lookup: typeof session | null = session) {
 		handler: vi.fn<ServerHandleAuth['handler']>(),
 		options: {},
 		api: {
-			getSession: vi.fn<ServerHandleAuth['api']['getSession']>().mockResolvedValue(lookup as never),
+			getSession: vi.fn<ServerHandleAuth['api']['getSession']>().mockResolvedValue(lookup),
 			revokeSession: vi.fn<ServerHandleAuth['api']['revokeSession']>().mockResolvedValue(undefined)
 		}
 	} satisfies ServerHandleAuth;

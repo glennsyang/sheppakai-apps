@@ -86,9 +86,10 @@ export const load: PageServerLoad = async ({ url }) => {
 		};
 	} catch (error) {
 		logger.error('Failed to load budget:', error);
+		const presets: Record<string, CategoryPresets> = {};
 		return {
 			budget: [],
-			presets: {} as Record<string, CategoryPresets>,
+			presets,
 			historicalBudgets: [],
 			historicalExpenses: [],
 			last12Months,

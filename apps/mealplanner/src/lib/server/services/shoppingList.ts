@@ -29,7 +29,7 @@ function rowToItem(row: Row): ShoppingListItem {
 }
 
 function aisleRank(aisle: string): number {
-	const index = AISLES.indexOf(aisle as (typeof AISLES)[number]);
+	const index = AISLES.findIndex((a) => a === aisle);
 	return index === -1 ? AISLES.length : index;
 }
 
