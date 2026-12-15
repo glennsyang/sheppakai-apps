@@ -106,15 +106,66 @@ describe('planImport', () => {
 		const result = plan(DRIP, snapshot());
 
 		expect(result.accounts).toEqual([
-			{ externalAccountId: WS_ID, name: 'TFSA', accountId: 'acc-tfsa' }
+			{ externalAccountId: WS_ID, name: 'TFSA', accountId: 'acc-tfsa', linked: true }
 		]);
 	});
 
 	it('leaves rows of a Wealthsimple account with no link without an Account', () => {
 		const result = plan(DRIP, snapshot({ links: [] }));
 
-		expect(result.accounts).toEqual([{ externalAccountId: WS_ID, name: 'TFSA', accountId: null }]);
+		expect(result.accounts).toEqual([
+			{ externalAccountId: WS_ID, name: 'TFSA', accountId: null, linked: false }
+		]);
 		expect(result.rows.every((r) => r.status === 'new' && r.values.accountId === null)).toBe(true);
+	});
+
+	it('uses an Account chosen in the preview without calling it linked', () => {
+		const result = plan(
+			DRIP,
+			snapshot({ links: [], chosen: [{ externalAccountId: WS_ID, accountId: 'acc-tfsa' }] })
+		);
+
+		expect(result.accounts).toEqual([
+			{ externalAccountId: WS_ID, name: 'TFSA', accountId: 'acc-tfsa', linked: false }
+		]);
+		expect(result.rows.every((r) => r.status === 'new' && r.values.accountId === 'acc-tfsa')).toBe(
+			true
+		);
+	});
+
+	it('keeps a stored link over a different choice', () => {
+		const result = plan(DRIP, snapshot({ chosen: [{ externalAccountId: WS_ID, accountId: 'x' }] }));
+
+		expect(result.accounts[0]).toMatchObject({ accountId: 'acc-tfsa', linked: true });
+	});
+
+	it('does not ask to link an account whose rows are all skipped', () => {
+		const deposit =
+			'2026-02-02,10:00:00,,WS0000002CAD,Cash,Cash,Deposit,-,Contribution,,,,CAD,,,,100';
+
+		const result = plan([DRIP, deposit].join('\n'), snapshot());
+
+		expect(result.accounts.map((a) => a.externalAccountId)).toEqual([WS_ID]);
+	});
+
+	it('skips a negative Dividend rather than flipping its sign', () => {
+		const reversal =
+			'2026-02-02,21:00:00,,WS0000001CAD,TFSA,TFSA,Dividend,-,' +
+			'"XEQT - Dividend reversal",,XEQT,iShares,CAD,-1.85,,,-1.85';
+
+		const [only] = plan([HEADER, reversal].join('\n'), snapshot()).rows;
+
+		expect(only.status).toBe('skipped');
+	});
+
+	it('skips a Buy with a negative quantity', () => {
+		const row =
+			'2026-02-02,10:00:00,2026-02-03,WS0000001CAD,TFSA,TFSA,Trade,BUY,' +
+			'XEQT - Bought,LONG,XEQT,iShares,CAD,-1,40,0,-40';
+
+		const [only] = plan([HEADER, row].join('\n'), snapshot()).rows;
+
+		expect(only.status).toBe('skipped');
 	});
 
 	it('ignores a link to an Account that is not the user’s', () => {

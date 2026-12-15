@@ -130,6 +130,19 @@ describe('confirmImport', () => {
 		expect(transactionCount()).toBe(4);
 	});
 
+	it('imports without linking an account that has nothing to import', () => {
+		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
+		const deposit =
+			'2026-02-02,10:00:00,,WS0000002CAD,Cash,Cash,Deposit,-,Contribution,,,,CAD,,,,100';
+
+		const result = confirmImport(TEST_USER.id, [DRIP, deposit].join('\n'), LINK, OPTIONS);
+
+		expect(result).toEqual({ ok: true, added: 24, recorded: 0, skipped: 1 });
+		expect(brokerageAccountLinkQueries.listForUser(db(), TEST_USER.id, 'wealthsimple')).toEqual(
+			LINK
+		);
+	});
+
 	it('refuses while a Wealthsimple account has no link', () => {
 		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
 

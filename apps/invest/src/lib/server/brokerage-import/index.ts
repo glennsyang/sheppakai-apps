@@ -26,12 +26,9 @@ type ImportCounts = { added: number; recorded: number; skipped: number };
 
 /** The user's records as the plan needs them; `chosen` links fill in unlinked accounts. */
 function loadSnapshot(db: SyncDb, userId: string, chosen: ChosenLink[]): ImportSnapshot {
-	const stored = brokerageAccountLinkQueries.listForUser(db, userId, 'wealthsimple');
-	const extra = chosen.filter(
-		(c) => !stored.some((s) => s.externalAccountId === c.externalAccountId)
-	);
 	return {
-		links: [...stored, ...extra],
+		links: brokerageAccountLinkQueries.listForUser(db, userId, 'wealthsimple'),
+		chosen,
 		accounts: investmentAccountQueries.listByUserId(userId),
 		securities: securityQueries.all(db),
 		// Every user's: an Account belongs to one user, so another's never matches.
@@ -89,8 +86,9 @@ function applyImport(
 	const refused = checkHoldings(db, userId, [], added, maxTracked);
 	if (refused && !refused.ok) return refused;
 
+	// Only new links: a stored one is never changed here.
 	for (const account of plan.accounts) {
-		if (account.accountId === null) continue;
+		if (account.accountId === null || account.linked) continue;
 		brokerageAccountLinkQueries.insert(db, userId, 'wealthsimple', {
 			externalAccountId: account.externalAccountId,
 			accountId: account.accountId

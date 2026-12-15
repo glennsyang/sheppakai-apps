@@ -195,7 +195,7 @@
 									<Label for="import-link-{i}" class="sm:w-60">
 										Wealthsimple {exported?.name ?? ''}
 									</Label>
-									{#if exported?.accountId}
+									{#if exported?.linked && exported.accountId}
 										<!-- Linked by an earlier import: the link is kept as it is. -->
 										<p id="import-link-{i}" class="text-sm">
 											{accountName(exported.accountId) ?? 'Linked'}

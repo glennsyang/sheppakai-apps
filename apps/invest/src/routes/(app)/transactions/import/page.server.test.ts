@@ -63,7 +63,7 @@ describe('preview', () => {
 		expect(result.csv).toBe(DRIP);
 		expect(result.preview?.rows).toHaveLength(24);
 		expect(result.preview?.accounts).toEqual([
-			{ externalAccountId: 'WS0000001CAD', name: 'TFSA', accountId: null }
+			{ externalAccountId: 'WS0000001CAD', name: 'TFSA', accountId: null, linked: false }
 		]);
 		// Only XEQT is a Security here: MFC and POW rows are skipped, not dropped.
 		expect(result.preview?.rows.filter((r) => r.status === 'skipped')).toHaveLength(16);

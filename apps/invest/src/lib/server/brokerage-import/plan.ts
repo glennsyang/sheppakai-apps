@@ -23,16 +23,31 @@ type RecordedTransaction = {
 	amount: string;
 };
 
-/** What's recorded, as the plan needs it. `links` are the broker account ids already linked. */
+/** A Wealthsimple account id and the Account its rows go into. */
+type AccountLink = { externalAccountId: string; accountId: string };
+
+/**
+ * What's recorded, as the plan needs it. `links` are the stored ones; `chosen` are picked in the
+ * preview for accounts with no stored link, and are only stored once an import is confirmed.
+ */
 export type ImportSnapshot = {
-	links: { externalAccountId: string; accountId: string }[];
+	links: AccountLink[];
+	chosen?: AccountLink[];
 	accounts: { id: string; name: string }[];
 	securities: { id: string; ticker: string; market: Market; currency: Currency }[];
 	transactions: RecordedTransaction[];
 };
 
-/** A Wealthsimple account seen in the export, and the Account it's linked to (or `null`). */
-type ExportAccount = { externalAccountId: string; name: string; accountId: string | null };
+/**
+ * A Wealthsimple account with rows to import, and the Account they go into (`null` until one is
+ * chosen). `linked` when that comes from a stored link rather than a choice in this preview.
+ */
+type ExportAccount = {
+	externalAccountId: string;
+	name: string;
+	accountId: string | null;
+	linked: boolean;
+};
 
 /** A row to add: a Transaction's values, with its Account still `null` while unlinked. */
 type ImportValues = Omit<TransactionValues, 'accountId' | 'securityId' | 'type'> & {
@@ -113,12 +128,22 @@ function parseCsv(text: string): string[][] {
 	return rows.filter((r) => r.some((f) => f.trim() !== ''));
 }
 
-/** A non-negative decimal from the export, canonical, at most `dp` places; `null` if not one. */
-function decimal(value: string, dp: number, { allowBlank = false } = {}): string | null {
+/**
+ * A decimal from the export, canonical, rounded to `dp` places; `null` if it isn't one or is
+ * negative (a reversal or correction, never a Buy or Dividend). `unsigned` takes the size of a
+ * figure whose sign Wealthsimple doesn't fix (commission).
+ */
+function decimal(
+	value: string,
+	dp: number,
+	{ allowBlank = false, unsigned = false } = {}
+): string | null {
 	const trimmed = value.trim();
 	if (trimmed === '') return allowBlank ? '0' : null;
 	if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(trimmed)) return null;
-	return dec(trimmed).abs().round(dp).toString();
+	const parsed = dec(trimmed);
+	if (parsed.lt(0) && !unsigned) return null;
+	return parsed.abs().round(dp).toString();
 }
 
 /** The fingerprint of a Buy, Sell or Dividend: Account, date, type, Security, quantity, cash. */
@@ -187,7 +212,7 @@ function toValues(
 	}
 	const quantity = decimal(row.quantity, QUANTITY_DP);
 	const price = decimal(row.unit_price, PRICE_DP);
-	const commission = decimal(row.commission, PRICE_DP, { allowBlank: true });
+	const commission = decimal(row.commission, PRICE_DP, { allowBlank: true, unsigned: true });
 	if (quantity === null || price === null || commission === null || !dec(quantity).gt(0)) {
 		return { reason: "Its quantity or price can't be read." };
 	}
@@ -206,14 +231,18 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 	) as ExportRow[];
 
 	const mine = new Set(snapshot.accounts.map((a) => a.id));
+	const linkFor = (links: AccountLink[] | undefined, externalAccountId: string) =>
+		links?.find((l) => l.externalAccountId === externalAccountId && mine.has(l.accountId))
+			?.accountId;
 	const accounts: ExportAccount[] = [];
 	for (const row of rows) {
 		if (accounts.some((a) => a.externalAccountId === row.account_id)) continue;
-		const link = snapshot.links.find((l) => l.externalAccountId === row.account_id);
+		const stored = linkFor(snapshot.links, row.account_id);
 		accounts.push({
 			externalAccountId: row.account_id,
 			name: row.account_name,
-			accountId: link && mine.has(link.accountId) ? link.accountId : null
+			accountId: stored ?? linkFor(snapshot.chosen, row.account_id) ?? null,
+			linked: stored !== undefined
 		});
 	}
 
@@ -246,5 +275,9 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 		return { ...base, status: 'new', values };
 	});
 
-	return { accounts, rows: planned };
+	// An account whose rows are all skipped needs no link: nothing of it is imported.
+	const importing = new Set(
+		planned.flatMap((r, i) => (r.status === 'skipped' ? [] : [rows[i].account_id]))
+	);
+	return { accounts: accounts.filter((a) => importing.has(a.externalAccountId)), rows: planned };
 }

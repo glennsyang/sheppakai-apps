@@ -292,12 +292,15 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   commission or the Dividend amount) is `recorded`; each recorded Transaction absorbs one row.
   Sells, cash moves, USD rows, unknown Securities and other types are `skipped` for now (#564,
   #565).
-- `brokerage_account_link` (migration 0014) maps a Wealthsimple account id to an Account, stored on
-  the first confirmed import. `confirmImport` plans again and runs `applyImport` in one database
-  transaction: refused (nothing saved, links included) while an account is unlinked or when the new
-  rows together fail `checkHoldings` (below zero, Dividend with no prior Buy, Tracked securities
-  cap). The upload is read in memory only; the confirm step posts the text back (superforms
-  `dataType: 'json'`). Tests use the anonymised fixture `fixtures/wealthsimple-drip.csv`.
+- `brokerage_account_link` (migration 0014) maps a Wealthsimple account id to an Account. The
+  preview lists only accounts with rows to import; a stored link (`linked`) is shown, never changed,
+  and one picked in the preview (`chosen`) is stored only when the import is confirmed. Negative
+  quantities and amounts (reversals) are skipped, never sign-flipped. `confirmImport` plans again
+  and runs `applyImport` in one database transaction: refused (nothing saved, links included) while
+  a listed account is unlinked or when the new rows together fail `checkHoldings` (below zero,
+  Dividend with no prior Buy, Tracked securities cap). The upload is read in memory only; the
+  confirm step posts the text back (superforms `dataType: 'json'`). Tests use the anonymised fixture
+  `fixtures/wealthsimple-drip.csv`.
 
 ---
 
