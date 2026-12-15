@@ -66,7 +66,8 @@ export const investmentAccountQueries = {
 					mine,
 					or(
 						eq(investmentAccount.baseCurrency, values.baseCurrency),
-						isNull(investmentAccount.cashStartDate)
+						// Cleared only when both columns are: a lone amount is still in the old currency.
+						and(isNull(investmentAccount.cashStartDate), isNull(investmentAccount.cashStartAmount))
 					)
 				)
 			)

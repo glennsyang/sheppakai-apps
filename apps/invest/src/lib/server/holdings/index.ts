@@ -137,8 +137,9 @@ export function realizedGainsForUser(userId: string): Map<string, RealizedRow> {
 /** The user's Accounts with each one's Cash as a Decimal (`null` = no Cash shown, never $0). */
 function accountsWithCash(userId: string) {
 	const accounts = investmentAccountQueries.listByUserId(userId);
-	const transactions = transactionQueries.forCashByUserId(userId);
-	return accounts.map((a) => ({ ...a, cash: deriveCash(a, transactions) }));
+	// Grouped once, so each Account's derivation sees only its own Transactions.
+	const byAccount = Map.groupBy(transactionQueries.forCashByUserId(userId), (t) => t.accountId);
+	return accounts.map((a) => ({ ...a, cash: deriveCash(a, byAccount.get(a.id) ?? []) }));
 }
 
 /** The user's Accounts (by name), each with its Cash in its base currency. See `cash.ts`. */

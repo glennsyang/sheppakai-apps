@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ db: undefined as unknown }));
@@ -11,7 +12,12 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
-import { investmentTransaction, security, user as userTable } from '#lib/server/db/schema/index.js';
+import {
+	investmentAccount,
+	investmentTransaction,
+	security,
+	user as userTable
+} from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
 
@@ -349,6 +355,26 @@ describe('updateAccount and the cash start', () => {
 		expect(await loadAccounts()).toMatchObject([
 			{ baseCurrency: 'CAD', cashStart: { date: '2026-12-15', amount: '25' }, cash: '25' }
 		]);
+	});
+
+	it('refuses a base currency change while either cash start column is still set', async () => {
+		const account = await tfsaCad();
+		// A half-cleared cash start (by hand, or older data): the amount is still in CAD.
+		(state.db as ReturnType<typeof createTestDb>)
+			.update(investmentAccount)
+			.set({ cashStartAmount: '25' })
+			.where(eq(investmentAccount.id, account.id))
+			.run();
+
+		const result = await post('updateAccount', {
+			id: account.id,
+			name: 'TFSA',
+			type: 'tfsa',
+			baseCurrency: 'USD'
+		});
+
+		expect(result).toMatchObject({ status: 409 });
+		expect(await loadAccounts()).toMatchObject([{ baseCurrency: 'CAD' }]);
 	});
 
 	it('changes the base currency of an Account with no cash start', async () => {
