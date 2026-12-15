@@ -21,9 +21,9 @@ markets is two securities. _Avoid_: Stock (when ETFs are included), ticker, symb
 **Market**: The exchange group a security is listed on: TSX or US. Fixes the security's native
 currency. _Avoid_: Exchange (when meaning NYSE vs NASDAQ), MIC, venue
 
-**Transaction**: A dated event in an account that changes a holding or records income: a buy, a
-sell, or a dividend. Nothing else; there is no cash balance, deposit, withdrawal, or transfer
-between accounts. _Avoid_: Trade, order
+**Transaction**: A dated event in an account that changes a holding, records income or moves cash: a
+buy, a sell, a dividend, a deposit, a withdrawal or a cash correction. There is no transfer between
+accounts. _Avoid_: Trade, order
 
 **Buy** / **Sell**: A transaction that adds or removes a quantity (fractions allowed) of a security
 at a price per share, less or plus any commission. A sell can never take a holding below zero.
@@ -49,10 +49,25 @@ same share terms first. _Avoid_: Reverse split (say consolidation), stock divide
 numbers on both sides (often a spin-off in disguise); it has no effect until the user accepts it, or
 is dismissed. _Avoid_: Unconfirmed split, spin-off
 
-**Dividend**: A transaction recording cash actually received from a security, entered by hand, net
-of any withholding tax recorded alongside it. _Avoid_: Distribution, income
+**Dividend**: A transaction recording cash actually received from a security, entered by hand or
+brought in by a brokerage import, net of any withholding tax recorded alongside it. _Avoid_:
+Distribution, income
 
 ### Money and performance
+
+**Cash**: Money in an account, in its base currency, not yet invested. Counted from the account's
+cash start: its opening amount, plus deposits, sells and dividends, minus withdrawals and buys, each
+dated on or after it. Shown below zero, never refused, when the record has fallen behind the
+brokerage. _Avoid_: Balance (unqualified), buying power
+
+**Cash start**: The date and opening amount from which an account's cash is counted; transactions
+dated before it never move cash. _Avoid_: Opening balance
+
+**Deposit** / **Withdrawal**: A transaction moving money into or out of an account's cash from
+outside the portfolio. _Avoid_: Transfer, contribution
+
+**Cash correction**: A transaction that sets an account's cash to the amount the brokerage shows,
+recording the difference; earlier transactions are left as they are. _Avoid_: Adjustment
 
 **Reporting currency**: The single currency (CAD) the portfolio is rolled up and reported in.
 _Avoid_: Base currency (reserved for an account's own currency), home currency
@@ -101,8 +116,10 @@ once, records the date and close, and stops being checked until the user re-arms
 
 ### Data
 
-**Market data provider**: The external source of closing prices and FX rates (EODHD initially),
-replaceable without changing the domain. _Avoid_: API, feed, vendor
+**Market data provider**: An external source of closing prices, FX rates and splits (EODHD, Alpha
+Vantage). Several can be used at once: each kind of data has its own order of providers to try, and
+each provider has its own daily call allowance. Any one can be added or removed without changing the
+domain. _Avoid_: API, feed, vendor
 
 **Latest close**: The most recent stored closing price for a security, used for its value; shown
 with its date when older than the most recent trading day for its market (the newest close stored
@@ -117,6 +134,11 @@ calls per day. _Avoid_: Active security, followed security
 prices and FX rates (and, once a week, splits) for every tracked security, catching up any days
 missed since the last stored close, then fires any alert whose condition is met by any close stored
 since that alert was last checked. _Avoid_: Sync, refresh, poll
+
+**Brokerage import**: Bringing a brokerage's activity export into the user's transactions. Every row
+is shown in a preview the user confirms first; rows already recorded are skipped, and rows that look
+like a recorded transaction are flagged for the user to decide. _Avoid_: Import (unqualified), sync,
+upload
 
 **Backfill**: Fetching all the price or FX history the provider offers for a series the first time
 it is needed, so later updates only add new days. _Avoid_: Import, seed
