@@ -27,7 +27,7 @@ type Loaded = {
 	latestClose: { close: string } | null;
 	couldBuy: {
 		accounts: { id: string; name: string }[];
-		chosen: { id: string; cash: string | null } | null;
+		chosen: { id: string; baseCurrency: 'CAD' | 'USD'; cash: string | null } | null;
 		shares: string | null;
 	};
 };
