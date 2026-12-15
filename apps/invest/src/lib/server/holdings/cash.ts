@@ -1,6 +1,7 @@
 import type { BaseCurrency, CashStart } from '#lib/accounts.js';
 import { dec, type Decimal, ZERO } from '#lib/decimal.js';
 import type { Currency } from '#lib/securities.js';
+import type { TransactionType } from '#lib/transactions.js';
 
 import type { HoldingTransaction } from './derive';
 
@@ -11,16 +12,20 @@ export type CashAccount = {
 	cashStart: CashStart | null;
 };
 
-/** What Cash derivation needs from a stored Transaction, with its Security's native currency. */
+/**
+ * What Cash derivation needs from a stored Transaction, with its Security's native currency:
+ * `null` for a Cash transaction, which has no Security and is in the Account's base currency.
+ */
 export type CashTransaction = Pick<
 	HoldingTransaction,
-	'accountId' | 'type' | 'date' | 'quantity' | 'price' | 'commission' | 'amount' | 'fxRate'
-> & { currency: Currency };
+	'accountId' | 'date' | 'quantity' | 'price' | 'commission' | 'amount' | 'fxRate'
+> & { type: TransactionType; currency: Currency | null };
 
 /**
  * An Account's Cash in its base currency (glossary **Cash**, ADR 0003): the cash start's opening
- * amount, plus Sells (proceeds after Commission) and Dividends (net), minus Buys (cost including
- * Commission), each dated on or after the cash start. A USD Transaction in a CAD Account converts
+ * amount, plus Deposits, Sells (proceeds after Commission) and Dividends (net), minus Withdrawals
+ * and Buys (cost including Commission), plus Cash corrections (their signed difference), each
+ * dated on or after the cash start. A USD Transaction in a CAD Account converts
  * at its own FX rate (ADR 0001). Never refused below zero.
  *
  * `null` means no Cash to show, never $0: the Account has no cash start, or a CAD Transaction in a
@@ -33,14 +38,17 @@ export function deriveCash(account: CashAccount, transactions: CashTransaction[]
 	for (const t of transactions) {
 		if (t.accountId !== account.id || t.date < start.date) continue;
 		const movement = cashMovement(t);
-		if (t.currency === account.baseCurrency) cash = cash.plus(movement);
+		if (t.currency === null || t.currency === account.baseCurrency) cash = cash.plus(movement);
 		else if (account.baseCurrency === 'CAD') cash = cash.plus(movement.times(t.fxRate));
 		else return null;
 	}
 	return cash;
 }
 
-/** What a Transaction adds to (or, negative, takes from) cash, in its Security's currency. */
+/**
+ * What a Transaction adds to (or, negative, takes from) cash, in its Security's currency, or the
+ * Account's base currency for a Cash transaction.
+ */
 function cashMovement(t: CashTransaction): Decimal {
 	const gross = dec(t.quantity).times(t.price);
 	switch (t.type) {
@@ -49,8 +57,33 @@ function cashMovement(t: CashTransaction): Decimal {
 		case 'sell':
 			return gross.minus(t.commission);
 		case 'dividend':
+		case 'deposit':
+		case 'cash_correction':
 			return dec(t.amount);
+		case 'withdrawal':
+			return dec(t.amount).times(-1);
 	}
+}
+
+/** Where a Transaction sits in date order: its date, then the order it was entered in. */
+export type CashPosition = { date: string; entryOrder: number };
+
+/**
+ * The Account's Cash just before `at`: counting only Transactions dated before it, or on its date
+ * and entered before it. A Cash correction records the difference from this (glossary **Cash
+ * correction**), so Cash right after it is the amount typed. `null` as for `deriveCash`.
+ */
+export function cashBefore(
+	account: CashAccount,
+	transactions: (CashTransaction & CashPosition)[],
+	at: CashPosition
+): Decimal | null {
+	return deriveCash(
+		account,
+		transactions.filter(
+			(t) => t.date < at.date || (t.date === at.date && t.entryOrder < at.entryOrder)
+		)
+	);
 }
 
 /**

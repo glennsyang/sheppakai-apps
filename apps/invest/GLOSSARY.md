@@ -56,9 +56,9 @@ Distribution, income
 ### Money and performance
 
 **Cash**: Money in an account, in its base currency, not yet invested. Counted from the account's
-cash start: its opening amount, plus deposits, sells and dividends, minus withdrawals and buys, each
-dated on or after it. Shown below zero, never refused, when the record has fallen behind the
-brokerage. _Avoid_: Balance (unqualified), buying power
+cash start: its opening amount, plus deposits, sells and dividends, minus withdrawals and buys, plus
+or minus cash corrections, each dated on or after it. Shown below zero, never refused, when the
+record has fallen behind the brokerage. _Avoid_: Balance (unqualified), buying power
 
 **Cash start**: The date and opening amount from which an account's cash is counted; transactions
 dated before it never move cash. _Avoid_: Opening balance

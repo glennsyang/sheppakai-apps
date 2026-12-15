@@ -62,8 +62,8 @@
 		<Dialog.Header>
 			<Dialog.Title>Cash start · {account?.name ?? ''}</Dialog.Title>
 			<Dialog.Description>
-				Cash is counted from this date: the opening amount, plus sells and dividends, minus buys.
-				Transactions before it never move cash.
+				Cash is counted from this date: the opening amount, plus deposits, sells and dividends,
+				minus withdrawals and buys. Transactions before it never move cash.
 			</Dialog.Description>
 		</Dialog.Header>
 

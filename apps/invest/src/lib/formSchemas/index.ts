@@ -17,9 +17,11 @@ export {
 } from './accounts';
 export { pickSecuritySchema, searchSecuritiesSchema } from './securities';
 export {
+	createCashTransactionSchema,
 	createDividendSchema,
 	createTransactionSchema,
 	deleteTransactionSchema,
+	updateCashTransactionSchema,
 	updateDividendSchema,
 	updateTransactionSchema
 } from './transactions';

@@ -1,27 +1,48 @@
-import { AMOUNT_DP, FX_RATE_DP, parseDecimal, PRICE_DP, QUANTITY_DP } from '#lib/decimal.js';
-import type { TradeType, TransactionValues } from '#lib/transactions.js';
+import { AMOUNT_DP, dec, FX_RATE_DP, parseDecimal, PRICE_DP, QUANTITY_DP } from '#lib/decimal.js';
+import {
+	type CashTransactionType,
+	isCashTransactionType,
+	type TradeType,
+	TRANSACTION_TYPE_LABELS,
+	type TransactionType,
+	type TransactionValues
+} from '#lib/transactions.js';
 import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 import { getDb } from './db/index';
 import { investmentAccountQueries, securityQueries, splitQueries } from './db/queries';
 import { type SyncDb, transactionQueries } from './db/queries/transactions';
+import { cashBefore } from './holdings/cash';
 import { type BelowZero, deriveHoldings, type HoldingTransaction } from './holdings/derive';
 import { checkTrackedCap, heldSecurityIds, trackedApartFromHoldings } from './tracked-securities';
 import { refuse, type WriteResult } from './write-result';
 
-// Creating, editing and deleting a Transaction. Each write works out the Holdings before and
-// after its change and is refused, with a reason, when the change would take a Holding below zero
-// at any point in date order, leave a Dividend with no Buy on or before its date in its Account,
-// or start tracking one Security too many.
+// Creating, editing and deleting a Transaction. Each write that touches a Buy, Sell or Dividend
+// works out the Holdings before and after its change and is refused, with a reason, when the
+// change would take a Holding below zero at any point in date order, leave a Dividend with no Buy
+// on or before its date in its Account, or start tracking one Security too many. A Cash
+// transaction (Deposit, Withdrawal, Cash correction) never touches Holdings, and Cash is never
+// checked (ADR 0003): below zero is shown, not refused.
 
-type InputBase = Pick<TransactionValues, 'date' | 'accountId' | 'securityId' | 'fxRate'> & {
+type InputBase = Pick<TransactionValues, 'date' | 'accountId' | 'fxRate'> & {
+	securityId: string;
 	note: string;
 };
 
-/** A Transaction as its form posts it: decimal strings not yet canonical, blanks allowed. */
+/**
+ * A Transaction as its form posts it: decimal strings not yet canonical, blanks allowed. A Cash
+ * transaction's `amount` is a Deposit's or Withdrawal's size, or the Cash a Cash correction sets.
+ */
 type TransactionInput =
 	| (InputBase & { type: TradeType; quantity: string; price: string; commission: string })
-	| (InputBase & { type: 'dividend'; amount: string; withholdingTax: string });
+	| (InputBase & { type: 'dividend'; amount: string; withholdingTax: string })
+	| {
+			type: CashTransactionType;
+			date: string;
+			accountId: string;
+			amount: string;
+			note: string;
+	  };
 
 export type TransactionChange =
 	| { kind: 'create'; values: TransactionInput }
@@ -58,11 +79,85 @@ function noPriorBuyText(db: SyncDb, userId: string, dividend: HoldingTransaction
 	);
 }
 
+type CashInput = Extract<TransactionInput, { type: CashTransactionType }>;
+
+const isCashInput = (input: TransactionInput): input is CashInput =>
+	isCashTransactionType(input.type);
+
+/** Which form edits a type: a Buy and a Sell share one; every other type has its own. */
+const formOf = (type: TransactionType) => (type === 'buy' || type === 'sell' ? 'trade' : type);
+
+/** Why an edit can't change a Transaction's kind: `buy or sell` for the Buy/Sell form. */
+function changeOfKindText(from: TransactionType, to: TransactionType) {
+	const kinds = new Set([formOf(from), formOf(to)]);
+	if (kinds.has('trade') && kinds.has('dividend')) {
+		return "A dividend can't become a buy or sell, or the reverse. Delete it and add a new one.";
+	}
+	const name = (type: TransactionType) =>
+		formOf(type) === 'trade' ? 'buy or sell' : TRANSACTION_TYPE_LABELS[type].toLowerCase();
+	return `A ${name(from)} can't become a ${name(to)}. Delete it and add a new one.`;
+}
+
+/**
+ * A Cash transaction's values: a Deposit's or Withdrawal's amount as posted, or for a Cash
+ * correction the difference between the Cash it sets and the Cash just before it (`at`, its place
+ * in date order; `existing` is left out of the count). `WriteResult` when there's no Cash to
+ * correct then.
+ */
+function resolveCashValues(
+	db: SyncDb,
+	userId: string,
+	input: CashInput,
+	at: { entryOrder: number; existingId: string | undefined }
+): TransactionValues | WriteResult {
+	const account = investmentAccountQueries.findCashAccountForUser(db, userId, input.accountId);
+	if (!account) return refuse(404, 'That account no longer exists. Refresh the page.');
+
+	const values = {
+		type: input.type,
+		date: input.date,
+		accountId: input.accountId,
+		securityId: null,
+		quantity: '0',
+		price: '0',
+		commission: '0',
+		amount: canonical(input.amount, AMOUNT_DP),
+		withholdingTax: '0',
+		// In the Account's base currency, so never converted.
+		fxRate: '1',
+		note: input.note === '' ? null : input.note
+	};
+	if (input.type !== 'cash_correction') return values;
+
+	if (!account.cashStart) {
+		return refuse(409, 'Set a cash start on this account first: there is no Cash to set yet.');
+	}
+	if (input.date < account.cashStart.date) {
+		return refuse(
+			409,
+			`Date it on or after the cash start, ${formatLocalTimestamp(account.cashStart.date)}: ` +
+				`Cash isn't counted before then.`
+		);
+	}
+	const others = transactionQueries
+		.forCashInAccount(db, userId, account.id)
+		.filter((t) => t.id !== at.existingId);
+	const before = cashBefore(account, others, { date: input.date, entryOrder: at.entryOrder });
+	if (before === null) {
+		return refuse(
+			409,
+			"This account's Cash can't be counted (a CAD transaction in a USD account), so it can't be set."
+		);
+	}
+	// Full precision, never exponent notation, so Cash right after it is exactly the amount typed.
+	return { ...values, amount: dec(values.amount).minus(before).toFixed() };
+}
+
 /** Checks the posted Account and Security and makes the values canonical; `WriteResult` if not. */
 function resolveValues(
 	db: SyncDb,
 	userId: string,
-	input: TransactionInput
+	input: Exclude<TransactionInput, CashInput>
 ): TransactionValues | WriteResult {
 	if (investmentAccountQueries.findNameForUser(db, userId, input.accountId) === undefined)
 		return refuse(404, 'That account no longer exists. Refresh the page.');
@@ -112,52 +207,32 @@ export function writeTransaction(
 			return refuse(404, 'That transaction no longer exists. Refresh the page.');
 		}
 
+		// A new Transaction goes after every other on its date.
+		const entryOrder = existing?.entryOrder ?? Number.MAX_SAFE_INTEGER;
 		let values: TransactionValues | undefined;
 		if (change.kind !== 'delete') {
-			// Each form edits its own kind: a Dividend can't become a Buy or Sell, nor the reverse.
-			if (existing && (existing.type === 'dividend') !== (change.values.type === 'dividend')) {
-				return refuse(
-					409,
-					"A dividend can't become a buy or sell, or the reverse. Delete it and add a new one."
-				);
+			// Each form edits its own kind: a Dividend can't become a Buy or Sell, nor the reverse,
+			// and a Cash transaction stays the type it was entered as.
+			if (existing && formOf(existing.type) !== formOf(change.values.type)) {
+				return refuse(409, changeOfKindText(existing.type, change.values.type));
 			}
-			const resolved = resolveValues(db, userId, change.values);
+			const input = change.values;
+			const resolved = isCashInput(input)
+				? resolveCashValues(db, userId, input, { entryOrder, existingId: existing?.id })
+				: resolveValues(db, userId, input);
 			if ('ok' in resolved) return resolved;
 			values = resolved;
 		}
 
-		// Every user's Transactions: the cap counts Securities held anywhere.
-		const before = transactionQueries.allForDerivation(db);
-		const after = before.filter((t) => t.id !== existing?.id);
-		if (values) {
-			after.push({
-				...values,
-				id: existing?.id ?? NEW_ID,
-				entryOrder: existing?.entryOrder ?? Number.MAX_SAFE_INTEGER
-			});
-		}
+		const replaced = asHoldingTransaction(existing);
+		const replacement =
+			values && asHoldingTransaction({ ...values, id: existing?.id ?? NEW_ID, entryOrder });
 
-		// Only the Holdings this change touches can newly go below zero.
-		const touched = [existing, values].filter((t) => t !== undefined);
-		const affected = after.filter((t) =>
-			touched.some((p) => p.accountId === t.accountId && p.securityId === t.securityId)
-		);
-		const splits = splitQueries.applied(db);
-		const derived = deriveHoldings(affected, splits);
-		if ('belowZero' in derived) return refuse(409, belowZeroText(db, userId, derived.belowZero));
-		if ('noPriorBuy' in derived) {
-			return refuse(409, noPriorBuyText(db, userId, derived.noPriorBuy));
+		// A change to a Cash transaction alone can't move a Holding or the cap.
+		if (replaced || replacement) {
+			const refused = checkHoldings(db, userId, replaced, replacement, maxTracked);
+			if (refused) return refused;
 		}
-
-		// Securities with an armed Alert or on the Watchlist stay tracked whatever this change does
-		// to Holdings.
-		const others = trackedApartFromHoldings(db);
-		const cap = checkTrackedCap({
-			before: new Set([...heldSecurityIds(before, splits), ...others]),
-			after: new Set([...heldSecurityIds(after, splits), ...others]),
-			max: maxTracked
-		});
-		if (!cap.ok) return refuse(409, cap.reason);
 
 		if (change.kind === 'create' && values) transactionQueries.insert(db, userId, values);
 		else if (change.kind === 'update' && values) {
@@ -165,4 +240,68 @@ export function writeTransaction(
 		} else if (change.kind === 'delete') transactionQueries.delete(db, userId, change.id);
 		return { ok: true };
 	});
+}
+
+/** A stored or new row as Holdings derivation sees it; `undefined` for a Cash transaction. */
+function asHoldingTransaction(
+	row:
+		| (Omit<TransactionValues, 'note' | 'withholdingTax'> & { id: string; entryOrder: number })
+		| undefined
+): HoldingTransaction | undefined {
+	if (!row || row.securityId === null || isCashTransactionType(row.type)) return undefined;
+	const { type, securityId } = row;
+	return {
+		id: row.id,
+		accountId: row.accountId,
+		securityId,
+		type,
+		date: row.date,
+		entryOrder: row.entryOrder,
+		quantity: row.quantity,
+		price: row.price,
+		commission: row.commission,
+		amount: row.amount,
+		fxRate: row.fxRate
+	};
+}
+
+/**
+ * Refuses (a `WriteResult`) replacing `replaced` with `replacement` (either may be absent) when it
+ * takes a Holding below zero, leaves a Dividend with no prior Buy, or breaks the Tracked
+ * securities cap; `undefined` when it's allowed.
+ */
+function checkHoldings(
+	db: SyncDb,
+	userId: string,
+	replaced: HoldingTransaction | undefined,
+	replacement: HoldingTransaction | undefined,
+	maxTracked: number
+): WriteResult | undefined {
+	// Every user's Transactions: the cap counts Securities held anywhere.
+	const before = transactionQueries.allForDerivation(db);
+	const after = before.filter((t) => t.id !== replaced?.id);
+	if (replacement) after.push(replacement);
+
+	// Only the Holdings this change touches can newly go below zero.
+	const touched = [replaced, replacement].filter((t) => t !== undefined);
+	const affected = after.filter((t) =>
+		touched.some((p) => p.accountId === t.accountId && p.securityId === t.securityId)
+	);
+	const splits = splitQueries.applied(db);
+	const derived = deriveHoldings(affected, splits);
+	if ('belowZero' in derived) return refuse(409, belowZeroText(db, userId, derived.belowZero));
+	if ('noPriorBuy' in derived) {
+		return refuse(409, noPriorBuyText(db, userId, derived.noPriorBuy));
+	}
+
+	// Securities with an armed Alert or on the Watchlist stay tracked whatever this change does
+	// to Holdings.
+	const others = trackedApartFromHoldings(db);
+	const cap = checkTrackedCap({
+		before: new Set([...heldSecurityIds(before, splits), ...others]),
+		after: new Set([...heldSecurityIds(after, splits), ...others]),
+		max: maxTracked
+	});
+	if (!cap.ok) return refuse(409, cap.reason);
+	return undefined;
 }

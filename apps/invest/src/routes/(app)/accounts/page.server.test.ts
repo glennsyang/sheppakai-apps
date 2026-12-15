@@ -318,6 +318,132 @@ describe('setCashStart', () => {
 	});
 });
 
+/** A TFSA (CAD) with $25 of Cash from 2026-12-15. */
+async function tfsaWith25() {
+	const account = await tfsaCad();
+	await post('setCashStart', { id: account.id, date: '2026-12-15', amount: '25' });
+	return account;
+}
+
+async function cashOf() {
+	const [account] = await loadAccounts();
+	return account?.cash;
+}
+
+/** Add cash, Remove cash or Set cash to, on the TFSA on `date`. */
+function moveCash(
+	accountId: string,
+	type: 'deposit' | 'withdrawal' | 'cash_correction',
+	date: string,
+	amount: string,
+	user = TEST_USER
+) {
+	return post('createCashTransaction', { type, date, accountId, amount, note: '' }, user);
+}
+
+describe('createCashTransaction', () => {
+	it('Add cash then Set cash to: $25 → Add cash $25 → $50; Set cash to $49.98 → $49.98', async () => {
+		const account = await tfsaWith25();
+
+		const added = await moveCash(account.id, 'deposit', '2026-12-15', '25');
+		expect(added).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await cashOf()).toBe('50');
+
+		const set = await moveCash(account.id, 'cash_correction', '2026-12-16', '49.98');
+		expect(set).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await cashOf()).toBe('49.98');
+	});
+
+	it('Remove cash takes it out', async () => {
+		const account = await tfsaWith25();
+
+		await moveCash(account.id, 'withdrawal', '2026-12-16', '10');
+
+		expect(await cashOf()).toBe('15');
+	});
+
+	it('moves Cash only when dated on or after the cash start', async () => {
+		const account = await tfsaWith25();
+
+		const result = await moveCash(account.id, 'deposit', '2026-12-14', '100');
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await cashOf()).toBe('25');
+	});
+
+	it('records a Cash correction as the difference, so later Transactions still move Cash', async () => {
+		const account = await tfsaWith25();
+		await moveCash(account.id, 'cash_correction', '2026-12-16', '40');
+
+		addBuy(account.id, '2026-12-17', '1', '4.5');
+		expect(await cashOf()).toBe('35.5');
+
+		// An earlier Transaction entered afterwards is left in: the correction recorded +$15.
+		addBuy(account.id, '2026-12-15', '1', '5');
+		expect(await cashOf()).toBe('30.5');
+	});
+
+	it('sets Cash to the typed amount counting earlier Transactions on the same date', async () => {
+		const account = await tfsaWith25();
+		addBuy(account.id, '2026-12-16', '1', '4.5');
+
+		await moveCash(account.id, 'cash_correction', '2026-12-16', '0');
+
+		expect(await cashOf()).toBe('0');
+	});
+
+	it('refuses Set cash to on an Account with no cash start, with a 409 and a reason', async () => {
+		const account = await tfsaCad();
+
+		const result = await moveCash(account.id, 'cash_correction', '2026-12-16', '10');
+
+		expect(result).toMatchObject({ status: 409, data: { form: { message: { type: 'error' } } } });
+		expect(result.data?.form.message?.text).toMatch(/cash start/);
+	});
+
+	it('refuses Set cash to dated before the cash start, with a 409', async () => {
+		const account = await tfsaWith25();
+
+		const result = await moveCash(account.id, 'cash_correction', '2026-12-14', '10');
+
+		expect(result.status).toBe(409);
+		expect(await cashOf()).toBe('25');
+	});
+
+	it.each([
+		['amount', 'deposit', { amount: '0' }],
+		['amount', 'withdrawal', { amount: '' }],
+		['amount', 'deposit', { amount: '-5' }],
+		['amount', 'cash_correction', { amount: '-5' }],
+		['amount', 'deposit', { amount: '1.23456' }],
+		['date', 'deposit', { date: '2026-02-30' }],
+		['type', 'buy', {}]
+	])('refuses a bad %s (%s) with a 400 and records nothing', async (field, type, fields) => {
+		const account = await tfsaWith25();
+
+		const result = await post('createCashTransaction', {
+			type,
+			date: '2026-12-16',
+			accountId: account.id,
+			amount: '10',
+			note: '',
+			...fields
+		});
+
+		expect(result.status).toBe(400);
+		expect(result.data?.form.errors[field]).toBeDefined();
+		expect(await cashOf()).toBe('25');
+	});
+
+	it("refuses another user's Account with a 404", async () => {
+		const theirs = await createAccount('Their TFSA', OTHER_USER);
+
+		const result = await moveCash(theirs.id, 'deposit', '2026-12-16', '10');
+
+		expect(result.status).toBe(404);
+	});
+});
+
 describe('clearCashStart', () => {
 	it('clears the cash start, so the Account shows no Cash again', async () => {
 		const account = await tfsaCad();

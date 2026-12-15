@@ -6,6 +6,11 @@ import { investmentAccount } from '../schema';
 import { withUpdatedAt } from '../utils';
 import type { SyncDb } from './transactions';
 
+/** Both cash start columns are set together, or both null. */
+function toCashStart(date: string | null, amount: string | null): CashStart | null {
+	return date === null || amount === null ? null : { date, amount };
+}
+
 export const investmentAccountQueries = {
 	/** The user's Accounts, by name (ignoring case). */
 	listByUserId: (userId: string): Account[] =>
@@ -24,12 +29,28 @@ export const investmentAccountQueries = {
 			.all()
 			.map(({ cashStartDate, cashStartAmount, ...account }) => ({
 				...account,
-				// Both columns are set together, or both null.
-				cashStart:
-					cashStartDate === null || cashStartAmount === null
-						? null
-						: { date: cashStartDate, amount: cashStartAmount }
+				cashStart: toCashStart(cashStartDate, cashStartAmount)
 			})),
+
+	/**
+	 * The user's Account with what Cash derivation needs; `undefined` when they have no Account
+	 * with that id.
+	 */
+	findCashAccountForUser: (db: SyncDb, userId: string, id: string) => {
+		const row = db
+			.select({
+				id: investmentAccount.id,
+				baseCurrency: investmentAccount.baseCurrency,
+				cashStartDate: investmentAccount.cashStartDate,
+				cashStartAmount: investmentAccount.cashStartAmount
+			})
+			.from(investmentAccount)
+			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
+			.get();
+		if (!row) return undefined;
+		const { cashStartDate, cashStartAmount, ...account } = row;
+		return { ...account, cashStart: toCashStart(cashStartDate, cashStartAmount) };
+	},
 
 	/** The user's Account's name; `undefined` when they have no Account with that id. */
 	findNameForUser: (db: SyncDb, userId: string, id: string) =>

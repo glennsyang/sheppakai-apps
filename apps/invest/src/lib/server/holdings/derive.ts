@@ -1,15 +1,18 @@
 import { dec, type Decimal, QUANTITY_DP, ZERO } from '#lib/decimal.js';
-import type { TransactionType } from '#lib/transactions.js';
+import type { SecurityTransactionType } from '#lib/transactions.js';
 
 // Transactions → Holdings. Never stored: every page that shows a Holding derives it again, so an
 // edit or delete anywhere recomputes everything after it.
 
-/** What the derivation needs from a stored Transaction; amounts are decimal strings. */
+/**
+ * What the derivation needs from a stored Buy, Sell or Dividend; amounts are decimal strings. Cash
+ * transactions never enter Holdings.
+ */
 export type HoldingTransaction = {
 	id: string;
 	accountId: string;
 	securityId: string;
-	type: TransactionType;
+	type: SecurityTransactionType;
 	/** `YYYY-MM-DD`. */
 	date: string;
 	/** Breaks ties between Transactions on the same date: lower was entered first. */

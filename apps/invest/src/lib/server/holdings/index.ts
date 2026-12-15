@@ -8,7 +8,7 @@ import {
 	splitQueries,
 	transactionQueries
 } from '../db/queries';
-import { deriveCash, totalCashCad } from './cash';
+import { cashBefore, deriveCash, totalCashCad } from './cash';
 import { deriveStoredHoldings, type HoldingSplit } from './derive';
 import { valueHoldings } from './valuation';
 import { buildValueHistory } from './value-history';
@@ -140,6 +140,24 @@ function accountsWithCash(userId: string) {
 	// Grouped once, so each Account's derivation sees only its own Transactions.
 	const byAccount = Map.groupBy(transactionQueries.forCashByUserId(userId), (t) => t.accountId);
 	return accounts.map((a) => ({ ...a, cash: deriveCash(a, byAccount.get(a.id) ?? []) }));
+}
+
+/**
+ * The Cash each of the user's Cash corrections set, by Transaction id: the Cash just before it
+ * plus the difference it recorded. Missing when its Account's Cash can't be counted then.
+ */
+export function cashCorrectionTargetsForUser(userId: string): Map<string, string> {
+	const accounts = new Map(investmentAccountQueries.listByUserId(userId).map((a) => [a.id, a]));
+	const transactions = transactionQueries.forCashByUserId(userId);
+	const byAccount = Map.groupBy(transactions, (t) => t.accountId);
+	const targets = new Map<string, string>();
+	for (const t of transactions) {
+		const account = accounts.get(t.accountId);
+		if (t.type !== 'cash_correction' || !account) continue;
+		const before = cashBefore(account, byAccount.get(t.accountId) ?? [], t);
+		if (before !== null) targets.set(t.id, before.plus(t.amount).toString());
+	}
+	return targets;
 }
 
 /** The user's Accounts (by name), each with its Cash in its base currency. See `cash.ts`. */
