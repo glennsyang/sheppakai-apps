@@ -1,0 +1,15 @@
+{
+	"bestMatches": [
+		{
+			"1. symbol": "XEQT.TRT",
+			"2. name": "iShares Core Equity Portfolio",
+			"3. type": "ETF",
+			"4. region": "Toronto",
+			"5. marketOpen": "09:30",
+			"6. marketClose": "16:00",
+			"7. timezone": "UTC-05",
+			"8. currency": "CAD",
+			"9. matchScore": "0.7273"
+		}
+	]
+}
