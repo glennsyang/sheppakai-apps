@@ -18,24 +18,30 @@ function valueOf(name: Name, value: string | undefined) {
 }
 
 describe('invest env variables', () => {
-	it('defaults the market data provider to fake', () => {
-		expect(valueOf('MARKET_DATA_PROVIDER', undefined)).toBe('fake');
+	it('defaults the market data providers to fake only', () => {
+		expect(valueOf('MARKET_DATA_PROVIDERS', undefined)).toEqual(['fake']);
+		expect(valueOf('MARKET_DATA_PROVIDERS', '')).toEqual(['fake']);
 	});
 
-	it('rejects an unknown market data provider', () => {
-		expect(validate('MARKET_DATA_PROVIDER', 'yahoo').issues).toBeDefined();
+	it('reads the market data providers as an ordered, comma-separated list', () => {
+		expect(valueOf('MARKET_DATA_PROVIDERS', 'eodhd, fake')).toEqual(['eodhd', 'fake']);
 	});
 
-	it('defaults the daily call limit to 20 and tracked securities to 6', () => {
-		expect(valueOf('MARKET_DATA_DAILY_CALL_LIMIT', undefined)).toBe(20);
+	it('rejects an unknown or repeated market data provider', () => {
+		expect(validate('MARKET_DATA_PROVIDERS', 'eodhd,yahoo').issues).toBeDefined();
+		expect(validate('MARKET_DATA_PROVIDERS', 'eodhd,eodhd').issues).toBeDefined();
+	});
+
+	it('defaults the EODHD daily call limit to 20 and tracked securities to 6', () => {
+		expect(valueOf('EODHD_DAILY_CALL_LIMIT', undefined)).toBe(20);
 		expect(valueOf('MAX_TRACKED_SECURITIES', undefined)).toBe(6);
 	});
 
 	it('reads the limits as whole numbers', () => {
-		expect(valueOf('MARKET_DATA_DAILY_CALL_LIMIT', '100')).toBe(100);
+		expect(valueOf('EODHD_DAILY_CALL_LIMIT', '100')).toBe(100);
 		expect(validate('MAX_TRACKED_SECURITIES', 'six').issues).toBeDefined();
 		expect(validate('MAX_TRACKED_SECURITIES', '0').issues).toBeDefined();
-		expect(validate('MARKET_DATA_DAILY_CALL_LIMIT', '2.5').issues).toBeDefined();
+		expect(validate('EODHD_DAILY_CALL_LIMIT', '2.5').issues).toBeDefined();
 	});
 
 	it('treats an empty EODHD_API_KEY as unset', () => {

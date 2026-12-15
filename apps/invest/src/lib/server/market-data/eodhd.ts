@@ -8,7 +8,7 @@ import type {
 	ProviderSplit
 } from './types';
 
-// The EODHD Market data provider (`MARKET_DATA_PROVIDER=eodhd`). Symbols are derived from a
+// The EODHD Market data provider (`eodhd` in `MARKET_DATA_PROVIDERS`). Symbols are derived from a
 // Security's `{ticker, market}` (ADR 0002); there is no mapping table.
 
 const BASE_URL = 'https://eodhd.com/api';

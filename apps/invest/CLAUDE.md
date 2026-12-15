@@ -47,19 +47,30 @@ Same stack as `apps/budget`; this app started as a copy of budget's auth and adm
 
 ## Environment
 
-Invest-only variables are in `docs/ENVIRONMENT.md`. `EODHD_API_KEY` is required only for the `eodhd`
-provider; that cross-variable rule runs from the `init` hook in `src/hooks.server.ts`
+Invest-only variables are in `docs/ENVIRONMENT.md`. `MARKET_DATA_PROVIDERS` lists the enabled
+providers in order (default `fake`). Each enabled real provider needs its API key (`EODHD_API_KEY`
+for `eodhd`); that cross-variable rule runs from the `init` hook in `src/hooks.server.ts`
 (`resolveMarketDataConfig`), so a bad combination stops the server starting.
 
 ---
 
 ## Market data
 
-- `getMarketData()` (`src/lib/server/market-data/index.ts`) is the only way to reach the provider.
-  It wraps the adapter `MARKET_DATA_PROVIDER` names (`fake.ts` or `eodhd.ts`) in `seam.ts`, which
-  never throws (results are `ok | notSupported | rateLimited | authFailed | unavailable`), filters
-  search to TSX / US, CAD / USD, stock / ETF, and spends the local call budget
-  (`provider_call_count`, one row per UTC day, capped at `MARKET_DATA_DAILY_CALL_LIMIT`).
+- `getMarketData()` (`src/lib/server/market-data/index.ts`) is the only way to reach a provider. It
+  wraps the adapters `MARKET_DATA_PROVIDERS` enables (`fake.ts`, `eodhd.ts`), in that order, in
+  `seam.ts`, which never throws (results are
+  `ok | notSupported | rateLimited | authFailed | unavailable`) and filters search to TSX / US, CAD
+  / USD, stock / ETF.
+- The seam routes each operation across its ordered providers (`routes`, default: all, in order):
+  the first `ok` wins; `rateLimited`, `unavailable` and `authFailed` move on to the next, and
+  `notSupported` too for search and closes (not USD/CAD). Splits and a Backfill
+  (`{ backfill: true }`, a series with nothing stored) ask only the first provider. A provider that
+  answers `authFailed` isn't asked again until the next UTC day. A failure lists every provider
+  tried (`attempts`); so does an `ok` that came after a failure.
+- Each provider has its own local call budget (`provider_call_count`, one row per provider and UTC
+  day; rows from before migration 0012 are `eodhd`'s), capped at its daily limit
+  (`EODHD_DAILY_CALL_LIMIT`; the fake's is 20). `callsLeftByProvider()` reports each; `callsLeft()`
+  (the picker's number) adds up the providers search tries.
 - `eodhd.ts` derives symbols from `{ticker, market}` (`BRK.B` + `US` → `BRK-B.US`, USD/CAD →
   `USDCAD.FOREX`) and maps HTTP 401 → `authFailed`, 402 / 429 → `rateLimited`, 403 / 404 →
   `notSupported`, anything else → `unavailable`. Result `detail`s are logged, so they never carry
@@ -82,11 +93,16 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   whatever the provider offers (the fake, like EODHD's free plan, offers one year). Checked live
   2026-12-03: EODHD's free plan answers a `from` older than a year with HTTP 200 and the last year's
   rows, not an error; USD/CAD includes weekend rows.
-- No retries. `notSupported` / `unavailable` skip the series; `rateLimited` and `authFailed` stop
-  provider calls for the rest of the run (`authFailed` is `logger.error`, so Sentry). On Sundays
-  (UTC) each Tracked security's splits follow the closes, one series each. Alerts come last (below).
-- Each run writes a `daily_update_run` row (`ok | partial | failed`, failed-series count) and prunes
-  rows older than 30 days. The dashboard's footer (`PricesUpdated.svelte`) shows the latest.
+- No retries beyond the seam's fallback. A series the seam answers `notSupported` / `unavailable` is
+  skipped; one every provider was asked for and answered `rateLimited` / `authFailed` stops provider
+  calls for the rest of the run (a Backfill or splits failing on the first provider alone doesn't,
+  while others are enabled). A provider refusing our key is `logger.error` (Sentry) once per run,
+  even when the next provider served. On Sundays (UTC) each Tracked security's splits follow the
+  closes, one series each. Alerts come last (below).
+- Each run writes a `daily_update_run` row (`ok | partial | failed`, failed-series count, and
+  `failures`: per failed series, the providers tried and why each failed, none for a series a
+  stopped run never reached) and prunes rows older than 30 days. It logs calls left per provider.
+  The dashboard's footer (`PricesUpdated.svelte`) shows the latest.
 - Stored data: `security_close` and `fx_rate` (`priceQueries`). Transaction and Dividend dialogs
   pre-fill the FX rate through `createFxPrefill` (`#lib/fx.ts`): 1 for CAD, else the latest stored
   USD/CAD on or before the date (`fxRateOn`). A typed rate is never overwritten.

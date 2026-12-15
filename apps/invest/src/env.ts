@@ -3,7 +3,7 @@ import { cronSecretEnvVar, sharedEnvVars } from '@sheppakai/shared/env';
 import { defineEnvVars } from '@sveltejs/kit/env';
 import { z } from 'zod';
 
-import { MARKET_DATA_PROVIDERS } from './lib/server/market-data/config';
+import { MARKET_DATA_PROVIDER_NAMES } from './lib/server/market-data/config';
 
 /**
  * A whole number above zero, or `fallback` when unset. A function validator, not
@@ -20,7 +20,29 @@ function positiveInt(name: string, fallback: number) {
 	};
 }
 
-// `EODHD_API_KEY` is required only when `MARKET_DATA_PROVIDER=eodhd`. Each validator here sees
+/**
+ * `MARKET_DATA_PROVIDERS`: a comma-separated list of known providers, each once, in the order to
+ * try them; unset or empty is `fake` only.
+ */
+function providerList(value: string | undefined) {
+	const names = (value ?? '')
+		.split(',')
+		.map((name) => name.trim())
+		.filter(Boolean);
+	if (names.length === 0) return ['fake' as const];
+	return names.map((name, i) => {
+		const known = MARKET_DATA_PROVIDER_NAMES.find((provider) => provider === name);
+		if (!known) {
+			throw new Error(
+				`MARKET_DATA_PROVIDERS: unknown provider "${name}" (expected ${MARKET_DATA_PROVIDER_NAMES.join(', ')})`
+			);
+		}
+		if (names.indexOf(name) !== i) throw new Error(`MARKET_DATA_PROVIDERS lists "${name}" twice`);
+		return known;
+	});
+}
+
+// `EODHD_API_KEY` is required only when `MARKET_DATA_PROVIDERS` includes eodhd. Each validator here sees
 // only its own value, so that rule runs at startup in `src/hooks.server.ts` (`init`), through
 // `resolveMarketDataConfig` in `#lib/server/market-data/config.ts`.
 export const variables = defineEnvVars({
@@ -29,14 +51,16 @@ export const variables = defineEnvVars({
 	...sharedEnvVars(building),
 	// For the Daily update cron route.
 	...cronSecretEnvVar(building),
-	MARKET_DATA_PROVIDER: {
+	MARKET_DATA_PROVIDERS: {
 		description:
-			'Market data provider for prices, USD/CAD and splits: fake (canned data, no network) ' +
-			'or eodhd. Defaults to fake.',
-		schema: z.enum(MARKET_DATA_PROVIDERS).default('fake')
+			'Market data providers for prices, USD/CAD, splits and search, comma-separated in the ' +
+			'order to try them (splits and Backfills ask only the first): fake (canned data, no ' +
+			'network) and eodhd. Defaults to fake.',
+		schema: providerList
 	},
 	EODHD_API_KEY: {
-		description: 'EODHD API key. Required when MARKET_DATA_PROVIDER=eodhd, ignored otherwise.',
+		description:
+			'EODHD API key. Required when MARKET_DATA_PROVIDERS includes eodhd, ignored otherwise.',
 		schema: z
 			.string()
 			.optional()
@@ -53,11 +77,11 @@ export const variables = defineEnvVars({
 		description: 'Web Push VAPID private key (base64url), paired with VAPID_PUBLIC_KEY. Secret.',
 		schema: z.string().optional()
 	},
-	MARKET_DATA_DAILY_CALL_LIMIT: {
+	EODHD_DAILY_CALL_LIMIT: {
 		description:
-			'Provider calls the app allows itself per day (search and Daily update together). ' +
+			'EODHD calls the app allows itself per UTC day (search and Daily update together). ' +
 			'Defaults to 20, the EODHD free plan.',
-		schema: positiveInt('MARKET_DATA_DAILY_CALL_LIMIT', 20)
+		schema: positiveInt('EODHD_DAILY_CALL_LIMIT', 20)
 	},
 	MAX_TRACKED_SECURITIES: {
 		description:

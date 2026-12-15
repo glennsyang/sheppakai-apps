@@ -286,17 +286,17 @@ describe('EODHD adapter', () => {
 	});
 
 	describe('behind the seam', () => {
-		/** An in-memory per-day counter, standing in for `provider_call_count`. */
+		/** An in-memory per-provider, per-day counter, standing in for `provider_call_count`. */
 		function memoryCounter() {
 			const counts = new Map<string, number>();
 			return {
-				async used(day: string) {
-					return counts.get(day) ?? 0;
+				async used(provider: string, day: string) {
+					return counts.get(`${provider} ${day}`) ?? 0;
 				},
-				async reserve(day: string, limit: number) {
-					const used = counts.get(day) ?? 0;
+				async reserve(provider: string, day: string, limit: number) {
+					const used = counts.get(`${provider} ${day}`) ?? 0;
 					if (used >= limit) return false;
-					counts.set(day, used + 1);
+					counts.set(`${provider} ${day}`, used + 1);
 					return true;
 				}
 			};

@@ -9,7 +9,7 @@ primary_region = 'iad'
   # real client IP from the header Fly sets on every proxied request.
   ADDRESS_HEADER = 'Fly-Client-IP'
   # Real prices from EODHD (the default, fake, serves canned data). EODHD_API_KEY is a Fly secret.
-  MARKET_DATA_PROVIDER = 'eodhd'
+  MARKET_DATA_PROVIDERS = 'eodhd'
 
 [[mounts]]
   source = 'sheppakai_invest_data'

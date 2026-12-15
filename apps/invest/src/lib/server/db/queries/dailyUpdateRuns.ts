@@ -1,6 +1,7 @@
 import { desc, lt } from 'drizzle-orm';
 
 import type { DailyUpdateOutcome, DailyUpdateRun } from '../../../daily-update';
+import type { FailedSeries } from '../../market-data/types';
 import { getDb } from '../index';
 import { dailyUpdateRun } from '../schema';
 
@@ -10,6 +11,8 @@ export const dailyUpdateRunQueries = {
 		finishedAt: Date;
 		outcome: DailyUpdateOutcome;
 		failedSeries: number;
+		/** Defaults to none. */
+		failures?: FailedSeries[];
 	}): void => {
 		getDb().insert(dailyUpdateRun).values(run).run();
 	},
