@@ -347,7 +347,7 @@ describe('several providers', () => {
 		expect(getCloses).toHaveBeenCalledTimes(2);
 	});
 
-	it('stops asking a provider that said it was rate limited for the rest of the day', async () => {
+	it('asks a provider that said it was rate limited again on the next call', async () => {
 		const getCloses = vi.fn<MarketDataAdapter['getCloses']>(failing('rateLimited'));
 		const marketData = routed([
 			{ name: 'first', adapter: stubAdapter({ getCloses }) },
@@ -355,10 +355,9 @@ describe('several providers', () => {
 		]);
 
 		await operations.getCloses(marketData);
-		const second = await operations.getCloses(marketData);
+		await operations.getCloses(marketData);
 
-		expect(second).toMatchObject({ kind: 'ok' });
-		expect(getCloses).toHaveBeenCalledOnce();
+		expect(getCloses).toHaveBeenCalledTimes(2);
 	});
 
 	it('keeps a call budget per provider', async () => {

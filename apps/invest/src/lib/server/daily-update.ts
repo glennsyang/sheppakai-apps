@@ -8,6 +8,7 @@ import { getMarketData } from './market-data/index';
 import type {
 	FailedSeries,
 	MarketData,
+	MarketDataAnswer,
 	MarketDataFailure,
 	ProviderAttempt
 } from './market-data/types';
@@ -100,11 +101,7 @@ async function updateSeries(
  * A refused key needs a person (revoked or mistyped): `error` reports it to Sentry, even when the
  * next provider served the series.
  */
-function reportRefusals(
-	series: Series,
-	result: { kind: string; attempts?: ProviderAttempt[] },
-	refused: Set<string>
-) {
+function reportRefusals(series: Series, result: MarketDataAnswer<unknown>, refused: Set<string>) {
 	for (const attempt of result.attempts ?? []) {
 		if (attempt.kind !== 'authFailed' || refused.has(attempt.provider)) continue;
 		refused.add(attempt.provider);

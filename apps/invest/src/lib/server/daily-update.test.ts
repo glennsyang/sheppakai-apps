@@ -945,7 +945,7 @@ describe('several Market data providers in the Daily update', () => {
 			{
 				series: 'AAPL.US',
 				attempts: [
-					{ provider: 'eodhd', kind: 'rateLimited', detail: 'Rate limited earlier today' },
+					{ provider: 'eodhd', kind: 'rateLimited', detail: 'test' },
 					{ provider: 'backup', kind: 'notSupported', detail: 'test' }
 				]
 			}

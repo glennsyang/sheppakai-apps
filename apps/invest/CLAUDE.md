@@ -65,8 +65,8 @@ for `eodhd`); that cross-variable rule runs from the `init` hook in `src/hooks.s
   the first `ok` wins; `rateLimited`, `unavailable` and `authFailed` move on to the next, and
   `notSupported` too for search and closes (not USD/CAD). Splits and a Backfill
   (`{ backfill: true }`, a series with nothing stored) ask only the first provider. A provider that
-  answers `rateLimited` or `authFailed` isn't asked again until the next UTC day. A failure lists
-  every provider tried (`attempts`); so does an `ok` that came after a failure.
+  answers `authFailed` isn't asked again until the next UTC day. A failure lists every provider
+  tried (`attempts`); so does an `ok` that came after a failure.
 - Each provider has its own local call budget (`provider_call_count`, one row per provider and UTC
   day; rows from before migration 0012 are `eodhd`'s), capped at its daily limit
   (`EODHD_DAILY_CALL_LIMIT`; the fake's is 20). `callsLeftByProvider()` reports each; `callsLeft()`

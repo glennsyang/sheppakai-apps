@@ -47,8 +47,8 @@ const MOVES_ON: Record<Operation, readonly ProviderAttempt['kind'][]> = {
 	getSplits: []
 };
 
-/** Failures that bench a provider for the rest of the UTC day: asking again would only repeat them. */
-const BENCHES: readonly ProviderAttempt['kind'][] = ['rateLimited', 'authFailed'];
+/** Failures about the provider rather than the series: it can't serve anything just now. */
+const PROVIDER_TROUBLE: readonly ProviderAttempt['kind'][] = ['rateLimited', 'authFailed'];
 
 function errorDetail(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
@@ -67,8 +67,8 @@ function canValue(hit: ProviderSearchResult): hit is ProviderSearchResult & Secu
  * `ok` wins; a failure in `MOVES_ON` asks the next provider. Splits and a Backfill (a series with
  * nothing stored) only ever ask the first provider. Each provider has its own local call budget
  * (every call, search included, takes one from its UTC day's count; at its `dailyLimit` it answers
- * `rateLimited` without calling out). A provider that answers `rateLimited` or `authFailed` is not
- * asked again until the next UTC day. No operation throws.
+ * `rateLimited` without calling out). A provider that answers `authFailed` is not asked again
+ * until the next UTC day. No operation throws.
  */
 export function createMarketData(options: MarketDataOptions): MarketData {
 	const { counter, now = () => new Date() } = options;
@@ -79,11 +79,15 @@ export function createMarketData(options: MarketDataOptions): MarketData {
 	const routes = 'routes' in options ? (options.routes ?? {}) : {};
 	const today = () => now().toISOString().slice(0, 10);
 
-	/** Providers benched today, with the failure that benched them. */
-	let benched = { day: '', kinds: new Map<string, ProviderAttempt['kind']>() };
-	function benchedToday() {
-		if (benched.day !== today()) benched = { day: today(), kinds: new Map() };
-		return benched.kinds;
+	/**
+	 * Providers that refused our key today. The seam lives as long as the server, so "the rest of
+	 * the run" is the rest of the UTC day: the next Daily update asks again, and fixing the key (a
+	 * Fly secret) restarts the server anyway.
+	 */
+	let refused = { day: '', providers: new Set<string>() };
+	function refusedToday() {
+		if (refused.day !== today()) refused = { day: today(), providers: new Set() };
+		return refused.providers;
 	}
 
 	function route(operation: Operation, firstOnly: boolean): Provider[] {
@@ -98,13 +102,8 @@ export function createMarketData(options: MarketDataOptions): MarketData {
 		provider: Provider,
 		call: (adapter: MarketDataAdapter) => Promise<MarketDataResult<T>>
 	): Promise<MarketDataResult<T>> {
-		const bench = benchedToday().get(provider.name);
-		if (bench) {
-			return {
-				kind: bench,
-				detail:
-					bench === 'authFailed' ? 'Refused our key earlier today' : 'Rate limited earlier today'
-			};
+		if (refusedToday().has(provider.name)) {
+			return { kind: 'authFailed', detail: 'Refused our key earlier today' };
 		}
 		try {
 			if (!(await counter.reserve(provider.name, today(), provider.dailyLimit))) {
@@ -119,9 +118,7 @@ export function createMarketData(options: MarketDataOptions): MarketData {
 		} catch (error) {
 			return { kind: 'unavailable', detail: errorDetail(error) };
 		}
-		if (result.kind !== 'ok' && BENCHES.includes(result.kind)) {
-			benchedToday().set(provider.name, result.kind);
-		}
+		if (result.kind === 'authFailed') refusedToday().add(provider.name);
 		return result;
 	}
 
@@ -200,7 +197,7 @@ export function createMarketData(options: MarketDataOptions): MarketData {
  * `unavailable` when the operation has no provider at all.
  */
 function failure(attempts: ProviderAttempt[]): MarketDataAnswer<never> {
-	const seriesTrouble = attempts.findLast((attempt) => !BENCHES.includes(attempt.kind));
+	const seriesTrouble = attempts.findLast((attempt) => !PROVIDER_TROUBLE.includes(attempt.kind));
 	if (seriesTrouble) return { kind: seriesTrouble.kind, detail: seriesTrouble.detail, attempts };
 	if (attempts.length === 0) {
 		return { kind: 'unavailable', detail: 'No provider is set up for this', attempts };
