@@ -23,6 +23,9 @@ export const securityQueries = {
 			.from(security)
 			.orderBy(sql`${security.ticker} collate nocase`, security.market),
 
+	/** Every Security, inside a write's transaction. */
+	all: (db: SyncDb): Security[] => db.select(columns).from(security).all(),
+
 	/** The Securities with these ids, by ticker then market. */
 	listByIds: (ids: string[]): Security[] =>
 		ids.length === 0

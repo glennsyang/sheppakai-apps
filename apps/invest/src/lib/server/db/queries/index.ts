@@ -8,3 +8,4 @@ export { priceQueries } from './prices';
 export { splitQueries } from './splits';
 export { alertQueries } from './alerts';
 export { watchlistQueries } from './watchlist';
+export { brokerageAccountLinkQueries } from './brokerageAccountLinks';

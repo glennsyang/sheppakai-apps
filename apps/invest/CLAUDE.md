@@ -280,6 +280,30 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
 
 ---
 
+## Brokerage import
+
+- `/transactions/import` brings in a Wealthsimple activity export
+  (`src/lib/server/brokerage-import/`). The pure `planImport` (`plan.ts`) takes the export's text
+  and an `ImportSnapshot` (links, Accounts, Securities, recorded Buys/Sells/Dividends) and returns a
+  preview: each row `new`, `recorded` or `skipped` (with a reason). `Trade`/`BUY` → Buy (quantity,
+  unit price, commission), `Dividend` → Dividend (net cash amount, effective date). Symbols lose
+  `.TO` and match `{ticker, market}` by currency (CAD → TSX, USD → US). A row exactly matching a
+  recorded Transaction (Account, date, type, Security, quantity, cash = quantity × price +
+  commission or the Dividend amount) is `recorded`; each recorded Transaction absorbs one row.
+  Sells, cash moves, USD rows, unknown Securities and other types are `skipped` for now (#564,
+  #565).
+- `brokerage_account_link` (migration 0014) maps a Wealthsimple account id to an Account. The
+  preview lists only accounts with rows to import; a stored link (`linked`) is shown, never changed,
+  and one picked in the preview (`chosen`) is stored only when the import is confirmed. Negative
+  quantities and amounts (reversals) are skipped, never sign-flipped. `confirmImport` plans again
+  and runs `applyImport` in one database transaction: refused (nothing saved, links included) while
+  a listed account is unlinked or when the new rows together fail `checkHoldings` (below zero,
+  Dividend with no prior Buy, Tracked securities cap). The upload is read in memory only; the
+  confirm step posts the text back (superforms `dataType: 'json'`). Tests use the anonymised fixture
+  `fixtures/wealthsimple-drip.csv`.
+
+---
+
 ## Auth
 
 - `src/lib/server/auth.ts` — `createAppAuth` from `@sheppakai/shared/auth-config` (invite-only,

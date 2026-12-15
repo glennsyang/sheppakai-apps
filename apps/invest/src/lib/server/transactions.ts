@@ -230,7 +230,13 @@ export function writeTransaction(
 
 		// A change to a Cash transaction alone can't move a Holding or the cap.
 		if (replaced || replacement) {
-			const refused = checkHoldings(db, userId, replaced, replacement, maxTracked);
+			const refused = checkHoldings(
+				db,
+				userId,
+				replaced ? [replaced] : [],
+				replacement ? [replacement] : [],
+				maxTracked
+			);
 			if (refused) return refused;
 		}
 
@@ -266,24 +272,24 @@ function asHoldingTransaction(
 }
 
 /**
- * Refuses (a `WriteResult`) replacing `replaced` with `replacement` (either may be absent) when it
- * takes a Holding below zero, leaves a Dividend with no prior Buy, or breaks the Tracked
- * securities cap; `undefined` when it's allowed.
+ * Refuses (a `WriteResult`) replacing the `replaced` Transactions with the `replacements` (either
+ * may be empty) when that takes a Holding below zero, leaves a Dividend with no prior Buy, or
+ * breaks the Tracked securities cap; `undefined` when it's allowed.
  */
-function checkHoldings(
+export function checkHoldings(
 	db: SyncDb,
 	userId: string,
-	replaced: HoldingTransaction | undefined,
-	replacement: HoldingTransaction | undefined,
+	replaced: HoldingTransaction[],
+	replacements: HoldingTransaction[],
 	maxTracked: number
 ): WriteResult | undefined {
 	// Every user's Transactions: the cap counts Securities held anywhere.
 	const before = transactionQueries.allForDerivation(db);
-	const after = before.filter((t) => t.id !== replaced?.id);
-	if (replacement) after.push(replacement);
+	const replacedIds = new Set(replaced.map((t) => t.id));
+	const after = [...before.filter((t) => !replacedIds.has(t.id)), ...replacements];
 
 	// Only the Holdings this change touches can newly go below zero.
-	const touched = [replaced, replacement].filter((t) => t !== undefined);
+	const touched = [...replaced, ...replacements];
 	const affected = after.filter((t) =>
 		touched.some((p) => p.accountId === t.accountId && p.securityId === t.securityId)
 	);
