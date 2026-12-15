@@ -235,7 +235,7 @@ their email in `ALLOWED_EMAILS`.
 
 ## Production
 
-Fly app `sheppakai-invest` (`fly.toml`, region `yyz`, volume `sheppakai_invest_data` at `/data`, DB
+Fly app `sheppakai-invest` (`fly.toml`, region `iad`, volume `sheppakai_invest_data` at `/data`, DB
 `/data/sheppakaiinvest.db`), deployed by the root `fly-deploy.yml` and backed up by
 `backup-database.yml` (`app=invest`). Secrets live in Fly and in the GitHub `invest` environment.
 Where they came from:

@@ -374,7 +374,7 @@ pnpm db:studio              # Drizzle visual browser
 
 ## Deployment (fly.io)
 
-- Region: `yyz` (Toronto)
+- Region: `iad` (Ashburn, Virginia)
 - SQLite on persistent volume mounted at `/data`, file at `/data/db.sqlite`
 - Node 22 slim image
 - Set secrets before first deploy:

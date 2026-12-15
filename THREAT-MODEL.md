@@ -7,7 +7,7 @@ This version models `apps/budget`, `packages/shared` and `packages/logger`; syna
 ## System
 
 pnpm monorepo of SvelteKit apps. Budget is a personal and household finance app plus side-business
-bookkeeping. Each app is one Node process (adapter-node) on Fly.io (region yyz), with SQLite on a Fly
+bookkeeping. Each app is one Node process (adapter-node) on Fly.io (region iad), with SQLite on a Fly
 volume, behind Fly's proxy with `force_https` (`apps/budget/fly.toml`). It is reachable from the internet.
 Users are a small fixed household: public sign-up is off (`packages/shared/src/auth-config.ts`
 `disableSignUp`) and sign-in is limited to `ALLOWED_EMAILS`. Budget data is intentionally shared between
