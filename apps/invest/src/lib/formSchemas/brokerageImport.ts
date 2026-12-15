@@ -24,5 +24,13 @@ export const importConfirmSchema = z.object({
 	securities: z
 		.array(z.object({ symbol: z.string().min(1).max(40), securityId: z.string().min(1).max(100) }))
 		.max(200),
-	decisions: z.array(z.object({ line: z.number().int().min(2), keep: z.boolean() })).max(10_000)
+	decisions: z
+		.array(
+			z.object({
+				line: z.number().int().min(2),
+				keep: z.boolean(),
+				status: z.enum(['new', 'near'])
+			})
+		)
+		.max(10_000)
 });

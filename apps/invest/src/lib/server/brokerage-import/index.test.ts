@@ -153,7 +153,7 @@ describe('confirmImport', () => {
 		const result = confirmImport(
 			TEST_USER.id,
 			DRIP,
-			{ ...LINKED, decisions: [{ line: 6, keep: false }] },
+			{ ...LINKED, decisions: [{ line: 6, keep: false, status: 'new' as const }] },
 			OPTIONS
 		);
 
@@ -186,7 +186,7 @@ describe('confirmImport', () => {
 		const kept = confirmImport(
 			TEST_USER.id,
 			DRIP,
-			{ ...LINKED, decisions: [{ line: 2, keep: true }] },
+			{ ...LINKED, decisions: [{ line: 2, keep: true, status: 'near' as const }] },
 			OPTIONS
 		);
 		expect(kept).toEqual({ ok: true, added: 24, recorded: 0, skipped: 0 });

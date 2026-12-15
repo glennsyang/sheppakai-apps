@@ -53,8 +53,11 @@ export type ImportSnapshot = {
 /** The Security picked for every row of an export symbol (as the export spells it). */
 export type SecurityChoice = { symbol: string; securityId: string };
 
-/** Keep (import) or skip a row the plan would add. */
-export type RowDecision = { line: number; keep: boolean };
+/**
+ * Keep (import) or skip a row the plan would add, as chosen while the row had `status`: a choice
+ * made for a new row never keeps one that has since become a near match, or the reverse.
+ */
+export type RowDecision = { line: number; keep: boolean; status: 'new' | 'near' };
 
 /**
  * A Wealthsimple account with rows to import, and the Account they go into (`null` until one is
@@ -438,23 +441,25 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 		unused.delete(hit);
 		return true;
 	});
-	const near = classified.map(({ values }, r): string | null => {
+	// Near matches closest first (then file order), so a row never loses its recorded Transaction
+	// to an earlier row further from it.
+	const pairs = classified.flatMap(({ values }, r) => {
 		const v = isValues(values) && !exact[r] ? linked(values) : null;
-		if (!v) return null;
-		const candidates = (byNearKey.get(nearKey(v)) ?? []).filter(
-			(i) => unused.has(i) && daysApart(snapshot.transactions[i].date, v.date) <= NEAR_DAYS
-		);
-		const closest = candidates.toSorted(
-			(a, b) =>
-				daysApart(snapshot.transactions[a].date, v.date) -
-				daysApart(snapshot.transactions[b].date, v.date)
-		)[0];
-		if (closest === undefined) return null;
-		unused.delete(closest);
-		return snapshot.transactions[closest].date;
+		if (!v) return [];
+		return (byNearKey.get(nearKey(v)) ?? []).flatMap((i) => {
+			const days = daysApart(snapshot.transactions[i].date, v.date);
+			return unused.has(i) && days <= NEAR_DAYS ? [{ r, i, days }] : [];
+		});
 	});
+	const near = classified.map((): string | null => null);
+	for (const { r, i } of pairs.toSorted((a, b) => a.days - b.days || a.r - b.r)) {
+		if (near[r] !== null || !unused.has(i)) continue;
+		unused.delete(i);
+		near[r] = snapshot.transactions[i].date;
+	}
 
-	const decided = new Map((snapshot.decisions ?? []).map((d) => [d.line, d.keep]));
+	const decided = (line: number, status: RowDecision['status']) =>
+		snapshot.decisions?.find((d) => d.line === line && d.status === status)?.keep;
 	const planned = classified.map(({ base, values }, r): PlanRow => {
 		if ('reason' in values) return { ...base, status: 'skipped', reason: values.reason };
 		if ('needsSecurity' in values) {
@@ -463,16 +468,19 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 		if (exact[r]) return { ...base, status: 'recorded' };
 		const nearDate = near[r];
 		if (nearDate !== null) {
-			const keep = decided.get(base.line) ?? false;
+			const keep = decided(base.line, 'near') ?? false;
 			return { ...base, status: 'near', nearDate, values, keep, flag: null };
 		}
-		return { ...base, status: 'new', values, keep: decided.get(base.line) ?? true, flag: null };
+		return { ...base, status: 'new', values, keep: decided(base.line, 'new') ?? true, flag: null };
 	});
 	flagRuleBreaks(planned, snapshot);
 
-	// An account whose rows are all skipped needs no link: nothing of it is imported.
+	// An account whose rows are all skipped or still need a Security needs no link: nothing of it
+	// is imported. (A recorded row always has its account linked.)
 	const importing = new Set(
-		planned.flatMap((r, i) => (r.status === 'skipped' ? [] : [rows[i].account_id]))
+		planned.flatMap((r, i) =>
+			isAddedRow(r) || r.status === 'recorded' ? [rows[i].account_id] : []
+		)
 	);
 	return {
 		accounts: accounts.filter((a) => importing.has(a.externalAccountId)),

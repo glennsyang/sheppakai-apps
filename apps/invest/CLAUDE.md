@@ -292,17 +292,19 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   currency (CAD → TSX, USD → US). A row exactly matching a recorded Transaction (Account, date,
   type, Security, quantity, cash = quantity × price + commission or the Dividend amount) is
   `recorded`; failing that, one with the same Account, Security, type and cash within 3 days is
-  `near` and skipped unless kept. Each recorded Transaction absorbs one row, exact matches first.
-  Sells, cash moves, USD rows and other types are `skipped` for now (#565).
+  `near` and skipped unless kept. Each recorded Transaction absorbs one row: exact matches first,
+  then near matches closest first. Sells, cash moves, USD rows and other types are `skipped` for now
+  (#565).
 - Choices (`ImportChoices`): `links`, `securities` (a Security picked for an export symbol with
   none, applied to every row with it, refused unless priced in the row's currency; the plan's
-  `picks` lists those it applied) and `decisions` (keep / skip by line for `new` and `near` rows).
-  The page shows the shared picker in a dialog (`securityPickerActions`), so a new Security is added
-  and Backfilled on pick, before the import is confirmed. Rule flags: kept rows are checked in
-  import order (`importedTransactions`) with the write guard's rules (below zero, Dividend with no
-  prior Buy, the Tracked securities cap via the pure `tracked-cap.ts`); a breaking row gets a `flag`
-  and is left out of the checks after it. Any changed choice needs "Update preview", and Import
-  stays disabled while a kept row is flagged.
+  `picks` lists those it applied) and `decisions` (keep / skip by line and the status chosen under,
+  so a choice made for a `new` row never keeps one that has become `near`). Only accounts with rows
+  that can be added or are recorded need a link. The page shows the shared picker in a dialog
+  (`securityPickerActions`), so a new Security is added and Backfilled on pick, before the import is
+  confirmed. Rule flags: kept rows are checked in import order (`importedTransactions`) with the
+  write guard's rules (below zero, Dividend with no prior Buy, the Tracked securities cap via the
+  pure `tracked-cap.ts`); a breaking row gets a `flag` and is left out of the checks after it. Any
+  changed choice needs "Update preview", and Import stays disabled while a kept row is flagged.
 - `brokerage_account_link` (migration 0014) maps a Wealthsimple account id to an Account. The
   preview lists only accounts with rows to import; a stored link (`linked`) is shown, never changed,
   and one picked in the preview (`chosen`) is stored only when the import is confirmed. Negative

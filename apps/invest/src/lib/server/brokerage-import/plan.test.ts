@@ -112,11 +112,41 @@ describe('planImport', () => {
 				DRIP,
 				snapshot({
 					transactions: [...EARLIER_BUYS, mfcDividend('2025-12-17')],
-					decisions: [{ line: 2, keep: true }]
+					decisions: [{ line: 2, keep: true, status: 'near' }]
 				})
 			).rows;
 
 			expect(first).toMatchObject({ status: 'near', keep: true });
+		});
+
+		it('does not keep a near match on a choice made while it was new', () => {
+			const [first] = plan(
+				DRIP,
+				snapshot({
+					transactions: [...EARLIER_BUYS, mfcDividend('2025-12-17')],
+					decisions: [{ line: 2, keep: true, status: 'new' }]
+				})
+			).rows;
+
+			expect(first).toMatchObject({ status: 'near', keep: false });
+		});
+
+		it('gives a recorded Transaction to the closest row, not the first in the file', () => {
+			const buy = (date: string, quantity: string, price: string) =>
+				`${date},10:00:00,,WS0000001CAD,TFSA,TFSA,Trade,BUY,XEQT - Bought,LONG,XEQT,iShares,CAD,` +
+				`${quantity},${price},0,-40`;
+			// Both rows and the recorded Buy cost 40, each in a different quantity: no exact match.
+			const csv = [HEADER, buy('2026-03-01', '2', '20'), buy('2026-03-03', '4', '10')].join('\n');
+			const one = recorded({
+				securityId: 'sec-xeqt',
+				date: '2026-03-03',
+				quantity: '1',
+				price: '40'
+			});
+
+			const rows = plan(csv, snapshot({ transactions: [one] })).rows;
+
+			expect(rows.map((r) => r.status)).toEqual(['new', 'near']);
 		});
 
 		it('prefers an exact match, and lets one recorded Transaction stand for one row', () => {
@@ -225,6 +255,16 @@ describe('planImport', () => {
 		const result = plan(DRIP, snapshot({ chosen: [{ externalAccountId: WS_ID, accountId: 'x' }] }));
 
 		expect(result.accounts[0]).toMatchObject({ accountId: 'acc-tfsa', linked: true });
+	});
+
+	it('does not ask to link an account whose rows all need a Security', () => {
+		const unknown =
+			'2026-02-02,10:00:00,2026-02-03,WS0000002CAD,RRSP,RRSP,Trade,BUY,' +
+			'ZZZ.TO - Bought,LONG,ZZZ.TO,Unknown Co,CAD,1,10,0,-10';
+
+		const result = plan([DRIP, unknown].join('\n'), snapshot());
+
+		expect(result.accounts.map((a) => a.externalAccountId)).toEqual([WS_ID]);
 	});
 
 	it('does not ask to link an account whose rows are all skipped', () => {
@@ -356,7 +396,7 @@ describe('planImport', () => {
 		it('flags a Dividend once the user skips the Buy before it', () => {
 			const result = plan(
 				[HEADER, xeqtBuy, xeqtDividend].join('\n'),
-				snapshot({ decisions: [{ line: 2, keep: false }] })
+				snapshot({ decisions: [{ line: 2, keep: false, status: 'new' }] })
 			);
 
 			expect(result.rows[0]).toMatchObject({ keep: false, flag: null });
@@ -385,7 +425,7 @@ describe('planImport', () => {
 					transactions: [recorded()],
 					trackedApartFromHoldings: ['sec-pow'],
 					maxTracked: 2,
-					decisions: [{ line: 2, keep: false }]
+					decisions: [{ line: 2, keep: false, status: 'new' }]
 				})
 			);
 

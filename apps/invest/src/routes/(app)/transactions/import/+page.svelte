@@ -38,7 +38,9 @@
 				accountId: a.accountId ?? ''
 			})),
 			securities: plan.picks.map((p) => ({ ...p })),
-			decisions: plan.rows.flatMap((r) => (isAddedRow(r) ? [{ line: r.line, keep: r.keep }] : []))
+			decisions: plan.rows.flatMap((r) =>
+				isAddedRow(r) ? [{ line: r.line, keep: r.keep, status: r.status }] : []
+			)
 		};
 	}
 
@@ -114,7 +116,7 @@
 		JSON.stringify([
 			links.map((l) => `${l.externalAccountId}=${l.accountId}`).toSorted(),
 			securities.map((p) => `${p.symbol}=${p.securityId}`).toSorted(),
-			decisions.map((d) => `${d.line}=${d.keep}`).toSorted()
+			decisions.map((d) => `${d.line}=${d.status}:${d.keep}`).toSorted()
 		]);
 	// A choice made here but not yet in the preview: duplicates and rule flags aren't checked yet.
 	let choicesChanged = $derived(
