@@ -8,6 +8,7 @@ import {
 	splitQueries,
 	transactionQueries
 } from '../db/queries';
+import { deriveCash, totalCashCad } from './cash';
 import { deriveStoredHoldings, type HoldingSplit } from './derive';
 import { valueHoldings } from './valuation';
 import { buildValueHistory } from './value-history';
@@ -131,4 +132,34 @@ export function realizedGainsForUser(userId: string): Map<string, RealizedRow> {
 			{ native: gain.native.toString(), cad: gain.cad.toString() }
 		])
 	);
+}
+
+/**
+ * The user's Accounts (by name), each with its Cash in its base currency (`null` = no Cash shown,
+ * never $0), and the CAD total the dashboard shows (`null` when no Account has Cash). See `cash.ts`.
+ */
+export async function cashForUser(userId: string) {
+	const accounts = await investmentAccountQueries.listByUserId(userId);
+	const transactions = transactionQueries.forCashByUserId(userId);
+	const withCash = accounts.map((a) => ({
+		...a,
+		cash: deriveCash(
+			{
+				id: a.id,
+				baseCurrency: a.baseCurrency,
+				cashStart:
+					a.cashStartDate === null || a.cashStartAmount === null
+						? null
+						: { date: a.cashStartDate, amount: a.cashStartAmount }
+			},
+			transactions
+		)
+	}));
+	const usdCad = withCash.some((a) => a.baseCurrency === 'USD' && a.cash !== null)
+		? (priceQueries.fxRates('USD').at(-1)?.rate ?? null)
+		: null;
+	return {
+		accounts: withCash.map((a) => ({ ...a, cash: a.cash?.toString() ?? null })),
+		total: totalCashCad(withCash, usdCad)
+	};
 }

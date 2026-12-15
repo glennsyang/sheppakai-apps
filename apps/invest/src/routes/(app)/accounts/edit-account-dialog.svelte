@@ -47,7 +47,12 @@
 	// Seed the form each time the dialog opens on an Account.
 	$effect(() => {
 		if (open && account) {
-			$form = { ...account };
+			$form = {
+				id: account.id,
+				name: account.name,
+				type: account.type,
+				baseCurrency: account.baseCurrency
+			};
 			$errors = {};
 			$message = undefined;
 		}
@@ -59,7 +64,7 @@
 		<Dialog.Header>
 			<Dialog.Title>Edit account</Dialog.Title>
 			<Dialog.Description>
-				Base currency is a label only; values are always worked out in CAD.
+				Holdings are always valued in CAD; cash is counted in the base currency.
 			</Dialog.Description>
 		</Dialog.Header>
 

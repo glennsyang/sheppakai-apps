@@ -1,16 +1,21 @@
 import { message, superValidate, type SuperValidated } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
+import { dec } from '#lib/decimal.js';
 import {
+	clearCashStartSchema,
 	createAccountSchema,
 	deleteAccountSchema,
+	setCashStartSchema,
 	updateAccountSchema
 } from '#lib/formSchemas/index.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { handleDomainAction } from '#lib/server/actions/domain-action.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { investmentAccountQueries, transactionQueries } from '#lib/server/db/queries/index.js';
+import { cashForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
+import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
@@ -43,15 +48,17 @@ async function handleAccountWrite<T extends Record<string, unknown>>(
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
 	const createForm = await superValidate(zod4(createAccountSchema));
+	const today = todayInAppTimeZone();
 
 	try {
-		const accounts = await investmentAccountQueries.listByUserId(user.id);
-		return { accounts, createForm };
+		const { accounts } = await cashForUser(user.id);
+		return { accounts, createForm, today };
 	} catch (error) {
 		logger.error('Failed to load accounts:', error, { userId: user.id });
 		return {
 			accounts: [],
 			createForm,
+			today,
 			loadError: 'Failed to load your accounts. Please try refreshing the page.'
 		};
 	}
@@ -80,6 +87,43 @@ export const actions: Actions = {
 			successMessage: `${form.data.name} saved.`,
 			logFields: { userId: user.id, accountId: id }
 		});
+	}),
+	/** Sets or moves the cash start; Cash is then counted from it (ADR 0003). */
+	setCashStart: requireAuth(async ({ request }, user) => {
+		const form = await superValidate(request, zod4(setCashStartSchema));
+		if (!form.valid) return invalidForm(form);
+
+		const { id, date, amount } = form.data;
+		return handleAccountWrite(
+			form,
+			() =>
+				investmentAccountQueries.setCashStart(user.id, id, {
+					date,
+					amount: dec(amount).toString()
+				}),
+			{
+				loggerContext: 'Failed to set cash start',
+				fallbackMessage: 'Could not save the cash start. Please try again.',
+				successMessage: 'Cash start saved.',
+				logFields: { userId: user.id, accountId: id }
+			}
+		);
+	}),
+	/** Clears the cash start, so the Account shows no Cash. */
+	clearCashStart: requireAuth(async ({ request }, user) => {
+		const form = await superValidate(request, zod4(clearCashStartSchema));
+		if (!form.valid) return invalidForm(form);
+
+		return handleAccountWrite(
+			form,
+			() => investmentAccountQueries.setCashStart(user.id, form.data.id, null),
+			{
+				loggerContext: 'Failed to clear cash start',
+				fallbackMessage: 'Could not clear the cash start. Please try again.',
+				successMessage: 'Cash start cleared.',
+				logFields: { userId: user.id, accountId: form.data.id }
+			}
+		);
 	}),
 	deleteAccount: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(deleteAccountSchema));

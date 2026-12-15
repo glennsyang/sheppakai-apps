@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 
-import type { AccountValues } from '../../../accounts';
+import type { AccountValues, CashStart } from '../../../accounts';
 import { getDb } from '../index';
 import { investmentAccount } from '../schema';
 import { withUpdatedAt } from '../utils';
@@ -14,7 +14,9 @@ export const investmentAccountQueries = {
 				id: investmentAccount.id,
 				name: investmentAccount.name,
 				type: investmentAccount.type,
-				baseCurrency: investmentAccount.baseCurrency
+				baseCurrency: investmentAccount.baseCurrency,
+				cashStartDate: investmentAccount.cashStartDate,
+				cashStartAmount: investmentAccount.cashStartAmount
 			})
 			.from(investmentAccount)
 			.where(eq(investmentAccount.userId, userId))
@@ -40,6 +42,22 @@ export const investmentAccountQueries = {
 		getDb()
 			.update(investmentAccount)
 			.set(withUpdatedAt(values))
+			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
+			.run().changes > 0,
+
+	/**
+	 * Sets (or with `null` clears) the user's Account's cash start; `false` when they have no
+	 * Account with that id.
+	 */
+	setCashStart: async (userId: string, id: string, cashStart: CashStart | null) =>
+		getDb()
+			.update(investmentAccount)
+			.set(
+				withUpdatedAt({
+					cashStartDate: cashStart?.date ?? null,
+					cashStartAmount: cashStart?.amount ?? null
+				})
+			)
 			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
 			.run().changes > 0,
 

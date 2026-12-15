@@ -310,6 +310,36 @@ describe('dashboard load', () => {
 	});
 });
 
+describe('cash on the dashboard', () => {
+	function setCashStart(id: string, date: string, amount: string) {
+		(state.db as ReturnType<typeof createTestDb>)
+			.update(investmentAccount)
+			.set({ cashStartDate: date, cashStartAmount: amount })
+			.where(sql`${investmentAccount.id} = ${id}`)
+			.run();
+	}
+
+	it('shows no Cash total while no Account has a cash start', async () => {
+		expect((await loadDashboard()).cash).toBeNull();
+	});
+
+	it('totals each Account’s Cash in CAD, a USD Account at the latest USD/CAD', async () => {
+		setCashStart('tfsa', '2026-06-01', '25'); // + the 5 dividend that day = 30 CAD
+		setCashStart('rrsp', '2026-03-01', '0'); // + the 2 × 280 sell = 560 USD × 1.41 = 789.6
+
+		expect((await loadDashboard()).cash).toEqual({ totalCad: '819.6', awaitingUsdCad: 0 });
+	});
+
+	it('never changes Cost, Realized gain or Total return', async () => {
+		const before = (await loadDashboard()).valuation;
+		setCashStart('tfsa', '2024-01-01', '25');
+		setCashStart('rrsp', '2024-01-01', '0');
+
+		const after = (await loadDashboard()).valuation;
+		expect(after).toEqual(before);
+	});
+});
+
 describe('pending split cards', () => {
 	/** A provider split of XEQT, pending unless `status` says otherwise. */
 	function providerSplit(

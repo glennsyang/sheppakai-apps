@@ -10,6 +10,7 @@ Security identity:
 
 - `docs/adr/0001-per-transaction-fixed-fx-rate.md`
 - `docs/adr/0002-security-identity-ticker-and-market.md`
+- `docs/adr/0003-cash-counted-from-a-cash-start.md`
 
 ---
 
@@ -204,6 +205,22 @@ provider; that cross-variable rule runs from the `init` hook in `src/hooks.serve
   and its points are marked `partial` so the chart footnotes the range.
 - The dashboard's Dividends tab comes from `dividendsForUser` (`src/lib/server/dividends.ts`) and
   the pure `summarizeDividends` (`src/lib/dividends.ts`), as of today in `APP_TIME_ZONE`.
+
+---
+
+## Cash
+
+- An Account's cash start is two nullable columns on `investment_account` (`cash_start_date`,
+  `cash_start_amount`, base currency), set and cleared on the Accounts page (`setCashStart` /
+  `clearCashStart`, `cash-start-dialog.svelte`). An Account with none shows no Cash, never $0.
+- Cash is derived, never stored, by the pure `deriveCash` (`src/lib/server/holdings/cash.ts`, ADR
+  0003): opening amount, plus Sells (after Commission) and Dividends (net), minus Buys (including
+  Commission), each dated on or after the cash start. A USD Transaction in a CAD Account converts at
+  its own FX rate; a CAD one in a USD Account has no USD rate, so that Account shows no Cash.
+  `cashForUser` (`holdings/index.ts`) feeds the Accounts page and the dashboard's CAD total
+  (`totalCashCad`, a USD Account at the latest USD/CAD). Below zero is red (`formatCash`,
+  `#lib/cash.ts`), never refused: the Transaction write guard never looks at Cash, and Cash never
+  enters Cost, Average cost, Realized gain or Total return.
 
 ---
 

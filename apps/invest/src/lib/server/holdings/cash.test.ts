@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+
+import { dec } from '#lib/decimal.js';
+
+import { type CashAccount, type CashTransaction, deriveCash, totalCashCad } from './cash';
+
+const tfsa = (cashStart: CashAccount['cashStart']): CashAccount => ({
+	id: 'tfsa',
+	baseCurrency: 'CAD',
+	cashStart
+});
+
+/** A CAD Buy in the TFSA. */
+function buy(
+	date: string,
+	quantity: string,
+	price: string,
+	extra: Partial<CashTransaction> = {}
+): CashTransaction {
+	return {
+		accountId: 'tfsa',
+		type: 'buy',
+		date,
+		quantity,
+		price,
+		commission: '0',
+		amount: '0',
+		fxRate: '1',
+		currency: 'CAD',
+		...extra
+	};
+}
+
+const sell = (
+	date: string,
+	quantity: string,
+	price: string,
+	extra: Partial<CashTransaction> = {}
+) => buy(date, quantity, price, { type: 'sell', ...extra });
+
+const dividend = (date: string, amount: string, extra: Partial<CashTransaction> = {}) =>
+	buy(date, '0', '0', { type: 'dividend', amount, ...extra });
+
+/** The TFSA's Cash as a plain string, or `null`. */
+function cash(account: CashAccount, transactions: CashTransaction[]) {
+	return deriveCash(account, transactions)?.toString() ?? null;
+}
+
+describe('deriveCash', () => {
+	it('is null, not zero, for an Account with no cash start', () => {
+		expect(cash(tfsa(null), [buy('2026-12-15', '1', '4.5')])).toBeNull();
+	});
+
+	it('takes a Buy on the cash start day from the opening amount: $25 − $4.50 = $20.50', () => {
+		expect(cash(tfsa({ date: '2026-12-15', amount: '25' }), [buy('2026-12-15', '1', '4.5')])).toBe(
+			'20.5'
+		);
+	});
+
+	it('ignores Transactions dated before the cash start', () => {
+		const start = { date: '2026-12-15', amount: '25' };
+		expect(
+			cash(tfsa(start), [
+				buy('2026-12-14', '100', '50'),
+				sell('2026-12-14', '1', '50'),
+				dividend('2026-12-14', '3')
+			])
+		).toBe('25');
+	});
+
+	it('takes a Buy’s cost including Commission', () => {
+		expect(
+			cash(tfsa({ date: '2026-12-01', amount: '100' }), [
+				buy('2026-12-02', '2', '10', { commission: '4.95' })
+			])
+		).toBe('75.05');
+	});
+
+	it('adds a Sell’s proceeds after Commission', () => {
+		expect(
+			cash(tfsa({ date: '2026-12-01', amount: '0' }), [
+				sell('2026-12-02', '3', '12.5', { commission: '4.95' })
+			])
+		).toBe('32.55');
+	});
+
+	it('adds a Dividend’s net amount', () => {
+		expect(
+			cash(tfsa({ date: '2026-12-01', amount: '0' }), [dividend('2026-12-02', '1.2345')])
+		).toBe('1.2345');
+	});
+
+	it('leaves only the pennies after a reinvested Dividend', () => {
+		// Wealthsimple pays $12.37 and two days later buys 0.412 shares at $29.99 ($12.35588).
+		expect(
+			cash(tfsa({ date: '2026-12-01', amount: '25' }), [
+				dividend('2026-12-03', '12.37'),
+				buy('2026-12-05', '0.412', '29.99')
+			])
+		).toBe('25.01412');
+	});
+
+	it('goes below zero rather than refusing a Buy it can’t cover', () => {
+		expect(cash(tfsa({ date: '2026-12-01', amount: '25' }), [buy('2026-12-02', '1', '30')])).toBe(
+			'-5'
+		);
+	});
+
+	it('takes a USD Buy from a CAD Account at the Buy’s own FX rate', () => {
+		// 2 × 50 USD + 1 USD commission = 101 USD × 1.37 = 138.37 CAD.
+		expect(
+			cash(tfsa({ date: '2026-12-01', amount: '200' }), [
+				buy('2026-12-02', '2', '50', { commission: '1', currency: 'USD', fxRate: '1.37' })
+			])
+		).toBe('61.63');
+	});
+
+	it('counts a USD Security in a USD Account in USD, ignoring the FX rate', () => {
+		const usd: CashAccount = {
+			id: 'tfsa',
+			baseCurrency: 'USD',
+			cashStart: { date: '2026-12-01', amount: '200' }
+		};
+		expect(cash(usd, [buy('2026-12-02', '2', '50', { currency: 'USD', fxRate: '1.37' })])).toBe(
+			'100'
+		);
+	});
+
+	it('is null when a CAD Transaction in a USD Account has no USD rate to convert at', () => {
+		const usd: CashAccount = {
+			id: 'tfsa',
+			baseCurrency: 'USD',
+			cashStart: { date: '2026-12-01', amount: '200' }
+		};
+		expect(cash(usd, [buy('2026-12-02', '1', '10')])).toBeNull();
+	});
+
+	it('ignores other Accounts', () => {
+		expect(
+			cash(tfsa({ date: '2026-12-01', amount: '25' }), [
+				buy('2026-12-15', '1', '4.5', { accountId: 'rrsp' })
+			])
+		).toBe('25');
+	});
+});
+
+describe('totalCashCad', () => {
+	it('is null when no Account has Cash', () => {
+		expect(totalCashCad([{ baseCurrency: 'CAD', cash: null }], '1.37')).toBeNull();
+	});
+
+	it('adds CAD Cash, below-zero included, and USD Cash at the latest USD/CAD', () => {
+		expect(
+			totalCashCad(
+				[
+					{ baseCurrency: 'CAD', cash: dec('20.5') },
+					{ baseCurrency: 'CAD', cash: dec('-5') },
+					{ baseCurrency: 'CAD', cash: null },
+					{ baseCurrency: 'USD', cash: dec('10') }
+				],
+				'1.37'
+			)
+		).toEqual({ totalCad: '29.2', awaitingUsdCad: 0 });
+	});
+
+	it('leaves out USD Cash while there is no stored USD/CAD, and counts it', () => {
+		expect(
+			totalCashCad(
+				[
+					{ baseCurrency: 'CAD', cash: dec('20.5') },
+					{ baseCurrency: 'USD', cash: dec('10') }
+				],
+				null
+			)
+		).toEqual({ totalCad: '20.5', awaitingUsdCad: 1 });
+	});
+});

@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MarketData } from '#lib/server/market-data/types.js';
@@ -248,6 +249,21 @@ describe('createTransaction', () => {
 
 	it('refuses a Security that does not exist with a 404', async () => {
 		expect((await buy({ securityId: 'gone' })).status).toBe(404);
+	});
+});
+
+describe('cash', () => {
+	it('saves a Buy that takes Cash below zero; Cash is shown, never refused', async () => {
+		(state.db as ReturnType<typeof createTestDb>)
+			.update(investmentAccount)
+			.set({ cashStartDate: '2024-01-01', cashStartAmount: '25' })
+			.where(eq(investmentAccount.id, 'tfsa'))
+			.run();
+
+		const result = await buy();
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(await listTransactions()).toHaveLength(1);
 	});
 });
 

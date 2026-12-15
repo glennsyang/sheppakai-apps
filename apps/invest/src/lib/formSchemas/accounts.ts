@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import { ACCOUNT_NAME_MAX, ACCOUNT_TYPES, BASE_CURRENCIES } from '../accounts';
+import { AMOUNT_DP } from '../decimal';
+import { decimalField, isoDate } from './transactions';
 
 const accountName = z
 	.string()
@@ -19,3 +21,12 @@ const accountId = z.string().min(1, 'Account ID is required');
 export const updateAccountSchema = createAccountSchema.extend({ id: accountId });
 
 export const deleteAccountSchema = z.object({ id: accountId });
+
+/** An Account's cash start: the date Cash is counted from and its opening amount (base currency). */
+export const setCashStartSchema = z.object({
+	id: accountId,
+	date: isoDate,
+	amount: decimalField('opening amount', AMOUNT_DP, { positive: false })
+});
+
+export const clearCashStartSchema = z.object({ id: accountId });
