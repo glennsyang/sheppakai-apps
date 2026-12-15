@@ -103,7 +103,11 @@ describe.each(Object.entries(operations))('%s', (_name, call) => {
 				stubAdapter({ search: fail, getCloses: fail, getFxRates: fail, getSplits: fail })
 			);
 
-			expect(await call(marketData)).toEqual({ kind, detail: 'from provider' });
+			expect(await call(marketData)).toEqual({
+				kind,
+				detail: 'from provider',
+				attempts: [{ provider: 'eodhd', kind, detail: 'from provider' }]
+			});
 		}
 	);
 
@@ -113,7 +117,7 @@ describe.each(Object.entries(operations))('%s', (_name, call) => {
 			stubAdapter({ search: boom, getCloses: boom, getFxRates: boom, getSplits: boom })
 		);
 
-		expect(await call(marketData)).toEqual({ kind: 'unavailable', detail: 'socket hang up' });
+		expect(await call(marketData)).toMatchObject({ kind: 'unavailable', detail: 'socket hang up' });
 	});
 
 	it('answers unavailable instead of throwing when the call counter fails', async () => {
@@ -170,5 +174,254 @@ describe('local call budget', () => {
 		await operations.search(seam(stubAdapter(), 3));
 
 		expect(await seam(stubAdapter(), 3).callsLeft()).toBe(1);
+	});
+});
+
+describe('several providers', () => {
+	type Kind = 'notSupported' | 'rateLimited' | 'authFailed' | 'unavailable';
+	const failing = (kind: Kind) => () => Promise.resolve({ kind, detail: `${kind} here` });
+	const failingAdapter = (kind: Kind) =>
+		stubAdapter({
+			search: failing(kind),
+			getCloses: failing(kind),
+			getFxRates: failing(kind),
+			getSplits: failing(kind)
+		});
+
+	/** An adapter answering `ok` with `[tag]`-shaped values, and counting its calls. */
+	function serving(tag: string) {
+		const calls: string[] = [];
+		const adapter: MarketDataAdapter = {
+			search: async () => {
+				calls.push('search');
+				return { kind: 'ok', value: [{ ...SHOP_TSX, name: tag }] };
+			},
+			getCloses: async () => {
+				calls.push('getCloses');
+				return { kind: 'ok', value: [{ date: '2026-12-01', close: tag }] };
+			},
+			getFxRates: async () => {
+				calls.push('getFxRates');
+				return { kind: 'ok', value: [{ date: '2026-12-01', rate: tag }] };
+			},
+			getSplits: async () => {
+				calls.push('getSplits');
+				return { kind: 'ok', value: [] };
+			}
+		};
+		return { adapter, calls };
+	}
+
+	function routed(
+		providers: { name: string; adapter: MarketDataAdapter; dailyLimit?: number }[],
+		routes?: Parameters<typeof createMarketData>[0] extends infer O
+			? O extends { routes?: infer R }
+				? R
+				: never
+			: never
+	) {
+		return createMarketData({
+			providers: providers.map(({ dailyLimit = 20, ...p }) => ({ ...p, dailyLimit })),
+			routes,
+			counter: providerCallCountQueries,
+			now: () => now
+		});
+	}
+
+	it('asks providers in order and answers with the first that serves', async () => {
+		const first = serving('1');
+		const second = serving('2');
+		const marketData = routed([
+			{ name: 'first', adapter: first.adapter },
+			{ name: 'second', adapter: second.adapter }
+		]);
+
+		expect(await operations.getCloses(marketData)).toEqual({
+			kind: 'ok',
+			value: [{ date: '2026-12-01', close: '1' }]
+		});
+		expect(second.calls).toEqual([]);
+	});
+
+	it('follows each operation’s own order', async () => {
+		const first = serving('1');
+		const second = serving('2');
+		const marketData = routed(
+			[
+				{ name: 'first', adapter: first.adapter },
+				{ name: 'second', adapter: second.adapter }
+			],
+			{ getFxRates: ['second', 'first'] }
+		);
+
+		expect(await operations.getFxRates(marketData)).toMatchObject({
+			value: [{ rate: '2' }]
+		});
+		expect(await operations.getCloses(marketData)).toMatchObject({
+			value: [{ close: '1' }]
+		});
+	});
+
+	describe.each([
+		['search', ['rateLimited', 'unavailable', 'notSupported', 'authFailed']],
+		['getCloses', ['rateLimited', 'unavailable', 'notSupported', 'authFailed']],
+		['getFxRates', ['rateLimited', 'unavailable', 'authFailed']]
+	] as const)('%s', (name, movesOn) => {
+		it.each(movesOn)('moves on to the next provider after %s', async (kind) => {
+			const marketData = routed([
+				{ name: 'first', adapter: failingAdapter(kind) },
+				{ name: 'second', adapter: serving('2').adapter }
+			]);
+
+			expect(await operations[name](marketData)).toMatchObject({ kind: 'ok' });
+		});
+	});
+
+	it('answers FX rates notSupported without asking the next provider', async () => {
+		const second = serving('2');
+		const marketData = routed([
+			{ name: 'first', adapter: failingAdapter('notSupported') },
+			{ name: 'second', adapter: second.adapter }
+		]);
+
+		expect(await operations.getFxRates(marketData)).toEqual({
+			kind: 'notSupported',
+			detail: 'notSupported here',
+			attempts: [{ provider: 'first', kind: 'notSupported', detail: 'notSupported here' }]
+		});
+		expect(second.calls).toEqual([]);
+	});
+
+	it('names every provider tried, and why each failed, when none serves', async () => {
+		const marketData = routed([
+			{ name: 'first', adapter: failingAdapter('rateLimited') },
+			{ name: 'second', adapter: failingAdapter('unavailable') },
+			{ name: 'third', adapter: failingAdapter('rateLimited') }
+		]);
+
+		expect(await operations.getCloses(marketData)).toEqual({
+			kind: 'unavailable',
+			detail: 'unavailable here',
+			attempts: [
+				{ provider: 'first', kind: 'rateLimited', detail: 'rateLimited here' },
+				{ provider: 'second', kind: 'unavailable', detail: 'unavailable here' },
+				{ provider: 'third', kind: 'rateLimited', detail: 'rateLimited here' }
+			]
+		});
+	});
+
+	it('answers rateLimited when every provider is out of calls, authFailed when all refuse', async () => {
+		const limited = routed([
+			{ name: 'first', adapter: failingAdapter('authFailed') },
+			{ name: 'second', adapter: failingAdapter('rateLimited') }
+		]);
+		const refused = routed([
+			{ name: 'first', adapter: failingAdapter('authFailed') },
+			{ name: 'second', adapter: failingAdapter('authFailed') }
+		]);
+
+		expect(await operations.getCloses(limited)).toMatchObject({ kind: 'rateLimited' });
+		expect(await operations.getCloses(refused)).toMatchObject({ kind: 'authFailed' });
+	});
+
+	it('stops asking a provider that refused our key for the rest of the day', async () => {
+		const getCloses = vi.fn<MarketDataAdapter['getCloses']>(failing('authFailed'));
+		const getFxRates = vi.fn<MarketDataAdapter['getFxRates']>(failing('authFailed'));
+		const marketData = routed([
+			{ name: 'first', adapter: stubAdapter({ getCloses, getFxRates }) },
+			{ name: 'second', adapter: serving('2').adapter }
+		]);
+
+		await operations.getCloses(marketData);
+		expect(await operations.getFxRates(marketData)).toEqual({
+			kind: 'ok',
+			value: [{ date: '2026-12-01', rate: '2' }],
+			attempts: [{ provider: 'first', kind: 'authFailed', detail: 'Refused our key earlier today' }]
+		});
+		expect(getCloses).toHaveBeenCalledOnce();
+		expect(getFxRates).not.toHaveBeenCalled();
+		expect(await marketData.callsLeftByProvider()).toEqual({ first: 19, second: 18 });
+
+		now = new Date('2026-12-04T00:00:00Z');
+		await operations.getCloses(marketData);
+		expect(getCloses).toHaveBeenCalledTimes(2);
+	});
+
+	it('stops asking a provider that said it was rate limited for the rest of the day', async () => {
+		const getCloses = vi.fn<MarketDataAdapter['getCloses']>(failing('rateLimited'));
+		const marketData = routed([
+			{ name: 'first', adapter: stubAdapter({ getCloses }) },
+			{ name: 'second', adapter: serving('2').adapter }
+		]);
+
+		await operations.getCloses(marketData);
+		const second = await operations.getCloses(marketData);
+
+		expect(second).toMatchObject({ kind: 'ok' });
+		expect(getCloses).toHaveBeenCalledOnce();
+	});
+
+	it('keeps a call budget per provider', async () => {
+		const first = serving('1');
+		const second = serving('2');
+		const marketData = routed([
+			{ name: 'first', adapter: first.adapter, dailyLimit: 1 },
+			{ name: 'second', adapter: second.adapter, dailyLimit: 5 }
+		]);
+
+		await operations.getCloses(marketData);
+		const answer = await operations.getCloses(marketData);
+
+		expect(answer).toMatchObject({ value: [{ close: '2' }] });
+		expect(first.calls).toEqual(['getCloses']);
+		expect(await marketData.callsLeftByProvider()).toEqual({ first: 0, second: 4 });
+	});
+
+	it('counts calls left for search across the providers search tries', async () => {
+		const marketData = routed(
+			[
+				{ name: 'first', adapter: serving('1').adapter, dailyLimit: 3 },
+				{ name: 'second', adapter: serving('2').adapter, dailyLimit: 5 },
+				{ name: 'third', adapter: serving('3').adapter, dailyLimit: 7 }
+			],
+			{ search: ['first', 'second'] }
+		);
+
+		await operations.search(marketData);
+
+		expect(await marketData.callsLeft()).toBe(7);
+	});
+
+	it('asks only the first provider for splits', async () => {
+		const second = serving('2');
+		const marketData = routed([
+			{ name: 'first', adapter: failingAdapter('unavailable') },
+			{ name: 'second', adapter: second.adapter }
+		]);
+
+		expect(await operations.getSplits(marketData)).toMatchObject({ kind: 'unavailable' });
+		expect(second.calls).toEqual([]);
+	});
+
+	it.each([
+		[
+			'getCloses',
+			(m: ReturnType<typeof routed>) =>
+				m.getCloses(SHOP, '2000-01-01', '2026-12-03', { backfill: true })
+		],
+		[
+			'getFxRates',
+			(m: ReturnType<typeof routed>) =>
+				m.getFxRates('USD', 'CAD', '2000-01-01', '2026-12-03', { backfill: true })
+		]
+	] as const)('asks only the first provider for a Backfill (%s)', async (_name, backfill) => {
+		const second = serving('2');
+		const marketData = routed([
+			{ name: 'first', adapter: failingAdapter('rateLimited') },
+			{ name: 'second', adapter: second.adapter }
+		]);
+
+		expect(await backfill(marketData)).toMatchObject({ kind: 'rateLimited' });
+		expect(second.calls).toEqual([]);
 	});
 });

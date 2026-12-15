@@ -873,3 +873,120 @@ describe('alerts in the Daily update', () => {
 		vi.restoreAllMocks();
 	});
 });
+
+describe('several Market data providers in the Daily update', () => {
+	const failing = adapter({
+		getCloses: fail('rateLimited'),
+		getFxRates: fail('rateLimited'),
+		getSplits: fail('rateLimited')
+	}).adapter;
+
+	function runWith(first: MarketDataAdapter, second: MarketDataAdapter) {
+		return runDailyUpdate({
+			notifier: notifier().notifier,
+			marketData: createMarketData({
+				providers: [
+					{ name: 'eodhd', adapter: first, dailyLimit: 20 },
+					{ name: 'backup', adapter: second, dailyLimit: 20 }
+				],
+				counter: providerCallCountQueries,
+				now: () => NOW
+			}),
+			now: () => NOW
+		});
+	}
+
+	function latestFailures() {
+		return db().select().from(schema.dailyUpdateRun).get()?.failures;
+	}
+
+	it('fetches a series from the next provider when the first is rate limited', async () => {
+		hold(SHOP);
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-26', close: '150' }]);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-11-25', rate: '1.4' }]);
+		const backup = adapter();
+
+		const summary = await runWith(failing, backup.adapter);
+
+		expect(summary).toEqual({ outcome: 'ok', series: 2, failedSeries: 0, stoppedBy: null });
+		expect(backup.calls).toEqual(['USDCAD 2026-11-25..2026-12-03', 'SHOP 2026-11-26..2026-12-03']);
+		expect(priceQueries.lastCloseDate(SHOP.id)).toBe('2026-12-03');
+		expect(latestFailures()).toEqual([]);
+	});
+
+	it('backfills an empty series from the first provider only', async () => {
+		hold(SHOP);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-11-25', rate: '1.4' }]);
+		const backup = adapter();
+
+		const summary = await runWith(failing, backup.adapter);
+
+		expect(backup.calls).toEqual(['USDCAD 2026-11-25..2026-12-03']);
+		expect(priceQueries.lastCloseDate(SHOP.id)).toBeUndefined();
+		expect(summary).toMatchObject({ outcome: 'partial', stoppedBy: 'rateLimited' });
+	});
+
+	it('records which providers were tried for each failed series, and why each failed', async () => {
+		hold(SHOP, AAPL);
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-26', close: '150' }]);
+		priceQueries.upsertCloses(AAPL.id, [{ date: '2026-11-26', close: '230' }]);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-11-25', rate: '1.4' }]);
+		const backup = adapter({
+			getCloses: (security, from, to) =>
+				security.ticker === 'AAPL'
+					? fail<{ date: string; close: string }[]>('notSupported')()
+					: createFakeAdapter().getCloses(security, from, to)
+		});
+
+		const summary = await runWith(failing, backup.adapter);
+
+		expect(summary).toMatchObject({ outcome: 'partial', failedSeries: 1 });
+		expect(latestFailures()).toEqual([
+			{
+				series: 'AAPL.US',
+				attempts: [
+					{ provider: 'eodhd', kind: 'rateLimited', detail: 'Rate limited earlier today' },
+					{ provider: 'backup', kind: 'notSupported', detail: 'test' }
+				]
+			}
+		]);
+	});
+
+	it('records the series a stopped run never reached with no attempts', async () => {
+		hold(SHOP);
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-26', close: '150' }]);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-11-25', rate: '1.4' }]);
+
+		await runWith(failing, failing);
+
+		expect(latestFailures()).toEqual([
+			{
+				series: 'USD/CAD',
+				attempts: [
+					{ provider: 'eodhd', kind: 'rateLimited', detail: 'test' },
+					{ provider: 'backup', kind: 'rateLimited', detail: 'test' }
+				]
+			},
+			{ series: 'SHOP.TSX', attempts: [] }
+		]);
+	});
+
+	it('reports a provider that refused our key even when the next one served', async () => {
+		hold(SHOP);
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-26', close: '150' }]);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-11-25', rate: '1.4' }]);
+		const reported = vi.spyOn(logger, 'error');
+
+		const summary = await runWith(
+			adapter({ getFxRates: fail('authFailed') }).adapter,
+			adapter().adapter
+		);
+
+		expect(summary).toMatchObject({ outcome: 'ok', stoppedBy: null });
+		expect(reported).toHaveBeenCalledWith(
+			'Market data provider refused our API key',
+			undefined,
+			expect.objectContaining({ provider: 'eodhd' })
+		);
+	});
+});

@@ -1,8 +1,4 @@
-import {
-	EODHD_API_KEY,
-	MARKET_DATA_DAILY_CALL_LIMIT,
-	MARKET_DATA_PROVIDER
-} from '$app/env/private';
+import { EODHD_API_KEY, EODHD_DAILY_CALL_LIMIT, MARKET_DATA_PROVIDERS } from '$app/env/private';
 
 import { providerCallCountQueries } from '#lib/server/db/queries/index.js';
 
@@ -14,16 +10,23 @@ import type { MarketData } from './types';
 
 let marketData: MarketData | undefined;
 
-/** The Market data seam for the adapter `MARKET_DATA_PROVIDER` names. */
+/** The Market data seam over the providers `MARKET_DATA_PROVIDERS` enables, in its order. */
 export function getMarketData(): MarketData {
 	if (!marketData) {
-		const config = resolveMarketDataConfig({ MARKET_DATA_PROVIDER, EODHD_API_KEY });
+		const providers = resolveMarketDataConfig({
+			MARKET_DATA_PROVIDERS,
+			EODHD_API_KEY,
+			EODHD_DAILY_CALL_LIMIT
+		});
 		marketData = createMarketData({
-			adapter:
-				config.provider === 'fake'
-					? createFakeAdapter()
-					: createEodhdAdapter({ apiKey: config.apiKey }),
-			dailyLimit: MARKET_DATA_DAILY_CALL_LIMIT,
+			providers: providers.map((provider) => ({
+				name: provider.name,
+				dailyLimit: provider.dailyLimit,
+				adapter:
+					provider.name === 'fake'
+						? createFakeAdapter()
+						: createEodhdAdapter({ apiKey: provider.apiKey })
+			})),
 			counter: providerCallCountQueries
 		});
 	}

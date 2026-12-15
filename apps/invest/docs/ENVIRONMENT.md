@@ -10,21 +10,28 @@ Shared variables (`DATABASE_URL`, `BETTER_AUTH_*`, `BREVO_*`, `ADMIN_USER_IDS`, 
 Declared in `src/env.ts` with `defineEnvVars` (the shared set from `@sheppakai/shared/env`, plus
 `CRON_SECRET`):
 
-| Variable                       | Default                        | Notes                                              |
-| ------------------------------ | ------------------------------ | -------------------------------------------------- |
-| `MARKET_DATA_PROVIDER`         | `fake`                         | `fake` (canned data) or `eodhd` (prod, `fly.toml`) |
-| `EODHD_API_KEY`                | unset                          | Required only when the provider is `eodhd`         |
-| `VAPID_PUBLIC_KEY`             | unset                          | Web Push public key, sent to Profile (see below)   |
-| `VAPID_PRIVATE_KEY`            | unset                          | Web Push private key for `VAPID_PUBLIC_KEY`        |
-| `MARKET_DATA_DAILY_CALL_LIMIT` | `20`                           | Provider calls per day (EODHD free plan)           |
-| `MAX_TRACKED_SECURITIES`       | `6`                            | Most Tracked securities at once                    |
-| `SENTRY_DSN`                   | `sheppakai-invest` project DSN | Public. Sentry is off in dev                       |
+| Variable                 | Default                        | Notes                                            |
+| ------------------------ | ------------------------------ | ------------------------------------------------ |
+| `MARKET_DATA_PROVIDERS`  | `fake`                         | Providers in the order to try them (see below)   |
+| `EODHD_API_KEY`          | unset                          | Required only when `eodhd` is enabled            |
+| `VAPID_PUBLIC_KEY`       | unset                          | Web Push public key, sent to Profile (see below) |
+| `VAPID_PRIVATE_KEY`      | unset                          | Web Push private key for `VAPID_PUBLIC_KEY`      |
+| `EODHD_DAILY_CALL_LIMIT` | `20`                           | EODHD calls per UTC day (free plan)              |
+| `MAX_TRACKED_SECURITIES` | `6`                            | Most Tracked securities at once                  |
+| `SENTRY_DSN`             | `sheppakai-invest` project DSN | Public. Sentry is off in dev                     |
 
 Push Notifications (Profile → Notifications, Fired Alerts) are off, and Profile hides the section,
 until both VAPID keys are set (Fly secrets). Use a pair of Invest's own:
 `pnpm dlx web-push generate-vapid-keys`. The contact sent to push services is `BREVO_FROM_ADDRESS`.
 Rotating the pair drops every device: users turn notifications on again.
 
-Each SvelteKit env validator sees only its own value, so the cross-variable rule (`eodhd` needs a
-key) lives in `resolveMarketDataConfig` (`src/lib/server/market-data/config.ts`) and runs from the
-`init` hook in `src/hooks.server.ts`: a bad combination stops the server starting.
+`MARKET_DATA_PROVIDERS` is a comma-separated list of enabled Market data providers, each once:
+`fake` (canned data, no network) and `eodhd`. Prod sets `eodhd` in `fly.toml`. Search, closes and
+USD/CAD try them in the order listed; splits and a Backfill ask only the first. Each provider has
+its own daily call limit (`EODHD_DAILY_CALL_LIMIT`; the fake is fixed at 20, like EODHD's free
+plan).
+
+Each SvelteKit env validator sees only its own value, so the cross-variable rule (each enabled real
+provider needs its API key) lives in `resolveMarketDataConfig`
+(`src/lib/server/market-data/config.ts`) and runs from the `init` hook in `src/hooks.server.ts`: a
+bad combination stops the server starting.

@@ -43,12 +43,48 @@ export interface MarketDataAdapter {
 	getSplits(security: SecurityKey, since: string): Promise<MarketDataResult<ProviderSplit[]>>;
 }
 
+/** One provider's answer to one seam call that didn't produce data. */
+export type ProviderAttempt = { provider: string; kind: MarketDataFailure; detail?: string };
+
+/**
+ * What the seam answers: the first provider's `ok` (with the `attempts` of any provider that
+ * failed before it), or, when none served, a failure naming every provider tried. Its `kind` and `detail` are the last `notSupported` / `unavailable` attempt's
+ * (the series itself was the trouble); when every provider was rate limited or refused our key it
+ * is `rateLimited`, or `authFailed` if all refused.
+ */
+export type MarketDataAnswer<T> =
+	| { kind: 'ok'; value: T; attempts?: ProviderAttempt[] }
+	| { kind: MarketDataFailure; detail?: string; attempts: ProviderAttempt[] };
+
+/** A series the Daily update didn't update, as its run record keeps it. */
+export type FailedSeries = {
+	series: string;
+	/** Empty for a series never reached because the run stopped calling providers. */
+	attempts: ProviderAttempt[];
+};
+
+/** A Backfill (a series with nothing stored yet) only asks the operation's first provider. */
+type SeriesOptions = { backfill?: boolean };
+
 /** The Market data provider seam the rest of the app calls. */
 export interface MarketData {
-	search(query: string): Promise<MarketDataResult<SecurityValues[]>>;
-	getCloses: MarketDataAdapter['getCloses'];
-	getFxRates: MarketDataAdapter['getFxRates'];
-	getSplits: MarketDataAdapter['getSplits'];
-	/** Calls left in today's (UTC) local call budget. */
+	search(query: string): Promise<MarketDataAnswer<SecurityValues[]>>;
+	getCloses(
+		security: SecurityKey,
+		from: string,
+		to: string,
+		options?: SeriesOptions
+	): Promise<MarketDataAnswer<Close[]>>;
+	getFxRates(
+		base: 'USD',
+		quote: 'CAD',
+		from: string,
+		to: string,
+		options?: SeriesOptions
+	): Promise<MarketDataAnswer<FxRate[]>>;
+	getSplits(security: SecurityKey, since: string): Promise<MarketDataAnswer<ProviderSplit[]>>;
+	/** Calls left in today's (UTC) local call budgets of the providers search tries, together. */
 	callsLeft(): Promise<number>;
+	/** Calls left in today's (UTC) local call budget, per provider. */
+	callsLeftByProvider(): Promise<Record<string, number>>;
 }

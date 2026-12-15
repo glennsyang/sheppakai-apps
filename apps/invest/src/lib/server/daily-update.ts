@@ -5,7 +5,12 @@ import { type AlertNotifier, checkArmedAlerts, notifyFiredAlerts } from './alert
 import { dailyUpdateRunQueries, priceQueries } from './db/queries';
 import { logger } from './logger';
 import { getMarketData } from './market-data/index';
-import type { MarketData, MarketDataFailure } from './market-data/types';
+import type {
+	FailedSeries,
+	MarketData,
+	MarketDataFailure,
+	ProviderAttempt
+} from './market-data/types';
 import { storeProviderSplits } from './splits';
 import { trackedSecurities } from './tracked-securities';
 import { fillWatchBaselines } from './watchlist';
@@ -15,8 +20,9 @@ import { fillWatchBaselines } from './watchlist';
 // fills any watchlist baseline still waiting for a close, checks the armed Alerts and sends one combined notification of those that fired. There
 // is no market calendar: each series of closes or rates is fetched from its newest stored date
 // (inclusive, so provider corrections land) to today, and a series with nothing stored gets a
-// Backfill. Splits are fetched whole each time (one call either way) and only ex-dates with no row
-// yet are stored (`storeProviderSplits`). Calls run one after another with no retries; the next run
+// Backfill, which (like splits) only asks the first provider. Splits are fetched whole each time
+// (one call either way) and only ex-dates with no row yet are stored (`storeProviderSplits`). Calls
+// run one after another with no retries (the seam moves on to the next provider); the next run
 // catches up whatever this one missed.
 
 /**
@@ -30,7 +36,7 @@ const KEEP_RUNS_MS = 30 * 86_400_000;
 
 type Series = { kind: 'fx' } | { kind: 'closes' | 'splits'; security: Security };
 
-/** Why the run stopped calling the provider before its last series, if it did. */
+/** Why the run stopped calling providers before its last series, if it did. */
 type StoppedBy = Extract<MarketDataFailure, 'rateLimited' | 'authFailed'>;
 
 type DailyUpdateSummary = {
@@ -49,42 +55,79 @@ const seriesName = (series: Series) =>
 		? 'USD/CAD'
 		: `${series.security.ticker}.${series.security.market}${series.kind === 'splits' ? ' splits' : ''}`;
 
+type SeriesResult = { kind: 'ok' } | { kind: MarketDataFailure; attempts: ProviderAttempt[] };
+
 /**
- * Fetches one series from its newest stored date (or the Backfill floor) to `today` and upserts
- * what comes back. Answers the provider's result kind; never throws for a provider failure.
+ * Fetches one series from its newest stored date (or, for a Backfill, the floor) to `today` and
+ * upserts what comes back. Answers `ok`, or the seam's failure with the providers it tried; never
+ * throws for a provider failure. `refused` holds the providers already reported for refusing our
+ * key, so each is reported once however many series it refuses.
  */
 async function updateSeries(
 	marketData: MarketData,
 	series: Series,
-	today: string
-): Promise<'ok' | MarketDataFailure> {
+	today: string,
+	refused = new Set<string>()
+): Promise<SeriesResult> {
 	if (series.kind === 'fx') {
-		const from = priceQueries.lastFxDate('USD') ?? BACKFILL_FROM;
-		const result = await marketData.getFxRates('USD', 'CAD', from, today);
+		const last = priceQueries.lastFxDate('USD');
+		const result = await marketData.getFxRates('USD', 'CAD', last ?? BACKFILL_FROM, today, {
+			backfill: !last
+		});
+		reportRefusals(series, result, refused);
 		if (result.kind !== 'ok') return logFailure(series, result);
 		priceQueries.upsertFxRates('USD', result.value);
-		return 'ok';
+		return result;
 	}
 	if (series.kind === 'splits') {
 		const result = await marketData.getSplits(series.security, BACKFILL_FROM);
+		reportRefusals(series, result, refused);
 		if (result.kind !== 'ok') return logFailure(series, result);
 		storeProviderSplits(series.security, result.value);
-		return 'ok';
+		return result;
 	}
-	const from = priceQueries.lastCloseDate(series.security.id) ?? BACKFILL_FROM;
-	const result = await marketData.getCloses(series.security, from, today);
+	const last = priceQueries.lastCloseDate(series.security.id);
+	const result = await marketData.getCloses(series.security, last ?? BACKFILL_FROM, today, {
+		backfill: !last
+	});
+	reportRefusals(series, result, refused);
 	if (result.kind !== 'ok') return logFailure(series, result);
 	priceQueries.upsertCloses(series.security.id, result.value);
-	return 'ok';
+	return result;
 }
 
-function logFailure(series: Series, result: { kind: MarketDataFailure; detail?: string }) {
-	const fields = { series: seriesName(series), kind: result.kind, detail: result.detail };
-	// authFailed needs a person (a revoked or mistyped key): `error` reports it to Sentry.
-	if (result.kind === 'authFailed')
-		logger.error('Market data provider refused our API key', undefined, fields);
-	else logger.warn('Daily update skipped a series', fields);
-	return result.kind;
+/**
+ * A refused key needs a person (revoked or mistyped): `error` reports it to Sentry, even when the
+ * next provider served the series.
+ */
+function reportRefusals(
+	series: Series,
+	result: { kind: string; attempts?: ProviderAttempt[] },
+	refused: Set<string>
+) {
+	for (const attempt of result.attempts ?? []) {
+		if (attempt.kind !== 'authFailed' || refused.has(attempt.provider)) continue;
+		refused.add(attempt.provider);
+		logger.error('Market data provider refused our API key', undefined, {
+			series: seriesName(series),
+			...attempt
+		});
+	}
+}
+
+function logFailure(
+	series: Series,
+	result: { kind: MarketDataFailure; detail?: string; attempts: ProviderAttempt[] }
+): SeriesResult {
+	if (result.kind !== 'authFailed') {
+		logger.warn('Daily update skipped a series', {
+			series: seriesName(series),
+			kind: result.kind,
+			detail: result.detail,
+			attempts: result.attempts
+		});
+	}
+	return result;
 }
 
 function outcomeOf(series: number, failed: number, stoppedBy: StoppedBy | null) {
@@ -93,8 +136,19 @@ function outcomeOf(series: number, failed: number, stoppedBy: StoppedBy | null) 
 }
 
 /** Records the run and prunes records older than 30 days. */
-function recordRun(startedAt: Date, finishedAt: Date, outcome: DailyUpdateOutcome, failed: number) {
-	dailyUpdateRunQueries.insert({ startedAt, finishedAt, outcome, failedSeries: failed });
+function recordRun(
+	startedAt: Date,
+	finishedAt: Date,
+	outcome: DailyUpdateOutcome,
+	failures: FailedSeries[]
+) {
+	dailyUpdateRunQueries.insert({
+		startedAt,
+		finishedAt,
+		outcome,
+		failedSeries: failures.length,
+		failures
+	});
 	dailyUpdateRunQueries.pruneBefore(new Date(startedAt.getTime() - KEEP_RUNS_MS));
 }
 
@@ -116,7 +170,13 @@ export async function runDailyUpdate({
 	const startedAt = now();
 	const today = utcDate(startedAt);
 	let series: Series[] = [{ kind: 'fx' }];
-	let updated = 0;
+	const updated = new Set<Series>();
+	const tried = new Map<Series, ProviderAttempt[]>();
+	/** Every series not updated, with the providers tried for it (none if never reached). */
+	const failures = () =>
+		series
+			.filter((s) => !updated.has(s))
+			.map((s) => ({ series: seriesName(s), attempts: tried.get(s) ?? [] }));
 	try {
 		const tracked = trackedSecurities();
 		const splitsToday = startedAt.getUTCDay() === 0;
@@ -127,12 +187,17 @@ export async function runDailyUpdate({
 		];
 
 		let stoppedBy: StoppedBy | null = null;
+		const refused = new Set<string>();
 		for (const s of series) {
-			// After a stop, the series left are counted as not updated without calling the provider.
+			// After a stop, the series left are counted as not updated without calling a provider.
 			if (stoppedBy) break;
-			const kind = await updateSeries(marketData, s, today);
-			if (kind === 'ok') updated++;
-			else if (kind === 'rateLimited' || kind === 'authFailed') stoppedBy = kind;
+			const result = await updateSeries(marketData, s, today, refused);
+			if (result.kind === 'ok') {
+				updated.add(s);
+				continue;
+			}
+			tried.set(s, result.attempts);
+			if (result.kind === 'rateLimited' || result.kind === 'authFailed') stoppedBy = result.kind;
 		}
 
 		// A watchlist entry added before its Security had a close takes its baseline from the
@@ -143,18 +208,19 @@ export async function runDailyUpdate({
 		// can. Delivery never throws: a failed send is logged and the Alerts stay fired.
 		await notifyFiredAlerts(checkArmedAlerts(startedAt), notifier);
 
-		const failedSeries = series.length - updated;
+		const failed = failures();
 		const summary: DailyUpdateSummary = {
-			outcome: outcomeOf(series.length, failedSeries, stoppedBy),
+			outcome: outcomeOf(series.length, failed.length, stoppedBy),
 			series: series.length,
-			failedSeries,
+			failedSeries: failed.length,
 			stoppedBy
 		};
-		recordRun(startedAt, now(), summary.outcome, failedSeries);
+		recordRun(startedAt, now(), summary.outcome, failed);
+		logger.info('Market data calls left today', await marketData.callsLeftByProvider());
 		return summary;
 	} catch (error) {
 		try {
-			recordRun(startedAt, now(), 'failed', series.length - updated);
+			recordRun(startedAt, now(), 'failed', failures());
 		} catch (recordError) {
 			logger.error('Failed to record a failed daily update', recordError);
 		}
@@ -179,7 +245,7 @@ export async function backfillNewSecurity(
 		// the others.
 		const to = priceQueries.tradingDates().latest ?? utcDate(new Date());
 		const provider = marketData();
-		const kind = await updateSeries(provider, { kind: 'closes', security }, to);
+		const { kind } = await updateSeries(provider, { kind: 'closes', security }, to);
 		if (kind === 'ok') {
 			logger.info('Backfilled new security', { securityId: security.id });
 			// It may have been put on the watchlist while its closes were on the way.
