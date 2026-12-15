@@ -17,6 +17,8 @@ const db = () => state.db as TestDb;
 const DRIP = readFileSync(new URL('./fixtures/wealthsimple-drip.csv', import.meta.url), 'utf8');
 const WS_ID = 'WS0000001CAD';
 const LINK = [{ externalAccountId: WS_ID, accountId: 'acc-tfsa' }];
+const LINKED = { links: LINK, securities: [], decisions: [] };
+const NONE = { links: [], securities: [], decisions: [] };
 const OPTIONS = { maxTracked: 15 };
 
 function seed() {
@@ -74,7 +76,7 @@ describe('confirmImport', () => {
 	it('adds every Buy and Dividend of the DRIP sample and remembers the link', () => {
 		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
 
-		const result = confirmImport(TEST_USER.id, DRIP, LINK, OPTIONS);
+		const result = confirmImport(TEST_USER.id, DRIP, LINKED, OPTIONS);
 
 		expect(result).toEqual({ ok: true, added: 24, recorded: 0, skipped: 0 });
 		expect(transactionCount()).toBe(3 + 24);
@@ -85,10 +87,10 @@ describe('confirmImport', () => {
 
 	it('adds nothing when the same export is imported twice', () => {
 		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
-		confirmImport(TEST_USER.id, DRIP, LINK, OPTIONS);
+		confirmImport(TEST_USER.id, DRIP, LINKED, OPTIONS);
 
 		// The second time, the stored link is used: no link is chosen.
-		const second = confirmImport(TEST_USER.id, DRIP, [], OPTIONS);
+		const second = confirmImport(TEST_USER.id, DRIP, NONE, OPTIONS);
 
 		expect(second).toEqual({ ok: true, added: 0, recorded: 24, skipped: 0 });
 		expect(transactionCount()).toBe(3 + 24);
@@ -99,7 +101,7 @@ describe('confirmImport', () => {
 		buyBefore('MFC');
 		buyBefore('XEQT');
 
-		const result = confirmImport(TEST_USER.id, DRIP, LINK, OPTIONS);
+		const result = confirmImport(TEST_USER.id, DRIP, LINKED, OPTIONS);
 
 		expect(result).toMatchObject({ ok: false, status: 409, text: expect.stringMatching(/POW/) });
 		expect(transactionCount()).toBe(2);
@@ -124,7 +126,7 @@ describe('confirmImport', () => {
 			})
 			.run();
 
-		const result = confirmImport(TEST_USER.id, DRIP, LINK, { maxTracked: 2 });
+		const result = confirmImport(TEST_USER.id, DRIP, LINKED, { maxTracked: 2 });
 
 		expect(result).toMatchObject({ ok: false, status: 409 });
 		expect(transactionCount()).toBe(4);
@@ -135,7 +137,7 @@ describe('confirmImport', () => {
 		const deposit =
 			'2026-02-02,10:00:00,,WS0000002CAD,Cash,Cash,Deposit,-,Contribution,,,,CAD,,,,100';
 
-		const result = confirmImport(TEST_USER.id, [DRIP, deposit].join('\n'), LINK, OPTIONS);
+		const result = confirmImport(TEST_USER.id, [DRIP, deposit].join('\n'), LINKED, OPTIONS);
 
 		expect(result).toEqual({ ok: true, added: 24, recorded: 0, skipped: 1 });
 		expect(brokerageAccountLinkQueries.listForUser(db(), TEST_USER.id, 'wealthsimple')).toEqual(
@@ -143,10 +145,93 @@ describe('confirmImport', () => {
 		);
 	});
 
+	it('imports once the row breaking a rule is skipped', () => {
+		// POW's first Dividend (line 6) has no prior Buy; the user skips it.
+		buyBefore('MFC');
+		buyBefore('XEQT');
+
+		const result = confirmImport(
+			TEST_USER.id,
+			DRIP,
+			{ ...LINKED, decisions: [{ line: 6, keep: false, status: 'new' as const }] },
+			OPTIONS
+		);
+
+		expect(result).toEqual({ ok: true, added: 23, recorded: 0, skipped: 1 });
+		expect(transactionCount()).toBe(2 + 23);
+	});
+
+	it('skips a near match unless the user keeps it', () => {
+		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
+		// MFC's 1.78 Dividend typed by hand two days before the export's.
+		db()
+			.insert(investmentTransaction)
+			.values({
+				userId: TEST_USER.id,
+				accountId: 'acc-tfsa',
+				securityId: 'sec-MFC',
+				type: 'dividend',
+				date: '2025-12-16',
+				entryOrder: 2,
+				quantity: '0',
+				price: '0',
+				amount: '1.78',
+				fxRate: '1'
+			})
+			.run();
+
+		const skipped = previewImport(TEST_USER.id, DRIP, LINKED, OPTIONS);
+		expect('rows' in skipped && skipped.rows[0]).toMatchObject({ status: 'near', keep: false });
+
+		const kept = confirmImport(
+			TEST_USER.id,
+			DRIP,
+			{ ...LINKED, decisions: [{ line: 2, keep: true, status: 'near' as const }] },
+			OPTIONS
+		);
+		expect(kept).toEqual({ ok: true, added: 24, recorded: 0, skipped: 0 });
+	});
+
+	it('imports the rows of an unknown symbol into the Security picked for it', () => {
+		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
+		db()
+			.insert(security)
+			.values({
+				id: 'sec-ZZZC',
+				ticker: 'ZZZC',
+				market: 'TSX',
+				name: 'Unknown Co CDR',
+				type: 'stock',
+				currency: 'CAD'
+			})
+			.run();
+		const zzz =
+			'2026-02-02,10:00:00,2026-02-03,WS0000001CAD,TFSA,TFSA,Trade,BUY,' +
+			'"ZZZ.TO - Unknown Co: Bought 1 share",LONG,ZZZ.TO,Unknown Co,CAD,1,10,0,-10';
+		const csv = [DRIP, zzz].join('\n');
+
+		const unpicked = confirmImport(TEST_USER.id, csv, LINKED, OPTIONS);
+		expect(unpicked).toMatchObject({ ok: true, added: 24, skipped: 1 });
+
+		const picked = confirmImport(
+			TEST_USER.id,
+			csv,
+			{ ...LINKED, securities: [{ symbol: 'ZZZ.TO', securityId: 'sec-ZZZC' }] },
+			OPTIONS
+		);
+		expect(picked).toMatchObject({ ok: true, added: 1, recorded: 24 });
+		const zzzRows = db()
+			.select()
+			.from(investmentTransaction)
+			.all()
+			.filter((t) => t.securityId === 'sec-ZZZC');
+		expect(zzzRows).toHaveLength(1);
+	});
+
 	it('refuses while a Wealthsimple account has no link', () => {
 		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
 
-		const result = confirmImport(TEST_USER.id, DRIP, [], OPTIONS);
+		const result = confirmImport(TEST_USER.id, DRIP, NONE, OPTIONS);
 
 		expect(result).toMatchObject({ ok: false, status: 409, text: expect.stringMatching(/TFSA/) });
 		expect(transactionCount()).toBe(3);
@@ -158,7 +243,7 @@ describe('confirmImport', () => {
 		const result = confirmImport(
 			TEST_USER.id,
 			DRIP,
-			[{ externalAccountId: WS_ID, accountId: 'nope' }],
+			{ ...NONE, links: [{ externalAccountId: WS_ID, accountId: 'nope' }] },
 			OPTIONS
 		);
 
@@ -170,9 +255,9 @@ describe('confirmImport', () => {
 describe('previewImport', () => {
 	it('shows rows already recorded after an import', () => {
 		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
-		confirmImport(TEST_USER.id, DRIP, LINK, OPTIONS);
+		confirmImport(TEST_USER.id, DRIP, LINKED, OPTIONS);
 
-		const preview = previewImport(TEST_USER.id, DRIP, []);
+		const preview = previewImport(TEST_USER.id, DRIP, NONE, OPTIONS);
 
 		expect('rows' in preview && preview.rows.every((r) => r.status === 'recorded')).toBe(true);
 	});

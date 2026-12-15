@@ -12,12 +12,25 @@ export const importUploadSchema = z.object({
 });
 
 /**
- * Step two: the export's text again (the server keeps nothing between steps) and the Account
- * chosen for each Wealthsimple account not linked yet (`''` until one is chosen).
+ * Step two: the export's text again (the server keeps nothing between steps), the Account chosen
+ * for each Wealthsimple account not linked yet (`''` until one is chosen), the Security picked for
+ * each export symbol that matches none, and whether to keep each row the plan would add.
  */
 export const importConfirmSchema = z.object({
 	csv: z.string().min(1, 'Upload the export again').max(IMPORT_MAX_BYTES),
 	links: z
 		.array(z.object({ externalAccountId: z.string().min(1).max(100), accountId: z.string() }))
-		.max(50)
+		.max(50),
+	securities: z
+		.array(z.object({ symbol: z.string().min(1).max(40), securityId: z.string().min(1).max(100) }))
+		.max(200),
+	decisions: z
+		.array(
+			z.object({
+				line: z.number().int().min(2),
+				keep: z.boolean(),
+				status: z.enum(['new', 'near'])
+			})
+		)
+		.max(10_000)
 });

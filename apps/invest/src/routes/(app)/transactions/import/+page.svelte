@@ -8,14 +8,18 @@
 	import FormMessage from '#lib/components/FormMessage.svelte';
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
+	import SecurityPicker from '#lib/components/SecurityPicker.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { formatMoney } from '#lib/decimal.js';
 	import { importConfirmSchema, importUploadSchema } from '#lib/formSchemas/index.js';
+	import type { Security } from '#lib/securities.js';
 	import type { ImportPlan, PlanRow } from '#lib/server/brokerage-import/plan.js';
 	import { TRANSACTION_TYPE_LABELS } from '#lib/transactions.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
@@ -25,6 +29,20 @@
 	let { data }: PageProps = $props();
 
 	let preview = $state<ImportPlan | null>(null);
+
+	/** The choices a preview was planned with: what the form starts from after each preview. */
+	function choicesFrom(plan: ImportPlan) {
+		return {
+			links: plan.accounts.map((a) => ({
+				externalAccountId: a.externalAccountId,
+				accountId: a.accountId ?? ''
+			})),
+			securities: plan.picks.map((p) => ({ ...p })),
+			decisions: plan.rows.flatMap((r) =>
+				isAddedRow(r) ? [{ line: r.line, keep: r.keep, status: r.status }] : []
+			)
+		};
+	}
 
 	const uploadValidators = zod4Client(importUploadSchema);
 	// No file until one is chosen; the schema refuses it then.
@@ -36,13 +54,8 @@
 			const next = result.data as { preview?: ImportPlan; csv?: string };
 			if (!next.preview || next.csv === undefined) return;
 			preview = next.preview;
-			$confirmForm = {
-				csv: next.csv,
-				links: next.preview.accounts.map((a) => ({
-					externalAccountId: a.externalAccountId,
-					accountId: a.accountId ?? ''
-				}))
-			};
+			pickedLabels = {};
+			$confirmForm = { csv: next.csv, ...choicesFrom(next.preview) };
 			$confirmMessage = undefined;
 		}
 	});
@@ -55,25 +68,32 @@
 	const file = fileProxy(uploadForm, 'file');
 
 	const confirmValidators = zod4Client(importConfirmSchema);
-	const confirm = superForm(defaults({ csv: '', links: [] }, confirmValidators), {
-		id: 'importConfirm',
-		validators: confirmValidators,
-		dataType: 'json',
-		resetForm: false,
-		onUpdate: ({ form, result }) => {
-			if (result.type === 'success') {
-				const next = result.data as { preview?: ImportPlan };
-				if (next.preview) preview = next.preview;
+	const confirm = superForm(
+		defaults({ csv: '', links: [], securities: [], decisions: [] }, confirmValidators),
+		{
+			id: 'importConfirm',
+			validators: confirmValidators,
+			dataType: 'json',
+			resetForm: false,
+			onUpdate: ({ form, result }) => {
+				if (result.type === 'success') {
+					const next = result.data as { preview?: ImportPlan };
+					if (next.preview) {
+						preview = next.preview;
+						// A refused pick or a stale choice drops out, so the form matches the preview.
+						Object.assign(form.data, choicesFrom(next.preview));
+					}
+				}
+				if (form.message?.type === 'success') {
+					toast.success(form.message.text);
+					preview = null;
+				}
+			},
+			onError: ({ result }) => {
+				toast.error(`Failed to import: ${result.error.message}`);
 			}
-			if (form.message?.type === 'success') {
-				toast.success(form.message.text);
-				preview = null;
-			}
-		},
-		onError: ({ result }) => {
-			toast.error(`Failed to import: ${result.error.message}`);
 		}
-	});
+	);
 	const {
 		form: confirmForm,
 		message: confirmMessage,
@@ -81,27 +101,69 @@
 		enhance: confirmEnhance
 	} = confirm;
 
+	const count = (status: PlanRow['status']) =>
+		preview?.rows.filter((r) => r.status === status).length ?? 0;
 	let counts = $derived({
-		new: preview?.rows.filter((r) => r.status === 'new').length ?? 0,
-		recorded: preview?.rows.filter((r) => r.status === 'recorded').length ?? 0,
-		skipped: preview?.rows.filter((r) => r.status === 'skipped').length ?? 0
+		kept: preview?.rows.filter((r) => isAddedRow(r) && r.keep).length ?? 0,
+		near: count('near'),
+		recorded: count('recorded'),
+		needsSecurity: count('needsSecurity'),
+		skipped: count('skipped')
 	});
-	// A link chosen here but not yet in the preview: its rows can't be checked for duplicates yet.
-	let linksChanged = $derived(
-		preview !== null &&
-			$confirmForm.links.some(
-				(l) =>
-					l.accountId !==
-					(preview?.accounts.find((a) => a.externalAccountId === l.externalAccountId)?.accountId ??
-						'')
-			)
+
+	/** The choices as a comparable key: order doesn't matter. */
+	const choicesKey = ({ links, securities, decisions }: ReturnType<typeof choicesFrom>) =>
+		JSON.stringify([
+			links.map((l) => `${l.externalAccountId}=${l.accountId}`).toSorted(),
+			securities.map((p) => `${p.symbol}=${p.securityId}`).toSorted(),
+			decisions.map((d) => `${d.line}=${d.status}:${d.keep}`).toSorted()
+		]);
+	// A choice made here but not yet in the preview: duplicates and rule flags aren't checked yet.
+	let choicesChanged = $derived(
+		preview !== null && choicesKey($confirmForm) !== choicesKey(choicesFrom(preview))
 	);
 	let unlinked = $derived($confirmForm.links.some((l) => l.accountId === ''));
+	// A kept row that breaks a rule: skip it (or what it depends on) before importing.
+	let flagged = $derived(
+		preview?.rows.filter((r) => isAddedRow(r) && r.keep && r.flag).length ?? 0
+	);
+
+	const keeps = (line: number) =>
+		$confirmForm.decisions.find((d) => d.line === line)?.keep ?? false;
+
+	function setKeep(line: number, keep: boolean) {
+		$confirmForm.decisions = $confirmForm.decisions.map((d) =>
+			d.line === line ? { ...d, keep } : d
+		);
+	}
+
+	// The picker dialog, for the export symbol being picked; picked labels by symbol.
+	let pickingSymbol = $state<string | null>(null);
+	let pickedLabels = $state<Record<string, string>>({});
+
+	const pickedFor = (symbol: string) =>
+		$confirmForm.securities.find((p) => p.symbol === symbol)?.securityId;
+
+	function onPick(security: Security) {
+		const symbol = pickingSymbol;
+		if (symbol === null) return;
+		pickedLabels[symbol] = `${security.ticker} (${security.market})`;
+		$confirmForm.securities = [
+			...$confirmForm.securities.filter((p) => p.symbol !== symbol),
+			{ symbol, securityId: security.id }
+		];
+		pickingSymbol = null;
+	}
+
+	// `plan.ts` is server-only, so its `isAddedRow` can't be imported here: the same test.
+	function isAddedRow(row: PlanRow): row is Extract<PlanRow, { status: 'new' | 'near' }> {
+		return row.status === 'new' || row.status === 'near';
+	}
 
 	const accountName = (id: string) => data.accounts.find((a) => a.id === id)?.name;
 
 	function what(row: PlanRow) {
-		if (row.status !== 'new') return row.description;
+		if (!isAddedRow(row)) return row.description;
 		const { values } = row;
 		const label = TRANSACTION_TYPE_LABELS[values.type];
 		return values.type === 'dividend'
@@ -114,7 +176,9 @@
 		{ text: string; variant: 'default' | 'secondary' | 'outline' }
 	> = {
 		new: { text: 'New', variant: 'default' },
+		near: { text: 'Possibly recorded', variant: 'outline' },
 		recorded: { text: 'Already recorded', variant: 'secondary' },
+		needsSecurity: { text: 'Needs a security', variant: 'outline' },
 		skipped: { text: 'Skipped', variant: 'outline' }
 	};
 </script>
@@ -222,13 +286,16 @@
 					<Card.Header>
 						<Card.Title>Preview</Card.Title>
 						<Card.Description>
-							{counts.new} new · {counts.recorded} already recorded · {counts.skipped} skipped
+							{counts.kept} to import · {counts.near} possibly recorded · {counts.recorded} already recorded
+							· {counts.needsSecurity} needing a security · {counts.skipped} skipped. Rows possibly recorded
+							are skipped unless you tick them.
 						</Card.Description>
 					</Card.Header>
 					<Card.Content>
 						<Table.Root>
 							<Table.Header>
 								<Table.Row>
+									<Table.Head class="w-10"><span class="sr-only">Import</span></Table.Head>
 									<Table.Head>Date</Table.Head>
 									<Table.Head>Symbol</Table.Head>
 									<Table.Head>What</Table.Head>
@@ -238,14 +305,54 @@
 							<Table.Body>
 								{#each preview.rows as row (row.line)}
 									<Table.Row>
+										<Table.Cell>
+											{#if isAddedRow(row)}
+												<Checkbox
+													checked={keeps(row.line)}
+													onCheckedChange={(checked) => setKeep(row.line, checked === true)}
+													aria-label="Import the row of {row.date} ({row.symbol})"
+												/>
+											{/if}
+										</Table.Cell>
 										<Table.Cell class="whitespace-nowrap">
 											{row.date ? formatLocalTimestamp(row.date) : '—'}
 										</Table.Cell>
-										<Table.Cell>{row.symbol || '—'}</Table.Cell>
+										<Table.Cell>
+											{row.symbol || '—'}
+											{#if pickedLabels[row.symbol] && preview.picks.some((p) => p.symbol === row.symbol)}
+												<span class="text-muted-foreground block text-xs">
+													as {pickedLabels[row.symbol]}
+												</span>
+											{/if}
+										</Table.Cell>
 										<Table.Cell class="max-w-md">
 											<span class="block truncate" title={row.description}>{what(row)}</span>
 											{#if row.status === 'skipped'}
 												<span class="text-muted-foreground block text-xs">{row.reason}</span>
+											{:else if row.status === 'near'}
+												<span class="text-muted-foreground block text-xs">
+													A recorded transaction on {formatLocalTimestamp(row.nearDate)} has the same
+													amount.
+												</span>
+											{:else if row.status === 'needsSecurity'}
+												{@const picked = pickedFor(row.symbol)}
+												<span class="text-muted-foreground block text-xs">
+													{picked
+														? `Picked ${pickedLabels[row.symbol] ?? 'a security'}: update the preview.`
+														: row.reason}
+												</span>
+												<Button
+													type="button"
+													variant="outline"
+													size="sm"
+													class="mt-1"
+													onclick={() => (pickingSymbol = row.symbol)}
+												>
+													{picked ? 'Pick another' : 'Pick a security'}
+												</Button>
+											{/if}
+											{#if isAddedRow(row) && row.flag && row.keep}
+												<span class="text-destructive block text-xs">{row.flag}</span>
 											{/if}
 										</Table.Cell>
 										<Table.Cell>
@@ -262,8 +369,17 @@
 					<FormMessage type="error" text={$confirmMessage.text} />
 				{/if}
 
+				{#if flagged > 0 && !choicesChanged}
+					<FormMessage
+						type="error"
+						text={flagged === 1
+							? 'A row breaks a rule (shown in red). Skip it, then update the preview.'
+							: `${flagged} rows break a rule (shown in red). Skip them, then update the preview.`}
+					/>
+				{/if}
+
 				<div class="flex flex-wrap justify-end gap-2">
-					{#if linksChanged}
+					{#if choicesChanged}
 						<Button
 							type="submit"
 							variant="outline"
@@ -275,13 +391,32 @@
 					{/if}
 					<Button
 						type="submit"
-						disabled={$confirming || unlinked || linksChanged || counts.new === 0}
+						disabled={$confirming || unlinked || choicesChanged || flagged > 0 || counts.kept === 0}
 					>
-						Import {counts.new}
-						{counts.new === 1 ? 'row' : 'rows'}
+						Import {counts.kept}
+						{counts.kept === 1 ? 'row' : 'rows'}
 					</Button>
 				</div>
 			</form>
 		{/if}
+
+		<Dialog.Root
+			open={pickingSymbol !== null}
+			onOpenChange={(open) => {
+				if (!open) pickingSymbol = null;
+			}}
+		>
+			<Dialog.Content class="sm:max-w-lg">
+				<Dialog.Header>
+					<Dialog.Title>Pick the security for {pickingSymbol}</Dialog.Title>
+					<Dialog.Description>
+						Every row with this symbol goes into the security you pick. A new one is added and its
+						prices fetched, as anywhere else. A CDR is priced in CAD; pick the listing these rows
+						were traded in.
+					</Dialog.Description>
+				</Dialog.Header>
+				<SecurityPicker searchForm={data.searchForm} callsLeft={data.callsLeft} {onPick} />
+			</Dialog.Content>
+		</Dialog.Root>
 	{/if}
 </PageShell>

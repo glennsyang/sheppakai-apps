@@ -141,9 +141,11 @@ missed since the last stored close, then fires any alert whose condition is met 
 since that alert was last checked. _Avoid_: Sync, refresh, poll
 
 **Brokerage import**: Bringing a brokerage's activity export into the user's transactions. Every row
-is shown in a preview the user confirms first; rows already recorded are skipped, and rows that look
-like a recorded transaction are flagged for the user to decide. _Avoid_: Import (unqualified), sync,
-upload
+is shown in a preview the user confirms first; rows already recorded are skipped, rows that look
+like a recorded transaction (a **near match**: same account, security, type and amount, dated within
+3 days) are possibly recorded and skipped unless the user keeps them, and rows that would break a
+rule (below zero, the Tracked securities cap) are flagged with why. _Avoid_: Import (unqualified),
+sync, upload
 
 **Backfill**: Fetching all the price or FX history the provider offers for a series the first time
 it is needed, so later updates only add new days. _Avoid_: Import, seed

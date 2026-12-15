@@ -29,9 +29,39 @@ function snapshot(overrides: Partial<ImportSnapshot> = {}): ImportSnapshot {
 		accounts: ACCOUNTS,
 		securities: SECURITIES,
 		transactions: [],
+		splits: [],
+		trackedApartFromHoldings: [],
+		maxTracked: 15,
 		...overrides
 	};
 }
+
+let nextId = 0;
+/** A recorded Transaction: a Buy of 10 MFC at 20 in the TFSA unless told otherwise. */
+function recorded(
+	values: Partial<ImportSnapshot['transactions'][number]> = {}
+): ImportSnapshot['transactions'][number] {
+	nextId++;
+	return {
+		id: `t${nextId}`,
+		accountId: 'acc-tfsa',
+		securityId: 'sec-mfc',
+		type: 'buy',
+		date: '2025-01-02',
+		entryOrder: nextId,
+		quantity: '10',
+		price: '20',
+		commission: '0',
+		amount: '0',
+		fxRate: '1',
+		...values
+	};
+}
+
+/** A Buy before the export's first row of each Security, so every Dividend has a prior Buy. */
+const EARLIER_BUYS = ['sec-mfc', 'sec-xeqt', 'sec-pow'].map((securityId) =>
+	recorded({ securityId })
+);
 
 function plan(text: string, snap: ImportSnapshot) {
 	const result = planImport(text, snap);
@@ -40,6 +70,94 @@ function plan(text: string, snap: ImportSnapshot) {
 }
 
 describe('planImport', () => {
+	describe('near matches', () => {
+		const mfcDividend = (date: string, amount = '1.78') =>
+			recorded({ type: 'dividend', date, quantity: '0', price: '0', amount });
+
+		it('flags a row within 3 days of a recorded Transaction and skips it by default', () => {
+			const [first] = plan(
+				DRIP,
+				snapshot({ transactions: [...EARLIER_BUYS, mfcDividend('2025-12-15')] })
+			).rows;
+
+			expect(first).toMatchObject({ status: 'near', nearDate: '2025-12-15', keep: false });
+		});
+
+		it('flags a row up to 3 days before a recorded Transaction too', () => {
+			const [first] = plan(
+				DRIP,
+				snapshot({ transactions: [...EARLIER_BUYS, mfcDividend('2025-12-21')] })
+			).rows;
+
+			expect(first).toMatchObject({ status: 'near', nearDate: '2025-12-21' });
+		});
+
+		it('does not flag a row 4 days away, or one with another amount', () => {
+			const rows = plan(
+				DRIP,
+				snapshot({
+					transactions: [
+						...EARLIER_BUYS,
+						mfcDividend('2025-12-14'),
+						mfcDividend('2025-12-19', '1.79')
+					]
+				})
+			).rows;
+
+			expect(rows[0]).toMatchObject({ status: 'new', keep: true });
+		});
+
+		it('keeps a near match the user chooses to keep', () => {
+			const [first] = plan(
+				DRIP,
+				snapshot({
+					transactions: [...EARLIER_BUYS, mfcDividend('2025-12-17')],
+					decisions: [{ line: 2, keep: true, status: 'near' }]
+				})
+			).rows;
+
+			expect(first).toMatchObject({ status: 'near', keep: true });
+		});
+
+		it('does not keep a near match on a choice made while it was new', () => {
+			const [first] = plan(
+				DRIP,
+				snapshot({
+					transactions: [...EARLIER_BUYS, mfcDividend('2025-12-17')],
+					decisions: [{ line: 2, keep: true, status: 'new' }]
+				})
+			).rows;
+
+			expect(first).toMatchObject({ status: 'near', keep: false });
+		});
+
+		it('gives a recorded Transaction to the closest row, not the first in the file', () => {
+			const buy = (date: string, quantity: string, price: string) =>
+				`${date},10:00:00,,WS0000001CAD,TFSA,TFSA,Trade,BUY,XEQT - Bought,LONG,XEQT,iShares,CAD,` +
+				`${quantity},${price},0,-40`;
+			// Both rows and the recorded Buy cost 40, each in a different quantity: no exact match.
+			const csv = [HEADER, buy('2026-03-01', '2', '20'), buy('2026-03-03', '4', '10')].join('\n');
+			const one = recorded({
+				securityId: 'sec-xeqt',
+				date: '2026-03-03',
+				quantity: '1',
+				price: '40'
+			});
+
+			const rows = plan(csv, snapshot({ transactions: [one] })).rows;
+
+			expect(rows.map((r) => r.status)).toEqual(['new', 'near']);
+		});
+
+		it('prefers an exact match, and lets one recorded Transaction stand for one row', () => {
+			const transactions = [...EARLIER_BUYS, mfcDividend('2025-12-18')];
+
+			const [first] = plan(DRIP, snapshot({ transactions })).rows;
+
+			expect(first.status).toBe('recorded');
+		});
+	});
+
 	it('turns every row of the DRIP sample into a new Buy or Dividend', () => {
 		const result = plan(DRIP, snapshot());
 
@@ -139,6 +257,16 @@ describe('planImport', () => {
 		expect(result.accounts[0]).toMatchObject({ accountId: 'acc-tfsa', linked: true });
 	});
 
+	it('does not ask to link an account whose rows all need a Security', () => {
+		const unknown =
+			'2026-02-02,10:00:00,2026-02-03,WS0000002CAD,RRSP,RRSP,Trade,BUY,' +
+			'ZZZ.TO - Bought,LONG,ZZZ.TO,Unknown Co,CAD,1,10,0,-10';
+
+		const result = plan([DRIP, unknown].join('\n'), snapshot());
+
+		expect(result.accounts.map((a) => a.externalAccountId)).toEqual([WS_ID]);
+	});
+
 	it('does not ask to link an account whose rows are all skipped', () => {
 		const deposit =
 			'2026-02-02,10:00:00,,WS0000002CAD,Cash,Cash,Deposit,-,Contribution,,,,CAD,,,,100';
@@ -179,49 +307,45 @@ describe('planImport', () => {
 
 	it('skips every row on a second import of the same export', () => {
 		const first = plan(DRIP, snapshot());
-		const recorded = first.rows.flatMap((r) =>
+		const imported = first.rows.flatMap((r) =>
 			r.status === 'new' && r.values.accountId !== null
-				? [{ ...r.values, accountId: r.values.accountId }]
+				? [recorded({ ...r.values, accountId: r.values.accountId })]
 				: []
 		);
 
-		const second = plan(DRIP, snapshot({ transactions: recorded }));
+		const second = plan(DRIP, snapshot({ transactions: [...EARLIER_BUYS, ...imported] }));
 
 		expect(second.rows.every((r) => r.status === 'recorded')).toBe(true);
 	});
 
 	it('treats a Transaction typed by hand with the same values as already recorded', () => {
-		const handTyped = {
-			accountId: 'acc-tfsa',
+		const handTyped = recorded({
 			securityId: 'sec-pow',
-			type: 'buy' as const,
 			date: '2026-01-30',
 			quantity: '0.02720',
 			price: '68.5091',
-			commission: '0.00',
-			amount: '0'
-		};
+			commission: '0.00'
+		});
 
 		const rows = plan(DRIP, snapshot({ transactions: [handTyped] })).rows;
 
 		expect(rows.filter((r) => r.status === 'recorded').map((r) => r.line)).toEqual([7]);
 	});
 
-	it('does not count a recorded Transaction in another Account, or a near miss, as a duplicate', () => {
+	it('does not count one in another Account, on another date or of another amount as recorded', () => {
 		const base = {
-			accountId: 'acc-tfsa',
-			securityId: 'sec-mfc',
 			type: 'dividend' as const,
 			date: '2025-12-18',
 			quantity: '0',
 			price: '0',
-			commission: '0',
 			amount: '1.78'
 		};
 		const transactions = [
-			{ ...base, accountId: 'acc-other' },
-			{ ...base, date: '2025-12-19' },
-			{ ...base, amount: '1.79' }
+			...EARLIER_BUYS,
+			recorded({ accountId: 'acc-other' }),
+			recorded({ ...base, accountId: 'acc-other' }),
+			recorded({ ...base, date: '2025-12-19' }),
+			recorded({ ...base, amount: '1.79' })
 		];
 
 		const rows = plan(DRIP, snapshot({ transactions })).rows;
@@ -233,35 +357,161 @@ describe('planImport', () => {
 		const row =
 			'2026-02-02,10:00:00,2026-02-03,WS0000001CAD,TFSA,TFSA,Trade,BUY,' +
 			'XEQT - Bought,LONG,XEQT,iShares,CAD,1,40,0,-40';
-		const recorded = {
-			accountId: 'acc-tfsa',
+		const one = recorded({
 			securityId: 'sec-xeqt',
-			type: 'buy' as const,
 			date: '2026-02-02',
 			quantity: '1',
-			price: '40',
-			commission: '0',
-			amount: '0'
-		};
+			price: '40'
+		});
 
-		const rows = plan([HEADER, row, row].join('\n'), snapshot({ transactions: [recorded] })).rows;
+		const rows = plan([HEADER, row, row].join('\n'), snapshot({ transactions: [one] })).rows;
 
 		expect(rows.map((r) => r.status)).toEqual(['recorded', 'new']);
 	});
 
-	it('skips a row with no matching Security, with its description', () => {
-		const row =
+	describe('rule flags', () => {
+		const xeqtBuy =
+			'2026-02-02,10:00:00,2026-02-03,WS0000001CAD,TFSA,TFSA,Trade,BUY,' +
+			'XEQT - Bought,LONG,XEQT,iShares,CAD,1,40,0,-40';
+		const xeqtDividend =
+			'2026-02-20,21:00:00,,WS0000001CAD,TFSA,TFSA,Dividend,-,' +
+			'XEQT - Dividend,,XEQT,iShares,CAD,,,,0.25';
+		const flags = (result: ReturnType<typeof plan>) =>
+			result.rows.map((r) => (r.status === 'new' || r.status === 'near' ? r.flag : r.status));
+
+		it('passes a Dividend after a Buy in the same import', () => {
+			const result = plan([HEADER, xeqtBuy, xeqtDividend].join('\n'), snapshot());
+
+			expect(flags(result)).toEqual([null, null]);
+		});
+
+		it('flags a Dividend with no Buy on or before its date, with the reason', () => {
+			const result = plan(DRIP, snapshot());
+
+			// MFC's first Dividend (2025-12-18) comes a day before its first reinvestment Buy.
+			expect(flags(result)[0]).toMatch(/no buy of MFC in My TFSA/);
+			expect(flags(result)[1]).toBeNull();
+		});
+
+		it('flags a Dividend once the user skips the Buy before it', () => {
+			const result = plan(
+				[HEADER, xeqtBuy, xeqtDividend].join('\n'),
+				snapshot({ decisions: [{ line: 2, keep: false, status: 'new' }] })
+			);
+
+			expect(result.rows[0]).toMatchObject({ keep: false, flag: null });
+			expect(flags(result)[1]).toMatch(/no buy of XEQT/);
+		});
+
+		it('flags a Buy that starts tracking one Security too many', () => {
+			const result = plan(
+				[HEADER, xeqtBuy, xeqtDividend].join('\n'),
+				snapshot({
+					transactions: [recorded()],
+					trackedApartFromHoldings: ['sec-pow'],
+					maxTracked: 2
+				})
+			);
+
+			expect(flags(result)[0]).toMatch(/already track 2 securities/);
+			// Its Dividend then has no Buy to follow.
+			expect(flags(result)[1]).toMatch(/no buy of XEQT/);
+		});
+
+		it('does not flag a row the user skips', () => {
+			const result = plan(
+				[HEADER, xeqtBuy].join('\n'),
+				snapshot({
+					transactions: [recorded()],
+					trackedApartFromHoldings: ['sec-pow'],
+					maxTracked: 2,
+					decisions: [{ line: 2, keep: false, status: 'new' }]
+				})
+			);
+
+			expect(flags(result)).toEqual([null]);
+		});
+
+		it('passes a Buy of a Security already tracked, even at the cap', () => {
+			const result = plan(
+				[HEADER, xeqtBuy].join('\n'),
+				snapshot({
+					transactions: [recorded()],
+					trackedApartFromHoldings: ['sec-xeqt'],
+					maxTracked: 2
+				})
+			);
+
+			expect(flags(result)).toEqual([null]);
+		});
+	});
+
+	describe('a symbol with no matching Security', () => {
+		const zzzBuy =
 			'2026-02-02,10:00:00,2026-02-03,WS0000001CAD,TFSA,TFSA,Trade,BUY,' +
 			'"ZZZ.TO - Unknown Co: Bought 1 share",LONG,ZZZ.TO,Unknown Co,CAD,1,10,0,-10';
+		const zzzDividend =
+			'2026-02-20,21:00:00,,WS0000001CAD,TFSA,TFSA,Dividend,-,' +
+			'"ZZZ.TO - Unknown Co: Dividend",,ZZZ.TO,Unknown Co,CAD,,,,0.25';
+		const ZZZ = [HEADER, zzzBuy, zzzDividend].join('\n');
+		const cdr = { id: 'sec-zzz-cdr', ticker: 'ZZZ.CDR', market: 'TSX', currency: 'CAD' } as const;
 
-		const [only] = plan([HEADER, row].join('\n'), snapshot()).rows;
+		it('needs a Security, with its description and why', () => {
+			const [buy] = plan(ZZZ, snapshot()).rows;
 
-		expect(only).toMatchObject({
-			status: 'skipped',
-			symbol: 'ZZZ.TO',
-			description: 'ZZZ.TO - Unknown Co: Bought 1 share'
+			expect(buy).toMatchObject({
+				status: 'needsSecurity',
+				symbol: 'ZZZ.TO',
+				description: 'ZZZ.TO - Unknown Co: Bought 1 share'
+			});
+			expect(buy.status === 'needsSecurity' && buy.reason).toMatch(/ZZZ on TSX/);
 		});
-		expect(only.status === 'skipped' && only.reason).toMatch(/ZZZ on TSX/);
+
+		it('applies a picked Security to every row with that symbol', () => {
+			const result = plan(
+				ZZZ,
+				snapshot({
+					securities: [...SECURITIES, cdr],
+					securityChoices: [{ symbol: 'ZZZ.TO', securityId: 'sec-zzz-cdr' }]
+				})
+			);
+
+			expect(result.rows.map((r) => (r.status === 'new' ? r.values.securityId : r.status))).toEqual(
+				['sec-zzz-cdr', 'sec-zzz-cdr']
+			);
+			expect(result.picks).toEqual([{ symbol: 'ZZZ.TO', securityId: 'sec-zzz-cdr' }]);
+		});
+
+		it('refuses a picked Security priced in another currency', () => {
+			const usd = { id: 'sec-zzz-us', ticker: 'ZZZ', market: 'US', currency: 'USD' } as const;
+
+			const result = plan(
+				ZZZ,
+				snapshot({
+					securities: [...SECURITIES, usd],
+					securityChoices: [{ symbol: 'ZZZ.TO', securityId: 'sec-zzz-us' }]
+				})
+			);
+
+			const [buy] = result.rows;
+			expect(buy.status).toBe('needsSecurity');
+			expect(buy.status === 'needsSecurity' && buy.reason).toMatch(/USD/);
+			expect(result.picks).toEqual([]);
+		});
+
+		it('ignores a pick for a symbol that already matches a Security', () => {
+			const result = plan(
+				DRIP,
+				snapshot({
+					securities: [...SECURITIES, cdr],
+					securityChoices: [{ symbol: 'XEQT', securityId: 'sec-zzz-cdr' }]
+				})
+			);
+
+			expect(result.rows.some((r) => r.status === 'new' && r.values.securityId === cdr.id)).toBe(
+				false
+			);
+		});
 	});
 
 	it('skips a row type it does not understand, with its description', () => {

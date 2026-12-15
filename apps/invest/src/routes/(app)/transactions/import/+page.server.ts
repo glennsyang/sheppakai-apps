@@ -6,9 +6,10 @@ import { zod4 } from 'sveltekit-superforms/adapters';
 import { importConfirmSchema, importUploadSchema } from '#lib/formSchemas/index.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
+import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
 import {
-	type ChosenLink,
 	confirmImport,
+	type ImportChoices,
 	type ImportPlan,
 	previewImport
 } from '#lib/server/brokerage-import/index.js';
@@ -18,28 +19,39 @@ import { logger } from '#lib/server/logger.js';
 import type { Actions, PageServerLoad } from './$types';
 
 // Brokerage import (glossary): upload a Wealthsimple activity export, see every row, confirm.
-// The file is read in memory and never stored; the confirm step posts its text back.
+// The file is read in memory and never stored; the confirm step posts its text back. A symbol
+// with no Security gets the shared picker, which adds and Backfills a new one when it's picked.
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
+	const picker = await loadSecurityPicker();
 	try {
-		return { accounts: investmentAccountQueries.listByUserId(user.id) };
+		return { ...picker, accounts: investmentAccountQueries.listByUserId(user.id) };
 	} catch (error) {
 		logger.error('Failed to load accounts for import:', error, { userId: user.id });
 		return {
+			...picker,
 			accounts: [],
 			loadError: 'Failed to load your accounts. Please try refreshing the page.'
 		};
 	}
 };
 
-/** Only the links the user actually chose. */
-const chosenLinks = (links: { externalAccountId: string; accountId: string }[]): ChosenLink[] =>
-	links.filter((l) => l.accountId !== '');
+/** The preview's choices, with only the links the user actually chose. */
+const choicesOf = ({ links, securities, decisions }: ImportChoices): ImportChoices => ({
+	links: links.filter((l) => l.accountId !== ''),
+	securities,
+	decisions
+});
+
+const NO_CHOICES: ImportChoices = { links: [], securities: [], decisions: [] };
+const OPTIONS = { maxTracked: MAX_TRACKED_SECURITIES };
 
 const PREVIEW_FAILED = 'Could not read that export. Please try again.';
 
 export const actions: Actions = {
+	...securityPickerActions,
+
 	/** Step one: the uploaded export's preview, and its text for the confirm step. */
 	preview: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(importUploadSchema));
@@ -49,7 +61,7 @@ export const actions: Actions = {
 		let preview: ImportPlan | { error: string };
 		try {
 			csv = await form.data.file.text();
-			preview = previewImport(user.id, csv, []);
+			preview = previewImport(user.id, csv, NO_CHOICES, OPTIONS);
 		} catch (err) {
 			if (isRedirect(err)) throw err;
 			logger.error('Failed to preview import', err, { userId: user.id });
@@ -61,13 +73,13 @@ export const actions: Actions = {
 		return withFiles({ form, preview, csv });
 	}),
 
-	/** The preview again, with the Accounts now chosen for unlinked Wealthsimple accounts. */
+	/** The preview again, with the user's choices: Accounts, Securities, rows kept or skipped. */
 	refreshPreview: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(importConfirmSchema));
 		if (!form.valid) return invalidForm(form);
 
 		try {
-			const preview = previewImport(user.id, form.data.csv, chosenLinks(form.data.links));
+			const preview = previewImport(user.id, form.data.csv, choicesOf(form.data), OPTIONS);
 			if ('error' in preview) {
 				return message(form, { type: 'error', text: preview.error }, { status: 400 });
 			}
@@ -85,9 +97,7 @@ export const actions: Actions = {
 		if (!form.valid) return invalidForm(form);
 
 		try {
-			const result = confirmImport(user.id, form.data.csv, chosenLinks(form.data.links), {
-				maxTracked: MAX_TRACKED_SECURITIES
-			});
+			const result = confirmImport(user.id, form.data.csv, choicesOf(form.data), OPTIONS);
 			if (!result.ok) {
 				return message(form, { type: 'error', text: result.text }, { status: result.status });
 			}
