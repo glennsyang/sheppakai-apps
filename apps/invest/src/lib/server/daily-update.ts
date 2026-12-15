@@ -40,6 +40,21 @@ type Series = { kind: 'fx' } | { kind: 'closes' | 'splits'; security: Security }
 /** Why the run stopped calling providers before its last series, if it did. */
 type StoppedBy = Extract<MarketDataFailure, 'rateLimited' | 'authFailed'>;
 
+/**
+ * Whether a failed series means no provider can serve anything for the rest of the run: every one
+ * was asked and was out of calls or refused our key. A Backfill or splits only ask the first
+ * provider, so one failing there leaves the others for the series after it.
+ */
+function stopsTheRun(
+	result: { kind: MarketDataFailure; attempts: ProviderAttempt[] },
+	providers: readonly string[]
+): result is { kind: StoppedBy; attempts: ProviderAttempt[] } {
+	return (
+		(result.kind === 'rateLimited' || result.kind === 'authFailed') &&
+		providers.every((name) => result.attempts.some((attempt) => attempt.provider === name))
+	);
+}
+
 type DailyUpdateSummary = {
 	outcome: DailyUpdateOutcome;
 	/** Series the run meant to update: USD/CAD plus one per Tracked security (two on Sundays). */
@@ -194,7 +209,7 @@ export async function runDailyUpdate({
 				continue;
 			}
 			tried.set(s, result.attempts);
-			if (result.kind === 'rateLimited' || result.kind === 'authFailed') stoppedBy = result.kind;
+			if (stopsTheRun(result, marketData.providers)) stoppedBy = result.kind;
 		}
 
 		// A watchlist entry added before its Security had a close takes its baseline from the

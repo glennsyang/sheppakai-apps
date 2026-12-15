@@ -85,6 +85,8 @@ export interface MarketData {
 	getSplits(security: SecurityKey, since: string): Promise<MarketDataAnswer<ProviderSplit[]>>;
 	/** Calls left in today's (UTC) local call budgets of the providers search tries, together. */
 	callsLeft(): Promise<number>;
+	/** Every provider the seam can ask, in order. */
+	providers: readonly string[];
 	/** Calls left in today's (UTC) local call budget, per provider. */
 	callsLeftByProvider(): Promise<Record<string, number>>;
 }

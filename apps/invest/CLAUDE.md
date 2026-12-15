@@ -94,10 +94,11 @@ for `eodhd`); that cross-variable rule runs from the `init` hook in `src/hooks.s
   2026-12-03: EODHD's free plan answers a `from` older than a year with HTTP 200 and the last year's
   rows, not an error; USD/CAD includes weekend rows.
 - No retries beyond the seam's fallback. A series the seam answers `notSupported` / `unavailable` is
-  skipped; `rateLimited` and `authFailed` (no provider left to ask) stop provider calls for the rest
-  of the run. A provider refusing our key is `logger.error` (Sentry) once per run, even when the
-  next provider served. On Sundays (UTC) each Tracked security's splits follow the closes, one
-  series each. Alerts come last (below).
+  skipped; one every provider was asked for and answered `rateLimited` / `authFailed` stops provider
+  calls for the rest of the run (a Backfill or splits failing on the first provider alone doesn't,
+  while others are enabled). A provider refusing our key is `logger.error` (Sentry) once per run,
+  even when the next provider served. On Sundays (UTC) each Tracked security's splits follow the
+  closes, one series each. Alerts come last (below).
 - Each run writes a `daily_update_run` row (`ok | partial | failed`, failed-series count, and
   `failures`: per failed series, the providers tried and why each failed, none for a series a
   stopped run never reached) and prunes rows older than 30 days. It logs calls left per provider.

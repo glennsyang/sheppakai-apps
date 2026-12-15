@@ -923,7 +923,40 @@ describe('several Market data providers in the Daily update', () => {
 
 		expect(backup.calls).toEqual(['USDCAD 2026-11-25..2026-12-03']);
 		expect(priceQueries.lastCloseDate(SHOP.id)).toBeUndefined();
-		expect(summary).toMatchObject({ outcome: 'partial', stoppedBy: 'rateLimited' });
+		expect(summary).toMatchObject({ outcome: 'partial', failedSeries: 1 });
+	});
+
+	it('carries on past a Backfill the first provider can’t serve, while another provider can', async () => {
+		hold(AAPL, SHOP);
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-26', close: '150' }]);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-11-25', rate: '1.4' }]);
+		const backup = adapter();
+
+		const summary = await runWith(failing, backup.adapter);
+
+		// AAPL (empty) is a Backfill, first provider only; SHOP comes after it.
+		expect(backup.calls).toEqual(['USDCAD 2026-11-25..2026-12-03', 'SHOP 2026-11-26..2026-12-03']);
+		expect(priceQueries.lastCloseDate(SHOP.id)).toBe('2026-12-03');
+		expect(summary).toEqual({ outcome: 'partial', series: 3, failedSeries: 1, stoppedBy: null });
+	});
+
+	it('stops the run once every provider is out of calls', async () => {
+		hold(AAPL, SHOP);
+		priceQueries.upsertCloses(AAPL.id, [{ date: '2026-11-26', close: '230' }]);
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-26', close: '150' }]);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-11-25', rate: '1.4' }]);
+		const backup = adapter({ getCloses: fail('rateLimited') });
+
+		const summary = await runWith(failing, backup.adapter);
+
+		// Both refuse AAPL's closes, so SHOP's are never asked for.
+		expect(backup.calls).toEqual(['USDCAD 2026-11-25..2026-12-03', 'AAPL 2026-11-26..2026-12-03']);
+		expect(summary).toEqual({
+			outcome: 'partial',
+			series: 3,
+			failedSeries: 2,
+			stoppedBy: 'rateLimited'
+		});
 	});
 
 	it('records which providers were tried for each failed series, and why each failed', async () => {

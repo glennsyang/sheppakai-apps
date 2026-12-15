@@ -176,6 +176,7 @@ export function createMarketData(options: MarketDataOptions): MarketData {
 			const left = await callsLeftOf(route('search', false));
 			return Object.values(left).reduce((sum, n) => sum + n, 0);
 		},
+		providers: providers.map((provider) => provider.name),
 		callsLeftByProvider: () => callsLeftOf(providers)
 	};
 
