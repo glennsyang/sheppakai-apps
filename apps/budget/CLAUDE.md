@@ -20,7 +20,7 @@ auth'd app.
 | Errors     | Sentry (`@sentry/sveltekit`)                                 |
 | Testing    | Vitest v5, colocated `*.test.ts`; DB tests use `test-db.ts`  |
 | Linting    | oxlint + oxfmt, plus custom static checks (see below)        |
-| Deployment | fly.io, region `yyz`, SQLite on a persistent volume          |
+| Deployment | fly.io, region `iad`, SQLite on a persistent volume          |
 
 ---
 

@@ -1,5 +1,5 @@
 app = 'sheppakai-invest'
-primary_region = 'yyz'
+primary_region = 'iad'
 
 [build]
 

@@ -41,7 +41,7 @@ budgeting app.
 ## Capabilities and Constraints
 
 - Stack already exists: SvelteKit 2 / Svelte 5, Tailwind v4, shadcn-svelte (bits-ui), layerchart,
-  SQLite/Drizzle, better-auth. Deployed on fly.io (`yyz`).
+  SQLite/Drizzle, better-auth. Deployed on fly.io (`iad`).
 - Light and dark themes are both supported (`mode-watcher`).
 - Strict nonce-based CSP with deliberate carve-outs (`docs/CSP.md` at the repo root). Visual work
   must not require new inline script or style sources without review.
