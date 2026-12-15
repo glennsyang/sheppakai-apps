@@ -7,6 +7,11 @@ const state = vi.hoisted(() => ({
 	db: undefined as unknown,
 	marketData: undefined as unknown as MarketData
 }));
+// The cap tests below count to 6, whatever MAX_TRACKED_SECURITIES the environment sets.
+vi.mock('$app/env/private', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	MAX_TRACKED_SECURITIES: 6
+}));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => state.marketData }));
 vi.mock('#lib/server/daily-update.js', () => ({
