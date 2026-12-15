@@ -48,17 +48,18 @@ Same stack as `apps/budget`; this app started as a copy of budget's auth and adm
 ## Environment
 
 Invest-only variables are in `docs/ENVIRONMENT.md`. `MARKET_DATA_PROVIDERS` lists the enabled
-providers in order (default `fake`). Each enabled real provider needs its API key (`EODHD_API_KEY`
-for `eodhd`); that cross-variable rule runs from the `init` hook in `src/hooks.server.ts`
-(`resolveMarketDataConfig`), so a bad combination stops the server starting.
+providers in order (default `fake`; prod `eodhd,alphavantage`). Each enabled real provider needs its
+API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`), and
+`alphavantage` may not be first; those cross-variable rules run from the `init` hook in
+`src/hooks.server.ts` (`resolveMarketDataConfig`), so a bad combination stops the server starting.
 
 ---
 
 ## Market data
 
 - `getMarketData()` (`src/lib/server/market-data/index.ts`) is the only way to reach a provider. It
-  wraps the adapters `MARKET_DATA_PROVIDERS` enables (`fake.ts`, `eodhd.ts`), in that order, in
-  `seam.ts`, which never throws (results are
+  wraps the adapters `MARKET_DATA_PROVIDERS` enables (`fake.ts`, `eodhd.ts`, `alphavantage.ts`), in
+  that order, in `seam.ts`, which never throws (results are
   `ok | notSupported | rateLimited | authFailed | unavailable`) and filters search to TSX / US, CAD
   / USD, stock / ETF.
 - The seam routes each operation across its ordered providers (`routes`, default: all, in order):
@@ -69,12 +70,21 @@ for `eodhd`); that cross-variable rule runs from the `init` hook in `src/hooks.s
   tried (`attempts`); so does an `ok` that came after a failure.
 - Each provider has its own local call budget (`provider_call_count`, one row per provider and UTC
   day; rows from before migration 0012 are `eodhd`'s), capped at its daily limit
-  (`EODHD_DAILY_CALL_LIMIT`; the fake's is 20). `callsLeftByProvider()` reports each; `callsLeft()`
-  (the picker's number) adds up the providers search tries.
+  (`EODHD_DAILY_CALL_LIMIT` 20, `ALPHA_VANTAGE_DAILY_CALL_LIMIT` 25; the fake's is 20).
+  `callsLeftByProvider()` reports each; `callsLeft()` (the picker's number) adds up the providers
+  search tries.
 - `eodhd.ts` derives symbols from `{ticker, market}` (`BRK.B` + `US` → `BRK-B.US`, USD/CAD →
   `USDCAD.FOREX`) and maps HTTP 401 → `authFailed`, 402 / 429 → `rateLimited`, 403 / 404 →
   `notSupported`, anything else → `unavailable`. Result `detail`s are logged, so they never carry
   the API key. Its tests replay recorded payloads from `market-data/fixtures/eodhd/`; no live calls.
+- `alphavantage.ts` is the fallback for closes, USD/CAD and search (never first, so never splits or
+  a Backfill). Symbols: TSX → `TICKER.TRT`, US → the bare ticker; search region `Toronto` → TSX
+  (`.TRT` stripped), `United States` → US. It answers HTTP 200 for its own errors, so the body
+  decides: `Error Message` → `notSupported`, `Information` / `Note` → `rateLimited` (unconfirmed
+  live). It can't detect a bad key, so never `authFailed`. Daily series are compact (last 100
+  trading days): a range starting before them is `notSupported`, never a gap. Split factors are
+  decimals: whole → n:1, otherwise kept as is, so they wait as Pending splits. Tests replay
+  `market-data/fixtures/alphavantage/`.
 - The shared security picker is `#lib/components/SecurityPicker.svelte`. A page that shows it
   spreads `securityPickerActions` into its actions and `await loadSecurityPicker()` into its load
   (`src/lib/server/actions/security-picker.ts`). Picking dedupes on `{ticker, market}` and calls
@@ -276,9 +286,9 @@ Fly app `sheppakai-invest` (`fly.toml`, region `iad`, volume `sheppakai_invest_d
 Where they came from:
 
 - **Fly:** `DATABASE_URL`, `BETTER_AUTH_BASE_URL`, `ALLOWED_EMAILS`, `ADMIN_USER_IDS` (your budget
-  user id, reused), `AUTH_ALERTS_URL` (the ntfy topic all apps share), `EODHD_API_KEY`, a Brevo key
-  of Invest's own plus `BREVO_FROM_ADDRESS`, and generated `BETTER_AUTH_SECRET`, `CRON_SECRET` and
-  an Invest-only VAPID pair.
+  user id, reused), `AUTH_ALERTS_URL` (the ntfy topic all apps share), `EODHD_API_KEY`,
+  `ALPHA_VANTAGE_API_KEY`, a Brevo key of Invest's own plus `BREVO_FROM_ADDRESS`, and generated
+  `BETTER_AUTH_SECRET`, `CRON_SECRET` and an Invest-only VAPID pair.
 - **GitHub `invest` environment:** `FLY_API_TOKEN` (Fly deploy token), `APP_URL`, `CRON_SECRET`
   (same as Fly's), `BACKUP_ENCRYPTION_PASSPHRASE` (also in the local `.env` for the
   `restore-db-backup` skill) and `SENTRY_AUTH_TOKEN`.

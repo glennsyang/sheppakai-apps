@@ -17,7 +17,12 @@ import { logger } from '#lib/server/logger.js';
 
 import { type AlertEmail, type AlertNotifier, type AlertPush, writeAlert } from './alerts';
 import { backfillNewSecurity, runDailyUpdate } from './daily-update';
+import { createAlphaVantageAdapter } from './market-data/alphavantage';
 import { createFakeAdapter } from './market-data/fake';
+import avDailyVti from './market-data/fixtures/alphavantage/daily_vti.json';
+import avDailyXeqt from './market-data/fixtures/alphavantage/daily_xeqt_trt.json';
+import avUnknownSymbol from './market-data/fixtures/alphavantage/err_unknown_symbol.json';
+import avFxUsdcad from './market-data/fixtures/alphavantage/fx_usdcad.json';
 import { createMarketData } from './market-data/seam';
 import type { MarketDataAdapter, MarketDataResult, ProviderSplit } from './market-data/types';
 import { writeSplit } from './splits';
@@ -1021,5 +1026,66 @@ describe('several Market data providers in the Daily update', () => {
 			undefined,
 			expect.objectContaining({ provider: 'eodhd' })
 		);
+	});
+});
+
+describe('Alpha Vantage as the fallback in the Daily update', () => {
+	const XEQT: Security = { ...SHOP, id: 'sec-xeqt', ticker: 'XEQT', type: 'etf' };
+	const VTI: Security = { ...AAPL, id: 'sec-vti', ticker: 'VTI', type: 'etf' };
+
+	/** Alpha Vantage's recorded payloads, by request; anything else is its unknown-symbol body. */
+	async function alphaVantageFetch(input: string | URL | Request) {
+		const url = new URL(input instanceof Request ? input.url : input);
+		const replies: Record<string, unknown> = {
+			'TIME_SERIES_DAILY XEQT.TRT': avDailyXeqt,
+			'TIME_SERIES_DAILY VTI': avDailyVti,
+			'FX_DAILY null': avFxUsdcad
+		};
+		const key = `${url.searchParams.get('function')} ${url.searchParams.get('symbol')}`;
+		return new Response(JSON.stringify(replies[key] ?? avUnknownSymbol));
+	}
+
+	it('stores closes and USD/CAD from Alpha Vantage when EODHD is rate limited, and names it in the run record', async () => {
+		hold(XEQT, VTI, SHOP);
+		priceQueries.upsertCloses(XEQT.id, [{ date: '2026-11-26', close: '44' }]);
+		priceQueries.upsertCloses(VTI.id, [{ date: '2026-11-25', close: '353' }]);
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-26', close: '150' }]);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-11-25', rate: '1.4' }]);
+		const eodhd = adapter({
+			getCloses: fail('rateLimited'),
+			getFxRates: fail('rateLimited')
+		}).adapter;
+
+		const summary = await runDailyUpdate({
+			notifier: notifier().notifier,
+			marketData: createMarketData({
+				providers: [
+					{ name: 'eodhd', adapter: eodhd, dailyLimit: 20 },
+					{
+						name: 'alphavantage',
+						adapter: createAlphaVantageAdapter({ apiKey: 'av-key', fetch: alphaVantageFetch }),
+						dailyLimit: 25
+					}
+				],
+				counter: providerCallCountQueries,
+				now: () => NOW
+			}),
+			now: () => NOW
+		});
+
+		expect(summary).toEqual({ outcome: 'partial', series: 4, failedSeries: 1, stoppedBy: null });
+		expect(priceQueries.closes(XEQT.id).at(-1)).toEqual({ date: '2026-12-03', close: '44.76' });
+		expect(priceQueries.lastCloseDate(VTI.id)).toBe('2026-12-03');
+		expect(priceQueries.fxRates('USD').at(-1)).toEqual({ date: '2026-12-03', rate: '1.4265' });
+		// SHOP.TRT is no Alpha Vantage symbol in the recordings: the record names both providers.
+		expect(db().select().from(schema.dailyUpdateRun).get()?.failures).toEqual([
+			{
+				series: 'SHOP.TSX',
+				attempts: [
+					{ provider: 'eodhd', kind: 'rateLimited', detail: 'test' },
+					expect.objectContaining({ provider: 'alphavantage', kind: 'notSupported' })
+				]
+			}
+		]);
 	});
 });
