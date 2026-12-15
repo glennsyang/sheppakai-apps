@@ -99,17 +99,18 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
 - `POST /api/cron/daily-update` (`createCronHandler`, owns the account's single Sentry cron monitor)
   runs `runDailyUpdate` (`src/lib/server/daily-update.ts`); `invest-daily-update.yml` calls it at
   03:00 UTC through `cron-trigger.yml`, whose jq-check fails on `stoppedBy`.
-- Order: USD/CAD, then the closes of each Tracked security. Each series goes from its newest stored
-  date (inclusive) to today (UTC); an empty series backfills from a 2000-01-01 floor and keeps
-  whatever the provider offers (the fake, like EODHD's free plan, offers one year). Checked live
-  2026-12-03: EODHD's free plan answers a `from` older than a year with HTTP 200 and the last year's
-  rows, not an error; USD/CAD includes weekend rows.
+- Order: USD/CAD, on Sundays (UTC) each Tracked security's splits, then their closes. Splits come
+  first because only the first provider serves them, so its day goes to them and the closes can fall
+  through to the next provider. Each series goes from its newest stored date (inclusive) to today
+  (UTC); an empty series backfills from a 2000-01-01 floor and keeps whatever the provider offers
+  (the fake, like EODHD's free plan, offers one year). Checked live 2026-12-03: EODHD's free plan
+  answers a `from` older than a year with HTTP 200 and the last year's rows, not an error; USD/CAD
+  includes weekend rows.
 - No retries beyond the seam's fallback. A series the seam answers `notSupported` / `unavailable` is
   skipped; one every provider was asked for and answered `rateLimited` / `authFailed` stops provider
   calls for the rest of the run (a Backfill or splits failing on the first provider alone doesn't,
   while others are enabled). A provider refusing our key is `logger.error` (Sentry) once per run,
-  even when the next provider served. On Sundays (UTC) each Tracked security's splits follow the
-  closes, one series each. Alerts come last (below).
+  even when the next provider served. Splits are one series per Security. Alerts come last (below).
 - Each run writes a `daily_update_run` row (`ok | partial | failed`, failed-series count, and
   `failures`: per failed series, the providers tried and why each failed, none for a series a
   stopped run never reached) and prunes rows older than 30 days. It logs calls left per provider.

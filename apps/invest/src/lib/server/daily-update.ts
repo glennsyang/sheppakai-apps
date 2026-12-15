@@ -17,7 +17,7 @@ import { trackedSecurities } from './tracked-securities';
 import { fillWatchBaselines } from './watchlist';
 
 // The glossary **Daily update**: once a day (03:00 UTC, `invest-daily-update.yml`) it fetches
-// USD/CAD and then the closes of every Tracked security, and on Sundays (UTC) their splits; then it
+// USD/CAD, on Sundays (UTC) the splits of every Tracked security, and then their closes; then it
 // fills any watchlist baseline still waiting for a close, checks the armed Alerts and sends one combined notification of those that fired. There
 // is no market calendar: each series of closes or rates is fetched from its newest stored date
 // (inclusive, so provider corrections land) to today, and a series with nothing stored gets a
@@ -192,10 +192,12 @@ export async function runDailyUpdate({
 	try {
 		const tracked = trackedSecurities();
 		const splitsToday = startedAt.getUTCDay() === 0;
+		// Splits ask only the first provider, so on Sundays they come before the closes: the first
+		// provider's day goes to what only it serves, and the closes can fall through to the next.
 		series = [
 			...series,
-			...tracked.map((security) => ({ kind: 'closes' as const, security })),
-			...(splitsToday ? tracked.map((security) => ({ kind: 'splits' as const, security })) : [])
+			...(splitsToday ? tracked.map((security) => ({ kind: 'splits' as const, security })) : []),
+			...tracked.map((security) => ({ kind: 'closes' as const, security }))
 		];
 
 		let stoppedBy: StoppedBy | null = null;

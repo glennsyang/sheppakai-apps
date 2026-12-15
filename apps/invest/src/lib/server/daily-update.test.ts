@@ -416,7 +416,7 @@ describe('splits in the Daily update', () => {
 	const splitsOf = (splits: ProviderSplit[]) => (): Promise<MarketDataResult<ProviderSplit[]>> =>
 		Promise.resolve({ kind: 'ok', value: splits });
 
-	it('fetches splits only on Sundays, after the closes, counting each as a series', async () => {
+	it('fetches splits only on Sundays, before the closes, counting each as a series', async () => {
 		hold(AAPL);
 
 		expect(await run(adapter().adapter)).toMatchObject({ series: 2 });
@@ -962,6 +962,34 @@ describe('several Market data providers in the Daily update', () => {
 			failedSeries: 2,
 			stoppedBy: 'rateLimited'
 		});
+	});
+
+	it('spends the first provider’s Sunday calls on splits, which only it serves, and the closes go to the next', async () => {
+		hold(AAPL, SHOP);
+		priceQueries.upsertCloses(AAPL.id, [{ date: '2026-11-26', close: '230' }]);
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-11-26', close: '150' }]);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-11-25', rate: '1.4' }]);
+		const SUNDAY = new Date('2026-12-06T03:00:00Z');
+		const eodhd = adapter();
+		const backup = adapter();
+
+		const summary = await runDailyUpdate({
+			notifier: notifier().notifier,
+			marketData: createMarketData({
+				providers: [
+					// USD/CAD and both splits use up EODHD's day.
+					{ name: 'eodhd', adapter: eodhd.adapter, dailyLimit: 3 },
+					{ name: 'backup', adapter: backup.adapter, dailyLimit: 20 }
+				],
+				counter: providerCallCountQueries,
+				now: () => SUNDAY
+			}),
+			now: () => SUNDAY
+		});
+
+		expect(summary).toEqual({ outcome: 'ok', series: 5, failedSeries: 0, stoppedBy: null });
+		expect(backup.calls).toEqual(['AAPL 2026-11-26..2026-12-06', 'SHOP 2026-11-26..2026-12-06']);
+		expect(db().select().from(schema.securitySplit).all().length).toBeGreaterThan(0);
 	});
 
 	it('records which providers were tried for each failed series, and why each failed', async () => {
