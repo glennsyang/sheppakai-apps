@@ -14,7 +14,8 @@ import { investmentAccountQueries, securityQueries, splitQueries } from './db/qu
 import { type SyncDb, transactionQueries } from './db/queries/transactions';
 import { cashBefore } from './holdings/cash';
 import { type BelowZero, deriveHoldings, type HoldingTransaction } from './holdings/derive';
-import { checkTrackedCap, heldSecurityIds, trackedApartFromHoldings } from './tracked-securities';
+import { checkTrackedCap, heldSecurityIds } from './tracked-cap';
+import { trackedApartFromHoldings } from './tracked-securities';
 import { refuse, type WriteResult } from './write-result';
 
 // Creating, editing and deleting a Transaction. Each write that touches a Buy, Sell or Dividend

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkTrackedCap } from './tracked-securities';
+import { checkTrackedCap } from './tracked-cap';
 
 const six = new Set(['a', 'b', 'c', 'd', 'e', 'f']);
 

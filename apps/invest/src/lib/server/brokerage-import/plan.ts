@@ -1,6 +1,10 @@
 import { AMOUNT_DP, dec, PRICE_DP, QUANTITY_DP } from '#lib/decimal.js';
 import type { Currency, Market } from '#lib/securities.js';
-import type { SecurityTransactionType, TransactionValues } from '#lib/transactions.js';
+import type { TransactionValues } from '#lib/transactions.js';
+import { formatLocalTimestamp } from '#lib/utils/dates.js';
+
+import { deriveHoldings, type HoldingSplit, type HoldingTransaction } from '../holdings/derive';
+import { checkTrackedCap, heldSecurityIds } from '../tracked-cap';
 
 // Brokerage import, step one (glossary **Brokerage import**): a Wealthsimple activity export's
 // text and a snapshot of what's recorded in, a preview of every row out. Pure: nothing is read or
@@ -9,19 +13,20 @@ import type { SecurityTransactionType, TransactionValues } from '#lib/transactio
 // Rows: `Trade` / `BUY` → Buy, `Dividend` → Dividend (net cash amount, dated by the effective
 // date). Symbols lose `.TO` and match `{ticker, market}` with CAD → TSX, USD → US (ADR 0002).
 // A row exactly matching a recorded Transaction (Account, date, type, Security, quantity and cash
-// amount) is already recorded; one recorded Transaction stands for one row only.
+// amount) is already recorded; failing that, one with the same Account, Security, type and cash
+// amount dated within 3 days is a near match, skipped unless the user keeps it. One recorded
+// Transaction stands for one row only, exact matches first.
+//
+// Rule flags: the kept rows are checked in import order against the recorded Transactions with
+// the write guard's rules (below zero, a Dividend with no prior Buy, the Tracked securities cap).
+// A row that breaks one is flagged with why and left out of the checks of the rows after it, so
+// each flag names its own row. The user skips it (or what it depends on) before confirming.
 
-/** A recorded Buy, Sell or Dividend as duplicate matching needs it. */
-type RecordedTransaction = {
-	accountId: string;
-	securityId: string;
-	type: SecurityTransactionType;
-	date: string;
-	quantity: string;
-	price: string;
-	commission: string;
-	amount: string;
-};
+/** Days either side of a recorded Transaction's date that make a row a near match. */
+const NEAR_DAYS = 3;
+
+/** A recorded Buy, Sell or Dividend: every user's, as duplicate matching and the guards need. */
+type RecordedTransaction = HoldingTransaction;
 
 /** A Wealthsimple account id and the Account its rows go into. */
 type AccountLink = { externalAccountId: string; accountId: string };
@@ -33,10 +38,23 @@ type AccountLink = { externalAccountId: string; accountId: string };
 export type ImportSnapshot = {
 	links: AccountLink[];
 	chosen?: AccountLink[];
+	/** Securities picked in the preview for symbols that match none, applied to all their rows. */
+	securityChoices?: SecurityChoice[];
+	/** The user's keep / skip choice for a new or near-match row, by line; others keep defaults. */
+	decisions?: RowDecision[];
 	accounts: { id: string; name: string }[];
 	securities: { id: string; ticker: string; market: Market; currency: Currency }[];
 	transactions: RecordedTransaction[];
+	splits: HoldingSplit[];
+	trackedApartFromHoldings: string[];
+	maxTracked: number;
 };
+
+/** The Security picked for every row of an export symbol (as the export spells it). */
+export type SecurityChoice = { symbol: string; securityId: string };
+
+/** Keep (import) or skip a row the plan would add. */
+export type RowDecision = { line: number; keep: boolean };
 
 /**
  * A Wealthsimple account with rows to import, and the Account they go into (`null` until one is
@@ -65,12 +83,23 @@ type RowBase = {
 	description: string;
 };
 
+/**
+ * A row that may be added: `keep` says whether it will be; `flag` says which rule it breaks (only
+ * ever on a kept row of a linked account).
+ */
+type Addable = { values: ImportValues; keep: boolean; flag: string | null };
+
 export type PlanRow =
-	| (RowBase & { status: 'new'; values: ImportValues })
+	| (RowBase & Addable & { status: 'new' })
+	/** Possibly recorded: a recorded Transaction on `nearDate` is close to it. Skipped by default. */
+	| (RowBase & Addable & { status: 'near'; nearDate: string })
 	| (RowBase & { status: 'recorded' })
+	/** No Security matches its symbol: one picked in the preview imports it, else it's skipped. */
+	| (RowBase & { status: 'needsSecurity'; reason: string })
 	| (RowBase & { status: 'skipped'; reason: string });
 
-export type ImportPlan = { accounts: ExportAccount[]; rows: PlanRow[] };
+/** `picks`: the Security choices the plan applied (a choice it refused isn't listed). */
+export type ImportPlan = { accounts: ExportAccount[]; rows: PlanRow[]; picks: SecurityChoice[] };
 
 const COLUMNS = [
 	'effective_date',
@@ -146,28 +175,38 @@ function decimal(
 	return parsed.abs().round(dp).toString();
 }
 
-/** The fingerprint of a Buy, Sell or Dividend: Account, date, type, Security, quantity, cash. */
-function fingerprint(t: RecordedTransaction | (ImportValues & { accountId: string })): string {
+type Matchable = Pick<
+	RecordedTransaction,
+	'accountId' | 'securityId' | 'type' | 'date' | 'quantity' | 'price' | 'commission' | 'amount'
+>;
+
+/** Account, type, Security and cash amount: what a near match shares. */
+function nearKey(t: Matchable): string {
 	const cash =
 		t.type === 'dividend' ? dec(t.amount) : dec(t.quantity).times(t.price).plus(t.commission);
-	return [
-		t.accountId,
-		t.date,
-		t.type,
-		t.securityId,
-		dec(t.quantity).toString(),
-		cash.toString()
-	].join('\u0000');
+	return [t.accountId, t.type, t.securityId, cash.toString()].join('\u0000');
 }
+
+/** The fingerprint of a Buy, Sell or Dividend: Account, date, type, Security, quantity, cash. */
+function fingerprint(t: Matchable): string {
+	return [nearKey(t), t.date, dec(t.quantity).toString()].join('\u0000');
+}
+
+const DAY_MS = 86_400_000;
+const daysApart = (a: string, b: string) =>
+	Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / DAY_MS;
 
 const MARKET_BY_CURRENCY: Record<Currency, Market> = { CAD: 'TSX', USD: 'US' };
 
-/** The row as a Buy or Dividend, or why it's skipped. */
+const symbolKey = (symbol: string) => symbol.trim().toUpperCase();
+
+/** The row as a Buy or Dividend, or why it's skipped or needs a Security. */
 function toValues(
 	row: ExportRow,
 	snapshot: ImportSnapshot,
-	accountId: string | null
-): ImportValues | { reason: string } {
+	accountId: string | null,
+	picked: (pick: SecurityChoice) => void
+): ImportValues | { reason: string } | { needsSecurity: string } {
 	const kind =
 		row.activity_type === 'Dividend'
 			? 'dividend'
@@ -186,12 +225,17 @@ function toValues(
 
 	const ticker = row.symbol.trim().replace(/\.TO$/i, '').toUpperCase();
 	const market = MARKET_BY_CURRENCY[row.currency];
-	const security = snapshot.securities.find((s) => s.ticker === ticker && s.market === market);
+	const security =
+		snapshot.securities.find((s) => s.ticker === ticker && s.market === market) ??
+		pickedSecurity(row, snapshot, picked);
 	if (!security) {
 		return {
-			reason: `There's no security ${ticker} on ${market}. Add it (pick it anywhere) and import again.`
+			needsSecurity:
+				`There's no security ${ticker} on ${market}. Pick the security these rows are, or ` +
+				"they're skipped."
 		};
 	}
+	if ('needsSecurity' in security) return security;
 
 	const date = row.effective_date.trim();
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { reason: "Its date can't be read." };
@@ -217,6 +261,115 @@ function toValues(
 		return { reason: "Its quantity or price can't be read." };
 	}
 	return { ...common, type: 'buy', quantity, price, commission, amount: '0' };
+}
+
+/**
+ * The Security picked for the row's symbol, if it's in the row's currency; else why not, or
+ * `undefined` with no pick.
+ */
+function pickedSecurity(
+	row: ExportRow,
+	snapshot: ImportSnapshot,
+	picked: (pick: SecurityChoice) => void
+): ImportSnapshot['securities'][number] | { needsSecurity: string } | undefined {
+	const choice = snapshot.securityChoices?.find(
+		(c) => symbolKey(c.symbol) === symbolKey(row.symbol)
+	);
+	const security = snapshot.securities.find((s) => s.id === choice?.securityId);
+	if (!choice || !security) return undefined;
+	if (security.currency !== row.currency) {
+		return {
+			needsSecurity:
+				`${security.ticker} (${security.market}) is priced in ${security.currency}, but these ` +
+				`rows are in ${row.currency}. Pick a security priced in ${row.currency}.`
+		};
+	}
+	picked(choice);
+	return security;
+}
+
+type AddedRow = Extract<PlanRow, { status: 'new' | 'near' }>;
+
+/** A row the import would add if kept: new, or a near match. */
+const isAddedRow = (row: PlanRow): row is AddedRow => row.status === 'new' || row.status === 'near';
+
+/**
+ * The kept rows of linked accounts as Transactions, in import order: date, then file order, each
+ * entered after everything already recorded on its date.
+ */
+export function importedTransactions(
+	rows: PlanRow[]
+): { row: AddedRow; transaction: HoldingTransaction }[] {
+	const kept = rows
+		.filter(isAddedRow)
+		.flatMap((row) => {
+			const { accountId } = row.values;
+			return row.keep && accountId !== null ? [{ row, accountId }] : [];
+		})
+		.toSorted(
+			(a, b) => a.row.values.date.localeCompare(b.row.values.date) || a.row.line - b.row.line
+		);
+	return kept.map(({ row, accountId }, i) => ({
+		row,
+		transaction: {
+			id: `\u0000import${row.line}`,
+			accountId,
+			securityId: row.values.securityId,
+			type: row.values.type,
+			date: row.values.date,
+			entryOrder: Number.MAX_SAFE_INTEGER - kept.length + i,
+			quantity: row.values.quantity,
+			price: row.values.price,
+			commission: row.values.commission,
+			amount: row.values.amount,
+			fxRate: row.values.fxRate
+		}
+	}));
+}
+
+/** Sets `flag` on each kept row that breaks a write guard rule, checked in import order. */
+function flagRuleBreaks(rows: PlanRow[], snapshot: ImportSnapshot) {
+	const { transactions, splits, maxTracked } = snapshot;
+	const ticker = (id: string) => snapshot.securities.find((s) => s.id === id)?.ticker ?? 'security';
+	const account = (id: string) =>
+		snapshot.accounts.find((a) => a.id === id)?.name ?? 'that account';
+
+	const others = new Set(snapshot.trackedApartFromHoldings);
+	const trackedBefore = new Set([...heldSecurityIds(transactions, splits), ...others]);
+	const tracked = new Set(trackedBefore);
+	const accepted = [...transactions];
+
+	for (const { row, transaction: t } of importedTransactions(rows)) {
+		const holding = [...accepted, t].filter(
+			(a) => a.accountId === t.accountId && a.securityId === t.securityId
+		);
+		const derived = deriveHoldings(holding, splits);
+		if ('noPriorBuy' in derived) {
+			row.flag =
+				`There's no buy of ${ticker(t.securityId)} in ${account(t.accountId)} on or before ` +
+				`${formatLocalTimestamp(t.date)}, the date of this dividend. Skip it, or keep the buy ` +
+				'before it.';
+			continue;
+		}
+		if ('belowZero' in derived) {
+			const { transaction: sell, held: then } = derived.belowZero;
+			row.flag =
+				`That would take your ${ticker(t.securityId)} holding in ${account(t.accountId)} below ` +
+				`zero: the sell of ${sell.quantity} on ${formatLocalTimestamp(sell.date)} is more ` +
+				`than the ${then.toString()} held then.`;
+			continue;
+		}
+		if (t.type === 'buy' && !tracked.has(t.securityId)) {
+			const after = new Set([...tracked, t.securityId]);
+			const cap = checkTrackedCap({ before: trackedBefore, after, max: maxTracked });
+			if (!cap.ok) {
+				row.flag = cap.reason;
+				continue;
+			}
+			tracked.add(t.securityId);
+		}
+		accepted.push(t);
+	}
 }
 
 /** The preview of a Wealthsimple activity export against what's recorded, or why it can't be read. */
@@ -246,14 +399,11 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 		});
 	}
 
-	// How many recorded Transactions share each fingerprint, used up one row at a time.
-	const recorded = new Map<string, number>();
-	for (const t of snapshot.transactions) {
-		const key = fingerprint(t);
-		recorded.set(key, (recorded.get(key) ?? 0) + 1);
-	}
-
-	const planned = rows.map((row, i): PlanRow => {
+	const picks: SecurityChoice[] = [];
+	const pick = (choice: SecurityChoice) => {
+		if (!picks.some((p) => p.symbol === choice.symbol)) picks.push(choice);
+	};
+	const classified = rows.map((row, i) => {
 		const base = {
 			line: i + 2,
 			date: row.effective_date,
@@ -261,23 +411,72 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 			description: row.description
 		};
 		const accountId = accounts.find((a) => a.externalAccountId === row.account_id)?.accountId;
-		const values = toValues(row, snapshot, accountId ?? null);
-		if ('reason' in values) return { ...base, status: 'skipped', reason: values.reason };
-
-		if (values.accountId !== null) {
-			const key = fingerprint({ ...values, accountId: values.accountId });
-			const left = recorded.get(key) ?? 0;
-			if (left > 0) {
-				recorded.set(key, left - 1);
-				return { ...base, status: 'recorded' };
-			}
-		}
-		return { ...base, status: 'new', values };
+		return { base, values: toValues(row, snapshot, accountId ?? null, pick) };
 	});
+
+	// Recorded Transactions not yet standing for a row, by fingerprint and by near key.
+	const unused = new Set(snapshot.transactions.map((_, i) => i));
+	const byFingerprint = new Map<string, number[]>();
+	const byNearKey = new Map<string, number[]>();
+	snapshot.transactions.forEach((t, i) => {
+		const add = (map: Map<string, number[]>, key: string) =>
+			map.set(key, [...(map.get(key) ?? []), i]);
+		add(byFingerprint, fingerprint(t));
+		add(byNearKey, nearKey(t));
+	});
+	const isValues = (v: (typeof classified)[number]['values']): v is ImportValues =>
+		!('reason' in v) && !('needsSecurity' in v);
+	const linked = (v: ImportValues): (ImportValues & { accountId: string }) | null =>
+		v.accountId === null ? null : { ...v, accountId: v.accountId };
+
+	// Exact matches first, so a near match never takes a Transaction an exact one needs.
+	const exact = classified.map(({ values }) => {
+		const v = isValues(values) ? linked(values) : null;
+		if (!v) return false;
+		const hit = byFingerprint.get(fingerprint(v))?.find((i) => unused.has(i));
+		if (hit === undefined) return false;
+		unused.delete(hit);
+		return true;
+	});
+	const near = classified.map(({ values }, r): string | null => {
+		const v = isValues(values) && !exact[r] ? linked(values) : null;
+		if (!v) return null;
+		const candidates = (byNearKey.get(nearKey(v)) ?? []).filter(
+			(i) => unused.has(i) && daysApart(snapshot.transactions[i].date, v.date) <= NEAR_DAYS
+		);
+		const closest = candidates.toSorted(
+			(a, b) =>
+				daysApart(snapshot.transactions[a].date, v.date) -
+				daysApart(snapshot.transactions[b].date, v.date)
+		)[0];
+		if (closest === undefined) return null;
+		unused.delete(closest);
+		return snapshot.transactions[closest].date;
+	});
+
+	const decided = new Map((snapshot.decisions ?? []).map((d) => [d.line, d.keep]));
+	const planned = classified.map(({ base, values }, r): PlanRow => {
+		if ('reason' in values) return { ...base, status: 'skipped', reason: values.reason };
+		if ('needsSecurity' in values) {
+			return { ...base, status: 'needsSecurity', reason: values.needsSecurity };
+		}
+		if (exact[r]) return { ...base, status: 'recorded' };
+		const nearDate = near[r];
+		if (nearDate !== null) {
+			const keep = decided.get(base.line) ?? false;
+			return { ...base, status: 'near', nearDate, values, keep, flag: null };
+		}
+		return { ...base, status: 'new', values, keep: decided.get(base.line) ?? true, flag: null };
+	});
+	flagRuleBreaks(planned, snapshot);
 
 	// An account whose rows are all skipped needs no link: nothing of it is imported.
 	const importing = new Set(
 		planned.flatMap((r, i) => (r.status === 'skipped' ? [] : [rows[i].account_id]))
 	);
-	return { accounts: accounts.filter((a) => importing.has(a.externalAccountId)), rows: planned };
+	return {
+		accounts: accounts.filter((a) => importing.has(a.externalAccountId)),
+		rows: planned,
+		picks
+	};
 }
