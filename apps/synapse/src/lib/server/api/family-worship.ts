@@ -6,12 +6,14 @@ import { ApiWriteError } from '@sheppakai/shared/api-write';
  * reason, so a client can tell the rule violations apart and resolve them.
  */
 type Failure =
-	| { reason: 'not_found' | 'invalid_week' | 'future_date' | 'week_skipped' }
+	| {
+			reason: 'not_found' | 'invalid_week' | 'future_date' | 'week_skipped' | 'date_outside_week';
+	  }
 	| { reason: 'week_has_session'; sessionId?: string }
 	| { reason: 'next_week_conflict'; topicTitle: string }
 	| { reason: 'next_week_skipped' | 'next_week_has_session' };
 
-type Operation = 'plan' | 'skip' | 'session';
+type Operation = 'plan' | 'skip' | 'session' | 'reschedule';
 
 function weekSkippedMessage(operation: Operation): string {
 	return operation === 'session'
@@ -39,6 +41,13 @@ export function familyWorshipApiError(failure: Failure, operation: Operation): A
 			return new ApiWriteError(
 				'validation_failed',
 				'date cannot be in the future.',
+				400,
+				failure.reason
+			);
+		case 'date_outside_week':
+			return new ApiWriteError(
+				'validation_failed',
+				'date must fall inside the week: from weekStart (its Monday) to the Sunday after.',
 				400,
 				failure.reason
 			);

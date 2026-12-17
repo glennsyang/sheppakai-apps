@@ -30,6 +30,7 @@ import {
 	createTopic,
 	logSession,
 	planWeek,
+	rescheduleWeek,
 	setUsualWeekday,
 	skipWeek
 } from '../family-worship/family-worship';
@@ -719,6 +720,52 @@ describe('loggingReminderJob', () => {
 	});
 });
 
+describe('loggingReminderJob for a Rescheduled Week', () => {
+	const SATURDAY_AFTER_NINE = '2026-01-17T17:05:00Z'; // Sat 9:05 AM PST
+	const SUNDAY_AFTER_NINE = '2026-01-18T17:05:00Z'; // Sun 9:05 AM PST
+	const reschedule = (date: string) =>
+		rescheduleWeek(db, TEST_USER.id, FW_WEEK, date, { now: new Date(MORNING) });
+
+	beforeEach(() => {
+		const topicId = addTopic('Psalm 23').id;
+		planWeek(db, TEST_USER.id, FW_WEEK, topicId, { now: new Date(MORNING) });
+	});
+
+	it('sends the morning after the rescheduled day, not after the Usual Weekday', async () => {
+		reschedule('2026-01-16'); // Friday
+
+		await runNotificationJob(loggingReminderJob, contextAt(db, THURSDAY_AFTER_NINE), notifier);
+		expect(notifier.pushes).toHaveLength(0);
+
+		await runNotificationJob(loggingReminderJob, contextAt(db, SATURDAY_AFTER_NINE), notifier);
+		expect(notifier.pushes).toHaveLength(1);
+		expect(notifier.pushes[0].body).toContain('Psalm 23');
+		expect(readNotificationLog(db)).toEqual([
+			expect.objectContaining({ type: 'family_worship_logging_reminder', entityId: FW_WEEK })
+		]);
+	});
+
+	it('does not send again when the week is rescheduled after the reminder went out', async () => {
+		await runNotificationJob(loggingReminderJob, contextAt(db, THURSDAY_AFTER_NINE), notifier);
+		expect(notifier.pushes).toHaveLength(1);
+		notifier.reset();
+
+		reschedule('2026-01-17'); // Saturday
+		await runNotificationJob(loggingReminderJob, contextAt(db, SUNDAY_AFTER_NINE), notifier);
+		expect(notifier.pushes).toHaveLength(0);
+		expect(readNotificationLog(db)).toHaveLength(1);
+	});
+
+	it('sends nothing for a skipped Rescheduled Week', async () => {
+		reschedule('2026-01-16');
+		skipWeek(db, TEST_USER.id, FW_WEEK, null, { now: new Date(MORNING) });
+
+		await runNotificationJob(loggingReminderJob, contextAt(db, THURSDAY_AFTER_NINE), notifier);
+		await runNotificationJob(loggingReminderJob, contextAt(db, SATURDAY_AFTER_NINE), notifier);
+		expect(notifier.pushes).toHaveLength(0);
+	});
+});
+
 describe('morningDigestJob Family Worship line', () => {
 	let topicId: string;
 
@@ -739,6 +786,19 @@ describe('morningDigestJob Family Worship line', () => {
 
 		await runNotificationJob(morningDigestJob, contextAt(db, MORNING), notifier);
 		expect(notifier.pushes[0].body).not.toContain('Family Worship');
+	});
+
+	it('names the topic on the rescheduled day, not on the Usual Weekday', async () => {
+		planWeek(db, TEST_USER.id, FW_WEEK, topicId, { now: new Date(MORNING) });
+		rescheduleWeek(db, TEST_USER.id, FW_WEEK, '2026-01-15', { now: new Date(MORNING) });
+
+		await runNotificationJob(morningDigestJob, contextAt(db, MORNING), notifier);
+		expect(notifier.pushes[0].body).not.toContain('Family Worship');
+
+		notifier.reset();
+		// Thursday 2026-01-15, 7:00 AM PST.
+		await runNotificationJob(morningDigestJob, contextAt(db, '2026-01-15T15:00:00Z'), notifier);
+		expect(notifier.pushes[0].body).toContain('📖 Family Worship tonight: Psalm 23');
 	});
 
 	it('leaves the line out when the week has no plan or is skipped', async () => {

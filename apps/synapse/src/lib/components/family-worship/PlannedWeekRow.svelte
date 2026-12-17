@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Check, CircleSlash, Lightbulb } from '@lucide/svelte/icons';
+	import { CalendarClock, Check, CircleSlash, Lightbulb } from '@lucide/svelte/icons';
 	import { tick } from 'svelte';
 
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -16,11 +16,14 @@
 		onLog: (week: PlannedWeekView) => void;
 		onEditSession: (session: SessionEntry) => void;
 		onSkip: (week: PlannedWeekView) => void;
+		onReschedule: (week: PlannedWeekView) => void;
 	}
 
-	let { week, topics, onLog, onEditSession, onSkip }: Props = $props();
+	let { week, topics, onLog, onEditSession, onSkip, onReschedule }: Props = $props();
 
 	const dateLabel = $derived(formatDateMedium(week.date));
+	// The week's own Monday, so the label doesn't change when the week is moved.
+	const weekLabel = $derived(formatDateMedium(week.weekStart));
 	const canPlan = $derived(!week.session && !week.skip);
 	// Sessions can't be dated in the future, so only this week and past weeks can be logged.
 	const canLog = $derived(canPlan && (week.isPast || week.isCurrent));
@@ -37,10 +40,18 @@
 
 <article
 	class="bg-card rounded-[3px] border-[1.5px] p-3.5 {week.isCurrent ? 'border-pen-worship' : ''}"
-	aria-label="Week of {dateLabel}"
+	aria-label="Week of {weekLabel}"
 >
 	<header class="flex flex-wrap items-center gap-2">
 		<h3 class="font-display text-sm font-semibold tracking-wide uppercase">{dateLabel}</h3>
+		{#if week.rescheduled && !week.session}
+			<span
+				class="text-pen-worship border-pen-worship flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5 text-xs font-semibold"
+			>
+				<CalendarClock class="size-3" aria-hidden="true" />
+				Rescheduled
+			</span>
+		{/if}
 		{#if week.isCurrent}
 			<span class="bg-pen-worship rounded-[2px] px-1.5 py-0.5 text-xs font-semibold text-white">
 				This week
@@ -151,6 +162,12 @@
 					<Button type="submit" size="sm" variant="ghost" disabled={submitting}>Clear</Button>
 				{/snippet}
 			</WeekActionForm>
+		{/if}
+
+		{#if canPlan && !week.isPast}
+			<Button type="button" size="sm" variant="ghost" onclick={() => onReschedule(week)}>
+				Reschedule
+			</Button>
 		{/if}
 
 		{#if canPlan}

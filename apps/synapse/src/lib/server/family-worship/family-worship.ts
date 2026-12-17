@@ -22,6 +22,7 @@ import {
 import type { getDb } from '#lib/server/db/index.js';
 import {
 	familyWorshipPlannedWeeks,
+	familyWorshipRescheduledWeeks,
 	familyWorshipSessions,
 	familyWorshipSettings,
 	familyWorshipSkippedWeeks,
@@ -342,7 +343,8 @@ export async function setUsualWeekday(db: Db, userId: string, usualWeekday: numb
 // Planned Weeks, Family Worship Sessions and Skipped Weeks
 //
 // A week is identified by its Monday in Pacific time (`weekStart`, YYYY-MM-DD). The date a week
-// shows is its Usual Weekday. A session belongs to the week its date falls in.
+// shows is its Scheduled Day: the day it was rescheduled to, if any, otherwise its Usual Weekday.
+// A session belongs to the week its date falls in.
 //
 // Queue rules:
 // - Planning a topic sends it to the back of the Topic Queue.
@@ -356,7 +358,7 @@ export function weekStartOf(date: string): string {
 	return getStartOfWeek(date);
 }
 
-/** The date a week shows: its Usual Weekday (0 = Sunday … 6 = Saturday). */
+/** A week's Usual Weekday date (0 = Sunday … 6 = Saturday). */
 function weekDateFor(weekStart: string, usualWeekday: number): string {
 	return addDaysToDateString(weekStart, (usualWeekday + 6) % 7);
 }
@@ -431,6 +433,11 @@ const skippedIn = (userId: string, weekStart: string) =>
 		eq(familyWorshipSkippedWeeks.userId, userId),
 		eq(familyWorshipSkippedWeeks.weekStart, weekStart)
 	);
+const rescheduledIn = (userId: string, weekStart: string) =>
+	and(
+		eq(familyWorshipRescheduledWeeks.userId, userId),
+		eq(familyWorshipRescheduledWeeks.weekStart, weekStart)
+	);
 
 function findPlan(db: DbClient, userId: string, weekStart: string) {
 	return db.select().from(familyWorshipPlannedWeeks).where(plannedIn(userId, weekStart)).get();
@@ -440,6 +447,29 @@ function findSession(db: DbClient, userId: string, weekStart: string) {
 }
 function findSkip(db: DbClient, userId: string, weekStart: string) {
 	return db.select().from(familyWorshipSkippedWeeks).where(skippedIn(userId, weekStart)).get();
+}
+
+/** The user's Rescheduled Weeks' dates in `[from, to]`, keyed by `weekStart`. */
+function rescheduledDates(
+	db: DbClient,
+	userId: string,
+	range: { from?: string; to?: string } = {}
+): Map<string, string> {
+	const rows = db
+		.select({
+			weekStart: familyWorshipRescheduledWeeks.weekStart,
+			date: familyWorshipRescheduledWeeks.date
+		})
+		.from(familyWorshipRescheduledWeeks)
+		.where(
+			and(
+				eq(familyWorshipRescheduledWeeks.userId, userId),
+				range.from ? gte(familyWorshipRescheduledWeeks.weekStart, range.from) : undefined,
+				range.to ? lte(familyWorshipRescheduledWeeks.weekStart, range.to) : undefined
+			)
+		)
+		.all();
+	return new Map(rows.map((row) => [row.weekStart, row.date]));
 }
 
 /**
@@ -528,6 +558,7 @@ export function getPlan(
 	const planByWeek = new Map(plans.map((p) => [p.weekStart, { id: p.topicId, title: p.title }]));
 	const sessionByWeek = new Map(sessions.map((s) => [s.weekStart, s]));
 	const skipByWeek = new Map(skips.map((s) => [s.weekStart, { reason: s.reason }]));
+	const rescheduledByWeek = rescheduledDates(db, userId, { from, to });
 
 	const plannedUpcoming = new Set(
 		plans.filter((p) => p.weekStart >= thisWeek).map((p) => p.topicId)
@@ -550,9 +581,14 @@ export function getPlan(
 			suggestion = candidate ? { id: candidate.id, title: candidate.title } : null;
 		}
 
+		const usualDate = weekDateFor(weekStart, usualWeekday);
+		const scheduledDate = rescheduledByWeek.get(weekStart) ?? usualDate;
 		rows.push({
 			weekStart,
-			date: weekDateFor(weekStart, usualWeekday),
+			date: scheduledDate,
+			// An override left on what is now the Usual Weekday (after the Usual Weekday changed)
+			// isn't a move.
+			rescheduled: scheduledDate !== usualDate,
 			isCurrent: weekStart === thisWeek,
 			isPast,
 			plannedTopic,
@@ -564,7 +600,10 @@ export function getPlan(
 	return rows;
 }
 
-/** This week's row of the plan (for the dashboard card). */
+/**
+ * The row of the plan for the week `today` falls in, with its Scheduled Day as `date` (for the
+ * dashboard card, the Morning Digest and the reminders).
+ */
 export function getThisWeek(db: Db, userId: string, today: string): PlannedWeekView {
 	const [row] = getPlan(db, userId, { today, weeks: 1, lookbackWeeks: 0 });
 	if (!row) throw new Error('getPlan returned no row for this week');
@@ -605,7 +644,12 @@ export type WeekResult =
 	| { ok: true }
 	| {
 			ok: false;
-			reason: 'invalid_week' | 'not_found' | 'week_skipped' | 'week_has_session';
+			reason:
+				| 'invalid_week'
+				| 'not_found'
+				| 'week_skipped'
+				| 'week_has_session'
+				| 'date_outside_week';
 	  };
 
 /** Plans `topicId` (an active topic) for a week, replacing any topic already planned there. */
@@ -683,6 +727,47 @@ export function skipWeek(
 export function unskipWeek(db: Db, userId: string, weekStart: string): WeekResult {
 	if (!isWeekStart(weekStart)) return { ok: false, reason: 'invalid_week' };
 	db.delete(familyWorshipSkippedWeeks).where(skippedIn(userId, weekStart)).run();
+	return { ok: true };
+}
+
+/**
+ * Moves one week to `date`, another day of that same week (past days included); the Usual Weekday
+ * is unchanged. Moving it to its Usual Weekday removes the override. A week with a session keeps
+ * the session's date, so it can't be rescheduled.
+ */
+export function rescheduleWeek(
+	db: Db,
+	userId: string,
+	weekStart: string,
+	date: string,
+	{ now = new Date() }: WriteOptions = {}
+): WeekResult {
+	if (!isWeekStart(weekStart)) return { ok: false, reason: 'invalid_week' };
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || weekStartOf(date) !== weekStart) {
+		return { ok: false, reason: 'date_outside_week' };
+	}
+	return db.transaction((tx): WeekResult => {
+		if (findSession(tx, userId, weekStart)) return { ok: false, reason: 'week_has_session' };
+
+		if (date === weekDateFor(weekStart, usualWeekdayOf(tx, userId))) {
+			tx.delete(familyWorshipRescheduledWeeks).where(rescheduledIn(userId, weekStart)).run();
+			return { ok: true };
+		}
+		tx.insert(familyWorshipRescheduledWeeks)
+			.values({ userId, weekStart, date, createdAt: now, updatedAt: now })
+			.onConflictDoUpdate({
+				target: [familyWorshipRescheduledWeeks.userId, familyWorshipRescheduledWeeks.weekStart],
+				set: { date, updatedAt: now }
+			})
+			.run();
+		return { ok: true };
+	}, IMMEDIATE);
+}
+
+/** Puts a Rescheduled Week back on its Usual Weekday. */
+export function clearReschedule(db: Db, userId: string, weekStart: string): WeekResult {
+	if (!isWeekStart(weekStart)) return { ok: false, reason: 'invalid_week' };
+	db.delete(familyWorshipRescheduledWeeks).where(rescheduledIn(userId, weekStart)).run();
 	return { ok: true };
 }
 
@@ -974,6 +1059,7 @@ export function getHistory(
 	).map((row) => ({ kind: 'session', ...toSessionEntry(row) }));
 
 	const usualWeekday = usualWeekdayOf(db, userId);
+	const rescheduledByWeek = topicId ? new Map<string, string>() : rescheduledDates(db, userId);
 	const skips: HistoryEntry[] = topicId
 		? []
 		: db
@@ -984,7 +1070,7 @@ export function getHistory(
 				.map((row) => ({
 					kind: 'skip',
 					weekStart: row.weekStart,
-					date: weekDateFor(row.weekStart, usualWeekday),
+					date: rescheduledByWeek.get(row.weekStart) ?? weekDateFor(row.weekStart, usualWeekday),
 					reason: row.reason
 				}));
 

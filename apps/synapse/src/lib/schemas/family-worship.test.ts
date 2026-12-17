@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+	rescheduleWeekSchema,
 	sessionSchema,
 	skipWeekSchema,
 	topicQueueOrderSchema,
@@ -104,5 +105,29 @@ describe('skipWeekSchema', () => {
 			weekStart: '2026-11-23',
 			reason: ''
 		});
+	});
+});
+
+describe('rescheduleWeekSchema', () => {
+	const weekStart = '2026-11-23';
+
+	it('accepts any day from the Monday to the Sunday of the week', () => {
+		expect(rescheduleWeekSchema.safeParse({ weekStart, date: '2026-11-23' }).success).toBe(true);
+		expect(rescheduleWeekSchema.parse({ weekStart, date: '2026-11-29' })).toEqual({
+			weekStart,
+			date: '2026-11-29'
+		});
+	});
+
+	it('rejects a date outside the week, on the date field', () => {
+		for (const date of ['2026-11-22', '2026-11-30']) {
+			const result = rescheduleWeekSchema.safeParse({ weekStart, date });
+			expect(result.success).toBe(false);
+			expect(result.error?.issues[0]?.path).toEqual(['date']);
+		}
+	});
+
+	it('requires a date', () => {
+		expect(rescheduleWeekSchema.safeParse({ weekStart, date: '' }).success).toBe(false);
 	});
 });

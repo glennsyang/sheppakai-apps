@@ -15,27 +15,27 @@ synapse.
 
 ## Scopes
 
-| Scope                  | Grants                                                                                                                                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tasks:read`           | `GET /api/v1/tasks`, `GET /api/v1/tasks/{id}`                                                                                                                                             |
-| `tasks:write`          | `POST /api/v1/tasks`, `PATCH /api/v1/tasks/{id}`                                                                                                                                          |
-| `mood:read`            | `GET /api/v1/mood`                                                                                                                                                                        |
-| `mood:write`           | `POST /api/v1/mood`                                                                                                                                                                       |
-| `workouts:read`        | `GET /api/v1/workouts`, `GET /api/v1/workouts/{id}`                                                                                                                                       |
-| `workouts:write`       | `POST /api/v1/workouts`, `PATCH /api/v1/workouts/{id}`                                                                                                                                    |
-| `meals:read`           | `GET /api/v1/meals`, `GET /api/v1/meals/{id}`                                                                                                                                             |
-| `meals:write`          | `POST /api/v1/meals`, `PATCH /api/v1/meals/{id}`                                                                                                                                          |
-| `visits:read`          | `GET /api/v1/visits`, `GET /api/v1/visits/{id}`                                                                                                                                           |
-| `visits:write`         | `POST /api/v1/visits`, `PATCH /api/v1/visits/{id}`                                                                                                                                        |
-| `people:read`          | `GET /api/v1/people`                                                                                                                                                                      |
-| `journal:read`         | `GET /api/v1/journal`, `GET /api/v1/journal/{id}`                                                                                                                                         |
-| `journal:write`        | `POST /api/v1/journal`, `PATCH /api/v1/journal/{id}`                                                                                                                                      |
-| `meditation:read`      | `GET /api/v1/meditation`                                                                                                                                                                  |
-| `agenda:read`          | `GET /api/v1/agenda`                                                                                                                                                                      |
-| `family-worship:read`  | `GET /api/v1/family-worship/topics`, `GET /api/v1/family-worship/plan`, `GET /api/v1/family-worship/sessions`                                                                             |
-| `family-worship:write` | `PUT`/`DELETE /api/v1/family-worship/plan/{weekStart}`, `POST /api/v1/family-worship/sessions`, `PATCH /api/v1/family-worship/sessions/{id}`, `POST /api/v1/family-worship/skipped-weeks` |
-| `weigh-ins:read`       | `GET /api/v1/weigh-ins`                                                                                                                                                                   |
-| `weigh-ins:write`      | `POST /api/v1/weigh-ins`                                                                                                                                                                  |
+| Scope                  | Grants                                                                                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tasks:read`           | `GET /api/v1/tasks`, `GET /api/v1/tasks/{id}`                                                                                                                                                                                                          |
+| `tasks:write`          | `POST /api/v1/tasks`, `PATCH /api/v1/tasks/{id}`                                                                                                                                                                                                       |
+| `mood:read`            | `GET /api/v1/mood`                                                                                                                                                                                                                                     |
+| `mood:write`           | `POST /api/v1/mood`                                                                                                                                                                                                                                    |
+| `workouts:read`        | `GET /api/v1/workouts`, `GET /api/v1/workouts/{id}`                                                                                                                                                                                                    |
+| `workouts:write`       | `POST /api/v1/workouts`, `PATCH /api/v1/workouts/{id}`                                                                                                                                                                                                 |
+| `meals:read`           | `GET /api/v1/meals`, `GET /api/v1/meals/{id}`                                                                                                                                                                                                          |
+| `meals:write`          | `POST /api/v1/meals`, `PATCH /api/v1/meals/{id}`                                                                                                                                                                                                       |
+| `visits:read`          | `GET /api/v1/visits`, `GET /api/v1/visits/{id}`                                                                                                                                                                                                        |
+| `visits:write`         | `POST /api/v1/visits`, `PATCH /api/v1/visits/{id}`                                                                                                                                                                                                     |
+| `people:read`          | `GET /api/v1/people`                                                                                                                                                                                                                                   |
+| `journal:read`         | `GET /api/v1/journal`, `GET /api/v1/journal/{id}`                                                                                                                                                                                                      |
+| `journal:write`        | `POST /api/v1/journal`, `PATCH /api/v1/journal/{id}`                                                                                                                                                                                                   |
+| `meditation:read`      | `GET /api/v1/meditation`                                                                                                                                                                                                                               |
+| `agenda:read`          | `GET /api/v1/agenda`                                                                                                                                                                                                                                   |
+| `family-worship:read`  | `GET /api/v1/family-worship/topics`, `GET /api/v1/family-worship/plan`, `GET /api/v1/family-worship/sessions`                                                                                                                                          |
+| `family-worship:write` | `PUT`/`DELETE /api/v1/family-worship/plan/{weekStart}`, `PUT`/`DELETE /api/v1/family-worship/plan/{weekStart}/date`, `POST /api/v1/family-worship/sessions`, `PATCH /api/v1/family-worship/sessions/{id}`, `POST /api/v1/family-worship/skipped-weeks` |
+| `weigh-ins:read`       | `GET /api/v1/weigh-ins`                                                                                                                                                                                                                                |
+| `weigh-ins:write`      | `POST /api/v1/weigh-ins`                                                                                                                                                                                                                               |
 
 `people:read` exists mainly to resolve a `personId` for the visits endpoints — a visit is tied to an
 existing person record, not a free-text name.
@@ -290,6 +290,7 @@ only while unlogged). One row per week:
 {
 	"weekStart": "2026-11-23",
 	"date": "2026-11-25",
+	"rescheduled": false,
 	"isCurrent": true,
 	"isPast": false,
 	"plannedTopic": { "id": "t1", "title": "Psalm 23" },
@@ -299,7 +300,8 @@ only while unlogged). One row per week:
 }
 ```
 
-`date` is the week's Usual Weekday. `suggestion` is the next topic from the Topic Queue for an empty
+`date` is the week's Scheduled Day: the day it was rescheduled to (then `rescheduled` is `true`),
+otherwise its Usual Weekday. `suggestion` is the next topic from the Topic Queue for an empty
 current or upcoming week; it is computed on read, not stored.
 
 `PUT /api/v1/family-worship/plan/{weekStart}` — requires `family-worship:write`. Body:
@@ -309,6 +311,19 @@ current or upcoming week; it is computed on read, not stored.
 `DELETE /api/v1/family-worship/plan/{weekStart}` — requires `family-worship:write`. Clears the
 week's plan; its topic goes back to the front of the queue. Returns
 `{ "weekStart": "2026-11-30", "topicId": null }` (also when the week had no plan).
+
+`PUT /api/v1/family-worship/plan/{weekStart}/date` — requires `family-worship:write`. Body:
+`{ "date": "2026-12-03" }`. Reschedules the week to another day of that same week (its Monday to its
+Sunday, past days included) without changing the Usual Weekday. A week doesn't need a planned topic
+to be rescheduled; a `date` on the Usual Weekday removes the override. A `date` outside the week
+answers 400 (`reason: "date_outside_week"`); a week that already has a session answers 409
+(`reason: "week_has_session"`). Returns the week's Scheduled Day:
+`{ "weekStart": "2026-11-30", "date": "2026-12-03", "rescheduled": true }`.
+
+`DELETE /api/v1/family-worship/plan/{weekStart}/date` — requires `family-worship:write`. Puts the
+week back on its Usual Weekday. Returns
+`{ "weekStart": "2026-11-30", "date": "2026-12-02", "rescheduled": false }` (also when the week
+wasn't rescheduled).
 
 `GET /api/v1/family-worship/sessions` — requires `family-worship:read`. Sessions newest first. Query
 params (optional): `topicId`, `limit` (1-200, default 50). Each session:

@@ -225,6 +225,7 @@ describe('buildFamilyWorshipCard', () => {
 	const week = (overrides: Partial<PlannedWeekView> = {}): PlannedWeekView => ({
 		weekStart: '2026-11-23',
 		date: '2026-11-25',
+		rescheduled: false,
 		isCurrent: true,
 		isPast: false,
 		plannedTopic: null,
@@ -239,6 +240,7 @@ describe('buildFamilyWorshipCard', () => {
 			state: 'planned',
 			topic: prayer,
 			dayLabel: 'Tomorrow',
+			rescheduled: false,
 			skipReason: null,
 			logDefaults: { date: FW_TODAY, topicId: 't1' }
 		});
@@ -274,6 +276,27 @@ describe('buildFamilyWorshipCard', () => {
 			topic: null,
 			skipReason: 'Assembly'
 		});
+	});
+
+	it("shows a Rescheduled Week's Scheduled Day and marks it as rescheduled", () => {
+		expect(
+			buildFamilyWorshipCard(
+				week({ date: '2026-11-27', rescheduled: true, plannedTopic: prayer }),
+				FW_TODAY
+			)
+		).toMatchObject({ state: 'planned', dayLabel: 'Fri, Nov 27', rescheduled: true });
+	});
+
+	it("doesn't mark a done week as rescheduled: it shows the session's day", () => {
+		const card = buildFamilyWorshipCard(
+			week({
+				date: '2026-11-27',
+				rescheduled: true,
+				session: { id: 's1', date: FW_TODAY, topicId: 't1', topicTitle: 'Prayer', note: null }
+			}),
+			FW_TODAY
+		);
+		expect(card).toMatchObject({ dayLabel: 'Today', rescheduled: false });
 	});
 
 	it('labels a later day by its date', () => {

@@ -1,11 +1,7 @@
 import { BETTER_AUTH_BASE_URL } from '$app/env/private';
 import { eq } from 'drizzle-orm';
 
-import {
-	getThisWeek,
-	getUsualWeekday,
-	weekStartOf
-} from '#lib/server/family-worship/family-worship.js';
+import { getThisWeek } from '#lib/server/family-worship/family-worship.js';
 import { addDaysToDateString } from '#lib/utils/date.js';
 
 import { familyWorshipTopics, user } from '../db/schema';
@@ -111,30 +107,25 @@ export const planningReminderJob: NotificationJob<WeekCandidate> = {
 };
 
 /**
- * Logging Reminder: at or after 9am Pacific the morning after the Usual Weekday, when that week
- * (the one holding the Usual Weekday, which for Sunday is the previous week) has no session and
- * isn't a Skipped Week. Names the week's planned topic.
+ * Logging Reminder: at or after 9am Pacific the morning after the week's Scheduled Day (its
+ * rescheduled date, or else its Usual Weekday), when that week (for a Sunday, the previous week)
+ * has no session and isn't a Skipped Week. Names the week's planned topic. Dedupe by week means a
+ * week rescheduled after its reminder went out isn't reminded again.
  */
 export const loggingReminderJob: NotificationJob<WeekCandidate> = {
 	type: LOGGING_REMINDER_NOTIFICATION_TYPE,
 	label: 'family worship logging reminders',
 	dedupe: ONCE_PER_WEEK,
-	candidates: async ({ db, clock }) => {
+	candidates: ({ db, clock }) => {
 		if (!hasTimePassed(clock, LOGGING_REMINDER_TIME)) return [];
-		const studyDay = addDaysToDateString(clock.today, -1);
-		const candidates: WeekCandidate[] = [];
-		for (const owner of familyWorshipUsers(db)) {
-			const usualWeekday = await getUsualWeekday(db, owner.id);
-			if (clock.weekday !== (usualWeekday + 1) % 7) continue;
-			const week = getThisWeek(db, owner.id, studyDay);
-			if (week.session || week.skip) continue;
-			candidates.push({
-				user: owner,
-				weekStart: weekStartOf(studyDay),
-				topicTitle: week.plannedTopic?.title ?? null
-			});
-		}
-		return candidates;
+		const yesterday = addDaysToDateString(clock.today, -1);
+		return familyWorshipUsers(db).flatMap((owner) => {
+			const week = getThisWeek(db, owner.id, yesterday);
+			if (week.date !== yesterday || week.session || week.skip) return [];
+			return [
+				{ user: owner, weekStart: week.weekStart, topicTitle: week.plannedTopic?.title ?? null }
+			];
+		});
 	},
 	recipient: (candidate) => candidate.user,
 	entityId: ({ weekStart }) => weekStart,

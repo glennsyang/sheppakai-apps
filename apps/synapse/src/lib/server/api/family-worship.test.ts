@@ -7,6 +7,7 @@ describe('familyWorshipApiError', () => {
 		[{ reason: 'not_found' as const }, 'not_found', 404],
 		[{ reason: 'invalid_week' as const }, 'validation_failed', 400],
 		[{ reason: 'future_date' as const }, 'validation_failed', 400],
+		[{ reason: 'date_outside_week' as const }, 'validation_failed', 400],
 		[{ reason: 'week_skipped' as const }, 'conflict', 409],
 		[{ reason: 'week_has_session' as const, sessionId: 's1' }, 'conflict', 409],
 		[{ reason: 'next_week_conflict' as const, topicTitle: 'Psalm 23' }, 'conflict', 409],

@@ -1,4 +1,4 @@
-import { getThisWeek, getUsualWeekday } from '#lib/server/family-worship/family-worship.js';
+import { getThisWeek } from '#lib/server/family-worship/family-worship.js';
 
 import { loadDailyAgendaEntriesForDate } from '../daily-agenda';
 import { user } from '../db/schema';
@@ -53,15 +53,18 @@ function householdSections(ctx: JobContext): Promise<HouseholdSections> {
 	return sections;
 }
 
-/** Tonight's Family Worship topic: only on the Usual Weekday, from a planned, unskipped week. */
-async function tonightsFamilyWorship(
+/**
+ * Tonight's Family Worship topic: only on the week's Scheduled Day (its rescheduled date, or else
+ * its Usual Weekday), from a planned, unskipped week.
+ */
+function tonightsFamilyWorship(
 	db: JobContext['db'],
 	userId: string,
 	clock: JobClock
-): Promise<string | null> {
-	if (clock.weekday !== (await getUsualWeekday(db, userId))) return null;
+): string | null {
 	const week = getThisWeek(db, userId, clock.today);
-	return week.skip ? null : (week.plannedTopic?.title ?? null);
+	if (week.date !== clock.today || week.skip) return null;
+	return week.plannedTopic?.title ?? null;
 }
 
 /**
@@ -111,7 +114,7 @@ export const morningDigestJob: NotificationJob<MorningDigestCandidate> = {
 				),
 				tasksDue: await loadTasksDueToday(db, userId, clock.today),
 				dinner,
-				familyWorship: await tonightsFamilyWorship(db, userId, clock),
+				familyWorship: tonightsFamilyWorship(db, userId, clock),
 				bills,
 				visits
 			},

@@ -8,6 +8,7 @@ import type { Db } from '../notification-jobs/run-job';
 import { buildTestDb, TEST_USER } from '../notification-jobs/test-harness';
 import {
 	archiveTopic,
+	clearReschedule,
 	clearWeek,
 	createTopic,
 	deleteSession,
@@ -21,6 +22,7 @@ import {
 	listSessions,
 	logSession,
 	planWeek,
+	rescheduleWeek,
 	setUsualWeekday,
 	skipWeek,
 	unskipWeek,
@@ -460,6 +462,120 @@ describe('skipping weeks', () => {
 		log(TODAY, a.id);
 
 		expect(skipWeek(db, me, W0, null, opts)).toEqual({ ok: false, reason: 'week_has_session' });
+	});
+});
+
+describe('rescheduling weeks', () => {
+	const thisWeek = (userId = me) => getThisWeek(db, userId, TODAY);
+
+	it('moves one week to another day of that week, with or without a planned topic', () => {
+		expect(rescheduleWeek(db, me, W0, '2026-11-26', opts)).toEqual({ ok: true });
+
+		expect(thisWeek()).toMatchObject({ date: '2026-11-26', rescheduled: true, plannedTopic: null });
+	});
+
+	it('keeps the planned topic and leaves other weeks on the Usual Weekday', () => {
+		const a = topic('Prayer');
+		planWeek(db, me, W0, a.id, opts);
+
+		rescheduleWeek(db, me, W0, '2026-11-29', opts);
+
+		expect(getPlan(db, me, { today: TODAY, weeks: 2, lookbackWeeks: 0 })).toMatchObject([
+			{ weekStart: W0, date: '2026-11-29', rescheduled: true, plannedTopic: { title: 'Prayer' } },
+			{ weekStart: W1, date: '2026-12-02', rescheduled: false }
+		]);
+	});
+
+	it('allows a day earlier in the week than today', () => {
+		expect(rescheduleWeek(db, me, W0, W0, opts)).toEqual({ ok: true });
+		expect(thisWeek().date).toBe(W0);
+	});
+
+	it('moves an already rescheduled week again', () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		rescheduleWeek(db, me, W0, '2026-11-27', opts);
+
+		expect(thisWeek()).toMatchObject({ date: '2026-11-27', rescheduled: true });
+	});
+
+	it('refuses a date outside the week, and a weekStart that is not a Monday', () => {
+		expect(rescheduleWeek(db, me, W0, '2026-11-30', opts)).toEqual({
+			ok: false,
+			reason: 'date_outside_week'
+		});
+		expect(rescheduleWeek(db, me, W0, '2026-11-22', opts)).toEqual({
+			ok: false,
+			reason: 'date_outside_week'
+		});
+		expect(rescheduleWeek(db, me, '2026-11-24', '2026-11-26', opts)).toEqual({
+			ok: false,
+			reason: 'invalid_week'
+		});
+		expect(thisWeek()).toMatchObject({ date: '2026-11-25', rescheduled: false });
+	});
+
+	it('refuses a week that already has a session', () => {
+		const a = topic('Prayer');
+		log(TODAY, a.id);
+
+		expect(rescheduleWeek(db, me, W0, '2026-11-26', opts)).toEqual({
+			ok: false,
+			reason: 'week_has_session'
+		});
+	});
+
+	it('returns to the Usual Weekday when cleared, or when moved to the Usual Weekday', async () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		expect(clearReschedule(db, me, W0)).toEqual({ ok: true });
+		expect(thisWeek()).toMatchObject({ date: '2026-11-25', rescheduled: false });
+
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		expect(rescheduleWeek(db, me, W0, '2026-11-25', opts)).toEqual({ ok: true });
+		expect(thisWeek()).toMatchObject({ date: '2026-11-25', rescheduled: false });
+
+		// Changing the Usual Weekday later doesn't resurrect the override.
+		await setUsualWeekday(db, me, 4);
+		expect(thisWeek()).toMatchObject({ date: '2026-11-26', rescheduled: false });
+	});
+
+	it("doesn't change the Usual Weekday", async () => {
+		rescheduleWeek(db, me, W0, '2026-11-27', opts);
+		expect(getPlan(db, me, { today: TODAY, weeks: 1, lookbackWeeks: 0 })[0]?.date).toBe(
+			'2026-11-27'
+		);
+		await setUsualWeekday(db, me, 1);
+		// The override is a date, so it stays put when the Usual Weekday changes.
+		expect(thisWeek()).toMatchObject({ date: '2026-11-27', rescheduled: true });
+		expect(getPlan(db, me, { today: TODAY, weeks: 2, lookbackWeeks: 0 })[1]?.date).toBe(W1);
+	});
+
+	it('is not marked as rescheduled once the Usual Weekday changes to its day', async () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		await setUsualWeekday(db, me, 4); // Thursday
+
+		expect(thisWeek()).toMatchObject({ date: '2026-11-26', rescheduled: false });
+	});
+
+	it('can be skipped; unskipping restores the rescheduled day', () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		skipWeek(db, me, W0, null, opts);
+		expect(thisWeek().skip).toEqual({ reason: null });
+
+		unskipWeek(db, me, W0);
+		expect(thisWeek()).toMatchObject({ date: '2026-11-26', rescheduled: true, skip: null });
+	});
+
+	it('is per user, and goes when the user is deleted', () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		rescheduleWeek(db, OTHER_USER.id, W0, '2026-11-28', opts);
+		expect(thisWeek().date).toBe('2026-11-26');
+		expect(thisWeek(OTHER_USER.id).date).toBe('2026-11-28');
+
+		db.delete(schema.user).where(eq(schema.user.id, OTHER_USER.id)).run();
+
+		expect(db.select().from(schema.familyWorshipRescheduledWeeks).all()).toMatchObject([
+			{ userId: me, weekStart: W0, date: '2026-11-26' }
+		]);
 	});
 });
 

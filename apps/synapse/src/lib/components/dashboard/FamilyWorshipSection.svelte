@@ -22,6 +22,9 @@
 	<div class="ruled mb-1 flex items-baseline gap-3 pb-2">
 		<h2 id="family-worship-h" class="text-2xl font-black tracking-tight">Family Worship</h2>
 		<span class="text-muted-foreground text-sm">{card.dayLabel}</span>
+		{#if card.rescheduled}
+			<span class="text-pen-worship text-xs font-semibold">Rescheduled</span>
+		{/if}
 		<a
 			href="/family-worship"
 			class="text-pen-worship ml-auto flex items-center gap-1 text-xs font-bold hover:underline"

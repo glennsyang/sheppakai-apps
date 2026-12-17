@@ -281,6 +281,13 @@
 			"when": 1796709638360,
 			"tag": "0039_push_subscription",
 			"breakpoints": true
+		},
+		{
+			"idx": 40,
+			"version": "6",
+			"when": 1797528406489,
+			"tag": "0040_family_worship_rescheduled_weeks",
+			"breakpoints": true
 		}
 	]
 }

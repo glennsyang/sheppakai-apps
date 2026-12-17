@@ -12,6 +12,7 @@ type Failure<R> = Extract<R, { ok: false }>;
 const WEEK_TEXT: Record<Failure<WeekResult>['reason'], { status: 400 | 404 | 409; text: string }> =
 	{
 		invalid_week: { status: 400, text: 'That isn’t the start of a week.' },
+		date_outside_week: { status: 400, text: 'Choose a day in that week (Monday to Sunday).' },
 		not_found: { status: 404, text: 'Topic not found. It may have been archived.' },
 		week_skipped: { status: 409, text: 'That week is skipped. Undo the skip first.' },
 		week_has_session: {
@@ -20,7 +21,7 @@ const WEEK_TEXT: Record<Failure<WeekResult>['reason'], { status: 400 | 404 | 409
 		}
 	};
 
-/** The response for a refused plan, clear, skip or unskip. */
+/** The response for a refused plan, clear, skip, unskip or reschedule. */
 export function weekFailure(form: Form, reason: Failure<WeekResult>['reason']) {
 	const { status, text } = WEEK_TEXT[reason];
 	return message(form, { type: 'error', text, reason }, { status });

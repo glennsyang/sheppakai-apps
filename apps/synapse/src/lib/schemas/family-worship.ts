@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { addDaysToDateString } from '#lib/utils/date.js';
+
 /** Wednesday: the Usual Weekday for a user who hasn't set one (0 = Sunday … 6 = Saturday). */
 export const DEFAULT_USUAL_WEEKDAY = 3;
 
@@ -80,6 +82,17 @@ export const skipWeekSchema = weekSchema.extend({
 });
 
 /**
+ * The reschedule form: moves one week to `date`, which must fall inside that week (its Monday to its
+ * Sunday). Past days of the week are allowed.
+ */
+export const rescheduleWeekSchema = weekSchema
+	.extend({ date: localDate })
+	.refine(({ weekStart, date }) => date >= weekStart && date <= addDaysToDateString(weekStart, 6), {
+		path: ['date'],
+		message: 'Choose a day in this week (Monday to Sunday)'
+	});
+
+/**
  * The log-session form. `confirmUnskip` and `nextWeekConflict` are set by the dialog's follow-up
  * step when the server asks (a Skipped Week, or next week already holding another topic).
  */
@@ -110,8 +123,10 @@ export type TopicRef = { id: string; title: string };
 /** One week of the plan as the Family Worship page and the dashboard show it. */
 export type PlannedWeekView = {
 	weekStart: string;
-	/** The week's Usual Weekday. */
+	/** The week's Scheduled Day: its rescheduled date if it has one, otherwise its Usual Weekday. */
 	date: string;
+	/** Whether the week was moved off its Usual Weekday (a Rescheduled Week). */
+	rescheduled: boolean;
 	isCurrent: boolean;
 	isPast: boolean;
 	plannedTopic: TopicRef | null;
@@ -121,13 +136,18 @@ export type PlannedWeekView = {
 	suggestion: TopicRef | null;
 };
 
+/** A week's Scheduled Day, as the reschedule dialog and the reschedule API answer show it. */
+export type ScheduledDay = Pick<PlannedWeekView, 'weekStart' | 'date' | 'rescheduled'>;
+
 /** This week's Family Worship on the dashboard card. */
 export type FamilyWorshipCard = {
 	/** done: a session is logged; skipped: a Skipped Week; planned / suggested / empty otherwise. */
 	state: 'done' | 'skipped' | 'planned' | 'suggested' | 'empty';
 	topic: TopicRef | null;
-	/** "Today", "Tomorrow" or the week's Usual Weekday date. */
+	/** "Today", "Tomorrow" or the date: the session's day once done, otherwise the Scheduled Day. */
 	dayLabel: string;
+	/** The week was moved off its Usual Weekday and has no session yet. */
+	rescheduled: boolean;
 	skipReason: string | null;
 	/** What "We did it" opens the log dialog with: today and this week's topic. */
 	logDefaults: { date: string; topicId: string | null };
