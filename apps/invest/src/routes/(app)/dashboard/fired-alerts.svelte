@@ -5,7 +5,7 @@
 	import type { PageData } from './$types';
 
 	// The Alerts the latest Daily update fired, one line each under the portfolio figures, marked †
-	// like their Holdings rows (#452). Each is fired, so it isn't checked again until re-armed.
+	// like their Holdings rows. Each is fired, so it isn't checked again until re-armed.
 
 	let { alerts }: { alerts: PageData['firedAlerts'] } = $props();
 </script>

@@ -126,7 +126,6 @@
 				onClose();
 			}
 		} else {
-			// Internally controlled
 			internalOpen = isOpen;
 			if (!isOpen) {
 				workoutExercises = [];

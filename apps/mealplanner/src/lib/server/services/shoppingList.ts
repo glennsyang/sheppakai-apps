@@ -1,4 +1,4 @@
-// The week's shopping list (#194): regenerated from the plan and pantry on every read,
+// The week's shopping list: regenerated from the plan and pantry on every read,
 // keeping manual items and checked state. Ticking an item restocks the pantry.
 
 import { and, eq } from 'drizzle-orm';

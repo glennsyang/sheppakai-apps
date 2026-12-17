@@ -1,5 +1,5 @@
 // Both ways of saving an Expense — the `/expenses` form actions and `POST /api/v1/expenses` — go
-// through the Expense write module, so both raise the Budget threshold alert (#373). Runs the real
+// through the Expense write module, so both raise the Budget threshold alert. Runs the real
 // actions, handler, write module and alert against an in-memory SQLite database; only the push
 // send, the API-key check and the audit log are stubbed.
 import { fileURLToPath } from 'node:url';

@@ -32,7 +32,6 @@ export const actions = {
 			// Parse and validate mood tags
 			const moodTagsArray = splitCommaSeparated(form.data.mood_tags);
 
-			// Validate each mood tag
 			const allowedTags = new Set<string>(MOOD_TAGS);
 			const invalidTags = moodTagsArray.filter((tag) => !allowedTags.has(tag));
 			if (invalidTags.length > 0) {

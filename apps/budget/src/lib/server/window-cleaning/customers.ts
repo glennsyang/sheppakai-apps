@@ -25,7 +25,7 @@ import {
 /**
  * The Customer module: the one place for the Customer rules — Revenue totals, the Reclean
  * Interval, Overdue Customer, and the Deleted Customer guard on writes. The `/window-cleaning`
- * page and `/api/v1/window-cleaning` both call it (#374).
+ * page and `/api/v1/window-cleaning` both call it.
  */
 
 /** Customers show in the re-clean list once they are this close to their due date. */

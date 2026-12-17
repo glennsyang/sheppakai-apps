@@ -49,7 +49,6 @@
 	// stays clickable; only the month-dependent columns skeleton.
 	const reloading = usePendingReload();
 
-	// Sort categories alphabetically
 	let sortedCategories = $derived([...categories()].sort((a, b) => a.name.localeCompare(b.name)));
 
 	// Get budget for a specific category
@@ -60,13 +59,11 @@
 	// Calculate total budget for the month
 	let totalBudget = $derived(data.budget.reduce((sum, b) => sum + b.amount, 0));
 
-	// Calculate categories without budgets
 	let categoriesWithoutBudget = $derived(
 		sortedCategories.filter((category) => !getBudgetForCategory(category.id))
 	);
 	let allBudgetsSet = $derived(categoriesWithoutBudget.length === 0);
 
-	// Get selected category details
 	let selectedCategory = $derived(
 		selectedCategoryId ? categories().find((c) => c.id === selectedCategoryId) : null
 	);

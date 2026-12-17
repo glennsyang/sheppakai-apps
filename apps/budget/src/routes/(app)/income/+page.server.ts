@@ -20,7 +20,6 @@ export const load: PageServerLoad = async ({ url }) => {
 	// Get month, year, and date range from URL params or use current month/year
 	const { year, startDate, endDate } = getMonthRangeFromUrl(url);
 
-	// Get yearly date range
 	const { startDate: yearStartDate, endDate: yearEndDate } = getYearDateRange(year);
 
 	const form = await superValidate(zod4(incomeSchema));
@@ -33,7 +32,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		return {
 			monthlyIncomes,
 			yearlyIncomes,
-			// Completed months only: this month's and future-dated Income don't count (#385).
+			// Completed months only: this month's and future-dated Income don't count.
 			monthlyAverage: completedMonthsAverage(
 				yearlyIncomes,
 				year,

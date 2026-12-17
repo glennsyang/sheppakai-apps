@@ -1,5 +1,5 @@
 // Budget's service worker holds the Push Notification handlers and the shared "Waking up…" screen.
-// No asset caching (issue #527): pages and assets always load from the network.
+// No asset caching: pages and assets always load from the network.
 import { self } from '$app/service-worker';
 import { createPushHandlers } from '@sheppakai/shared/push-service-worker';
 import { createWakeScreenHandler } from '@sheppakai/shared/wake-screen';
@@ -10,7 +10,7 @@ const push = createPushHandlers(self, { appName: 'Budget', icon: '/icons/icon-19
 self.addEventListener('install', () => void self.skipWaiting());
 
 // This worker owns no caches. Delete the `cache-<version>` caches the old caching worker left
-// behind (issue #527); anything else in Cache Storage is left alone.
+// behind; anything else in Cache Storage is left alone.
 self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches

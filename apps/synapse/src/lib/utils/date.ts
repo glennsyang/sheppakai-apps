@@ -1,12 +1,6 @@
-/**
- * Date utilities for handling local dates without timezone conversion issues.
- *
- * The app stores dates as YYYY-MM-DD strings in the database.
- * When using `new Date('2026-02-09')`, JavaScript interprets it as UTC midnight,
- * which causes timezone shift issues when displaying in local time.
- *
- * These utilities ensure dates are parsed and displayed in the local timezone.
- */
+// Dates are stored as YYYY-MM-DD strings. `new Date('2026-02-09')` parses as UTC midnight, which
+// shows the day before in Pacific time, so these helpers parse dates as local dates and format
+// timestamps in the app time zone.
 
 import { APP_TIME_ZONE } from '$app/env/public';
 import { parseDateTime } from '@internationalized/date';
@@ -38,30 +32,13 @@ function formatDateParts(date: Date, formatter: Intl.DateTimeFormat): string {
 	return `${year}-${month}-${day}`;
 }
 
-/**
- * Parse a YYYY-MM-DD string as a local date (not UTC).
- * Avoids timezone shift issues when displaying dates.
- *
- * @param dateString - Date in YYYY-MM-DD format
- * @returns Date object in local timezone
- *
- * @example
- * parseLocalDate('2026-02-09') // February 9, 2026 in local timezone
- */
+/** A YYYY-MM-DD string as a local date, not UTC midnight. */
 function parseLocalDate(dateString: string): Date {
 	const [year, month, day] = dateString.split('-').map(Number);
 	return new Date(year, month - 1, day);
 }
 
-/**
- * Format a YYYY-MM-DD date string for long display.
- *
- * @param dateString - Date in YYYY-MM-DD format
- * @returns Formatted date string (e.g., "Monday, February 9, 2026")
- *
- * @example
- * formatDateLong('2026-02-09') // "Monday, February 9, 2026"
- */
+/** "Monday, February 9, 2026" */
 export function formatDateLong(dateString: string): string {
 	const date = parseLocalDate(dateString);
 	return date.toLocaleDateString('en-US', {
@@ -72,15 +49,7 @@ export function formatDateLong(dateString: string): string {
 	});
 }
 
-/**
- * Format a YYYY-MM-DD date string for medium display.
- *
- * @param dateString - Date in YYYY-MM-DD format
- * @returns Formatted date string (e.g., "Sat, Feb 9")
- *
- * @example
- * formatDateMedium('2026-02-09') // "Sat, Feb 9"
- */
+/** "Mon, Feb 9" */
 export function formatDateMedium(dateString: string): string {
 	const date = parseLocalDate(dateString);
 	return date.toLocaleDateString('en-US', {
@@ -90,15 +59,7 @@ export function formatDateMedium(dateString: string): string {
 	});
 }
 
-/**
- * Format a YYYY-MM-DD date string for short display.
- *
- * @param dateString - Date in YYYY-MM-DD format
- * @returns Formatted date string (e.g., "Feb 9, 2026")
- *
- * @example
- * formatDateShort('2026-02-09') // "Feb 9, 2026"
- */
+/** "Feb 9, 2026" */
 export function formatDateShort(dateString: string): string {
 	const date = parseLocalDate(dateString);
 	return date.toLocaleDateString('en-US', {
@@ -108,15 +69,7 @@ export function formatDateShort(dateString: string): string {
 	});
 }
 
-/**
- * Format a YYYY-MM-DD date string as month and day only, with no year or weekday.
- *
- * @param dateString - Date in YYYY-MM-DD format
- * @returns Formatted date string (e.g., "Feb 9")
- *
- * @example
- * formatMonthDay('2026-02-09') // "Feb 9"
- */
+/** "Feb 9" */
 export function formatMonthDay(dateString: string): string {
 	const date = parseLocalDate(dateString);
 	return date.toLocaleDateString('en-US', {
@@ -183,39 +136,17 @@ export function formatDateHeuristic(
 	return relativeLabel;
 }
 
-/**
- * Format today's date as a long display label using the app timezone.
- *
- * @param referenceDate - Date to format (defaults to now)
- * @returns Formatted label (e.g., "Monday, May 26")
- *
- * @example
- * formatTodayLabel() // "Monday, May 26"
- */
+/** "Tuesday, May 26", in the app time zone. */
 export function formatTodayLabel(referenceDate: Date = new Date()): string {
 	return appTodayLabelFormatter.format(referenceDate);
 }
 
-/**
- * Get today's date in YYYY-MM-DD format using the app timezone.
- *
- * @returns Today's date in YYYY-MM-DD format
- *
- * @example
- * getTodayString() // "2026-02-11"
- */
+/** Today as YYYY-MM-DD, in the app time zone. */
 export function getTodayString(referenceDate: Date = new Date()): string {
 	return formatDateParts(referenceDate, appDateFormatter);
 }
 
-/**
- * Get the current time in HH:mm (24-hour) format using the app timezone.
- *
- * @returns The current time, suitable for `<input type="time">`
- *
- * @example
- * getCurrentTimeString() // "07:45"
- */
+/** The current time as HH:mm (24-hour) in the app time zone, for `<input type="time">`. */
 export function getCurrentTimeString(referenceDate: Date = new Date()): string {
 	return toAppDatetimeLocal(referenceDate).slice(11, 16);
 }
@@ -283,15 +214,7 @@ export function getRollingDateRange(endDate: string, dayCount: number): string[]
 	);
 }
 
-/**
- * Format an ISO timestamp for display with date and time.
- *
- * @param timestamp - Date or ISO timestamp string
- * @returns Formatted timestamp (e.g., "Feb 9, 2026, 2:30 PM")
- *
- * @example
- * formatTimestampLong('2026-02-09T14:30:00.000Z') // "Feb 9, 2026, 2:30 PM"
- */
+/** "Feb 9, 2026, 6:30 AM", in the app time zone. */
 export function formatTimestampLong(timestamp: Date | string): string {
 	const date = new Date(timestamp);
 	return date.toLocaleString('en-US', {
@@ -304,15 +227,7 @@ export function formatTimestampLong(timestamp: Date | string): string {
 	});
 }
 
-/**
- * Format an ISO timestamp for display with date and time.
- *
- * @param timestamp - Date or ISO timestamp string
- * @returns Formatted timestamp (e.g., "Sat, Feb 9, 2:30 PM")
- *
- * @example
- * formatTimestampMedium('2026-02-09T14:30:00.000Z') // "Sat, Feb 9, 2:30 PM"
- */
+/** "Mon, Feb 9, 6:30 AM", in the app time zone. */
 export function formatTimestampMedium(timestamp: Date | string): string {
 	const date = new Date(timestamp);
 	return date.toLocaleString('en-US', {
@@ -325,15 +240,7 @@ export function formatTimestampMedium(timestamp: Date | string): string {
 	});
 }
 
-/**
- * Format an ISO timestamp for short display with date only.
- *
- * @param timestamp - Date or ISO timestamp string
- * @returns Formatted date (e.g., "Feb 9, 2026")
- *
- * @example
- * formatTimestampShort('2026-02-09T14:30:00.000Z') // "Feb 9, 2026"
- */
+/** "Feb 9, 2026", in the app time zone. */
 export function formatTimestampShort(timestamp: Date | string): string {
 	const date = new Date(timestamp);
 	return date.toLocaleDateString('en-US', {
@@ -352,15 +259,7 @@ export function formatTimestampDateHeuristic(
 	return formatDateHeuristic(dateString, options);
 }
 
-/**
- * Format just the time portion of an ISO timestamp.
- *
- * @param timestamp - Date or ISO timestamp string
- * @returns Formatted time (e.g., "2:30 PM")
- *
- * @example
- * formatTimeFromTimestamp('2026-02-09T14:30:00.000Z') // "2:30 PM"
- */
+/** "6:30 AM", in the app time zone. */
 export function formatTimeFromTimestamp(timestamp: Date | string): string {
 	const date = new Date(timestamp);
 	return date.toLocaleTimeString('en-US', {
@@ -383,16 +282,9 @@ const appDatetimeLocalFormatter = new Intl.DateTimeFormat('en-US', {
 const EXPLICIT_OFFSET_PATTERN = /(Z|[+-]\d{2}:?\d{2})$/i;
 
 /**
- * Parse a `datetime-local` value (YYYY-MM-DDTHH:mm) as wall-clock time in the app timezone.
- * Strings with an explicit offset (e.g. ISO `...Z`) are parsed as-is.
- * Never relies on the server process timezone.
- *
- * @param value - Datetime string, with or without an offset
- * @returns Date for the given instant
- * @throws If the value is not a valid datetime
- *
- * @example
- * parseAppDateTime('2026-10-10T08:00') // 2026-10-10T15:00:00.000Z (8:00 AM in America/Vancouver)
+ * Parses a `datetime-local` value (YYYY-MM-DDTHH:mm) as wall-clock time in the app time zone,
+ * never the server's. A string with an explicit offset (e.g. ISO `...Z`) is parsed as-is. Throws
+ * on an invalid value.
  */
 export function parseAppDateTime(value: string): Date {
 	const date = EXPLICIT_OFFSET_PATTERN.test(value)
@@ -415,15 +307,7 @@ export function isValidAppDateTime(value: string): boolean {
 	}
 }
 
-/**
- * Format a timestamp as a `datetime-local` input value (YYYY-MM-DDTHH:mm) in the app timezone.
- *
- * @param timestamp - Date or ISO timestamp string (defaults to now)
- * @returns Value suitable for `<input type="datetime-local">`
- *
- * @example
- * toAppDatetimeLocal('2026-10-10T15:00:00.000Z') // "2026-10-10T08:00"
- */
+/** A timestamp as a `datetime-local` input value (YYYY-MM-DDTHH:mm) in the app time zone. */
 export function toAppDatetimeLocal(timestamp: Date | string = new Date()): string {
 	const parts = appDatetimeLocalFormatter.formatToParts(new Date(timestamp));
 	const get = (type: Intl.DateTimeFormatPartTypes) =>
@@ -431,15 +315,7 @@ export function toAppDatetimeLocal(timestamp: Date | string = new Date()): strin
 	return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
 }
 
-/**
- * Format a time for display as 12-hour time with AM/PM.
- *
- * @param timeString - Time in HH:mm format (24-hour)
- * @returns Formatted time (e.g., "2:30 PM")
- *
- * @example
- * formatTime12Hour('14:30') // "2:30 PM"
- */
+/** "14:30" → "2:30 PM" */
 export function formatTime12Hour(timeString: string): string {
 	const [hour, minute] = timeString.split(':').map(Number);
 	const date = new Date();
@@ -476,14 +352,8 @@ export function getDateUrgencyStatus(
 }
 
 /**
- * Return the ISO day-of-week index (0 = Monday, 6 = Sunday) for a YYYY-MM-DD date string.
- * Uses UTC arithmetic to avoid server-timezone shifts.
- *
- * @param dateString - Date in YYYY-MM-DD format
- * @returns Day index where 0 is Monday and 6 is Sunday
- *
- * @example
- * getISODayOfWeek('2026-05-25') // 0 (Monday)
+ * The ISO day-of-week index (0 = Monday … 6 = Sunday) of a YYYY-MM-DD date. UTC arithmetic, so the
+ * server's time zone can't shift it.
  */
 export function getISODayOfWeek(dateString: string): number {
 	const [year, month, day] = dateString.split('-').map(Number);
@@ -491,16 +361,8 @@ export function getISODayOfWeek(dateString: string): number {
 }
 
 /**
- * Calculate the number of calendar days between two YYYY-MM-DD date strings.
- * Uses UTC arithmetic to avoid DST-induced off-by-one errors.
- * Returns a negative number if endDate is before startDate.
- *
- * @param startDate - Earlier date in YYYY-MM-DD format
- * @param endDate - Later date in YYYY-MM-DD format
- * @returns Number of calendar days from startDate to endDate
- *
- * @example
- * calendarDaysBetween('2026-05-20', '2026-05-26') // 6
+ * Calendar days from `startDate` to `endDate` (YYYY-MM-DD), negative when `endDate` is earlier.
+ * UTC arithmetic, so a DST change can't cause an off-by-one.
  */
 export function calendarDaysBetween(startDate: string, endDate: string): number {
 	const MS_PER_DAY = 1000 * 60 * 60 * 24;

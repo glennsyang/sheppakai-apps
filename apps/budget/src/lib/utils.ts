@@ -7,7 +7,6 @@ export {
 	type WithoutChildrenOrChild
 } from '@sheppakai/shared/cn';
 
-// Month selection
 export const months = [
 	{ value: '01', label: 'January' },
 	{ value: '02', label: 'February' },

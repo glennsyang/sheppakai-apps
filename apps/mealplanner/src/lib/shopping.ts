@@ -1,5 +1,5 @@
 // Turns a week of planned recipes into a shopping list: ingredient names and units are
-// normalized, quantities summed, pantry stock subtracted and items grouped by aisle (#194).
+// normalized, quantities summed, pantry stock subtracted and items grouped by aisle.
 // Pure functions only — the DB side lives in src/lib/server/services/shoppingList.ts.
 
 import type { Ingredient } from '#lib/types.js';

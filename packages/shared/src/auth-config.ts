@@ -167,8 +167,7 @@ export function createAppAuth<const Extra extends BetterAuthPlugin[] = []>(
 			autoSignInAfterVerification: true,
 			sendVerificationEmail: async ({ user, url }) => {
 				logger.debug('✉️ Sending verification email');
-				// `url` is already the complete verification link (token + callbackURL);
-				// appending `?token=` again produced a malformed double-`?` URL.
+				// `url` is already the complete verification link (token + callbackURL).
 				// Awaited for the same reason as the reset email above.
 				await email.sendVerificationEmail(user.email, user.name || user.email, url);
 			}

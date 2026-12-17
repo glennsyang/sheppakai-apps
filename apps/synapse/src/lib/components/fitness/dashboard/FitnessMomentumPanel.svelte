@@ -39,7 +39,6 @@
 		}))
 	);
 
-	// Interpretation sentence
 	const interpretation = $derived.by(() => {
 		const { workoutDays, weighInDays: weightDays, calorieDays: calDays } = momentum.lastWeek;
 

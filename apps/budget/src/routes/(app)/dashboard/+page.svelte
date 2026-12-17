@@ -166,7 +166,6 @@
 		navigateDashboard({ mode: 'yearly', view: view as YearlyView, year: selectedYear });
 	}
 
-	// Sort categories alphabetically
 	let sortedCategories = $derived([...categories()].sort((a, b) => a.name.localeCompare(b.name)));
 
 	// Budget vs spent comes from the server's Category Status module; this page only renders it.

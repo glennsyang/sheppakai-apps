@@ -34,7 +34,6 @@ export const load: PageServerLoad = async ({ url }) => {
 	// Get month, year, and date range from URL params or use current month/year
 	const { month, year, startDate, endDate } = getMonthRangeFromUrl(url);
 
-	// Get yearly date range
 	const { startDate: yearStartDate, endDate: yearEndDate } = getYearDateRange(year);
 
 	// Normalize on the server regardless of what the client sends: trim whitespace and cap at
@@ -80,7 +79,7 @@ export const load: PageServerLoad = async ({ url }) => {
 			categoryStatuses,
 			excludedFromBudgetTotal,
 			yearlyExpenses,
-			// Completed months only: this month's and future-dated Expenses don't count (#372).
+			// Completed months only: this month's and future-dated Expenses don't count.
 			monthlyAverage: completedMonthsAverage(
 				yearlyExpenses,
 				year,

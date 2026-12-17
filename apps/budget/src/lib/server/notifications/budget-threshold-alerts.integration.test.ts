@@ -1,5 +1,5 @@
 // Runs the Budget threshold alert against real schema rows in an in-memory SQLite database, so the
-// Budget lookup is exercised for real instead of through a mocked findMany (#370). The alert goes
+// Budget lookup is exercised for real instead of through a mocked findMany. The alert goes
 // through the real Push Sender to every Household member's devices; only the transport is fake.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

@@ -27,9 +27,7 @@
 		const year = todayDate.getFullYear();
 		const month = todayDate.getMonth();
 
-		// First day of month
 		const firstDay = new Date(year, month, 1);
-		// Last day of month
 		const lastDay = new Date(year, month + 1, 0);
 
 		// Monday-based offset for first day: Mon=0…Sun=6

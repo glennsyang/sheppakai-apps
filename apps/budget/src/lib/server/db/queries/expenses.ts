@@ -73,7 +73,6 @@ export const expenseQueries = {
 		return expenseQueries.findByDateRange(startDate, endDate);
 	},
 
-	// Find by category
 	findByCategory: async (
 		categoryId: string,
 		dateRange?: { start: string; end: string }

@@ -9,7 +9,7 @@ import { formatDateForStorage } from '#lib/utils/dates.js';
 
 /**
  * The single write path for Contributions: the `/savings/goals` form actions and
- * `/api/v1/savings/goals/[id]/contributions` (#373).
+ * `/api/v1/savings/goals/[id]/contributions`.
  */
 
 export type ContributionInput = {

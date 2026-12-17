@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({ url }) => {
 	const form = await superValidate(zod4(recurringBillSchema));
 	const { month, year } = getMonthYearFromUrl(url);
 	const monthKey = toMonthKey(month, year);
-	// Only the current month is editable; other months are a read-only view of history (#240).
+	// Only the current month is editable; other months are a read-only view of history.
 	const thisMonth = currentMonthKey();
 	const isCurrentMonth = monthKey === thisMonth;
 	// Past months allow a one-month amount correction; future months are view-only.
@@ -67,7 +67,7 @@ function crudSuccess<T extends Record<string, unknown>>(
 }
 
 // Hand-rolled instead of `createCrudActions`: each write also maintains the bill's price
-// history (#240), so it goes through `writes/recurring-bills.ts` rather than a plain table write.
+// history, so it goes through `writes/recurring-bills.ts` rather than a plain table write.
 export const actions = {
 	create: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(recurringBillSchema));

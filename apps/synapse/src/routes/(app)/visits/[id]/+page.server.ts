@@ -44,7 +44,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	try {
 		const db = getDb();
 
-		// Load person
 		const person = await getOwnedEntityOrThrow(
 			() =>
 				db.query.people.findFirst({
@@ -73,7 +72,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			today: getTodayString()
 		});
 
-		// Initialize forms
 		const visitForm = await superValidate(zod4(visitSchema));
 		visitForm.data.date = getTodayString(); // Set default to today
 

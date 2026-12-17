@@ -259,7 +259,7 @@ export const mealPlanEntries = sqliteTable(
 	(table) => [uniqueIndex('meal_plan_entries_plan_day_idx').on(table.mealPlanId, table.dayOfWeek)]
 );
 
-// The week's shopping list (#194). Generated rows mirror what the plan needs after pantry
+// The week's shopping list. Generated rows mirror what the plan needs after pantry
 // stock (`item_key` = normalized name + unit group); manual rows use `manual:<id>` keys and are
 // never touched by regeneration. The `pantry_*` columns record what ticking an item did to the
 // pantry so un-ticking can undo exactly that.

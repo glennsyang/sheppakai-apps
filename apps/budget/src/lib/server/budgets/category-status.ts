@@ -72,7 +72,7 @@ export function buildCategoryStatuses(
 		return existing;
 	};
 
-	// One Budget per Category per month is enforced by a unique index (#380); summing is only
+	// One Budget per Category per month is enforced by a unique index; summing is only
 	// how rows are folded in, not a duplicate rule.
 	for (const b of budgets) row(b.categoryId, b.categoryName).budgeted += b.amount;
 	for (const s of spend) {

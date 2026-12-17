@@ -27,7 +27,7 @@ const budget = sqliteTable(
 			.notNull()
 			.$defaultFn(() => new Date())
 	},
-	// Budgets belong to the Household: one per category per month, whoever set it (#380).
+	// Budgets belong to the Household: one per category per month, whoever set it.
 	(table) => [
 		uniqueIndex('budget_category_period_unique').on(table.categoryId, table.year, table.month)
 	]

@@ -1,7 +1,7 @@
 import type { AlertDirection } from './alerts';
 import type { TradeType } from './transactions';
 
-// What the Security page's price chart draws (#476). Prices are in today's
+// What the Security page's price chart draws. Prices are in today's
 // share terms, as numbers for display only.
 
 /** A price chart point: a close in today's share terms. */

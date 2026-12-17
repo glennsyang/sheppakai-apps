@@ -17,8 +17,7 @@ test.describe('daily agenda standing items dialog', () => {
 
 		await page.goto('/tasks?tab=agenda', { waitUntil: 'networkidle' });
 
-		// The button label changes with the glossary rename (#307); accept either.
-		const openButton = page.getByRole('button', { name: /Set Defaults|Standing Items/ });
+		const openButton = page.getByRole('button', { name: 'Standing Items' });
 		const dialog = page.getByRole('dialog');
 		// Retry the click in case it lands before hydration and does nothing.
 		await expect(async () => {

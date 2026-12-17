@@ -7,7 +7,7 @@ import { withUpdatedAt } from '#lib/server/db/utils.js';
 import type { Income } from '#lib/types.js';
 import { formatDateForStorage } from '#lib/utils/dates.js';
 
-/** The single write path for Income: the `/income` form actions and `/api/v1/income` (#373). */
+/** The single write path for Income: the `/income` form actions and `/api/v1/income`. */
 
 export type IncomeInput = {
 	name: string;

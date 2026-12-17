@@ -93,7 +93,6 @@
 		}
 	}
 
-	// Calculate totals
 	let totalTargetAmount = $derived(data.goals.reduce((sum, goal) => sum + goal.targetAmount, 0));
 	let totalCurrentAmount = $derived(data.goals.reduce((sum, goal) => sum + goal.currentAmount, 0));
 	let overallProgress = $derived(

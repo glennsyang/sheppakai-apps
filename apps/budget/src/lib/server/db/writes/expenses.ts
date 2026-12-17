@@ -13,7 +13,7 @@ import type { Expense } from '#lib/types.js';
 import { formatDateForStorage } from '#lib/utils/dates.js';
 
 /**
- * The single write path for Expenses (#373). The form actions (`/expenses`, the receipt pages)
+ * The single write path for Expenses. The form actions (`/expenses`, the receipt pages)
  * and `/api/v1/expenses` all go through here, so the Budget threshold alert runs whichever way
  * an Expense is saved.
  */
