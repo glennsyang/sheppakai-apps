@@ -336,12 +336,24 @@ export function emptyDashboardReturn() {
 	};
 }
 
-/** This week's Family Worship, for the dashboard card. */
-export function buildFamilyWorshipCard(week: PlannedWeekView, today: string): FamilyWorshipCard {
+/** The topic a week would be logged with: its planned topic, or else the suggestion. */
+function weekTopic(week: PlannedWeekView) {
+	return week.plannedTopic ?? week.suggestion;
+}
+
+/**
+ * This week's Family Worship, for the dashboard card. `overdueWeek` is the week `getOverdueWeek`
+ * found, if any: this week, or on a Monday, last week.
+ */
+export function buildFamilyWorshipCard(
+	week: PlannedWeekView,
+	today: string,
+	overdueWeek: PlannedWeekView | null = null
+): FamilyWorshipCard {
 	const tomorrow = addDaysToDateString(today, 1);
 	const topic = week.session
 		? { id: week.session.topicId, title: week.session.topicTitle }
-		: (week.plannedTopic ?? week.suggestion);
+		: weekTopic(week);
 	const state: FamilyWorshipCard['state'] = week.session
 		? 'done'
 		: week.skip
@@ -358,7 +370,14 @@ export function buildFamilyWorshipCard(week: PlannedWeekView, today: string): Fa
 		dayLabel: getDayLabel(week.session?.date ?? week.date, today, tomorrow),
 		rescheduled: !week.session && week.rescheduled,
 		skipReason: week.skip?.reason ?? null,
-		logDefaults: { date: today, topicId: topic?.id ?? null }
+		logDefaults: { date: today, topicId: topic?.id ?? null },
+		overdue: overdueWeek
+			? {
+					missedDate: overdueWeek.date,
+					isThisWeek: overdueWeek.weekStart === week.weekStart,
+					logDefaults: { date: overdueWeek.date, topicId: weekTopic(overdueWeek)?.id ?? null }
+				}
+			: null
 	};
 }
 

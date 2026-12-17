@@ -139,6 +139,9 @@ export type PlannedWeekView = {
 /** A week's Scheduled Day, as the reschedule dialog and the reschedule API answer show it. */
 export type ScheduledDay = Pick<PlannedWeekView, 'weekStart' | 'date' | 'rescheduled'>;
 
+/** What a new session starts with in the log dialog: its date and topic. */
+export type LogDefaults = { date: string; topicId: string | null };
+
 /** This week's Family Worship on the dashboard card. */
 export type FamilyWorshipCard = {
 	/** done: a session is logged; skipped: a Skipped Week; planned / suggested / empty otherwise. */
@@ -150,5 +153,14 @@ export type FamilyWorshipCard = {
 	rescheduled: boolean;
 	skipReason: string | null;
 	/** What "We did it" opens the log dialog with: today and this week's topic. */
-	logDefaults: { date: string; topicId: string | null };
+	logDefaults: LogDefaults;
+	/**
+	 * Set while a week is overdue (see `getOverdueWeek`): the Scheduled Day that was missed, whether
+	 * it is this week (on a Monday it can be last week), and what "Log it" opens the dialog with.
+	 */
+	overdue: {
+		missedDate: string;
+		isThisWeek: boolean;
+		logDefaults: LogDefaults;
+	} | null;
 };

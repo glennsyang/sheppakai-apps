@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CalendarClock, Check, CircleSlash, Lightbulb } from '@lucide/svelte/icons';
+	import { CalendarClock, Check, CircleAlert, CircleSlash, Lightbulb } from '@lucide/svelte/icons';
 	import { tick } from 'svelte';
 
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -17,9 +17,19 @@
 		onEditSession: (session: SessionEntry) => void;
 		onSkip: (week: PlannedWeekView) => void;
 		onReschedule: (week: PlannedWeekView) => void;
+		/** The week's Scheduled Day has passed unlogged (see `getOverdueWeek`). */
+		overdue?: boolean;
 	}
 
-	let { week, topics, onLog, onEditSession, onSkip, onReschedule }: Props = $props();
+	let {
+		week,
+		topics,
+		onLog,
+		onEditSession,
+		onSkip,
+		onReschedule,
+		overdue = false
+	}: Props = $props();
 
 	const dateLabel = $derived(formatDateMedium(week.date));
 	// The week's own Monday, so the label doesn't change when the week is moved.
@@ -52,11 +62,19 @@
 				Rescheduled
 			</span>
 		{/if}
+		{#if overdue}
+			<span
+				class="text-destructive border-destructive flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5 text-xs font-semibold"
+			>
+				<CircleAlert class="size-3 motion-safe:animate-pulse" aria-hidden="true" />
+				Not logged yet · missed {dateLabel}
+			</span>
+		{/if}
 		{#if week.isCurrent}
 			<span class="bg-pen-worship rounded-[2px] px-1.5 py-0.5 text-xs font-semibold text-white">
 				This week
 			</span>
-		{:else if week.isPast}
+		{:else if week.isPast && !overdue}
 			<span
 				class="bg-muted text-muted-foreground rounded-[2px] px-1.5 py-0.5 text-xs font-semibold"
 			>

@@ -203,6 +203,14 @@ one, otherwise its Usual Weekday.
 
 _Avoid_: Moved week, override
 
+**Overdue Week**: The week holding the study day once its Scheduled Day has passed with no session
+and no skip. It is this week, or on a Monday, last week when its Scheduled Day was Sunday, the same
+week the Logging Reminder checks. It stops being overdue once a session is logged, the week is
+skipped, or it is rescheduled to today or later. Earlier weeks with no session are just unlogged.
+The dashboard and the Family Worship page show it as "Not logged yet".
+
+_Avoid_: Late week, unlogged week
+
 **Topic Queue**: The order you study your active topics in. Every active topic is in it; planning a
 topic sends it to the back, a planned topic you don't study goes back to the front, and the top of
 the queue is next week's suggestion.
@@ -223,9 +231,9 @@ _Avoid_: Missed-week alert
 ### Notifications
 
 **Morning Digest**: The daily morning push notification: today's agenda, tasks due today, tonight's
-planned dinner from Meal Planner, recurring bills due this week from Budget, overdue visits, and on
-your usual weekday, tonight's family worship topic. A section appears only when it has something in
-it.
+planned dinner from Meal Planner, recurring bills due this week from Budget, overdue visits, on your
+usual weekday, tonight's family worship topic, and while the week is an Overdue Week, a "Family
+Worship not logged" line naming the missed day. A section appears only when it has something in it.
 
 _Avoid_: Summary, daily email
 

@@ -611,6 +611,30 @@ export function getWeekOf(db: Db, userId: string, date: string): PlannedWeekView
 	return row;
 }
 
+/** A week whose Scheduled Day is before `today` with no session and no skip. */
+function isWeekOverdue(
+	week: Pick<PlannedWeekView, 'date' | 'session' | 'skip'>,
+	today: string
+): boolean {
+	return week.date < today && !week.session && !week.skip;
+}
+
+/**
+ * The week that is overdue on `today`, or `null`. Only the week holding the study day counts: this
+ * week, or on a Monday, last week when its Scheduled Day was yesterday (the week the Logging
+ * Reminder checks). Earlier weeks are just unlogged. The one place the dashboard card, the Family
+ * Worship page and the Morning Digest get it from.
+ */
+export function getOverdueWeek(db: Db, userId: string, today: string): PlannedWeekView | null {
+	const thisWeek = getWeekOf(db, userId, today);
+	if (isWeekOverdue(thisWeek, today)) return thisWeek;
+
+	const yesterday = addDaysToDateString(today, -1);
+	if (weekStartOf(yesterday) === thisWeek.weekStart) return null;
+	const lastWeek = getWeekOf(db, userId, yesterday);
+	return lastWeek.date === yesterday && isWeekOverdue(lastWeek, today) ? lastWeek : null;
+}
+
 type SessionWithTitle = typeof familyWorshipSessions.$inferSelect & { topicTitle: string };
 
 function sessionsWithTitles(

@@ -813,6 +813,35 @@ describe('morningDigestJob Family Worship line', () => {
 	});
 });
 
+describe('morningDigestJob overdue Family Worship line', () => {
+	// Thursday 2026-01-15, 7:00 AM PST: the day after the Usual Weekday.
+	const THURSDAY_MORNING = '2026-01-15T15:00:00Z';
+	const OVERDUE_LINE = '📖 Family Worship not logged (missed Wed, Jan 14)';
+	let topicId: string;
+
+	beforeEach(() => {
+		topicId = addTopic('Psalm 23').id;
+	});
+
+	it('names the missed day while the week has no session and no skip', async () => {
+		await runNotificationJob(morningDigestJob, contextAt(db, THURSDAY_MORNING), notifier);
+		expect(notifier.pushes[0].body).toContain(OVERDUE_LINE);
+	});
+
+	it('leaves the line out once a session is logged', async () => {
+		const now = new Date(THURSDAY_MORNING);
+		logSession(db, TEST_USER.id, { date: '2026-01-14', topicId, note: null }, { now });
+
+		await runNotificationJob(morningDigestJob, contextAt(db, THURSDAY_MORNING), notifier);
+		expect(notifier.pushes[0]?.body ?? '').not.toContain('not logged');
+	});
+
+	it('leaves the line out before the Scheduled Day has passed', async () => {
+		await runNotificationJob(morningDigestJob, contextAt(db, MORNING), notifier);
+		expect(notifier.pushes[0].body).not.toContain('not logged');
+	});
+});
+
 describe('runEmailNotifications', () => {
 	it('runs every job with one clock and is idempotent within a Pacific day', async () => {
 		addPerson('today', { scheduledVisitDate: TODAY });

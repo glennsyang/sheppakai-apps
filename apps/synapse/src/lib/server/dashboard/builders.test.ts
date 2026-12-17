@@ -242,7 +242,36 @@ describe('buildFamilyWorshipCard', () => {
 			dayLabel: 'Tomorrow',
 			rescheduled: false,
 			skipReason: null,
-			logDefaults: { date: FW_TODAY, topicId: 't1' }
+			logDefaults: { date: FW_TODAY, topicId: 't1' },
+			overdue: null
+		});
+	});
+
+	it('marks this week as overdue, with the missed date and a log for that day', () => {
+		const missed = week({ date: '2026-11-23', plannedTopic: prayer });
+		expect(buildFamilyWorshipCard(missed, FW_TODAY, missed).overdue).toEqual({
+			missedDate: '2026-11-23',
+			isThisWeek: true,
+			logDefaults: { date: '2026-11-23', topicId: 't1' }
+		});
+	});
+
+	it("marks last week as overdue on a Monday without changing this week's card", () => {
+		const monday = '2026-11-30';
+		const lastWeek = week({ date: '2026-11-29', suggestion: kindness });
+		const card = buildFamilyWorshipCard(
+			week({ weekStart: monday, date: '2026-12-02', plannedTopic: prayer }),
+			monday,
+			lastWeek
+		);
+		expect(card).toMatchObject({
+			state: 'planned',
+			logDefaults: { date: monday, topicId: 't1' },
+			overdue: {
+				missedDate: '2026-11-29',
+				isThisWeek: false,
+				logDefaults: { date: '2026-11-29', topicId: 't2' }
+			}
 		});
 	});
 

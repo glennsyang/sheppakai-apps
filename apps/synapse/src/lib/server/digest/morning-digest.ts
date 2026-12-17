@@ -43,6 +43,8 @@ export type MorningDigestSections = {
 	dinner: string | null;
 	/** Tonight's Family Worship topic: set only on the week's Scheduled Day when it is planned. */
 	familyWorship: string | null;
+	/** The missed Scheduled Day (YYYY-MM-DD) while a week's Family Worship is overdue. */
+	familyWorshipMissedDay: string | null;
 	bills: DigestBill[];
 	visits: DigestVisit[];
 };
@@ -140,6 +142,12 @@ export function buildMorningDigestMessage(
 
 	if (sections.familyWorship) {
 		blocks.push(`📖 Family Worship tonight: ${sections.familyWorship}`);
+	}
+
+	if (sections.familyWorshipMissedDay) {
+		blocks.push(
+			`📖 Family Worship not logged (missed ${formatDateMedium(sections.familyWorshipMissedDay)})`
+		);
 	}
 
 	if (sections.bills.length > 0) {
