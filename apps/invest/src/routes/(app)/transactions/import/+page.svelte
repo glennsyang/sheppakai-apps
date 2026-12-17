@@ -166,9 +166,9 @@
 		if (!isAddedRow(row)) return row.description;
 		const { values } = row;
 		const label = TRANSACTION_TYPE_LABELS[values.type];
-		return values.type === 'dividend'
-			? `${label} of ${formatMoney(values.amount)}`
-			: `${label} ${values.quantity} at ${values.price}`;
+		return values.type === 'buy' || values.type === 'sell'
+			? `${label} ${values.quantity} at ${values.price}`
+			: `${label} of ${formatMoney(values.amount)}`;
 	}
 
 	const STATUS: Record<
@@ -189,7 +189,7 @@
 
 <PageShell
 	title="Import from Wealthsimple"
-	subtitle="Upload an activity export to bring in its buys and dividends. Nothing is saved until you confirm, and the file itself is never kept."
+	subtitle="Upload an activity export to bring in its buys, sells, dividends, deposits and withdrawals. Nothing is saved until you confirm, and the file itself is never kept."
 >
 	{#snippet actions()}
 		<Button variant="outline" href="/transactions">
@@ -310,7 +310,7 @@
 												<Checkbox
 													checked={keeps(row.line)}
 													onCheckedChange={(checked) => setKeep(row.line, checked === true)}
-													aria-label="Import the row of {row.date} ({row.symbol})"
+													aria-label="Import the row of {row.date}: {what(row)}"
 												/>
 											{/if}
 										</Table.Cell>

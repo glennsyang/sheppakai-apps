@@ -14,6 +14,7 @@ import {
 	type ImportPlan,
 	importedTransactions,
 	type ImportSnapshot,
+	keptRows,
 	planImport,
 	type RowDecision,
 	type SecurityChoice
@@ -60,6 +61,7 @@ function loadSnapshot(
 		// Every user's: an Account belongs to one user, so another's never matches, and the cap
 		// counts Securities held anywhere.
 		transactions: transactionQueries.allForDerivation(db),
+		cashTransactions: transactionQueries.depositsAndWithdrawalsByUserId(db, userId),
 		splits: splitQueries.applied(db),
 		trackedApartFromHoldings: [...trackedApartFromHoldings(db)],
 		maxTracked
@@ -92,11 +94,12 @@ function applyImport(
 		return refuse(409, `Choose the account to import Wealthsimple's ${unlinked.name} into.`);
 	}
 
-	const rows = importedTransactions(plan.rows);
-	const flagged = rows.find(({ row }) => row.flag !== null);
+	// Every kept row, Deposits and Withdrawals included, in import order.
+	const kept = keptRows(plan.rows);
+	const flagged = kept.find(({ row }) => row.flag !== null);
 	if (flagged) return refuse(409, `Skip the row of ${flagged.row.date} first: ${flagged.row.flag}`);
 
-	const added = rows.map(({ transaction }) => transaction);
+	const added = importedTransactions(plan.rows).map(({ transaction }) => transaction);
 	const refused = checkHoldings(db, userId, [], added, maxTracked);
 	if (refused && !refused.ok) return refused;
 
@@ -108,18 +111,17 @@ function applyImport(
 			accountId: account.accountId
 		});
 	}
-	for (const { row } of rows) {
-		const { externalAccountId: _external, accountId, ...rest } = row.values;
-		if (accountId === null) continue;
+	for (const { row, accountId } of kept) {
+		const { externalAccountId: _external, accountId: _account, ...rest } = row.values;
 		transactionQueries.insert(db, userId, { ...rest, accountId });
 	}
 
 	const recorded = plan.rows.filter((r) => r.status === 'recorded').length;
 	return {
 		ok: true,
-		added: rows.length,
+		added: kept.length,
 		recorded,
-		skipped: plan.rows.length - rows.length - recorded
+		skipped: plan.rows.length - kept.length - recorded
 	};
 }
 

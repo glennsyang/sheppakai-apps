@@ -10,15 +10,20 @@ import { checkTrackedCap, heldSecurityIds } from '../tracked-cap';
 // text and a snapshot of what's recorded in, a preview of every row out. Pure: nothing is read or
 // written here, so `applyImport` can run it again inside its database transaction.
 //
-// Rows: `Trade` / `BUY` → Buy, `Dividend` → Dividend (net cash amount, dated by the effective
-// date). Symbols lose `.TO` and match `{ticker, market}` with CAD → TSX, USD → US (ADR 0002).
-// A row exactly matching a recorded Transaction (Account, date, type, Security, quantity and cash
-// amount) is already recorded; failing that, one with the same Account, Security, type and cash
+// Rows: `Trade` / `BUY` → Buy, `Trade` / `SELL` → Sell (its negative quantity's size),
+// `Dividend` → Dividend (net cash amount), `MoneyMovement` / `EFT` → Deposit or Withdrawal by its
+// description (its size stored); all dated by the effective date. Any other
+// sign is a reversal, skipped. Only CAD rows are imported (#565). Symbols lose `.TO` and match
+// `{ticker, market}` with CAD → TSX, USD → US (ADR 0002). A row exactly matching a recorded
+// Transaction (Account, date, type, Security, quantity and cash amount; a Deposit or Withdrawal
+// has no Security) is already recorded; failing that, one with the same Account, Security, type and cash
 // amount dated within 3 days is a near match, skipped unless the user keeps it. One recorded
 // Transaction stands for one row only, exact matches first.
 //
 // Rule flags: the kept rows are checked in import order against the recorded Transactions with
-// the write guard's rules (below zero, a Dividend with no prior Buy, the Tracked securities cap).
+// the write guard's rules (below zero, a Dividend with no prior Buy, the Tracked securities cap);
+// Deposits and Withdrawals skip those (Cash is never checked, ADR 0003) but are flagged going into
+// an Account whose base currency isn't CAD.
 // A row that breaks one is flagged with why and left out of the checks of the rows after it, so
 // each flag names its own row. The user skips it (or what it depends on) before confirming.
 
@@ -27,6 +32,15 @@ const NEAR_DAYS = 3;
 
 /** A recorded Buy, Sell or Dividend: every user's, as duplicate matching and the guards need. */
 type RecordedTransaction = HoldingTransaction;
+
+/** A recorded Deposit or Withdrawal: its size, in its Account's base currency. */
+type RecordedCash = {
+	id: string;
+	accountId: string;
+	type: 'deposit' | 'withdrawal';
+	date: string;
+	amount: string;
+};
 
 /** A Wealthsimple account id and the Account its rows go into. */
 type AccountLink = { externalAccountId: string; accountId: string };
@@ -42,9 +56,11 @@ export type ImportSnapshot = {
 	securityChoices?: SecurityChoice[];
 	/** The user's keep / skip choice for a new or near-match row, by line; others keep defaults. */
 	decisions?: RowDecision[];
-	accounts: { id: string; name: string }[];
+	accounts: { id: string; name: string; baseCurrency: Currency }[];
 	securities: { id: string; ticker: string; market: Market; currency: Currency }[];
 	transactions: RecordedTransaction[];
+	/** Every recorded Deposit and Withdrawal, for duplicate matching only. */
+	cashTransactions: RecordedCash[];
 	splits: HoldingSplit[];
 	trackedApartFromHoldings: string[];
 	maxTracked: number;
@@ -72,11 +88,15 @@ type ExportAccount = {
 
 /** A row to add: a Transaction's values, with its Account still `null` while unlinked. */
 type ImportValues = Omit<TransactionValues, 'accountId' | 'securityId' | 'type'> & {
-	type: 'buy' | 'dividend';
+	type: ImportKind;
 	accountId: string | null;
 	externalAccountId: string;
-	securityId: string;
+	/** `null` for a Deposit or Withdrawal, which has no Security. */
+	securityId: string | null;
 };
+
+/** What a row can be imported as. */
+type ImportKind = 'buy' | 'sell' | 'dividend' | 'deposit' | 'withdrawal';
 
 type RowBase = {
 	/** The row's line in the file (the header is line 1). */
@@ -178,19 +198,22 @@ function decimal(
 	return parsed.abs().round(dp).toString();
 }
 
+/** A recorded Transaction or a row's values, as matching compares them. */
 type Matchable = Pick<
-	RecordedTransaction,
-	'accountId' | 'securityId' | 'type' | 'date' | 'quantity' | 'price' | 'commission' | 'amount'
->;
+	TransactionValues,
+	'securityId' | 'type' | 'date' | 'quantity' | 'price' | 'commission' | 'amount'
+> & { accountId: string };
 
 /** Account, type, Security and cash amount: what a near match shares. */
 function nearKey(t: Matchable): string {
 	const cash =
-		t.type === 'dividend' ? dec(t.amount) : dec(t.quantity).times(t.price).plus(t.commission);
+		t.type === 'buy' || t.type === 'sell'
+			? dec(t.quantity).times(t.price).plus(t.commission)
+			: dec(t.amount);
 	return [t.accountId, t.type, t.securityId, cash.toString()].join('\u0000');
 }
 
-/** The fingerprint of a Buy, Sell or Dividend: Account, date, type, Security, quantity, cash. */
+/** The fingerprint of a Transaction: Account, date, type, Security, quantity, cash. */
 function fingerprint(t: Matchable): string {
 	return [nearKey(t), t.date, dec(t.quantity).toString()].join('\u0000');
 }
@@ -203,19 +226,40 @@ const MARKET_BY_CURRENCY: Record<Currency, Market> = { CAD: 'TSX', USD: 'US' };
 
 const symbolKey = (symbol: string) => symbol.trim().toUpperCase();
 
-/** The row as a Buy or Dividend, or why it's skipped or needs a Security. */
+/**
+ * What a row records: `Trade` / `BUY` or `SELL`, `Dividend`, or `MoneyMovement` / `EFT`, a
+ * Deposit or a Withdrawal by its description (both share the type and sub-type, so the
+ * description, not the sign, says which; a sign that disagrees is a reversal, skipped);
+ * `null` for any other row.
+ */
+function rowKind(row: ExportRow): ImportKind | null {
+	if (row.activity_type === 'Dividend') return 'dividend';
+	if (row.activity_type === 'MoneyMovement' && row.activity_sub_type === 'EFT') {
+		if (/^Deposit\b/.test(row.description)) return 'deposit';
+		if (/^Withdrawal\b/.test(row.description)) return 'withdrawal';
+		return null;
+	}
+	if (row.activity_type !== 'Trade') return null;
+	if (row.activity_sub_type === 'BUY') return 'buy';
+	if (row.activity_sub_type === 'SELL') return 'sell';
+	return null;
+}
+
+/** `value` with its sign flipped, as text: `-2` → `2`, `2` → `-2` (blank stays blank). */
+const negated = (value: string) => {
+	const trimmed = value.trim();
+	if (trimmed === '') return trimmed;
+	return trimmed.startsWith('-') ? trimmed.slice(1) : `-${trimmed}`;
+};
+
+/** The row as a Buy, Sell, Dividend, Deposit or Withdrawal, or why it's skipped or needs a Security. */
 function toValues(
 	row: ExportRow,
 	snapshot: ImportSnapshot,
 	accountId: string | null,
 	picked: (pick: SecurityChoice) => void
 ): ImportValues | { reason: string } | { needsSecurity: string } {
-	const kind =
-		row.activity_type === 'Dividend'
-			? 'dividend'
-			: row.activity_type === 'Trade' && row.activity_sub_type === 'BUY'
-				? 'buy'
-				: null;
+	const kind = rowKind(row);
 	if (kind === null) {
 		const what = [row.activity_type, row.activity_sub_type].filter((s) => s && s !== '-');
 		return { reason: `${what.join(' ') || 'This row type'} rows aren't imported yet.` };
@@ -223,8 +267,32 @@ function toValues(
 	if (row.currency !== 'CAD' && row.currency !== 'USD') {
 		return { reason: `Rows in ${row.currency || 'no currency'} can't be imported.` };
 	}
-	// USD rows need an FX rate (ADR 0001); they come with Sells and cash moves.
+	// USD rows would need an FX rate (ADR 0001); the user trades on the TSX only (#565).
 	if (row.currency === 'USD') return { reason: "USD rows aren't imported yet." };
+
+	const date = row.effective_date.trim();
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { reason: "Its date can't be read." };
+
+	if (kind === 'deposit' || kind === 'withdrawal') {
+		// A Withdrawal's amount is negative in the export: its size is what's stored.
+		const raw = kind === 'withdrawal' ? negated(row.net_cash_amount) : row.net_cash_amount;
+		const amount = decimal(raw, AMOUNT_DP);
+		if (amount === null || !dec(amount).gt(0)) return { reason: "Its amount can't be read." };
+		return {
+			type: kind,
+			date,
+			accountId,
+			externalAccountId: row.account_id,
+			securityId: null,
+			quantity: '0',
+			price: '0',
+			commission: '0',
+			amount,
+			withholdingTax: '0',
+			fxRate: '1',
+			note: null
+		};
+	}
 
 	const ticker = row.symbol.trim().replace(/\.TO$/i, '').toUpperCase();
 	const market = MARKET_BY_CURRENCY[row.currency];
@@ -240,9 +308,6 @@ function toValues(
 	}
 	if ('needsSecurity' in security) return security;
 
-	const date = row.effective_date.trim();
-	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { reason: "Its date can't be read." };
-
 	const common = {
 		date,
 		accountId,
@@ -257,13 +322,17 @@ function toValues(
 		if (amount === null || !dec(amount).gt(0)) return { reason: "Its amount can't be read." };
 		return { ...common, type: 'dividend', quantity: '0', price: '0', commission: '0', amount };
 	}
-	const quantity = decimal(row.quantity, QUANTITY_DP);
+	// A Sell's quantity is negative in the export; a positive one would be a reversal.
+	const quantity =
+		kind === 'sell'
+			? decimal(negated(row.quantity), QUANTITY_DP)
+			: decimal(row.quantity, QUANTITY_DP);
 	const price = decimal(row.unit_price, PRICE_DP);
 	const commission = decimal(row.commission, PRICE_DP, { allowBlank: true, unsigned: true });
 	if (quantity === null || price === null || commission === null || !dec(quantity).gt(0)) {
 		return { reason: "Its quantity or price can't be read." };
 	}
-	return { ...common, type: 'buy', quantity, price, commission, amount: '0' };
+	return { ...common, type: kind, quantity, price, commission, amount: '0' };
 }
 
 /**
@@ -296,14 +365,9 @@ type AddedRow = Extract<PlanRow, { status: 'new' | 'near' }>;
 /** A row the import would add if kept: new, or a near match. */
 const isAddedRow = (row: PlanRow): row is AddedRow => row.status === 'new' || row.status === 'near';
 
-/**
- * The kept rows of linked accounts as Transactions, in import order: date, then file order, each
- * entered after everything already recorded on its date.
- */
-export function importedTransactions(
-	rows: PlanRow[]
-): { row: AddedRow; transaction: HoldingTransaction }[] {
-	const kept = rows
+/** The kept rows of linked accounts, in import order: date, then file order. */
+export function keptRows(rows: PlanRow[]): { row: AddedRow; accountId: string }[] {
+	return rows
 		.filter(isAddedRow)
 		.flatMap((row) => {
 			const { accountId } = row.values;
@@ -312,20 +376,40 @@ export function importedTransactions(
 		.toSorted(
 			(a, b) => a.row.values.date.localeCompare(b.row.values.date) || a.row.line - b.row.line
 		);
-	return kept.map(({ row, accountId }, i) => ({
+}
+
+/** A Buy, Sell or Dividend row's values: one with a Security, which the Holdings guards check. */
+type HoldingValues = ImportValues & { type: HoldingTransaction['type']; securityId: string };
+
+const isHoldingValues = (v: ImportValues): v is HoldingValues =>
+	v.securityId !== null && v.type !== 'deposit' && v.type !== 'withdrawal';
+
+/**
+ * The kept Buys, Sells and Dividends of linked accounts as Transactions, in import order, each
+ * entered after everything already recorded on its date. Deposits and Withdrawals are left out:
+ * the write guard never looks at Cash (ADR 0003).
+ */
+export function importedTransactions(
+	rows: PlanRow[]
+): { row: AddedRow; transaction: HoldingTransaction }[] {
+	const kept = keptRows(rows).flatMap(({ row, accountId }) => {
+		const { values } = row;
+		return isHoldingValues(values) ? [{ row, accountId, values }] : [];
+	});
+	return kept.map(({ row, accountId, values }, i) => ({
 		row,
 		transaction: {
 			id: `\u0000import${row.line}`,
 			accountId,
-			securityId: row.values.securityId,
-			type: row.values.type,
-			date: row.values.date,
+			securityId: values.securityId,
+			type: values.type,
+			date: values.date,
 			entryOrder: Number.MAX_SAFE_INTEGER - kept.length + i,
-			quantity: row.values.quantity,
-			price: row.values.price,
-			commission: row.values.commission,
-			amount: row.values.amount,
-			fxRate: row.values.fxRate
+			quantity: values.quantity,
+			price: values.price,
+			commission: values.commission,
+			amount: values.amount,
+			fxRate: values.fxRate
 		}
 	}));
 }
@@ -336,6 +420,18 @@ function flagRuleBreaks(rows: PlanRow[], snapshot: ImportSnapshot) {
 	const ticker = (id: string) => snapshot.securities.find((s) => s.id === id)?.ticker ?? 'security';
 	const account = (id: string) =>
 		snapshot.accounts.find((a) => a.id === id)?.name ?? 'that account';
+
+	// A Deposit's or Withdrawal's amount is stored in its Account's base currency, at an FX rate of
+	// 1; every row imported is CAD (USD rows are skipped), so a USD Account can't take one.
+	for (const { row, accountId } of keptRows(rows)) {
+		const { type } = row.values;
+		if (type !== 'deposit' && type !== 'withdrawal') continue;
+		const into = snapshot.accounts.find((a) => a.id === accountId);
+		if (!into || into.baseCurrency === 'CAD') continue;
+		row.flag =
+			`This ${type} is in CAD, but ${into.name} holds its cash in ${into.baseCurrency}. Skip ` +
+			'it, or link the Wealthsimple account to a CAD account.';
+	}
 
 	const others = new Set(snapshot.trackedApartFromHoldings);
 	const trackedBefore = new Set([...heldSecurityIds(transactions, splits), ...others]);
@@ -418,10 +514,22 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 	});
 
 	// Recorded Transactions not yet standing for a row, by fingerprint and by near key.
-	const unused = new Set(snapshot.transactions.map((_, i) => i));
+	// Recorded Transactions a row may match: Buys, Sells and Dividends, then Deposits and
+	// Withdrawals.
+	const recorded: Matchable[] = [
+		...snapshot.transactions,
+		...snapshot.cashTransactions.map((c) => ({
+			...c,
+			securityId: null,
+			quantity: '0',
+			price: '0',
+			commission: '0'
+		}))
+	];
+	const unused = new Set(recorded.map((_, i) => i));
 	const byFingerprint = new Map<string, number[]>();
 	const byNearKey = new Map<string, number[]>();
-	snapshot.transactions.forEach((t, i) => {
+	recorded.forEach((t, i) => {
 		const add = (map: Map<string, number[]>, key: string) =>
 			map.set(key, [...(map.get(key) ?? []), i]);
 		add(byFingerprint, fingerprint(t));
@@ -447,7 +555,7 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 		const v = isValues(values) && !exact[r] ? linked(values) : null;
 		if (!v) return [];
 		return (byNearKey.get(nearKey(v)) ?? []).flatMap((i) => {
-			const days = daysApart(snapshot.transactions[i].date, v.date);
+			const days = daysApart(recorded[i].date, v.date);
 			return unused.has(i) && days <= NEAR_DAYS ? [{ r, i, days }] : [];
 		});
 	});
@@ -455,7 +563,7 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 	for (const { r, i } of pairs.toSorted((a, b) => a.days - b.days || a.r - b.r)) {
 		if (near[r] !== null || !unused.has(i)) continue;
 		unused.delete(i);
-		near[r] = snapshot.transactions[i].date;
+		near[r] = recorded[i].date;
 	}
 
 	const decided = (line: number, status: RowDecision['status']) =>

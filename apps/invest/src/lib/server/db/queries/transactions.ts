@@ -1,4 +1,4 @@
-import { and, desc, eq, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import type { Currency, Market } from '../../../securities';
@@ -157,6 +157,29 @@ export const transactionQueries = {
 	 */
 	allForDerivation: (db: SyncDb): HoldingTransaction[] =>
 		db.select(derivationColumns).from(investmentTransaction).all().filter(isSecurityRow),
+
+	/** The user's Deposits and Withdrawals, as a Brokerage import matches rows against them. */
+	depositsAndWithdrawalsByUserId: (db: SyncDb, userId: string) =>
+		db
+			.select({
+				id: investmentTransaction.id,
+				accountId: investmentTransaction.accountId,
+				type: investmentTransaction.type,
+				date: investmentTransaction.date,
+				amount: investmentTransaction.amount
+			})
+			.from(investmentTransaction)
+			.where(
+				and(
+					eq(investmentTransaction.userId, userId),
+					inArray(investmentTransaction.type, ['deposit', 'withdrawal'])
+				)
+			)
+			.all()
+			.flatMap((row) => {
+				const { type } = row;
+				return type === 'deposit' || type === 'withdrawal' ? [{ ...row, type }] : [];
+			}),
 
 	/** The user's Dividends with their Account and Security, newest first. */
 	dividendsByUserId: (userId: string) =>

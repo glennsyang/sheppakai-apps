@@ -21,7 +21,7 @@ const SECURITIES = [
 	{ id: 'sec-pow-us', ticker: 'POW', market: 'US', currency: 'USD' }
 ] satisfies ImportSnapshot['securities'];
 
-const ACCOUNTS = [{ id: 'acc-tfsa', name: 'My TFSA' }];
+const ACCOUNTS = [{ id: 'acc-tfsa', name: 'My TFSA', baseCurrency: 'CAD' as const }];
 
 function snapshot(overrides: Partial<ImportSnapshot> = {}): ImportSnapshot {
 	return {
@@ -29,6 +29,7 @@ function snapshot(overrides: Partial<ImportSnapshot> = {}): ImportSnapshot {
 		accounts: ACCOUNTS,
 		securities: SECURITIES,
 		transactions: [],
+		cashTransactions: [],
 		splits: [],
 		trackedApartFromHoldings: [],
 		maxTracked: 15,
@@ -207,6 +208,174 @@ describe('planImport', () => {
 		});
 	});
 
+	describe('Sells, Deposits and Withdrawals', () => {
+		// Anonymised from a real Wealthsimple TFSA export: Deposit, Buy, Withdrawal, two Sells and
+		// a name change.
+		const SELLS_CASH = readFileSync(
+			new URL('./fixtures/wealthsimple-sells-cash.csv', import.meta.url),
+			'utf8'
+		);
+
+		it('records a Sell at the size of its negative quantity, unit price and commission', () => {
+			const sell = plan(SELLS_CASH, snapshot({ transactions: EARLIER_BUYS })).rows[3];
+
+			expect(sell).toMatchObject({
+				status: 'new',
+				flag: null,
+				values: {
+					type: 'sell',
+					date: '2026-02-10',
+					accountId: 'acc-tfsa',
+					securityId: 'sec-pow',
+					quantity: '1',
+					price: '40.32',
+					commission: '0',
+					amount: '0',
+					fxRate: '1'
+				}
+			});
+		});
+
+		it('records a Deposit at its net cash amount, with no Security', () => {
+			const deposit = plan(SELLS_CASH, snapshot()).rows[0];
+
+			expect(deposit).toMatchObject({
+				status: 'new',
+				flag: null,
+				values: {
+					type: 'deposit',
+					date: '2025-11-13',
+					accountId: 'acc-tfsa',
+					securityId: null,
+					quantity: '0',
+					price: '0',
+					commission: '0',
+					amount: '100',
+					fxRate: '1'
+				}
+			});
+		});
+
+		it('records a Withdrawal at the size of its negative net cash amount', () => {
+			const withdrawal = plan(SELLS_CASH, snapshot()).rows[2];
+
+			expect(withdrawal).toMatchObject({
+				status: 'new',
+				values: { type: 'withdrawal', date: '2026-01-01', securityId: null, amount: '25.91' }
+			});
+		});
+
+		it('skips a Deposit or Withdrawal whose sign disagrees with it (a reversal)', () => {
+			const bounced =
+				'2026-02-02,21:00:00,,WS0000001CAD,TFSA,TFSA,MoneyMovement,EFT,Deposit,,,,CAD,-100,,,-100';
+			const returned =
+				'2026-02-03,21:00:00,,WS0000001CAD,TFSA,TFSA,MoneyMovement,EFT,' +
+				'Withdrawal (executed at 2026-02-04),,,,CAD,25,,,25';
+
+			const rows = plan([HEADER, bounced, returned].join('\n'), snapshot()).rows;
+
+			expect(rows.map((r) => r.status)).toEqual(['skipped', 'skipped']);
+		});
+
+		it('skips a Sell with a positive quantity rather than flipping its sign', () => {
+			const row =
+				'2026-02-02,10:00:00,2026-02-03,WS0000001CAD,TFSA,TFSA,Trade,SELL,' +
+				'XEQT - Sold 1 share,LONG,XEQT,iShares,CAD,1,40,0,40';
+
+			const [only] = plan([HEADER, row].join('\n'), snapshot()).rows;
+
+			expect(only.status).toBe('skipped');
+		});
+
+		it('skips a money movement of zero, which is neither a Deposit nor a Withdrawal', () => {
+			const row =
+				'2026-02-02,21:00:00,,WS0000001CAD,TFSA,TFSA,MoneyMovement,EFT,Withdrawal,,,,CAD,0,,,0';
+
+			const [only] = plan([HEADER, row].join('\n'), snapshot()).rows;
+
+			expect(only.status).toBe('skipped');
+		});
+
+		it('treats a Deposit or Withdrawal typed by hand with the same values as recorded', () => {
+			const cashTransactions = [
+				{
+					id: 'c1',
+					accountId: 'acc-tfsa',
+					type: 'deposit' as const,
+					date: '2025-11-13',
+					amount: '100.00'
+				},
+				{
+					id: 'c2',
+					accountId: 'acc-tfsa',
+					type: 'withdrawal' as const,
+					date: '2026-01-01',
+					amount: '25.91'
+				}
+			];
+
+			const rows = plan(
+				SELLS_CASH,
+				snapshot({ transactions: EARLIER_BUYS, cashTransactions })
+			).rows;
+
+			expect(rows.map((r) => r.status)).toEqual([
+				'recorded',
+				'new',
+				'recorded',
+				'new',
+				'new',
+				'skipped'
+			]);
+		});
+
+		it('offers a Deposit typed by hand 2 days off as a near match', () => {
+			const cashTransactions = [
+				{
+					id: 'c1',
+					accountId: 'acc-tfsa',
+					type: 'deposit' as const,
+					date: '2025-11-11',
+					amount: '100'
+				}
+			];
+
+			const [deposit] = plan(SELLS_CASH, snapshot({ cashTransactions })).rows;
+
+			expect(deposit).toMatchObject({ status: 'near', nearDate: '2025-11-11', keep: false });
+		});
+
+		it('flags a CAD Deposit or Withdrawal going into a USD Account', () => {
+			const accounts = [{ id: 'acc-tfsa', name: 'My TFSA', baseCurrency: 'USD' as const }];
+
+			const rows = plan(SELLS_CASH, snapshot({ accounts, transactions: EARLIER_BUYS })).rows;
+
+			expect(rows[0]).toMatchObject({
+				status: 'new',
+				flag: expect.stringMatching(/in CAD, but My TFSA holds its cash in USD/)
+			});
+			expect(rows[2]).toMatchObject({ flag: expect.stringMatching(/USD/) });
+			// A Sell's currency is its Security's: never flagged for the Account's.
+			expect(rows[3]).toMatchObject({ flag: null });
+		});
+
+		it('does not take a Withdrawal of the same amount for a Deposit', () => {
+			const cashTransactions = [
+				{
+					id: 'c1',
+					accountId: 'acc-tfsa',
+					type: 'withdrawal' as const,
+					date: '2025-11-13',
+					amount: '100'
+				}
+			];
+
+			const [deposit] = plan(SELLS_CASH, snapshot({ cashTransactions })).rows;
+
+			expect(deposit.status).toBe('new');
+		});
+	});
+
 	it('matches MFC.TO and the bare XEQT and POW to their TSX Securities', () => {
 		const result = plan(DRIP, snapshot());
 		const bySymbol = new Map(
@@ -307,11 +476,13 @@ describe('planImport', () => {
 
 	it('skips every row on a second import of the same export', () => {
 		const first = plan(DRIP, snapshot());
-		const imported = first.rows.flatMap((r) =>
-			r.status === 'new' && r.values.accountId !== null
-				? [recorded({ ...r.values, accountId: r.values.accountId })]
-				: []
-		);
+		const imported = first.rows.flatMap((r) => {
+			if (r.status !== 'new') return [];
+			const { accountId, securityId, type } = r.values;
+			if (accountId === null || securityId === null) return [];
+			if (type !== 'buy' && type !== 'sell' && type !== 'dividend') return [];
+			return [recorded({ ...r.values, accountId, securityId, type })];
+		});
 
 		const second = plan(DRIP, snapshot({ transactions: [...EARLIER_BUYS, ...imported] }));
 
@@ -515,16 +686,16 @@ describe('planImport', () => {
 	});
 
 	it('skips a row type it does not understand, with its description', () => {
-		const sell =
-			'2026-02-02,10:00:00,2026-02-03,WS0000001CAD,TFSA,TFSA,Trade,SELL,' +
-			'XEQT - Sold 1 share,SHORT,XEQT,iShares,CAD,1,40,0,40';
+		const nameChange =
+			'2023-10-01,21:00:00,,WS0000001CAD,TFSA,TFSA,LegacyCorporateAction,NAME_CHANGE,' +
+			'AIDX - Distribution of 4.0000 shares,LONG,AIDX,Healwell,,4,,,';
 		const deposit =
 			'2026-02-02,10:00:00,,WS0000001CAD,TFSA,TFSA,Deposit,-,Contribution,,,,CAD,,,,100';
 
-		const rows = plan([HEADER, sell, deposit].join('\n'), snapshot()).rows;
+		const rows = plan([HEADER, nameChange, deposit].join('\n'), snapshot()).rows;
 
 		expect(rows.map((r) => [r.status, r.description])).toEqual([
-			['skipped', 'XEQT - Sold 1 share'],
+			['skipped', 'AIDX - Distribution of 4.0000 shares'],
 			['skipped', 'Contribution']
 		]);
 	});
