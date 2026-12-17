@@ -1,7 +1,8 @@
 import { message, setError, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
-import { appSettingsSchema } from '#lib/formSchemas/index.js';
+import { APP_SETTING_KEYS, perSetting, useDefaultField } from '#lib/app-setting-keys.js';
+import { type AppSettingsForm, appSettingsSchema } from '#lib/formSchemas/index.js';
 import { adminFormAction } from '#lib/server/actions/admin-guard.js';
 import { assertAdmin } from '#lib/server/actions/auth-guard.js';
 import {
@@ -26,16 +27,12 @@ const SAVE_FAILED = 'Could not save the App settings. Please try again.';
 
 /** The form's starting values: each field's value in effect, "Use default" where nothing is saved. */
 function formValues({ saved, effective }: Pick<AppSettings, 'saved' | 'effective'>) {
-	return {
-		providersUseDefault: saved.marketDataProviders === null,
-		marketDataProviders: effective.marketDataProviders,
-		eodhdUseDefault: saved.eodhdDailyCallLimit === null,
-		eodhdDailyCallLimit: effective.eodhdDailyCallLimit,
-		alphaVantageUseDefault: saved.alphaVantageDailyCallLimit === null,
-		alphaVantageDailyCallLimit: effective.alphaVantageDailyCallLimit,
-		maxTrackedUseDefault: saved.maxTrackedSecurities === null,
-		maxTrackedSecurities: effective.maxTrackedSecurities
-	};
+	return Object.fromEntries(
+		APP_SETTING_KEYS.flatMap((key) => [
+			[useDefaultField(key), saved[key] === null],
+			[key, effective[key]]
+		])
+	) as AppSettingsForm;
 }
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -73,14 +70,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 export const actions = {
 	save: adminFormAction(appSettingsSchema, async (_event, form, user) => {
 		const { data } = form;
-		const values: SavedAppSettings = {
-			marketDataProviders: data.providersUseDefault ? null : data.marketDataProviders,
-			eodhdDailyCallLimit: data.eodhdUseDefault ? null : (data.eodhdDailyCallLimit ?? null),
-			alphaVantageDailyCallLimit: data.alphaVantageUseDefault
-				? null
-				: (data.alphaVantageDailyCallLimit ?? null),
-			maxTrackedSecurities: data.maxTrackedUseDefault ? null : (data.maxTrackedSecurities ?? null)
-		};
+		const values = perSetting<SavedAppSettings>((key) =>
+			data[useDefaultField(key)] ? null : (data[key] ?? null)
+		);
 
 		try {
 			const result = saveAppSettings(values, user.id);

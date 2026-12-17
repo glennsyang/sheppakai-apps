@@ -34,10 +34,10 @@ const ADMIN = { ...TEST_USER, role: 'admin' };
 /** Every setting on "Use default", with `overrides` on top. */
 function fields(overrides: Record<string, string | string[]> = {}): FormData {
 	const values: Record<string, string | string[]> = {
-		providersUseDefault: 'on',
-		eodhdUseDefault: 'on',
-		alphaVantageUseDefault: 'on',
-		maxTrackedUseDefault: 'on',
+		marketDataProvidersUseDefault: 'on',
+		eodhdDailyCallLimitUseDefault: 'on',
+		alphaVantageDailyCallLimitUseDefault: 'on',
+		maxTrackedSecuritiesUseDefault: 'on',
 		...overrides
 	};
 	const body = new FormData();
@@ -69,9 +69,9 @@ describe('admin settings load', () => {
 		const data = (await load(event as never)) as Exclude<Awaited<ReturnType<typeof load>>, void>;
 
 		expect(data.form.data).toMatchObject({
-			providersUseDefault: true,
+			marketDataProvidersUseDefault: true,
 			marketDataProviders: ['fake'],
-			maxTrackedUseDefault: true,
+			maxTrackedSecuritiesUseDefault: true,
 			maxTrackedSecurities: 15
 		});
 		expect(data.defaults.eodhdDailyCallLimit).toBe(20);
@@ -94,16 +94,22 @@ describe('admin settings load failure', () => {
 		const data = (await load(event as never)) as Exclude<Awaited<ReturnType<typeof load>>, void>;
 
 		expect(data.loadError).toBeDefined();
-		expect(data.form.data).toMatchObject({ maxTrackedUseDefault: true, maxTrackedSecurities: 15 });
+		expect(data.form.data).toMatchObject({
+			maxTrackedSecuritiesUseDefault: true,
+			maxTrackedSecurities: 15
+		});
 	});
 });
 
 describe('admin settings save', () => {
 	it('is admin-only', async () => {
-		const result = await save(fields({ maxTrackedUseDefault: [], maxTrackedSecurities: '9' }), {
-			...ADMIN,
-			role: 'user'
-		});
+		const result = await save(
+			fields({ maxTrackedSecuritiesUseDefault: [], maxTrackedSecurities: '9' }),
+			{
+				...ADMIN,
+				role: 'user'
+			}
+		);
 
 		expect(result).toMatchObject({ status: 403 });
 		expect(getAppSettings().saved.maxTrackedSecurities).toBeNull();
@@ -111,16 +117,16 @@ describe('admin settings save', () => {
 
 	it('saves each setting, and "Use default" as null', async () => {
 		const body = fields({
-			providersUseDefault: [],
+			marketDataProvidersUseDefault: [],
 			marketDataProviders: ['eodhd', 'fake'],
-			eodhdUseDefault: [],
+			eodhdDailyCallLimitUseDefault: [],
 			eodhdDailyCallLimit: '100',
-			maxTrackedUseDefault: [],
+			maxTrackedSecuritiesUseDefault: [],
 			maxTrackedSecurities: '12'
 		});
-		body.delete('providersUseDefault');
-		body.delete('eodhdUseDefault');
-		body.delete('maxTrackedUseDefault');
+		body.delete('marketDataProvidersUseDefault');
+		body.delete('eodhdDailyCallLimitUseDefault');
+		body.delete('maxTrackedSecuritiesUseDefault');
 
 		const result = await save(body);
 
@@ -139,7 +145,7 @@ describe('admin settings save', () => {
 		[['eodhd', 'alphavantage'], 'alphavantage needs ALPHA_VANTAGE_API_KEY']
 	])('refuses providers %j with a field message and saves nothing', async (providers, reason) => {
 		const body = fields({ marketDataProviders: providers });
-		body.delete('providersUseDefault');
+		body.delete('marketDataProvidersUseDefault');
 
 		const result = await save(body);
 
@@ -155,9 +161,9 @@ describe('admin settings save', () => {
 	});
 
 	it.each([
-		['maxTrackedSecurities', 'maxTrackedUseDefault'],
-		['eodhdDailyCallLimit', 'eodhdUseDefault'],
-		['alphaVantageDailyCallLimit', 'alphaVantageUseDefault']
+		['maxTrackedSecurities', 'maxTrackedSecuritiesUseDefault'],
+		['eodhdDailyCallLimit', 'eodhdDailyCallLimitUseDefault'],
+		['alphaVantageDailyCallLimit', 'alphaVantageDailyCallLimitUseDefault']
 	] as const)('refuses %s of 0, 2.5 or blank and saves nothing', async (field, useDefault) => {
 		for (const value of ['0', '2.5', '']) {
 			const body = fields({ [field]: value });
@@ -174,7 +180,7 @@ describe('admin settings save', () => {
 	it('answers a failed save with an error message', async () => {
 		state.db = undefined;
 		const body = fields({ maxTrackedSecurities: '9' });
-		body.delete('maxTrackedUseDefault');
+		body.delete('maxTrackedSecuritiesUseDefault');
 
 		const result = await save(body);
 
@@ -205,7 +211,7 @@ describe('admin settings save', () => {
 			)
 			.run();
 		const body = fields({ maxTrackedSecurities: '2' });
-		body.delete('maxTrackedUseDefault');
+		body.delete('maxTrackedSecuritiesUseDefault');
 
 		const result = await save(body);
 

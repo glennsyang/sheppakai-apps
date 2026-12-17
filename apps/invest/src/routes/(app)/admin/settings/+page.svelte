@@ -3,6 +3,11 @@
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import { superForm } from 'sveltekit-superforms';
 
+	import {
+		type NumberSettingKey,
+		type UseDefaultField,
+		useDefaultField
+	} from '#lib/app-setting-keys.js';
 	import FormMessage from '#lib/components/FormMessage.svelte';
 	import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
 	import SettingsSection from '#lib/components/SettingsSection.svelte';
@@ -49,7 +54,7 @@
 
 	// The cap the save would put in effect, to warn before lowering it below the tracked count.
 	let capAfterSave = $derived(
-		$form.maxTrackedUseDefault
+		$form.maxTrackedSecuritiesUseDefault
 			? data.defaults.maxTrackedSecurities
 			: ($form.maxTrackedSecurities ?? data.defaults.maxTrackedSecurities)
 	);
@@ -61,9 +66,6 @@
 				)
 			: null
 	);
-
-	type NumberField = 'eodhdDailyCallLimit' | 'alphaVantageDailyCallLimit' | 'maxTrackedSecurities';
-	type UseDefaultField = 'eodhdUseDefault' | 'alphaVantageUseDefault' | 'maxTrackedUseDefault';
 </script>
 
 <div class="mt-6 flex max-w-2xl flex-col gap-6">
@@ -85,11 +87,11 @@
 			description="Tried in this order. Splits and Backfills ask only the first."
 		>
 			{@render useDefaultBox(
-				'providersUseDefault',
+				'marketDataProvidersUseDefault',
 				`default: ${providerList(data.defaults.marketDataProviders)} from env`
 			)}
 
-			{#if !$form.providersUseDefault}
+			{#if !$form.marketDataProvidersUseDefault}
 				{#each $form.marketDataProviders as name (name)}
 					<input type="hidden" name="marketDataProviders" value={name} />
 				{/each}
@@ -161,15 +163,9 @@
 			title="Daily call limits"
 			description="Calls the app allows itself per provider each UTC day, search and Daily update together."
 		>
-			{@render numberField(
-				'eodhdDailyCallLimit',
-				'eodhdUseDefault',
-				'EODHD',
-				data.defaults.eodhdDailyCallLimit
-			)}
+			{@render numberField('eodhdDailyCallLimit', 'EODHD', data.defaults.eodhdDailyCallLimit)}
 			{@render numberField(
 				'alphaVantageDailyCallLimit',
-				'alphaVantageUseDefault',
 				'Alpha Vantage',
 				data.defaults.alphaVantageDailyCallLimit
 			)}
@@ -180,12 +176,7 @@
 			title="Tracked securities cap"
 			description="Most securities held, watched or alerted on at once, so the Daily update fits in the daily call limits."
 		>
-			{@render numberField(
-				'maxTrackedSecurities',
-				'maxTrackedUseDefault',
-				'Cap',
-				data.defaults.maxTrackedSecurities
-			)}
+			{@render numberField('maxTrackedSecurities', 'Cap', data.defaults.maxTrackedSecurities)}
 			{#if data.trackedCount > capAfterSave}
 				<FormMessage type="warning" text={overCapWarning(data.trackedCount, capAfterSave)} />
 			{/if}
@@ -203,7 +194,7 @@
 	</form>
 </div>
 
-{#snippet useDefaultBox(field: UseDefaultField | 'providersUseDefault', hint: string)}
+{#snippet useDefaultBox(field: UseDefaultField | 'marketDataProvidersUseDefault', hint: string)}
 	<div class="flex items-center gap-2">
 		<Checkbox id={field} bind:checked={$form[field]} />
 		<Label for={field} class="font-normal">
@@ -213,12 +204,8 @@
 	</div>
 {/snippet}
 
-{#snippet numberField(
-	field: NumberField,
-	useDefault: UseDefaultField,
-	label: string,
-	fallback: number
-)}
+{#snippet numberField(field: NumberSettingKey, label: string, fallback: number)}
+	{@const useDefault = useDefaultField(field)}
 	<div class="flex flex-col gap-2">
 		<Label for="{field}-input">{label}</Label>
 		<Input

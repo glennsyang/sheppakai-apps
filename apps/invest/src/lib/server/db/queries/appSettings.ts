@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 
-import type { ProviderName } from '../../../market-data-providers';
+import type { AppSettingKey } from '../../../app-setting-keys';
 import { getDb } from '../index';
 import { appSettings, user } from '../schema';
 
@@ -8,22 +8,14 @@ import { appSettings, user } from '../schema';
 const ROW_ID = 1;
 
 /** The saved App settings, each null for "use the env value". */
-export type SavedAppSettings = {
-	marketDataProviders: ProviderName[] | null;
-	eodhdDailyCallLimit: number | null;
-	alphaVantageDailyCallLimit: number | null;
-	maxTrackedSecurities: number | null;
-};
+export type SavedAppSettings = Pick<typeof appSettings.$inferSelect, AppSettingKey>;
 
 export const appSettingsQueries = {
 	/** The saved row, with the name of the admin who last saved it; `undefined` before any save. */
 	get: () =>
 		getDb()
 			.select({
-				marketDataProviders: appSettings.marketDataProviders,
-				eodhdDailyCallLimit: appSettings.eodhdDailyCallLimit,
-				alphaVantageDailyCallLimit: appSettings.alphaVantageDailyCallLimit,
-				maxTrackedSecurities: appSettings.maxTrackedSecurities,
+				settings: appSettings,
 				updatedAt: appSettings.updatedAt,
 				updatedBy: user.name
 			})

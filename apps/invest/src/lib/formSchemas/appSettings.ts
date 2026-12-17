@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+import {
+	NUMBER_SETTING_KEYS,
+	type NumberSettingKey,
+	type UseDefaultField,
+	useDefaultField
+} from '#lib/app-setting-keys.js';
 import { MARKET_DATA_PROVIDER_NAMES } from '#lib/market-data-providers.js';
 
 const WHOLE = 'Enter a whole number of at least 1';
@@ -13,12 +19,15 @@ const atLeastOne = z
 	.min(1, WHOLE)
 	.refine((n) => Number.isInteger(n), WHOLE);
 
-/** Each number field with its "Use default" box: the value is needed only when that is off. */
-const NUMBER_FIELDS = [
-	['eodhdUseDefault', 'eodhdDailyCallLimit'],
-	['alphaVantageUseDefault', 'alphaVantageDailyCallLimit'],
-	['maxTrackedUseDefault', 'maxTrackedSecurities']
-] as const;
+/** Each number setting's field and its "Use default" box. */
+const numberFields = Object.fromEntries(
+	NUMBER_SETTING_KEYS.flatMap((key) => [
+		[useDefaultField(key), z.boolean()],
+		[key, atLeastOne.optional()]
+	])
+) as { [K in NumberSettingKey as UseDefaultField<K>]: z.ZodBoolean } & {
+	[K in NumberSettingKey]: z.ZodOptional<typeof atLeastOne>;
+};
 
 /**
  * Admin → Settings (glossary **App settings**). Each setting has a "Use default" box, saved as
@@ -28,21 +37,19 @@ const NUMBER_FIELDS = [
  */
 export const appSettingsSchema = z
 	.object({
-		providersUseDefault: z.boolean(),
+		marketDataProvidersUseDefault: z.boolean(),
 		marketDataProviders: z
 			.array(z.enum(MARKET_DATA_PROVIDER_NAMES))
 			.refine((names) => new Set(names).size === names.length, 'List each provider once'),
-		eodhdUseDefault: z.boolean(),
-		eodhdDailyCallLimit: atLeastOne.optional(),
-		alphaVantageUseDefault: z.boolean(),
-		alphaVantageDailyCallLimit: atLeastOne.optional(),
-		maxTrackedUseDefault: z.boolean(),
-		maxTrackedSecurities: atLeastOne.optional()
+		...numberFields
 	})
 	.superRefine((data, ctx) => {
-		for (const [useDefault, value] of NUMBER_FIELDS) {
-			if (!data[useDefault] && data[value] === undefined) {
-				ctx.addIssue({ code: 'custom', path: [value], message: WHOLE });
+		// The value is needed only when its "Use default" box is off.
+		for (const key of NUMBER_SETTING_KEYS) {
+			if (!data[useDefaultField(key)] && data[key] === undefined) {
+				ctx.addIssue({ code: 'custom', path: [key], message: WHOLE });
 			}
 		}
 	});
+
+export type AppSettingsForm = z.infer<typeof appSettingsSchema>;
