@@ -112,6 +112,8 @@ Monthly-only fields include:
   (today included), `safeToSpend: { remaining, perDay }`, `budgetLeftPerDay`, and `forecast`
   (month-end projection: `dailyRate`, `discretionaryEnd`, `totalEnd`, `expectedIncome`, `net`,
   `baselineWeeks`; `null` outside the current month).
+- `monthlyInOutData[]` — `{ month, monthKey, in, out }` for up to six months ending at the selected
+  one, skipping future months. `monthKey` is `YYYY-MM`.
 
 Yearly-only fields include:
 

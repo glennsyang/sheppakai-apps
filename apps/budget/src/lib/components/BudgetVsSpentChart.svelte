@@ -140,9 +140,10 @@
 							trend.direction === 'up' ? 'text-destructive' : 'text-positive'
 						]}
 					>
-						{trend.direction === 'up' ? 'Up' : 'Down'} by {trend.percent.toFixed(1)}% in {formatMonthShortUtc(
-							trend.month
-						)} (vs {formatMonthShortUtc(trend.previousMonth)})
+						{trend.direction === 'up' ? 'Up' : 'Down'}
+						{Math.round(trend.percent)}% in {formatMonthShortUtc(trend.month)} (vs {formatMonthShortUtc(
+							trend.previousMonth
+						)})
 						{#if trend.direction === 'up'}
 							<TrendingUpIcon class="size-4" />
 						{:else}

@@ -26,21 +26,21 @@ import { computeSpendingSpikes } from '#lib/server/insights/spending-spikes.js';
 import {
 	recurringBillsForMonth,
 	recurringBillsTotalForMonth,
-	toMonthKey,
 	upcomingBills
 } from '#lib/server/recurring-bill-history.js';
 import { goalsWithProgress as loadGoalsWithProgress } from '#lib/server/savings/goals.js';
 import { monthNames } from '#lib/utils.js';
 import {
 	filterByDateRange,
+	getAppTodayDate,
 	getCalendarYearMonthsRange,
 	getMonthDateRange,
 	getMonthProgress,
 	getMonthRangeFromUrl,
-	getAppTodayDate,
 	getPreviousMonthsRange,
 	getYearDateRange,
-	parseYearParam
+	parseYearParam,
+	toMonthKey
 } from '#lib/utils/dates.js';
 
 function groupExcludedByCategory(excludedExpenses: Expense[]): ExcludedSpendCategory[] {

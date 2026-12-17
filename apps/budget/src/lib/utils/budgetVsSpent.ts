@@ -1,12 +1,7 @@
 import type { ChartData } from '#lib/types.js';
-import { getCurrentAppMonthYear, padMonth } from '#lib/utils/dates.js';
+import { monthKeyToUtcDate, utcDateToMonthKey } from '#lib/utils/dates.js';
 
 type MonthTotals = { monthKey: string; out: number; budgeted?: number };
-
-function monthKeyToUtcDate(monthKey: string): Date {
-	const [year, month] = monthKey.split('-').map(Number);
-	return new Date(Date.UTC(year, month - 1, 1));
-}
 
 /**
  * Total Spent against Total Budgeted per month. Months after `currentMonthKey` have no spending
@@ -18,16 +13,6 @@ export function toBudgetVsSpentSeries(rows: MonthTotals[], currentMonthKey: stri
 		actual: row.monthKey > currentMonthKey ? null : row.out,
 		planned: row.budgeted ?? 0
 	}));
-}
-
-/** The current month in the app time zone, as a `YYYY-MM` key. */
-export function getCurrentAppMonthKey(now: Date = new Date()): string {
-	const { month, year } = getCurrentAppMonthYear(now);
-	return `${year}-${padMonth(month)}`;
-}
-
-function toMonthKeyUtc(date: Date): string {
-	return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 /**
@@ -52,7 +37,7 @@ export function budgetVsSpentStats(
 ): BudgetVsSpentStats {
 	const finished = series.filter(
 		(p): p is ChartData & { actual: number } =>
-			p.actual !== null && toMonthKeyUtc(p.date) < currentMonthKey
+			p.actual !== null && utcDateToMonthKey(p.date) < currentMonthKey
 	);
 
 	let trend: BudgetVsSpentStats['trend'] = null;

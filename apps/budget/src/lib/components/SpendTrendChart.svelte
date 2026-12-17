@@ -2,7 +2,7 @@
 	import BudgetVsSpentChart from '#lib/components/BudgetVsSpentChart.svelte';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import type { ChartData } from '#lib/types.js';
-	import { getCurrentAppMonthKey } from '#lib/utils/budgetVsSpent.js';
+	import { currentMonthKey } from '#lib/utils/dates.js';
 
 	interface Props {
 		categoryName: string;
@@ -34,7 +34,7 @@
 	title="{categoryName} over time"
 	description="Spent against budgeted, {selectedRangeLabel.toLowerCase()}"
 	chartData={filteredChartData}
-	currentMonthKey={getCurrentAppMonthKey()}
+	currentMonthKey={currentMonthKey()}
 	compareTo="latestBudget"
 	averageLabel={selectedRangeLabel}
 >

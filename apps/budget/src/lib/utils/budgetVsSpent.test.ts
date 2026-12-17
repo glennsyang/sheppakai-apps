@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ChartData } from '#lib/types.js';
+import { monthKeyToUtcDate } from '#lib/utils/dates.js';
 
 import { budgetVsSpentStats, toBudgetVsSpentSeries } from './budgetVsSpent';
 
@@ -42,8 +43,7 @@ describe('toBudgetVsSpentSeries', () => {
 });
 
 function point(monthKey: string, actual: number | null, planned: number): ChartData {
-	const [year, month] = monthKey.split('-').map(Number);
-	return { date: new Date(Date.UTC(year, month - 1, 1)), actual, planned };
+	return { date: monthKeyToUtcDate(monthKey), actual, planned };
 }
 
 describe('budgetVsSpentStats', () => {

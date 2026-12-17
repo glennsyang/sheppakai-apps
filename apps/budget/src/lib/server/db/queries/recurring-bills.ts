@@ -1,12 +1,8 @@
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 
-import {
-	currentMonthKey,
-	recurringBillsForMonth,
-	toMonthKey,
-	withPaid
-} from '#lib/server/recurring-bill-history.js';
+import { recurringBillsForMonth, withPaid } from '#lib/server/recurring-bill-history.js';
 import type { RecurringBill } from '#lib/types.js';
+import { currentMonthKey, toMonthKey } from '#lib/utils/dates.js';
 
 import { getDb } from '../index';
 import { billPayment, billPrice, recurringBill } from '../schema';

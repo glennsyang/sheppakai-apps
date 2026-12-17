@@ -1,31 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-	currentMonthKey,
 	isActiveIn,
 	nextMonthKey,
 	periodKey,
 	previousMonthKey,
 	recurringBillsTotalForMonth,
-	toMonthKey,
 	upcomingBills
 } from './recurring-bill-history';
 
 describe('month keys', () => {
-	it('pads the month', () => {
-		expect(toMonthKey(3, 2026)).toBe('2026-03');
-	});
-
 	it('steps back across a year boundary', () => {
 		expect(previousMonthKey('2027-01')).toBe('2026-12');
 		expect(previousMonthKey('2026-11')).toBe('2026-10');
 		expect(nextMonthKey('2026-12')).toBe('2027-01');
 		expect(nextMonthKey('2026-09')).toBe('2026-10');
-	});
-
-	it('uses the app time zone for the current month', () => {
-		// 2026-12-01 03:00 UTC is still November 30 in the app time zone
-		expect(currentMonthKey(new Date('2026-12-01T03:00:00Z'))).toBe('2026-11');
 	});
 
 	it('keys yearly payments by year and monthly payments by month', () => {

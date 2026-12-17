@@ -38,9 +38,10 @@
 	import { getCategoriesContext } from '#lib/contexts/index.js';
 	import { dashboardSectionsForMode } from '#lib/dashboardSections.js';
 	import { formatCurrency, monthNames, months } from '#lib/utils.js';
-	import { getCurrentAppMonthKey, toBudgetVsSpentSeries } from '#lib/utils/budgetVsSpent.js';
+	import { toBudgetVsSpentSeries } from '#lib/utils/budgetVsSpent.js';
 	import { categoryColorMap } from '#lib/utils/categoryColors.js';
 	import {
+		currentMonthKey,
 		getCurrentAppMonthYear,
 		getYearOptions,
 		getYearProgress,
@@ -431,10 +432,8 @@
 	);
 
 	// Total Spent against Total Budgeted per month (yearly view)
-	const currentMonthKey = getCurrentAppMonthKey();
-	let budgetVsSpentData = $derived(
-		toBudgetVsSpentSeries(data.timeRangeData ?? [], currentMonthKey)
-	);
+	const thisMonthKey = currentMonthKey();
+	let budgetVsSpentData = $derived(toBudgetVsSpentSeries(data.timeRangeData ?? [], thisMonthKey));
 
 	// YTD net balance (yearly view)
 	let yearlyStats: Stat[] = $derived.by(() => {
@@ -736,7 +735,7 @@
 					title="Budgeted vs spent"
 					description={categoryChartDescription}
 					chartData={budgetVsSpentData}
-					{currentMonthKey}
+					currentMonthKey={thisMonthKey}
 					compareTo="averageBudget"
 					averageLabel={budgetVsSpentData.length === 12
 						? selectedYear

@@ -1,5 +1,5 @@
 import type { UpcomingBill } from '#lib/types.js';
-import { getAppTodayDate, padMonth } from '#lib/utils/dates.js';
+import { padMonth, toMonthKey } from '#lib/utils/dates.js';
 
 /**
  * Pure helpers for recurring bill history (#240). Months are `YYYY-MM` keys, which sort and
@@ -11,15 +11,6 @@ type Cadence = 'Monthly' | 'Yearly';
 
 type BillPriceRange = { effectiveFrom: string; effectiveTo: string | null };
 type BillPriceAmount = { amount: number; cadence: Cadence };
-
-export function toMonthKey(month: number, year: number): string {
-	return `${year}-${padMonth(month)}`;
-}
-
-/** The current month in the app time zone, as a `YYYY-MM` key. */
-export function currentMonthKey(now: Date = new Date()): string {
-	return getAppTodayDate(now).slice(0, 7);
-}
 
 export function previousMonthKey(monthKey: string): string {
 	const [year, month] = monthKey.split('-').map(Number);
