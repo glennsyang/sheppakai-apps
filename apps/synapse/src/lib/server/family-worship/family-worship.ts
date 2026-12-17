@@ -601,12 +601,13 @@ export function getPlan(
 }
 
 /**
- * The row of the plan for the week `today` falls in, with its Scheduled Day as `date` (for the
- * dashboard card, the Morning Digest and the reminders).
+ * The row of the plan for the week `date` falls in, with its Scheduled Day as `date` (for the
+ * dashboard card, the Morning Digest, the reminders and the reschedule API). `isCurrent` and
+ * `isPast` are relative to `date`, so the row always reads as the current week.
  */
-export function getThisWeek(db: Db, userId: string, today: string): PlannedWeekView {
-	const [row] = getPlan(db, userId, { today, weeks: 1, lookbackWeeks: 0 });
-	if (!row) throw new Error('getPlan returned no row for this week');
+export function getWeekOf(db: Db, userId: string, date: string): PlannedWeekView {
+	const [row] = getPlan(db, userId, { today: date, weeks: 1, lookbackWeeks: 0 });
+	if (!row) throw new Error(`getPlan returned no row for the week of ${date}`);
 	return row;
 }
 

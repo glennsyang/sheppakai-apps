@@ -17,8 +17,7 @@ vi.mock('#lib/server/api/require-api-key.js', () => ({
 }));
 
 const { DELETE, PUT } = await import('./+server');
-const { getThisWeek, rescheduleWeek } =
-	await import('#lib/server/family-worship/family-worship.js');
+const { getWeekOf, rescheduleWeek } = await import('#lib/server/family-worship/family-worship.js');
 
 const WEEK = '2026-11-23';
 const path = `/api/v1/family-worship/plan/${WEEK}/date`;
@@ -36,7 +35,7 @@ function call(handler: Handler, method: 'PUT' | 'DELETE', weekStart: string, bod
 	return handler({ request, url, params: { weekStart } } as unknown as Event);
 }
 
-const week = () => getThisWeek(state.db as Db, TEST_USER.id, WEEK);
+const week = () => getWeekOf(state.db as Db, TEST_USER.id, WEEK);
 
 beforeEach(() => {
 	state.db = buildTestDb();

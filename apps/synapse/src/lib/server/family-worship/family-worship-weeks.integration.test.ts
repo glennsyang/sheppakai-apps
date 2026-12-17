@@ -16,7 +16,7 @@ import {
 	getHistory,
 	getPlan,
 	getSession,
-	getThisWeek,
+	getWeekOf,
 	getTopicHistory,
 	getTopicQueue,
 	listSessions,
@@ -227,7 +227,7 @@ describe('logging sessions', () => {
 		const result = log(TODAY, a.id, { note: 'Read Matthew 6' });
 
 		expect(result).toEqual({ ok: true, sessionId: expect.any(String) });
-		expect(getThisWeek(db, me, TODAY)).toMatchObject({
+		expect(getWeekOf(db, me, TODAY)).toMatchObject({
 			plannedTopic: { title: 'Prayer' },
 			session: { date: TODAY, topicTitle: 'Prayer', note: 'Read Matthew 6' }
 		});
@@ -240,7 +240,7 @@ describe('logging sessions', () => {
 
 		log(TODAY, a.id);
 
-		expect(getThisWeek(db, me, TODAY).plannedTopic?.title).toBe('Prayer');
+		expect(getWeekOf(db, me, TODAY).plannedTopic?.title).toBe('Prayer');
 		expect(queue()).toEqual(['Kindness', 'Prayer']);
 	});
 
@@ -264,7 +264,7 @@ describe('logging sessions', () => {
 
 		log(TODAY, b.id);
 
-		expect(getThisWeek(db, me, TODAY).plannedTopic?.title).toBe('Kindness');
+		expect(getWeekOf(db, me, TODAY).plannedTopic?.title).toBe('Kindness');
 		expect(queue()).toEqual(['Prayer', 'Patience', 'Kindness']);
 	});
 
@@ -273,10 +273,10 @@ describe('logging sessions', () => {
 		skipWeek(db, me, W0, 'Illness', opts);
 
 		expect(log(TODAY, a.id)).toEqual({ ok: false, reason: 'week_skipped' });
-		expect(getThisWeek(db, me, TODAY).session).toBeNull();
+		expect(getWeekOf(db, me, TODAY).session).toBeNull();
 
 		expect(log(TODAY, a.id, { confirmUnskip: true }).ok).toBe(true);
-		expect(getThisWeek(db, me, TODAY)).toMatchObject({ skip: null, session: { topicId: a.id } });
+		expect(getWeekOf(db, me, TODAY)).toMatchObject({ skip: null, session: { topicId: a.id } });
 	});
 
 	it('refuses a future date and an archived or unknown topic', () => {
@@ -307,7 +307,7 @@ describe('continue next week', () => {
 			reason: 'next_week_conflict',
 			topicTitle: 'Kindness'
 		});
-		expect(getThisWeek(db, me, TODAY).session).toBeNull();
+		expect(getWeekOf(db, me, TODAY).session).toBeNull();
 	});
 
 	it('replace: next week takes the topic and the replaced one goes to the front', () => {
@@ -363,7 +363,7 @@ describe('editing and deleting sessions', () => {
 			updateSession(db, me, logged.sessionId, { date: TODAY, topicId: b.id, note: 'Fixed' }, opts)
 		).toEqual({ ok: true });
 
-		expect(getThisWeek(db, me, TODAY)).toMatchObject({
+		expect(getWeekOf(db, me, TODAY)).toMatchObject({
 			plannedTopic: { title: 'Kindness' },
 			session: { topicTitle: 'Kindness', note: 'Fixed' }
 		});
@@ -393,7 +393,7 @@ describe('editing and deleting sessions', () => {
 		if (!logged.ok) throw new Error('log failed');
 
 		expect(deleteSession(db, me, logged.sessionId)).toEqual({ ok: true });
-		expect(getThisWeek(db, me, TODAY)).toMatchObject({
+		expect(getWeekOf(db, me, TODAY)).toMatchObject({
 			session: null,
 			plannedTopic: { title: 'Prayer' }
 		});
@@ -447,14 +447,14 @@ describe('skipping weeks', () => {
 		expect(skipWeek(db, me, W0, 'Travel', opts)).toEqual({ ok: true });
 
 		expect(planTitles(2).map((row) => row.planned)).toEqual([null, 'Kindness']);
-		expect(getThisWeek(db, me, TODAY).skip).toEqual({ reason: 'Travel' });
+		expect(getWeekOf(db, me, TODAY).skip).toEqual({ reason: 'Travel' });
 		expect(queue()).toEqual(['Prayer', 'Patience', 'Kindness']);
 	});
 
 	it('can be undone', () => {
 		skipWeek(db, me, W0, null, opts);
 		expect(unskipWeek(db, me, W0)).toEqual({ ok: true });
-		expect(getThisWeek(db, me, TODAY).skip).toBeNull();
+		expect(getWeekOf(db, me, TODAY).skip).toBeNull();
 	});
 
 	it('refuses a week that already has a session', () => {
@@ -466,7 +466,7 @@ describe('skipping weeks', () => {
 });
 
 describe('rescheduling weeks', () => {
-	const thisWeek = (userId = me) => getThisWeek(db, userId, TODAY);
+	const thisWeek = (userId = me) => getWeekOf(db, userId, TODAY);
 
 	it('moves one week to another day of that week, with or without a planned topic', () => {
 		expect(rescheduleWeek(db, me, W0, '2026-11-26', opts)).toEqual({ ok: true });
@@ -719,6 +719,6 @@ describe('records are per user', () => {
 		// Their week having a session doesn't block mine.
 		expect(log(TODAY, mine.id).ok).toBe(true);
 		expect(getHistory(db, me).flatMap((m) => m.entries)).toHaveLength(1);
-		expect(getThisWeek(db, OTHER_USER.id, TODAY).session?.topicTitle).toBe('Kindness');
+		expect(getWeekOf(db, OTHER_USER.id, TODAY).session?.topicTitle).toBe('Kindness');
 	});
 });

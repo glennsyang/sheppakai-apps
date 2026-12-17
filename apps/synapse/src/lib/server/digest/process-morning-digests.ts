@@ -1,4 +1,4 @@
-import { getThisWeek } from '#lib/server/family-worship/family-worship.js';
+import { getWeekOf } from '#lib/server/family-worship/family-worship.js';
 
 import { loadDailyAgendaEntriesForDate } from '../daily-agenda';
 import { user } from '../db/schema';
@@ -62,7 +62,7 @@ function tonightsFamilyWorship(
 	userId: string,
 	clock: JobClock
 ): string | null {
-	const week = getThisWeek(db, userId, clock.today);
+	const week = getWeekOf(db, userId, clock.today);
 	if (week.date !== clock.today || week.skip) return null;
 	return week.plannedTopic?.title ?? null;
 }

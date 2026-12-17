@@ -9,7 +9,7 @@ import { apiRescheduleWeekSchema } from '#lib/server/api/schemas/family-worship.
 import { getDb } from '#lib/server/db/index.js';
 import {
 	clearReschedule,
-	getThisWeek,
+	getWeekOf,
 	rescheduleWeek
 } from '#lib/server/family-worship/family-worship.js';
 
@@ -21,7 +21,7 @@ function scheduledDay(
 	userId: string,
 	weekStart: string
 ): ScheduledDay {
-	const { date, rescheduled } = getThisWeek(db, userId, weekStart);
+	const { date, rescheduled } = getWeekOf(db, userId, weekStart);
 	return { weekStart, date, rescheduled };
 }
 

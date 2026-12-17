@@ -1,7 +1,7 @@
 import { BETTER_AUTH_BASE_URL } from '$app/env/private';
 import { eq } from 'drizzle-orm';
 
-import { getThisWeek } from '#lib/server/family-worship/family-worship.js';
+import { getWeekOf } from '#lib/server/family-worship/family-worship.js';
 import { addDaysToDateString } from '#lib/utils/date.js';
 
 import { familyWorshipTopics, user } from '../db/schema';
@@ -83,7 +83,7 @@ export const planningReminderJob: NotificationJob<WeekCandidate> = {
 		if (clock.weekday !== PLANNING_REMINDER_WEEKDAY) return [];
 		if (!hasTimePassed(clock, PLANNING_REMINDER_TIME)) return [];
 		return familyWorshipUsers(db).flatMap((owner) => {
-			const week = getThisWeek(db, owner.id, clock.today);
+			const week = getWeekOf(db, owner.id, clock.today);
 			if (week.plannedTopic || week.session || week.skip) return [];
 			return [
 				{ user: owner, weekStart: week.weekStart, topicTitle: week.suggestion?.title ?? null }
@@ -120,7 +120,7 @@ export const loggingReminderJob: NotificationJob<WeekCandidate> = {
 		if (!hasTimePassed(clock, LOGGING_REMINDER_TIME)) return [];
 		const yesterday = addDaysToDateString(clock.today, -1);
 		return familyWorshipUsers(db).flatMap((owner) => {
-			const week = getThisWeek(db, owner.id, yesterday);
+			const week = getWeekOf(db, owner.id, yesterday);
 			if (week.date !== yesterday || week.session || week.skip) return [];
 			return [
 				{ user: owner, weekStart: week.weekStart, topicTitle: week.plannedTopic?.title ?? null }
