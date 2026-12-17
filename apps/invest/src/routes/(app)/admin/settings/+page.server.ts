@@ -35,6 +35,19 @@ function formValues({ saved, effective }: Pick<AppSettings, 'saved' | 'effective
 	) as AppSettingsForm;
 }
 
+/**
+ * How many Securities are tracked, for the over-cap warning; null when that can't be read, which
+ * only hides the warning, never the settings or a save.
+ */
+function trackedCount(userId: string | undefined): number | null {
+	try {
+		return trackedSecurities().length;
+	} catch (error) {
+		logger.error('Failed to count Tracked securities:', error, { userId });
+		return null;
+	}
+}
+
 export const load: PageServerLoad = async ({ locals }) => {
 	assertAdmin(locals);
 	try {
@@ -45,7 +58,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			apiKeys: settings.apiKeys,
 			updatedAt: settings.updatedAt,
 			updatedBy: settings.updatedBy,
-			trackedCount: trackedSecurities().length
+			trackedCount: trackedCount(locals.user?.id)
 		};
 	} catch (error) {
 		logger.error('Failed to load App settings:', error, { userId: locals.user?.id });
@@ -61,7 +74,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			apiKeys: env.apiKeys,
 			updatedAt: null,
 			updatedBy: null,
-			trackedCount: 0,
+			trackedCount: null,
 			loadError: LOAD_FAILED
 		};
 	}
@@ -81,20 +94,21 @@ export const actions = {
 				form.message = { type: 'error', text: result.reason };
 				return setError(form, 'marketDataProviders._errors', result.reason);
 			}
-			logger.info('App settings saved', { userId: user.id, ...values });
-
-			const { maxTrackedSecurities: cap } = getAppSettings().effective;
-			const tracked = trackedSecurities().length;
-			if (tracked > cap) {
-				return message(form, {
-					type: 'warning',
-					text: `Settings saved. ${overCapWarning(tracked, cap)}`
-				});
-			}
-			return message(form, { type: 'success', text: 'Settings saved.' });
 		} catch (error) {
 			logger.error('Failed to save App settings:', error, { userId: user.id });
 			return message(form, { type: 'error', text: SAVE_FAILED }, { status: 500 });
 		}
+		logger.info('App settings saved', { userId: user.id, ...values });
+
+		// Saved: from here on nothing fails the save, at worst the warning is left out.
+		const cap = values.maxTrackedSecurities ?? envAppSettings().defaults.maxTrackedSecurities;
+		const tracked = trackedCount(user.id);
+		if (tracked !== null && tracked > cap) {
+			return message(form, {
+				type: 'warning',
+				text: `Settings saved. ${overCapWarning(tracked, cap)}`
+			});
+		}
+		return message(form, { type: 'success', text: 'Settings saved.' });
 	})
 } satisfies Actions;

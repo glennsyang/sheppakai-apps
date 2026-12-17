@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ db: undefined as unknown }));
+const logError = vi.hoisted(() => vi.fn<(...args: unknown[]) => void>());
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('$app/env/private', () => ({
 	MARKET_DATA_PROVIDERS: ['fake'],
@@ -9,6 +10,9 @@ vi.mock('$app/env/private', () => ({
 	EODHD_DAILY_CALL_LIMIT: 20,
 	ALPHA_VANTAGE_DAILY_CALL_LIMIT: 25,
 	MAX_TRACKED_SECURITIES: 15
+}));
+vi.mock('#lib/server/logger.js', () => ({
+	logger: { info: vi.fn<() => void>(), error: logError }
 }));
 
 import { appSettingsQueries } from '#lib/server/db/queries/appSettings.js';
@@ -137,17 +141,44 @@ describe('saveAppSettings', () => {
 });
 
 describe('marketDataProviders', () => {
-	it('throws when a saved provider has lost its API key, so the server refuses to start', () => {
+	const ENV_PROVIDERS = [{ name: 'fake', dailyLimit: 20 }];
+
+	beforeEach(() => {
+		// A good read clears the failure an earlier test logged, so each test's is logged afresh.
+		marketDataProviders();
+		logError.mockClear();
+	});
+
+	it('logs and falls back to the env providers when a saved provider has lost its API key', () => {
 		// Saved while ALPHA_VANTAGE_API_KEY was set; it has since been unset.
 		appSettingsQueries.save(
-			{ ...NONE_SAVED, marketDataProviders: ['eodhd', 'alphavantage'] },
+			{ ...NONE_SAVED, marketDataProviders: ['eodhd', 'alphavantage'], eodhdDailyCallLimit: 9 },
 			TEST_USER.id,
 			new Date()
 		);
 
-		expect(() => marketDataProviders()).toThrow(
-			'alphavantage needs ALPHA_VANTAGE_API_KEY, which isn’t set'
+		expect(marketDataProviders()).toEqual(ENV_PROVIDERS);
+		expect(logError).toHaveBeenCalledWith(
+			'Saved App settings not used; using the env Market data providers',
+			expect.objectContaining({
+				message: 'alphavantage needs ALPHA_VANTAGE_API_KEY, which isn’t set'
+			})
 		);
+	});
+
+	it('logs and falls back to the env providers when the settings can’t be read', () => {
+		state.db = undefined;
+
+		expect(marketDataProviders()).toEqual(ENV_PROVIDERS);
+		expect(logError).toHaveBeenCalledOnce();
+	});
+
+	it('logs the same failure once, not on every call', () => {
+		state.db = undefined;
+		marketDataProviders();
+		marketDataProviders();
+
+		expect(logError).toHaveBeenCalledOnce();
 	});
 });
 

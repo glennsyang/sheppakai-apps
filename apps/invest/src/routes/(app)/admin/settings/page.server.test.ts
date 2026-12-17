@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ db: undefined as unknown }));
+const state = vi.hoisted(() => ({ db: undefined as unknown, trackedFails: false }));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('$app/env/private', () => ({
 	ADMIN_USER_IDS: '',
@@ -19,6 +19,17 @@ vi.mock('#lib/server/logger.js', () => ({
 		error: vi.fn<() => void>()
 	}
 }));
+
+vi.mock('#lib/server/tracked-securities.js', async (importOriginal) => {
+	const original = await importOriginal<typeof import('#lib/server/tracked-securities.js')>();
+	return {
+		...original,
+		trackedSecurities: () => {
+			if (state.trackedFails) throw new Error('tracked read failed');
+			return original.trackedSecurities();
+		}
+	};
+});
 
 import { getAppSettings } from '#lib/server/app-settings.js';
 import * as schema from '#lib/server/db/schema/index.js';
@@ -55,6 +66,45 @@ function save(body: FormData, user: Partial<typeof ADMIN> = ADMIN) {
 
 beforeEach(() => {
 	state.db = createTestDb();
+	state.trackedFails = false;
+});
+
+function loadPage() {
+	const url = new URL('https://invest.example.com/admin/settings');
+	const event = {
+		request: new Request(url),
+		url,
+		route: { id: '/(app)/admin/settings' },
+		locals: { user: ADMIN }
+	};
+	return load(event as never) as Promise<Exclude<Awaited<ReturnType<typeof load>>, void>>;
+}
+
+describe('the tracked count can’t be read', () => {
+	it('the load still shows the saved settings, with no tracked count and no load error', async () => {
+		await save(fields({ maxTrackedSecuritiesUseDefault: [], maxTrackedSecurities: '9' }));
+		state.trackedFails = true;
+
+		const data = await loadPage();
+
+		expect(data.loadError).toBeUndefined();
+		expect(data.form.data).toMatchObject({
+			maxTrackedSecuritiesUseDefault: false,
+			maxTrackedSecurities: 9
+		});
+		expect(data.trackedCount).toBeNull();
+	});
+
+	it('a save still saves and says so', async () => {
+		state.trackedFails = true;
+
+		const result = await save(
+			fields({ maxTrackedSecuritiesUseDefault: [], maxTrackedSecurities: '9' })
+		);
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(getAppSettings().saved.maxTrackedSecurities).toBe(9);
+	});
 });
 
 describe('admin settings load', () => {

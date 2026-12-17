@@ -14,6 +14,7 @@ import {
 } from '$app/env/private';
 
 import { perSetting } from '#lib/app-setting-keys.js';
+import { logger } from '#lib/server/logger.js';
 
 import { appSettingsQueries, type SavedAppSettings } from './db/queries/appSettings';
 import {
@@ -96,12 +97,29 @@ export function maxTrackedSecurities(): number {
 	return getAppSettings().effective.maxTrackedSecurities;
 }
 
+// The last reason the saved App settings weren't used, so each is logged once, not on every call.
+let lastFallbackReason: string | undefined;
+
 /**
- * The enabled Market data providers in effect, in order, with their keys and daily limits.
- * Throws when they break a provider rule (a saved provider whose API key has since been unset).
+ * The enabled Market data providers in effect, in order, with their keys and daily limits. When
+ * the saved App settings can't be read, or their providers break a rule (a saved provider whose
+ * API key has since been unset), this logs an error and uses the env values instead, so the
+ * server still starts and Admin → Settings can fix them. Throws only when the env values
+ * themselves break a rule, which stops the server starting (`init`).
  */
 export function marketDataProviders(): ProviderConfig[] {
-	return configFor(getAppSettings().effective);
+	try {
+		const providers = configFor(getAppSettings().effective);
+		lastFallbackReason = undefined;
+		return providers;
+	} catch (err) {
+		const reason = err instanceof Error ? err.message : String(err);
+		if (reason !== lastFallbackReason) {
+			lastFallbackReason = reason;
+			logger.error('Saved App settings not used; using the env Market data providers', err);
+		}
+		return configFor(envDefaults());
+	}
 }
 
 type SaveResult = { ok: true } | { ok: false; reason: string };

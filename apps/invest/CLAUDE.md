@@ -51,8 +51,9 @@ Invest-only variables are in `docs/ENVIRONMENT.md`. `MARKET_DATA_PROVIDERS` list
 providers in order (default `fake`; prod `eodhd,alphavantage`). Each enabled real provider needs its
 API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`), at least one must
 be enabled, and `alphavantage` may not be first; those rules live in `resolveMarketDataConfig`
-(`market-data/config.ts`), run from the `init` hook in `src/hooks.server.ts` over the effective
-values, so a bad combination stops the server starting.
+(`market-data/config.ts`), run from the `init` hook in `src/hooks.server.ts`, so a bad env
+combination stops the server starting. Saved App settings that break a rule (or can't be read) never
+do: `marketDataProviders()` logs an error and uses the env values instead.
 
 **App settings** (glossary): `MARKET_DATA_PROVIDERS`, `EODHD_DAILY_CALL_LIMIT`,
 `ALPHA_VANTAGE_DAILY_CALL_LIMIT` and `MAX_TRACKED_SECURITIES` are only defaults. The single-row

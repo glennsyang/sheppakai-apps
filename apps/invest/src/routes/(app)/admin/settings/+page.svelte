@@ -177,7 +177,7 @@
 			description="Most securities held, watched or alerted on at once, so the Daily update fits in the daily call limits."
 		>
 			{@render numberField('maxTrackedSecurities', 'Cap', data.defaults.maxTrackedSecurities)}
-			{#if data.trackedCount > capAfterSave}
+			{#if data.trackedCount !== null && data.trackedCount > capAfterSave}
 				<FormMessage type="warning" text={overCapWarning(data.trackedCount, capAfterSave)} />
 			{/if}
 		</SettingsSection>
@@ -187,7 +187,8 @@
 		{/if}
 
 		<div>
-			<Button type="submit" disabled={$submitting}>
+			<!-- After a failed load every box shows "Use default": saving would erase what is saved. -->
+			<Button type="submit" disabled={$submitting || Boolean(data.loadError)}>
 				{$submitting ? 'Saving...' : 'Save settings'}
 			</Button>
 		</div>

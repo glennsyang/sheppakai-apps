@@ -48,10 +48,10 @@ export const handle = sequence(
 	})
 );
 
-// The provider rules over the effective App settings (saved, else env, else default), which no
-// single env validator can check (see src/env.ts). Throwing here stops the server starting, with
-// the message in the log: a saved provider whose API key has since been unset is fixed by
-// restoring the secret.
+// The provider rules, which no single env validator can check (see src/env.ts). Saved App settings
+// that break them, or can't be read, are logged and replaced by the env values, so the server
+// still starts and Admin → Settings can fix them; only a bad env combination throws here, which
+// stops the server starting with the message in the log.
 export const init: ServerInit = () => {
 	if (building) return;
 	const providers = marketDataProviders();
