@@ -4,7 +4,7 @@
 	import { superForm } from 'sveltekit-superforms';
 
 	import {
-		type NumberSettingKey,
+		type AppSettingKey,
 		type UseDefaultField,
 		useDefaultField
 	} from '#lib/app-setting-keys.js';
@@ -205,7 +205,11 @@
 	</div>
 {/snippet}
 
-{#snippet numberField(field: NumberSettingKey, label: string, fallback: number)}
+{#snippet numberField(
+	field: Exclude<AppSettingKey, 'marketDataProviders'>,
+	label: string,
+	fallback: number
+)}
 	{@const useDefault = useDefaultField(field)}
 	<div class="flex flex-col gap-2">
 		<Label for="{field}-input">{label}</Label>

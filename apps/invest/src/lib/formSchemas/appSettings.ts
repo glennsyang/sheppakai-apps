@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 import {
+	type AppSettingKey,
 	NUMBER_SETTING_KEYS,
-	type NumberSettingKey,
 	type UseDefaultField,
 	useDefaultField
 } from '#lib/app-setting-keys.js';
@@ -19,16 +19,6 @@ const atLeastOne = z
 	.min(1, WHOLE)
 	.refine((n) => Number.isInteger(n), WHOLE);
 
-/** Each number setting's field and its "Use default" box. */
-const numberFields = Object.fromEntries(
-	NUMBER_SETTING_KEYS.flatMap((key) => [
-		[useDefaultField(key), z.boolean()],
-		[key, atLeastOne.optional()]
-	])
-) as { [K in NumberSettingKey as UseDefaultField<K>]: z.ZodBoolean } & {
-	[K in NumberSettingKey]: z.ZodOptional<typeof atLeastOne>;
-};
-
 /**
  * Admin → Settings (glossary **App settings**). Each setting has a "Use default" box, saved as
  * null (the env value). `marketDataProviders` is the enabled providers in the order to try them;
@@ -41,8 +31,13 @@ export const appSettingsSchema = z
 		marketDataProviders: z
 			.array(z.enum(MARKET_DATA_PROVIDER_NAMES))
 			.refine((names) => new Set(names).size === names.length, 'List each provider once'),
-		...numberFields
-	})
+		eodhdDailyCallLimitUseDefault: z.boolean(),
+		eodhdDailyCallLimit: atLeastOne.optional(),
+		alphaVantageDailyCallLimitUseDefault: z.boolean(),
+		alphaVantageDailyCallLimit: atLeastOne.optional(),
+		maxTrackedSecuritiesUseDefault: z.boolean(),
+		maxTrackedSecurities: atLeastOne.optional()
+	} satisfies Record<AppSettingKey | UseDefaultField, z.ZodType>)
 	.superRefine((data, ctx) => {
 		// The value is needed only when its "Use default" box is off.
 		for (const key of NUMBER_SETTING_KEYS) {
@@ -51,5 +46,3 @@ export const appSettingsSchema = z
 			}
 		}
 	});
-
-export type AppSettingsForm = z.infer<typeof appSettingsSchema>;

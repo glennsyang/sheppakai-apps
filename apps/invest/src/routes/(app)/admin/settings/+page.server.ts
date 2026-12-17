@@ -1,8 +1,8 @@
 import { message, setError, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
-import { APP_SETTING_KEYS, perSetting, useDefaultField } from '#lib/app-setting-keys.js';
-import { type AppSettingsForm, appSettingsSchema } from '#lib/formSchemas/index.js';
+import { useDefaultFields } from '#lib/app-setting-keys.js';
+import { appSettingsSchema } from '#lib/formSchemas/index.js';
 import { adminFormAction } from '#lib/server/actions/admin-guard.js';
 import { assertAdmin } from '#lib/server/actions/auth-guard.js';
 import {
@@ -27,12 +27,7 @@ const SAVE_FAILED = 'Could not save the App settings. Please try again.';
 
 /** The form's starting values: each field's value in effect, "Use default" where nothing is saved. */
 function formValues({ saved, effective }: Pick<AppSettings, 'saved' | 'effective'>) {
-	return Object.fromEntries(
-		APP_SETTING_KEYS.flatMap((key) => [
-			[useDefaultField(key), saved[key] === null],
-			[key, effective[key]]
-		])
-	) as AppSettingsForm;
+	return { ...effective, ...useDefaultFields((key) => saved[key] === null) };
 }
 
 /**
@@ -83,9 +78,26 @@ export const load: PageServerLoad = async ({ locals }) => {
 export const actions = {
 	save: adminFormAction(appSettingsSchema, async (_event, form, user) => {
 		const { data } = form;
-		const values = perSetting<SavedAppSettings>((key) =>
-			data[useDefaultField(key)] ? null : (data[key] ?? null)
-		);
+		const unlessDefault = <V>(useDefault: boolean, value: V | undefined) =>
+			useDefault ? null : (value ?? null);
+		const values: SavedAppSettings = {
+			marketDataProviders: unlessDefault(
+				data.marketDataProvidersUseDefault,
+				data.marketDataProviders
+			),
+			eodhdDailyCallLimit: unlessDefault(
+				data.eodhdDailyCallLimitUseDefault,
+				data.eodhdDailyCallLimit
+			),
+			alphaVantageDailyCallLimit: unlessDefault(
+				data.alphaVantageDailyCallLimitUseDefault,
+				data.alphaVantageDailyCallLimit
+			),
+			maxTrackedSecurities: unlessDefault(
+				data.maxTrackedSecuritiesUseDefault,
+				data.maxTrackedSecurities
+			)
+		};
 
 		try {
 			const result = saveAppSettings(values, user.id);

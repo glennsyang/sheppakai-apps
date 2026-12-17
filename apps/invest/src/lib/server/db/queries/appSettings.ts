@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, getTableColumns } from 'drizzle-orm';
 
 import type { AppSettingKey } from '../../../app-setting-keys';
 import { getDb } from '../index';
@@ -10,12 +10,20 @@ const ROW_ID = 1;
 /** The saved App settings, each null for "use the env value". */
 export type SavedAppSettings = Pick<typeof appSettings.$inferSelect, AppSettingKey>;
 
+// The App settings' own columns: every column but the row's id and its save stamp.
+const {
+	id: _id,
+	updatedAt: _updatedAt,
+	updatedBy: _updatedBy,
+	...settingColumns
+} = getTableColumns(appSettings);
+
 export const appSettingsQueries = {
 	/** The saved row, with the name of the admin who last saved it; `undefined` before any save. */
 	get: () =>
 		getDb()
 			.select({
-				settings: appSettings,
+				settings: settingColumns,
 				updatedAt: appSettings.updatedAt,
 				updatedBy: user.name
 			})

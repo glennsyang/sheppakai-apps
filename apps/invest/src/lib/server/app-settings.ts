@@ -13,7 +13,6 @@ import {
 	MAX_TRACKED_SECURITIES
 } from '$app/env/private';
 
-import { perSetting } from '#lib/app-setting-keys.js';
 import { logger } from '#lib/server/logger.js';
 
 import { appSettingsQueries, type SavedAppSettings } from './db/queries/appSettings';
@@ -35,7 +34,13 @@ export function effectiveAppSettings(
 	saved: SavedAppSettings | undefined,
 	defaults: AppSettingValues
 ): AppSettingValues {
-	return perSetting<AppSettingValues>((key) => saved?.[key] ?? defaults[key]);
+	return {
+		marketDataProviders: saved?.marketDataProviders ?? defaults.marketDataProviders,
+		eodhdDailyCallLimit: saved?.eodhdDailyCallLimit ?? defaults.eodhdDailyCallLimit,
+		alphaVantageDailyCallLimit:
+			saved?.alphaVantageDailyCallLimit ?? defaults.alphaVantageDailyCallLimit,
+		maxTrackedSecurities: saved?.maxTrackedSecurities ?? defaults.maxTrackedSecurities
+	};
 }
 
 /** The env values (each already its built-in default when unset). */
@@ -60,7 +65,12 @@ function configFor(values: AppSettingValues) {
 }
 
 /** Nothing saved: every App setting on "Use default". */
-export const NOTHING_SAVED = perSetting<SavedAppSettings>(() => null);
+export const NOTHING_SAVED: SavedAppSettings = {
+	marketDataProviders: null,
+	eodhdDailyCallLimit: null,
+	alphaVantageDailyCallLimit: null,
+	maxTrackedSecurities: null
+};
 
 /** What needs no database: the env values and which providers have their API key. */
 export function envAppSettings() {
@@ -79,7 +89,7 @@ export function envAppSettings() {
 export function getAppSettings() {
 	const row = appSettingsQueries.get();
 	const { defaults, apiKeys } = envAppSettings();
-	const saved = row ? perSetting<SavedAppSettings>((key) => row.settings[key]) : NOTHING_SAVED;
+	const saved: SavedAppSettings = row?.settings ?? NOTHING_SAVED;
 	return {
 		effective: effectiveAppSettings(saved, defaults),
 		defaults,
