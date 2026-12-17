@@ -12,6 +12,7 @@
 		SpendingBreakdownData
 	} from '#lib';
 	import BudgetAlertRow from '#lib/components/BudgetAlertRow.svelte';
+	import BudgetVsSpentChart from '#lib/components/BudgetVsSpentChart.svelte';
 	import CardGridSkeleton from '#lib/components/CardGridSkeleton.svelte';
 	import CategoryBudgetList from '#lib/components/CategoryBudgetList.svelte';
 	import CategoryExpenseSheet from '#lib/components/CategoryExpenseSheet.svelte';
@@ -37,8 +38,10 @@
 	import { getCategoriesContext } from '#lib/contexts/index.js';
 	import { dashboardSectionsForMode } from '#lib/dashboardSections.js';
 	import { formatCurrency, monthNames, months } from '#lib/utils.js';
+	import { toBudgetVsSpentSeries } from '#lib/utils/budgetVsSpent.js';
 	import { categoryColorMap } from '#lib/utils/categoryColors.js';
 	import {
+		currentMonthKey,
 		getCurrentAppMonthYear,
 		getYearOptions,
 		getYearProgress,
@@ -428,6 +431,10 @@
 		(data.timeRangeData || []).map((d) => ({ month: d.month, net: d.in - d.out }))
 	);
 
+	// Total Spent against Total Budgeted per month (yearly view)
+	const thisMonthKey = currentMonthKey();
+	let budgetVsSpentData = $derived(toBudgetVsSpentSeries(data.timeRangeData ?? [], thisMonthKey));
+
 	// YTD net balance (yearly view)
 	let yearlyStats: Stat[] = $derived.by(() => {
 		const stats: Stat[] = [
@@ -718,6 +725,21 @@
 				<MonthlyNetSavingsCard
 					chartData={data.timeRangeData || []}
 					rangeLabel={categoryChartDescription}
+				/>
+			</div>
+		{/if}
+
+		{#if isSectionVisible('budgetVsSpentChart')}
+			<div class="mb-8">
+				<BudgetVsSpentChart
+					title="Budgeted vs spent"
+					description={categoryChartDescription}
+					chartData={budgetVsSpentData}
+					currentMonthKey={thisMonthKey}
+					compareTo="averageBudget"
+					averageLabel={budgetVsSpentData.length === 12
+						? selectedYear
+						: `Last ${budgetVsSpentData.length} months`}
 				/>
 			</div>
 		{/if}

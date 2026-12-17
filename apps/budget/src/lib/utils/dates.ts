@@ -188,6 +188,22 @@ export function padMonth(month: number | string): string {
 	return month.toString().padStart(2, '0');
 }
 
+/** A month as a `YYYY-MM` key. Keys sort and compare correctly as strings. */
+export function toMonthKey(month: number, year: number): string {
+	return `${year}-${padMonth(month)}`;
+}
+
+/** The first instant of a `YYYY-MM` month, in UTC (how charts place months). */
+export function monthKeyToUtcDate(monthKey: string): Date {
+	const [year, month] = monthKey.split('-').map(Number);
+	return new Date(Date.UTC(year, month - 1, 1));
+}
+
+/** A UTC month start (see `monthKeyToUtcDate`) back to its `YYYY-MM` key. */
+export function utcDateToMonthKey(date: Date): string {
+	return toMonthKey(date.getUTCMonth() + 1, date.getUTCFullYear());
+}
+
 /**
  * Get year/month/day parts of a date as observed in the app time zone
  * (`APP_TIME_ZONE`, default America/Vancouver), regardless of the server or
@@ -225,6 +241,11 @@ export function getCurrentAppMonthYear(date: Date = new Date()): {
 } {
 	const { month, year } = getAppDateParts(date);
 	return { month, year };
+}
+
+/** The current month in the app time zone, as a `YYYY-MM` key. */
+export function currentMonthKey(now: Date = new Date()): string {
+	return getAppTodayDate(now).slice(0, 7);
 }
 
 /** Today's date (YYYY-MM-DD) as observed in the app time zone. */

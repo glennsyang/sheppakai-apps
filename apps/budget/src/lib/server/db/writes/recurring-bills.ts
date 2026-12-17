@@ -4,13 +4,9 @@ import { getDb } from '#lib/server/db/index.js';
 import { recurringBillQueries } from '#lib/server/db/queries/index.js';
 import { billPayment, billPrice, recurringBill } from '#lib/server/db/schema/index.js';
 import { withUpdatedAt } from '#lib/server/db/utils.js';
-import {
-	currentMonthKey,
-	nextMonthKey,
-	periodKey,
-	previousMonthKey
-} from '#lib/server/recurring-bill-history.js';
+import { nextMonthKey, periodKey, previousMonthKey } from '#lib/server/recurring-bill-history.js';
 import type { RecurringBill } from '#lib/types.js';
+import { currentMonthKey } from '#lib/utils/dates.js';
 
 /**
  * The single write path for recurring bills (#240). Every change applies from the current

@@ -9,6 +9,10 @@ vi.mock('$app/env/public', () => ({
 }));
 
 import {
+	currentMonthKey,
+	monthKeyToUtcDate,
+	toMonthKey,
+	utcDateToMonthKey,
 	formatDayHeading,
 	getCurrentAppMonthYear,
 	getAppTodayDate,
@@ -785,5 +789,21 @@ describe('APP_TIME_ZONE', () => {
 		zone.value = 'America/Los_Angeles';
 		expect(getAppTodayDate(instant)).toBe('2026-11-30');
 		expect(getCurrentAppMonthYear(instant)).toEqual({ month: 11, year: 2026 });
+	});
+});
+
+describe('month keys', () => {
+	it('pads the month', () => {
+		expect(toMonthKey(3, 2026)).toBe('2026-03');
+	});
+
+	it('uses the app time zone for the current month', () => {
+		// 2026-12-01 03:00 UTC is still November 30 in the app time zone
+		expect(currentMonthKey(new Date('2026-12-01T03:00:00Z'))).toBe('2026-11');
+	});
+
+	it('turns a month key into its UTC month start and back', () => {
+		expect(monthKeyToUtcDate('2026-01')).toEqual(new Date('2026-01-01T00:00:00Z'));
+		expect(utcDateToMonthKey(new Date('2025-12-01T00:00:00Z'))).toBe('2025-12');
 	});
 });

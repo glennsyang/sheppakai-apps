@@ -112,11 +112,14 @@ Monthly-only fields include:
   (today included), `safeToSpend: { remaining, perDay }`, `budgetLeftPerDay`, and `forecast`
   (month-end projection: `dailyRate`, `discretionaryEnd`, `totalEnd`, `expectedIncome`, `net`,
   `baselineWeeks`; `null` outside the current month).
+- `monthlyInOutData[]` — `{ month, monthKey, in, out }` for up to six months ending at the selected
+  one, skipping future months. `monthKey` is `YYYY-MM`.
 
 Yearly-only fields include:
 
-- `timeRangeData[]` — `{ month, in, out, budgeted }` per chart month. `budgeted` is that month's
-  category budgets plus recurring, matching the monthly `plannedExpensesTotal`.
+- `timeRangeData[]` — `{ month, monthKey, in, out, budgeted }` per chart month. `monthKey` is
+  `YYYY-MM`, so months from the prior year can be told apart. `budgeted` is that month's category
+  budgets plus recurring, matching the monthly `plannedExpensesTotal`.
 - `excludedExpenses[]` — `{ id, date, payee, notes, amount, categoryName }` for every
   excluded-from-budget expense in the calendar year, newest first. They sum to
   `excludedExpensesTotal`.

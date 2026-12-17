@@ -377,6 +377,21 @@ describe('loadYearlyDashboard', () => {
 			]);
 			expect(result.plannedExpensesTotal).toBe(500);
 		});
+
+		it('keys each chart month with its own year', async () => {
+			const result = await loadYearlyDashboard(
+				new URL('https://example.com/dashboard?mode=yearly&year=2026')
+			);
+
+			expect(result.timeRangeData.map((d) => d.monthKey)).toEqual([
+				'2025-09',
+				'2025-10',
+				'2025-11',
+				'2025-12',
+				'2026-01',
+				'2026-02'
+			]);
+		});
 	});
 });
 

@@ -17,6 +17,7 @@ const dashboardSections: DashboardSectionDefinition[] = [
 	{ key: 'allCategories', label: 'All categories', mode: 'monthly' },
 	{ key: 'ytdStats', label: 'Year-to-date figures', mode: 'yearly' },
 	{ key: 'netSavingsTable', label: 'Month by month', mode: 'yearly' },
+	{ key: 'budgetVsSpentChart', label: 'Budgeted vs spent chart', mode: 'yearly' },
 	{ key: 'trendCharts', label: 'Surplus by month chart', mode: 'yearly' },
 	{ key: 'spentByCategory', label: 'Spent by category', mode: 'yearly' },
 	{ key: 'goalsStrip', label: 'Savings goals strip', mode: 'both' }

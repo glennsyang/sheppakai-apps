@@ -36,6 +36,15 @@ _Avoid_: Tax, HST, VAT
 
 _Avoid_: Limit, allowance, envelope
 
+**Total Budgeted**: Every budget for one month added together, plus that month's recurring bills.
+
+_Avoid_: Planned, total budget, plan
+
+**Total Spent**: One month's expenses, not counting excluded ones, plus that month's recurring
+bills. Recurring bills count whether or not a bill payment was recorded.
+
+_Avoid_: Outflow, out, total expenses
+
 **Preset**: How a budget's amount was chosen: last month's spending, last month's budget, the
 monthly average over the 12 months before, or a custom amount.
 

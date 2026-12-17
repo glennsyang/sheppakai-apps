@@ -26,21 +26,21 @@ import { computeSpendingSpikes } from '#lib/server/insights/spending-spikes.js';
 import {
 	recurringBillsForMonth,
 	recurringBillsTotalForMonth,
-	toMonthKey,
 	upcomingBills
 } from '#lib/server/recurring-bill-history.js';
 import { goalsWithProgress as loadGoalsWithProgress } from '#lib/server/savings/goals.js';
 import { monthNames } from '#lib/utils.js';
 import {
 	filterByDateRange,
+	getAppTodayDate,
 	getCalendarYearMonthsRange,
 	getMonthDateRange,
 	getMonthProgress,
 	getMonthRangeFromUrl,
-	getAppTodayDate,
 	getPreviousMonthsRange,
 	getYearDateRange,
-	parseYearParam
+	parseYearParam,
+	toMonthKey
 } from '#lib/utils/dates.js';
 
 function groupExcludedByCategory(excludedExpenses: Expense[]): ExcludedSpendCategory[] {
@@ -203,6 +203,7 @@ export async function loadMonthlyDashboard(url: URL) {
 
 			monthlyInOutData.push({
 				month: monthNames[targetMonth - 1],
+				monthKey: toMonthKey(targetMonth, targetYear),
 				in: monthInc.reduce((acc, inc) => acc + inc.amount, 0),
 				out:
 					monthTx.reduce((acc, t) => acc + t.amount, 0) +
@@ -369,6 +370,7 @@ export async function loadYearlyDashboard(url: URL) {
 
 			timeRangeData.push({
 				month: monthNames[range.month - 1],
+				monthKey: toMonthKey(range.month, range.year),
 				in: monthInc.reduce((acc, inc) => acc + inc.amount, 0),
 				out: monthTx.reduce((acc, t) => acc + t.amount, 0) + monthRecurringBills,
 				budgeted: monthBudgeted + monthRecurringBills

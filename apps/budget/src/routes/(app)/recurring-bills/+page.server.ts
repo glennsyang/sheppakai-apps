@@ -19,8 +19,7 @@ import {
 	updateRecurringBill
 } from '#lib/server/db/writes/recurring-bills.js';
 import { logger } from '#lib/server/logger.js';
-import { currentMonthKey, toMonthKey } from '#lib/server/recurring-bill-history.js';
-import { getMonthYearFromUrl } from '#lib/utils/dates.js';
+import { currentMonthKey, getMonthYearFromUrl, toMonthKey } from '#lib/utils/dates.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
