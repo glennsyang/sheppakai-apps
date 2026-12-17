@@ -1,8 +1,9 @@
 // The glossary **App settings**: the Market data providers and their order, each provider's daily
 // call limit, the Tracked securities cap and the Daily update time. Each is read here, never from
 // `$app/env/private`: the value saved on Admin → Settings, else the env variable, else that
-// variable's built-in default (`src/env.ts`); the Daily update time has no env variable, only 8 pm. Everything that needs one of them calls `getAppSettings()` or a helper
-// below, so a save takes effect on the next read without a restart.
+// variable's built-in default (`src/env.ts`); the Daily update time has no env variable, only 8 pm.
+// Everything that needs one of them calls `getAppSettings()` or a helper below, so a save takes
+// effect on the next read without a restart.
 
 import {
 	ALPHA_VANTAGE_API_KEY,

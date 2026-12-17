@@ -6,7 +6,11 @@ import {
 	type UseDefaultField,
 	useDefaultField
 } from '#lib/app-setting-keys.js';
-import { EARLIEST_DAILY_UPDATE_HOUR, formatHour } from '#lib/daily-update-time.js';
+import {
+	EARLIEST_DAILY_UPDATE_HOUR,
+	formatHour,
+	LATEST_DAILY_UPDATE_HOUR
+} from '#lib/daily-update-time.js';
 import { MARKET_DATA_PROVIDER_NAMES } from '#lib/market-data-providers.js';
 
 const WHOLE = 'Enter a whole number of at least 1';
@@ -26,7 +30,7 @@ const HOUR = `Choose ${formatHour(EARLIEST_DAILY_UPDATE_HOUR)} or later: todayâ€
 const dailyUpdateHour = z
 	.number({ error: HOUR })
 	.min(EARLIEST_DAILY_UPDATE_HOUR, HOUR)
-	.max(23, HOUR)
+	.max(LATEST_DAILY_UPDATE_HOUR, HOUR)
 	.refine((n) => Number.isInteger(n), HOUR);
 
 /**

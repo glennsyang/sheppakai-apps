@@ -70,7 +70,7 @@ All four apps are on SDK v11 (one version, pinned in the `pnpm-workspace.yaml` c
 
 `createCronHandler` (`packages/shared/src/cron.ts`) takes an optional `monitor` (`slug`, `schedule`,
 `checkinMargin`, `maxRuntime`). When set, the job runs inside `Sentry.withMonitor`, which upserts the
-monitor and sends `in_progress` → `ok` / `error` check-ins (timezone `Etc/UTC`). Sentry then alerts on
+monitor and sends `in_progress` → `ok` / `error` check-ins (timezone `Etc/UTC`, unless a `plan` gives one). Sentry then alerts on
 **missed** and **failed** runs.
 
 An optional `plan` decides per call, before the job runs: `{ skip: true, result }` answers a 200 with

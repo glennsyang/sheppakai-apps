@@ -134,7 +134,7 @@ export const actions = {
 		// Saved: from here on nothing fails the save, at worst a note is left out.
 		const defaults = envAppSettings().defaults;
 		const hourAfter = values.dailyUpdateHour ?? defaults.dailyUpdateHour;
-		const tomorrow =
+		const tomorrowNote =
 			hourAfter !== hourBefore && ranToday(user.id)
 				? ' Today’s Daily update has already run, so the new time takes effect tomorrow.'
 				: '';
@@ -143,9 +143,9 @@ export const actions = {
 		if (tracked !== null && tracked > cap) {
 			return message(form, {
 				type: 'warning',
-				text: `Settings saved.${tomorrow} ${overCapWarning(tracked, cap)}`
+				text: `Settings saved.${tomorrowNote} ${overCapWarning(tracked, cap)}`
 			});
 		}
-		return message(form, { type: 'success', text: `Settings saved.${tomorrow}` });
+		return message(form, { type: 'success', text: `Settings saved.${tomorrowNote}` });
 	})
 } satisfies Actions;

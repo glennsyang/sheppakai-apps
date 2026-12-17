@@ -58,12 +58,14 @@ do: `marketDataProviders()` logs an error and uses the env values instead.
 **App settings** (glossary): `MARKET_DATA_PROVIDERS`, `EODHD_DAILY_CALL_LIMIT`,
 `ALPHA_VANTAGE_DAILY_CALL_LIMIT` and `MAX_TRACKED_SECURITIES` are only defaults. The single-row
 `app_settings` table (migration 0015, one nullable column each, plus `updated_at` / `updated_by`)
-overrides them; null means "use the env value". Never import those four from `$app/env/private`:
-read them through `src/lib/server/app-settings.ts` (`getAppSettings()`, `maxTrackedSecurities()`,
-`marketDataProviders()`). Admin → Settings (`/admin/settings`, superforms, admin-only) saves them
-with `saveAppSettings`, which refuses (nothing saved) when the providers break a rule, the message
-shown on the providers field. A cap below the tracked count saves with a `warning`; nothing is
-removed. `getMarketData()` rebuilds the seam when the effective providers or limits change.
+overrides them; null means "use the env value". The table also holds `daily_update_hour` (migration
+0016), the Daily update time, which has no env variable: null means 8 pm. Never import those four
+from `$app/env/private`: read them through `src/lib/server/app-settings.ts` (`getAppSettings()`,
+`maxTrackedSecurities()`, `marketDataProviders()`, `dailyUpdateHour()`). Admin → Settings
+(`/admin/settings`, superforms, admin-only) saves them with `saveAppSettings`, which refuses
+(nothing saved) when the providers break a rule, the message shown on the providers field. A cap
+below the tracked count saves with a `warning`; nothing is removed. `getMarketData()` rebuilds the
+seam when the effective providers or limits change.
 
 ---
 
@@ -121,7 +123,10 @@ removed. `getMarketData()` rebuilds the seam when the effective providers or lim
   runs at once and counts as that day's run. The gating is the pure `dailyUpdateDue`
   (`src/lib/daily-update-time.ts`), which reads zones through `Intl`, never a fixed offset. Each
   check-in sends the monitor schedule `0 <hour> * * *` with `timezone: APP_TIME_ZONE`, so a changed
-  time reaches Sentry by upsert.
+  time reaches Sentry by upsert. Known effects: a run that fails still counts as the day's run (its
+  row is recorded), so the next hourly trigger doesn't retry it; tomorrow's run catches up. A forced
+  run, or a time changed after the last run, can leave Sentry expecting a check-in at the old hour:
+  one possible missed alert.
 - Order: USD/CAD, on Sundays (UTC) each Tracked security's splits, then their closes. Splits come
   first because only the first provider serves them, so its day goes to them and the closes can fall
   through to the next provider. Each series goes from its newest stored date (inclusive) to today

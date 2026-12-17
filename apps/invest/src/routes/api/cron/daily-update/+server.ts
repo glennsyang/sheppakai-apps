@@ -1,6 +1,7 @@
 import { CRON_SECRET } from '$app/env/private';
 import { createCronHandler } from '@sheppakai/shared/cron';
 
+import { DEFAULT_DAILY_UPDATE_HOUR, dailyUpdateCron } from '#lib/daily-update-time.js';
 import { planDailyUpdate } from '#lib/server/daily-update-time.js';
 import { runDailyUpdate } from '#lib/server/daily-update.js';
 import { logger } from '#lib/server/logger.js';
@@ -10,7 +11,7 @@ import { alertNotifier } from '#lib/server/notifications/index.js';
 import type { RequestHandler } from './$types';
 
 /** Whether the body is `{ "force": true }` (a manual workflow run); anything else isn't forced. */
-async function forced(request: Request): Promise<boolean> {
+async function isForced(request: Request): Promise<boolean> {
 	try {
 		const body: unknown = await request.json();
 		return typeof body === 'object' && body !== null && 'force' in body && body.force === true;
@@ -29,12 +30,12 @@ async function forced(request: Request): Promise<boolean> {
 export const POST: RequestHandler = createCronHandler({
 	secret: CRON_SECRET,
 	name: 'daily update',
-	plan: async (request) => planDailyUpdate({ force: await forced(request) }),
+	plan: async (request) => planDailyUpdate({ force: await isForced(request) }),
 	run: () => runDailyUpdate({ marketData: getMarketData(), notifier: alertNotifier() }),
 	monitor: {
 		slug: 'invest-daily-update',
-		// Overridden per run by the plan: the saved hour, in APP_TIME_ZONE.
-		schedule: '0 20 * * *',
+		// Unused: every run's plan gives the saved hour's schedule, in APP_TIME_ZONE.
+		schedule: dailyUpdateCron(DEFAULT_DAILY_UPDATE_HOUR),
 		checkinMargin: 30,
 		// One provider call at a time, each timing out at 15 s, for at most ~20 calls.
 		maxRuntime: 10

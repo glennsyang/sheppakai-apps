@@ -64,7 +64,7 @@ export type CronMonitor = {
 	/** Sentry monitor slug, e.g. `<app>-<job>`. */
 	slug: string;
 	/**
-	 * Crontab in UTC. Must match the `cron:` line in the app's `.github/workflows/*-cron.yml`,
+	 * Crontab in UTC (or in a `plan`'s time zone). Must match the `cron:` line in the app's `.github/workflows/*-cron.yml`,
 	 * unless a `plan` gives each call its own schedule.
 	 */
 	schedule: string;

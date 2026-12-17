@@ -8,9 +8,12 @@ export const DEFAULT_DAILY_UPDATE_HOUR = 20;
 /** 6 pm: no earlier, so today's closes have been posted (two hours after the US close). */
 export const EARLIEST_DAILY_UPDATE_HOUR = 18;
 
+/** 11 pm: the latest, so the run stays on the day whose closes it fetches. */
+export const LATEST_DAILY_UPDATE_HOUR = 23;
+
 /** The hours an admin can pick, earliest first. */
 export const DAILY_UPDATE_HOURS = Array.from(
-	{ length: 24 - EARLIEST_DAILY_UPDATE_HOUR },
+	{ length: LATEST_DAILY_UPDATE_HOUR - EARLIEST_DAILY_UPDATE_HOUR + 1 },
 	(_, i) => EARLIEST_DAILY_UPDATE_HOUR + i
 );
 
