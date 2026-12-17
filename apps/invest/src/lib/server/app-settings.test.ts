@@ -1,0 +1,183 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
+vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
+vi.mock('$app/env/private', () => ({
+	MARKET_DATA_PROVIDERS: ['fake'],
+	EODHD_API_KEY: 'eodhd-key',
+	ALPHA_VANTAGE_API_KEY: undefined,
+	EODHD_DAILY_CALL_LIMIT: 20,
+	ALPHA_VANTAGE_DAILY_CALL_LIMIT: 25,
+	MAX_TRACKED_SECURITIES: 15
+}));
+
+import { appSettingsQueries } from '#lib/server/db/queries/appSettings.js';
+import * as schema from '#lib/server/db/schema/index.js';
+import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
+import { writeWatch } from '#lib/server/watchlist.js';
+
+import {
+	getAppSettings,
+	effectiveAppSettings,
+	marketDataProviders,
+	maxTrackedSecurities,
+	saveAppSettings
+} from './app-settings';
+
+const NONE_SAVED = {
+	marketDataProviders: null,
+	eodhdDailyCallLimit: null,
+	alphaVantageDailyCallLimit: null,
+	maxTrackedSecurities: null
+};
+
+const ENV = {
+	marketDataProviders: ['fake' as const],
+	eodhdDailyCallLimit: 20,
+	alphaVantageDailyCallLimit: 25,
+	maxTrackedSecurities: 15
+};
+
+beforeEach(() => {
+	state.db = createTestDb();
+});
+
+describe('effectiveAppSettings', () => {
+	it('uses the env values when nothing is saved', () => {
+		expect(effectiveAppSettings(undefined, ENV)).toEqual(ENV);
+		expect(effectiveAppSettings(NONE_SAVED, ENV)).toEqual(ENV);
+	});
+
+	it('uses each saved value over the env one, field by field', () => {
+		expect(
+			effectiveAppSettings(
+				{ ...NONE_SAVED, marketDataProviders: ['eodhd', 'fake'], maxTrackedSecurities: 8 },
+				ENV
+			)
+		).toEqual({
+			marketDataProviders: ['eodhd', 'fake'],
+			eodhdDailyCallLimit: 20,
+			alphaVantageDailyCallLimit: 25,
+			maxTrackedSecurities: 8
+		});
+	});
+});
+
+describe('getAppSettings', () => {
+	it('with no App settings row, every value is the env one and nothing is saved', () => {
+		expect(getAppSettings()).toEqual({
+			effective: ENV,
+			defaults: ENV,
+			saved: NONE_SAVED,
+			apiKeys: { fake: true, eodhd: true, alphavantage: false },
+			updatedAt: null,
+			updatedBy: null
+		});
+		expect(maxTrackedSecurities()).toBe(15);
+		expect(marketDataProviders()).toEqual([{ name: 'fake', dailyLimit: 20 }]);
+	});
+});
+
+describe('saveAppSettings', () => {
+	const NOW = new Date('2026-12-16T12:00:00Z');
+
+	it('saves the values, and who saved them when, and every reader then uses them', () => {
+		const result = saveAppSettings(
+			{
+				marketDataProviders: ['eodhd', 'fake'],
+				eodhdDailyCallLimit: 100,
+				alphaVantageDailyCallLimit: null,
+				maxTrackedSecurities: 12
+			},
+			TEST_USER.id,
+			NOW
+		);
+
+		expect(result).toEqual({ ok: true });
+		expect(getAppSettings()).toMatchObject({
+			effective: {
+				marketDataProviders: ['eodhd', 'fake'],
+				eodhdDailyCallLimit: 100,
+				alphaVantageDailyCallLimit: 25,
+				maxTrackedSecurities: 12
+			},
+			saved: { alphaVantageDailyCallLimit: null, maxTrackedSecurities: 12 },
+			updatedAt: NOW,
+			updatedBy: TEST_USER.name
+		});
+		expect(maxTrackedSecurities()).toBe(12);
+		expect(marketDataProviders()).toEqual([
+			{ name: 'eodhd', apiKey: 'eodhd-key', dailyLimit: 100 },
+			{ name: 'fake', dailyLimit: 20 }
+		]);
+	});
+
+	it('"Use default" saves null, so the env value is in effect again', () => {
+		saveAppSettings({ ...NONE_SAVED, maxTrackedSecurities: 8 }, TEST_USER.id, NOW);
+		saveAppSettings(NONE_SAVED, TEST_USER.id, NOW);
+
+		expect(getAppSettings().saved).toEqual(NONE_SAVED);
+		expect(maxTrackedSecurities()).toBe(15);
+	});
+
+	it.each([
+		[[], 'Enable at least one market data provider'],
+		[['alphavantage', 'eodhd'], 'alphavantage can’t be the first market data provider'],
+		[['eodhd', 'alphavantage'], 'alphavantage needs ALPHA_VANTAGE_API_KEY, which isn’t set']
+	] as const)('refuses providers %j and saves nothing', (providers, reason) => {
+		const result = saveAppSettings(
+			{ ...NONE_SAVED, marketDataProviders: [...providers], maxTrackedSecurities: 3 },
+			TEST_USER.id,
+			NOW
+		);
+
+		expect(result).toEqual({ ok: false, reason: expect.stringContaining(reason) });
+		expect(getAppSettings().saved).toEqual(NONE_SAVED);
+	});
+});
+
+describe('marketDataProviders', () => {
+	it('throws when a saved provider has lost its API key, so the server refuses to start', () => {
+		// Saved while ALPHA_VANTAGE_API_KEY was set; it has since been unset.
+		appSettingsQueries.save(
+			{ ...NONE_SAVED, marketDataProviders: ['eodhd', 'alphavantage'] },
+			TEST_USER.id,
+			new Date()
+		);
+
+		expect(() => marketDataProviders()).toThrow(
+			'alphavantage needs ALPHA_VANTAGE_API_KEY, which isn’t set'
+		);
+	});
+});
+
+describe('a Tracked securities cap lowered below the tracked count', () => {
+	const watch = (securityId: string) =>
+		writeWatch(
+			TEST_USER.id,
+			{ kind: 'create', values: { securityId, targetPrice: '', note: '', alsoAlert: false } },
+			{ maxTracked: maxTrackedSecurities(), today: '2026-12-16' }
+		);
+
+	it('refuses a new tracked security and keeps the ones already tracked', () => {
+		const db = state.db as ReturnType<typeof createTestDb>;
+		db.insert(schema.security)
+			.values(
+				['A', 'B', 'C', 'D'].map((ticker) => ({
+					id: `sec-${ticker}`,
+					ticker,
+					market: 'TSX' as const,
+					name: ticker,
+					type: 'stock' as const,
+					currency: 'CAD' as const
+				}))
+			)
+			.run();
+		for (const id of ['sec-A', 'sec-B', 'sec-C']) expect(watch(id)).toMatchObject({ ok: true });
+
+		saveAppSettings({ ...NONE_SAVED, maxTrackedSecurities: 2 }, TEST_USER.id);
+
+		expect(watch('sec-D')).toMatchObject({ ok: false, status: 409 });
+		expect(db.select().from(schema.watchlistEntry).all()).toHaveLength(3);
+	});
+});

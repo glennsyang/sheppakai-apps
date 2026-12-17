@@ -1,0 +1,224 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
+vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
+vi.mock('$app/env/private', () => ({
+	ADMIN_USER_IDS: '',
+	MARKET_DATA_PROVIDERS: ['fake'],
+	EODHD_API_KEY: 'eodhd-key',
+	ALPHA_VANTAGE_API_KEY: undefined,
+	EODHD_DAILY_CALL_LIMIT: 20,
+	ALPHA_VANTAGE_DAILY_CALL_LIMIT: 25,
+	MAX_TRACKED_SECURITIES: 15
+}));
+vi.mock('#lib/server/logger.js', () => ({
+	logger: {
+		debug: vi.fn<() => void>(),
+		info: vi.fn<() => void>(),
+		warn: vi.fn<() => void>(),
+		error: vi.fn<() => void>()
+	}
+}));
+
+import { getAppSettings } from '#lib/server/app-settings.js';
+import * as schema from '#lib/server/db/schema/index.js';
+import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
+import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
+
+import { actions, load } from './+page.server';
+
+type TestDb = ReturnType<typeof createTestDb>;
+
+const ADMIN = { ...TEST_USER, role: 'admin' };
+
+/** Every setting on "Use default", with `overrides` on top. */
+function fields(overrides: Record<string, string | string[]> = {}): FormData {
+	const values: Record<string, string | string[]> = {
+		providersUseDefault: 'on',
+		eodhdUseDefault: 'on',
+		alphaVantageUseDefault: 'on',
+		maxTrackedUseDefault: 'on',
+		...overrides
+	};
+	const body = new FormData();
+	for (const [key, value] of Object.entries(values)) {
+		for (const v of [value].flat()) body.append(key, v);
+	}
+	return body;
+}
+
+function save(body: FormData, user: Partial<typeof ADMIN> = ADMIN) {
+	const event = actionEvent('/admin/settings', 'save', {}, { user });
+	event.request = new Request(event.url, { method: 'POST', body });
+	return runAction(actions.save, event);
+}
+
+beforeEach(() => {
+	state.db = createTestDb();
+});
+
+describe('admin settings load', () => {
+	it('shows the env values in effect, and every setting on "Use default", with nothing saved', async () => {
+		const url = new URL('https://invest.example.com/admin/settings');
+		const event = {
+			request: new Request(url),
+			url,
+			route: { id: '/(app)/admin/settings' },
+			locals: { user: ADMIN }
+		};
+		const data = (await load(event as never)) as Exclude<Awaited<ReturnType<typeof load>>, void>;
+
+		expect(data.form.data).toMatchObject({
+			providersUseDefault: true,
+			marketDataProviders: ['fake'],
+			maxTrackedUseDefault: true,
+			maxTrackedSecurities: 15
+		});
+		expect(data.defaults.eodhdDailyCallLimit).toBe(20);
+		expect(data.apiKeys).toEqual({ fake: true, eodhd: true, alphavantage: false });
+		expect(data.trackedCount).toBe(0);
+	});
+});
+
+describe('admin settings load failure', () => {
+	it('shows the env defaults with a load error when the settings can’t be read', async () => {
+		state.db = undefined;
+		const url = new URL('https://invest.example.com/admin/settings');
+		const event = {
+			request: new Request(url),
+			url,
+			route: { id: '/(app)/admin/settings' },
+			locals: { user: ADMIN }
+		};
+
+		const data = (await load(event as never)) as Exclude<Awaited<ReturnType<typeof load>>, void>;
+
+		expect(data.loadError).toBeDefined();
+		expect(data.form.data).toMatchObject({ maxTrackedUseDefault: true, maxTrackedSecurities: 15 });
+	});
+});
+
+describe('admin settings save', () => {
+	it('is admin-only', async () => {
+		const result = await save(fields({ maxTrackedUseDefault: [], maxTrackedSecurities: '9' }), {
+			...ADMIN,
+			role: 'user'
+		});
+
+		expect(result).toMatchObject({ status: 403 });
+		expect(getAppSettings().saved.maxTrackedSecurities).toBeNull();
+	});
+
+	it('saves each setting, and "Use default" as null', async () => {
+		const body = fields({
+			providersUseDefault: [],
+			marketDataProviders: ['eodhd', 'fake'],
+			eodhdUseDefault: [],
+			eodhdDailyCallLimit: '100',
+			maxTrackedUseDefault: [],
+			maxTrackedSecurities: '12'
+		});
+		body.delete('providersUseDefault');
+		body.delete('eodhdUseDefault');
+		body.delete('maxTrackedUseDefault');
+
+		const result = await save(body);
+
+		expect(result).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(getAppSettings().saved).toEqual({
+			marketDataProviders: ['eodhd', 'fake'],
+			eodhdDailyCallLimit: 100,
+			alphaVantageDailyCallLimit: null,
+			maxTrackedSecurities: 12
+		});
+	});
+
+	it.each([
+		[[], 'Enable at least one market data provider'],
+		[['alphavantage', 'fake'], 'alphavantage can’t be the first market data provider'],
+		[['eodhd', 'alphavantage'], 'alphavantage needs ALPHA_VANTAGE_API_KEY']
+	])('refuses providers %j with a field message and saves nothing', async (providers, reason) => {
+		const body = fields({ marketDataProviders: providers });
+		body.delete('providersUseDefault');
+
+		const result = await save(body);
+
+		expect(result).toMatchObject({ status: 400 });
+		expect(result.data?.form.message).toEqual({
+			type: 'error',
+			text: expect.stringContaining(reason)
+		});
+		expect(result.data?.form.errors.marketDataProviders).toEqual(
+			expect.objectContaining({ _errors: [expect.stringContaining(reason)] })
+		);
+		expect(getAppSettings().saved.marketDataProviders).toBeNull();
+	});
+
+	it.each([
+		['maxTrackedSecurities', 'maxTrackedUseDefault'],
+		['eodhdDailyCallLimit', 'eodhdUseDefault'],
+		['alphaVantageDailyCallLimit', 'alphaVantageUseDefault']
+	] as const)('refuses %s of 0, 2.5 or blank and saves nothing', async (field, useDefault) => {
+		for (const value of ['0', '2.5', '']) {
+			const body = fields({ [field]: value });
+			body.delete(useDefault);
+
+			const result = await save(body);
+
+			expect(result).toMatchObject({ status: 400 });
+			expect(result.data?.form.errors[field]).toBeDefined();
+			expect(getAppSettings().saved[field]).toBeNull();
+		}
+	});
+
+	it('answers a failed save with an error message', async () => {
+		state.db = undefined;
+		const body = fields({ maxTrackedSecurities: '9' });
+		body.delete('maxTrackedUseDefault');
+
+		const result = await save(body);
+
+		expect(result).toMatchObject({ status: 500, data: { form: { message: { type: 'error' } } } });
+	});
+
+	it('saves a cap below the tracked count with a warning', async () => {
+		const db = state.db as TestDb;
+		db.insert(schema.security)
+			.values(
+				['A', 'B', 'C'].map((ticker) => ({
+					id: `sec-${ticker}`,
+					ticker,
+					market: 'TSX' as const,
+					name: ticker,
+					type: 'stock' as const,
+					currency: 'CAD' as const
+				}))
+			)
+			.run();
+		db.insert(schema.watchlistEntry)
+			.values(
+				['A', 'B', 'C'].map((ticker) => ({
+					userId: TEST_USER.id,
+					securityId: `sec-${ticker}`,
+					addedDate: '2026-12-01'
+				}))
+			)
+			.run();
+		const body = fields({ maxTrackedSecurities: '2' });
+		body.delete('maxTrackedUseDefault');
+
+		const result = await save(body);
+
+		expect(result).toMatchObject({
+			form: {
+				message: {
+					type: 'warning',
+					text: expect.stringContaining(
+						'3 tracked now; new ones will be refused until you’re under 2'
+					)
+				}
+			}
+		});
+		expect(getAppSettings().saved.maxTrackedSecurities).toBe(2);
+	});
+});

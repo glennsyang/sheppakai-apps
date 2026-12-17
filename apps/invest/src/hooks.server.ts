@@ -1,11 +1,4 @@
 import { building, dev } from '$app/env';
-import {
-	ALPHA_VANTAGE_API_KEY,
-	ALPHA_VANTAGE_DAILY_CALL_LIMIT,
-	EODHD_API_KEY,
-	EODHD_DAILY_CALL_LIMIT,
-	MARKET_DATA_PROVIDERS
-} from '$app/env/private';
 import { SENTRY_DSN } from '$app/env/public';
 import * as Sentry from '@sentry/sveltekit';
 import { createHandleError, createServerHandle } from '@sheppakai/shared/server-handle';
@@ -16,9 +9,9 @@ import {
 	scrubSensitivePathsFromSpan,
 	sentryDataCollection
 } from '#lib/sentry-data-collection.js';
+import { marketDataProviders } from '#lib/server/app-settings.js';
 import { allowedEmails, auth } from '#lib/server/auth.js';
 import { logger } from '#lib/server/logger.js';
-import { resolveMarketDataConfig } from '#lib/server/market-data/config.js';
 
 Sentry.init({
 	dsn: SENTRY_DSN,
@@ -55,17 +48,13 @@ export const handle = sequence(
 	})
 );
 
-// Env checks that span two variables (see src/env.ts). Throwing here stops the server
-// starting, with the message in the log.
+// The provider rules over the effective App settings (saved, else env, else default), which no
+// single env validator can check (see src/env.ts). Throwing here stops the server starting, with
+// the message in the log: a saved provider whose API key has since been unset is fixed by
+// restoring the secret.
 export const init: ServerInit = () => {
 	if (building) return;
-	const providers = resolveMarketDataConfig({
-		MARKET_DATA_PROVIDERS,
-		EODHD_API_KEY,
-		EODHD_DAILY_CALL_LIMIT,
-		ALPHA_VANTAGE_API_KEY,
-		ALPHA_VANTAGE_DAILY_CALL_LIMIT
-	});
+	const providers = marketDataProviders();
 	logger.info('Market data providers', { providers: providers.map((provider) => provider.name) });
 };
 

@@ -42,10 +42,11 @@ function providerList(value: string | undefined) {
 	});
 }
 
-// `EODHD_API_KEY` / `ALPHA_VANTAGE_API_KEY` are required only when `MARKET_DATA_PROVIDERS` includes
-// their provider, and alphavantage may not be first. Each validator here sees only its own value, so
-// those rules run at startup in `src/hooks.server.ts` (`init`), through
-// `resolveMarketDataConfig` in `#lib/server/market-data/config.ts`.
+// MARKET_DATA_PROVIDERS, the two daily call limits and MAX_TRACKED_SECURITIES are defaults for the
+// App settings (`#lib/server/app-settings.ts`), which a saved value overrides. An API key is required
+// only when the providers in effect include its provider, and alphavantage may not be first. Each
+// validator here sees only its own value, so those rules run at startup in `src/hooks.server.ts`
+// (`init`), through `resolveMarketDataConfig` in `#lib/server/market-data/config.ts`.
 export const variables = defineEnvVars({
 	// DATABASE_URL, BETTER_AUTH_*, BREVO_*, ADMIN_USER_IDS, ALLOWED_EMAILS, AUTH_ALERTS_URL,
 	// NODE_ENV, LOG_LEVEL and APP_TIME_ZONE, with the build-time placeholder guards.
@@ -54,6 +55,7 @@ export const variables = defineEnvVars({
 	...cronSecretEnvVar(building),
 	MARKET_DATA_PROVIDERS: {
 		description:
+			'Default for the Market data providers App setting (Admin → Settings overrides it). ' +
 			'Market data providers for prices, USD/CAD, splits and search, comma-separated in the ' +
 			'order to try them (splits and Backfills ask only the first): fake (canned data, no ' +
 			'network), eodhd and alphavantage (never first). Defaults to fake.',
@@ -61,7 +63,7 @@ export const variables = defineEnvVars({
 	},
 	EODHD_API_KEY: {
 		description:
-			'EODHD API key. Required when MARKET_DATA_PROVIDERS includes eodhd, ignored otherwise.',
+			'EODHD API key. Required when the providers in effect include eodhd, ignored otherwise.',
 		schema: z
 			.string()
 			.optional()
@@ -69,7 +71,7 @@ export const variables = defineEnvVars({
 	},
 	ALPHA_VANTAGE_API_KEY: {
 		description:
-			'Alpha Vantage API key. Required when MARKET_DATA_PROVIDERS includes alphavantage, ' +
+			'Alpha Vantage API key. Required when the providers in effect include alphavantage, ' +
 			'ignored otherwise.',
 		schema: z
 			.string()
@@ -89,19 +91,19 @@ export const variables = defineEnvVars({
 	},
 	EODHD_DAILY_CALL_LIMIT: {
 		description:
-			'EODHD calls the app allows itself per UTC day (search and Daily update together). ' +
+			'Default for the EODHD daily call limit App setting: EODHD calls the app allows itself per UTC day (search and Daily update together). ' +
 			'Defaults to 20, the EODHD free plan.',
 		schema: positiveInt('EODHD_DAILY_CALL_LIMIT', 20)
 	},
 	ALPHA_VANTAGE_DAILY_CALL_LIMIT: {
 		description:
-			'Alpha Vantage calls the app allows itself per UTC day (search and Daily update ' +
+			'Default for the Alpha Vantage daily call limit App setting: Alpha Vantage calls the app allows itself per UTC day (search and Daily update ' +
 			'together). Defaults to 25, the Alpha Vantage free plan.',
 		schema: positiveInt('ALPHA_VANTAGE_DAILY_CALL_LIMIT', 25)
 	},
 	MAX_TRACKED_SECURITIES: {
 		description:
-			'Most Tracked securities (held, watched or alerted) at once, so the Daily update fits ' +
+			'Default for the Tracked securities cap App setting: most Tracked securities (held, watched or alerted) at once, so the Daily update fits ' +
 			'in the providers’ daily call limits together. Defaults to 15.',
 		schema: positiveInt('MAX_TRACKED_SECURITIES', 15)
 	},

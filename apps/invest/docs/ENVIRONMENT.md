@@ -35,7 +35,14 @@ the first. Each provider has its own daily call limit (`EODHD_DAILY_CALL_LIMIT`,
 may not be first: its free plan serves only the last 100 trading days (no Backfill) and no TSX
 splits.
 
-Each SvelteKit env validator sees only its own value, so the cross-variable rules (each enabled real
-provider needs its API key; `alphavantage` is never first) live in `resolveMarketDataConfig`
-(`src/lib/server/market-data/config.ts`) and runs from the `init` hook in `src/hooks.server.ts`: a
-bad combination stops the server starting.
+`MARKET_DATA_PROVIDERS`, `EODHD_DAILY_CALL_LIMIT`, `ALPHA_VANTAGE_DAILY_CALL_LIMIT` and
+`MAX_TRACKED_SECURITIES` are only the defaults for the matching **App settings** (Admin → Settings,
+the `app_settings` table). A value saved there overrides the env one, without a restart; "Use
+default" saves null, which puts the env value (else the default above) back in effect. Startup
+checks the provider rules against the effective values, so a saved provider whose API key has since
+been unset stops the server starting: restore the secret.
+
+Each SvelteKit env validator sees only its own value, so the provider rules (at least one enabled;
+each enabled real provider needs its API key; `alphavantage` is never first), checked against the
+effective App settings, live in `resolveMarketDataConfig` (`src/lib/server/market-data/config.ts`)
+and runs from the `init` hook in `src/hooks.server.ts`: a bad combination stops the server starting.

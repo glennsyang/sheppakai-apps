@@ -5,12 +5,15 @@
 
 	let { children } = $props();
 
-	const tabs = [{ href: '/admin/users', label: 'Users' }];
+	const tabs = [
+		{ href: '/admin/users', label: 'Users' },
+		{ href: '/admin/settings', label: 'Settings' }
+	];
 
 	const currentPath = $derived(page.url.pathname);
 </script>
 
-<PageShell title="Admin" subtitle="Users and sign-in access">
+<PageShell title="Admin" subtitle="Users, sign-in access and App settings">
 	<nav aria-label="Admin sections">
 		<ul class="flex flex-wrap items-center gap-5">
 			{#each tabs as tab (tab.href)}

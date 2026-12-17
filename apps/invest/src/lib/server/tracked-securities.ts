@@ -1,5 +1,5 @@
 // The Tracked securities cap. A Security is tracked while it is held in any Account, on the
-// Watchlist, or has an armed Alert; the Daily update fetches each one, so `MAX_TRACKED_SECURITIES`
+// Watchlist, or has an armed Alert; the Daily update fetches each one, so the cap (an App setting)
 // keeps it inside the provider's daily call limit. Every write that can start tracking a Security
 // (a Buy, arming an Alert, adding to the Watchlist) works out the tracked set before and after its change
 // here and asks the pure rule in `tracked-cap.ts`.
