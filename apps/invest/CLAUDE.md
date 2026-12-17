@@ -49,17 +49,29 @@ Same stack as `apps/budget`; this app started as a copy of budget's auth and adm
 
 Invest-only variables are in `docs/ENVIRONMENT.md`. `MARKET_DATA_PROVIDERS` lists the enabled
 providers in order (default `fake`; prod `eodhd,alphavantage`). Each enabled real provider needs its
-API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`), and
-`alphavantage` may not be first; those cross-variable rules run from the `init` hook in
-`src/hooks.server.ts` (`resolveMarketDataConfig`), so a bad combination stops the server starting.
+API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`), at least one must
+be enabled, and `alphavantage` may not be first; those rules live in `resolveMarketDataConfig`
+(`market-data/config.ts`), run from the `init` hook in `src/hooks.server.ts`, so a bad env
+combination stops the server starting. Saved App settings that break a rule (or can't be read) never
+do: `marketDataProviders()` logs an error and uses the env values instead.
+
+**App settings** (glossary): `MARKET_DATA_PROVIDERS`, `EODHD_DAILY_CALL_LIMIT`,
+`ALPHA_VANTAGE_DAILY_CALL_LIMIT` and `MAX_TRACKED_SECURITIES` are only defaults. The single-row
+`app_settings` table (migration 0015, one nullable column each, plus `updated_at` / `updated_by`)
+overrides them; null means "use the env value". Never import those four from `$app/env/private`:
+read them through `src/lib/server/app-settings.ts` (`getAppSettings()`, `maxTrackedSecurities()`,
+`marketDataProviders()`). Admin → Settings (`/admin/settings`, superforms, admin-only) saves them
+with `saveAppSettings`, which refuses (nothing saved) when the providers break a rule, the message
+shown on the providers field. A cap below the tracked count saves with a `warning`; nothing is
+removed. `getMarketData()` rebuilds the seam when the effective providers or limits change.
 
 ---
 
 ## Market data
 
 - `getMarketData()` (`src/lib/server/market-data/index.ts`) is the only way to reach a provider. It
-  wraps the adapters `MARKET_DATA_PROVIDERS` enables (`fake.ts`, `eodhd.ts`, `alphavantage.ts`), in
-  that order, in `seam.ts`, which never throws (results are
+  wraps the adapters App settings enable (`fake.ts`, `eodhd.ts`, `alphavantage.ts`), in that order,
+  in `seam.ts`, which never throws (results are
   `ok | notSupported | rateLimited | authFailed | unavailable`) and filters search to TSX / US, CAD
   / USD, stock / ETF.
 - The seam routes each operation across its ordered providers (`routes`, default: all, in order):
@@ -69,8 +81,8 @@ API key (`EODHD_API_KEY` for `eodhd`, `ALPHA_VANTAGE_API_KEY` for `alphavantage`
   answers `authFailed` isn't asked again until the next UTC day. A failure lists every provider
   tried (`attempts`); so does an `ok` that came after a failure.
 - Each provider has its own local call budget (`provider_call_count`, one row per provider and UTC
-  day; rows from before migration 0012 are `eodhd`'s), capped at its daily limit
-  (`EODHD_DAILY_CALL_LIMIT` 20, `ALPHA_VANTAGE_DAILY_CALL_LIMIT` 25; the fake's is 20).
+  day; rows from before migration 0012 are `eodhd`'s), capped at its daily limit (App settings;
+  defaults `EODHD_DAILY_CALL_LIMIT` 20, `ALPHA_VANTAGE_DAILY_CALL_LIMIT` 25; the fake's is 20).
   `callsLeftByProvider()` reports each; `callsLeft()` (the picker's number) adds up the providers
   search tries.
 - `eodhd.ts` derives symbols from `{ticker, market}` (`BRK.B` + `US` → `BRK-B.US`, USD/CAD →

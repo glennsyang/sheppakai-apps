@@ -1,25 +1,17 @@
-import {
-	ALPHA_VANTAGE_API_KEY,
-	ALPHA_VANTAGE_DAILY_CALL_LIMIT,
-	EODHD_API_KEY,
-	EODHD_DAILY_CALL_LIMIT,
-	MARKET_DATA_PROVIDERS
-} from '$app/env/private';
-
+import { marketDataProviders } from '#lib/server/app-settings.js';
 import { providerCallCountQueries } from '#lib/server/db/queries/index.js';
 
 import { createAlphaVantageAdapter } from './alphavantage';
-import { resolveMarketDataConfig } from './config';
+import type { ProviderConfig } from './config';
 import { createEodhdAdapter } from './eodhd';
 import { createFakeAdapter } from './fake';
 import { createMarketData } from './seam';
 import type { MarketData, MarketDataAdapter } from './types';
 
-let marketData: MarketData | undefined;
+// The seam and the provider config it was built from, so a change of App settings rebuilds it.
+let built: { key: string; marketData: MarketData } | undefined;
 
-function adapterFor(
-	provider: ReturnType<typeof resolveMarketDataConfig>[number]
-): MarketDataAdapter {
+function adapterFor(provider: ProviderConfig): MarketDataAdapter {
 	switch (provider.name) {
 		case 'fake':
 			return createFakeAdapter();
@@ -30,24 +22,27 @@ function adapterFor(
 	}
 }
 
-/** The Market data seam over the providers `MARKET_DATA_PROVIDERS` enables, in its order. */
+/**
+ * The Market data seam over the providers App settings enable, in their order. Built on first use
+ * and again on the first call after the providers or their limits change, which forgets which
+ * provider refused our key today (at most one extra call); call counts are stored, so they carry
+ * over.
+ */
 export function getMarketData(): MarketData {
-	if (!marketData) {
-		const providers = resolveMarketDataConfig({
-			MARKET_DATA_PROVIDERS,
-			EODHD_API_KEY,
-			EODHD_DAILY_CALL_LIMIT,
-			ALPHA_VANTAGE_API_KEY,
-			ALPHA_VANTAGE_DAILY_CALL_LIMIT
-		});
-		marketData = createMarketData({
-			providers: providers.map((provider) => ({
-				name: provider.name,
-				dailyLimit: provider.dailyLimit,
-				adapter: adapterFor(provider)
-			})),
-			counter: providerCallCountQueries
-		});
+	const providers = marketDataProviders();
+	const key = JSON.stringify(providers);
+	if (built?.key !== key) {
+		built = {
+			key,
+			marketData: createMarketData({
+				providers: providers.map((provider) => ({
+					name: provider.name,
+					dailyLimit: provider.dailyLimit,
+					adapter: adapterFor(provider)
+				})),
+				counter: providerCallCountQueries
+			})
+		};
 	}
-	return marketData;
+	return built.marketData;
 }

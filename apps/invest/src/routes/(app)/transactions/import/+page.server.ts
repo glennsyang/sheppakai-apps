@@ -1,4 +1,3 @@
-import { MAX_TRACKED_SECURITIES } from '$app/env/private';
 import { isRedirect } from '@sveltejs/kit';
 import { message, superValidate, withFiles } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
@@ -7,6 +6,7 @@ import { importConfirmSchema, importUploadSchema } from '#lib/formSchemas/index.
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
+import { maxTrackedSecurities } from '#lib/server/app-settings.js';
 import {
 	confirmImport,
 	type ImportChoices,
@@ -45,7 +45,8 @@ const choicesOf = ({ links, securities, decisions }: ImportChoices): ImportChoic
 });
 
 const NO_CHOICES: ImportChoices = { links: [], securities: [], decisions: [] };
-const OPTIONS = { maxTracked: MAX_TRACKED_SECURITIES };
+/** Read per request, so a saved Tracked securities cap applies at once. */
+const options = () => ({ maxTracked: maxTrackedSecurities() });
 
 const PREVIEW_FAILED = 'Could not read that export. Please try again.';
 
@@ -61,7 +62,7 @@ export const actions: Actions = {
 		let preview: ImportPlan | { error: string };
 		try {
 			csv = await form.data.file.text();
-			preview = previewImport(user.id, csv, NO_CHOICES, OPTIONS);
+			preview = previewImport(user.id, csv, NO_CHOICES, options());
 		} catch (err) {
 			if (isRedirect(err)) throw err;
 			logger.error('Failed to preview import', err, { userId: user.id });
@@ -79,7 +80,7 @@ export const actions: Actions = {
 		if (!form.valid) return invalidForm(form);
 
 		try {
-			const preview = previewImport(user.id, form.data.csv, choicesOf(form.data), OPTIONS);
+			const preview = previewImport(user.id, form.data.csv, choicesOf(form.data), options());
 			if ('error' in preview) {
 				return message(form, { type: 'error', text: preview.error }, { status: 400 });
 			}
@@ -97,7 +98,7 @@ export const actions: Actions = {
 		if (!form.valid) return invalidForm(form);
 
 		try {
-			const result = confirmImport(user.id, form.data.csv, choicesOf(form.data), OPTIONS);
+			const result = confirmImport(user.id, form.data.csv, choicesOf(form.data), options());
 			if (!result.ok) {
 				return message(form, { type: 'error', text: result.text }, { status: result.status });
 			}

@@ -1,6 +1,6 @@
-import { MAX_TRACKED_SECURITIES } from '$app/env/private';
 import { message, type SuperValidated } from 'sveltekit-superforms';
 
+import { maxTrackedSecurities } from '../app-settings';
 import { type SplitChange, writeSplit } from '../splits';
 import { type TransactionChange, writeTransaction } from '../transactions';
 import type { WriteResult } from '../write-result';
@@ -48,7 +48,7 @@ export function handleTransactionWrite<T extends Record<string, unknown>>(
 ) {
 	return handleGuardedWrite(
 		form,
-		() => writeTransaction(userId, change, { maxTracked: MAX_TRACKED_SECURITIES }),
+		() => writeTransaction(userId, change, { maxTracked: maxTrackedSecurities() }),
 		options
 	);
 }

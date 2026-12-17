@@ -1,4 +1,3 @@
-import { MAX_TRACKED_SECURITIES } from '$app/env/private';
 import { superValidate, type SuperValidated } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
@@ -9,6 +8,7 @@ import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
 import { splitReviewActions } from '#lib/server/actions/split-actions.js';
 import { alertsFiredAtLatestRun } from '#lib/server/alerts.js';
+import { maxTrackedSecurities } from '#lib/server/app-settings.js';
 import { loadCouldBuy, NO_COULD_BUY } from '#lib/server/could-buy.js';
 import { alertQueries, securityQueries, splitQueries } from '#lib/server/db/queries/index.js';
 import { dividendsForUser } from '#lib/server/dividends.js';
@@ -112,7 +112,7 @@ function handleWatchWrite<T extends Record<string, unknown>>(
 		form,
 		() =>
 			writeWatch(userId, change, {
-				maxTracked: MAX_TRACKED_SECURITIES,
+				maxTracked: maxTrackedSecurities(),
 				today: todayInAppTimeZone()
 			}),
 		{
