@@ -135,10 +135,17 @@ zero. _Avoid_: Current price, live price, quote
 daily update fetches prices for. Capped at a small number because the market data provider limits
 calls per day. _Avoid_: Active security, followed security
 
-**Daily update**: The once-a-day job, run every evening after the US close, that fetches closing
-prices and FX rates (and, once a week, splits) for every tracked security, catching up any days
-missed since the last stored close, then fires any alert whose condition is met by any close stored
-since that alert was last checked. _Avoid_: Sync, refresh, poll
+**Daily update**: The once-a-day job, run every evening after the US close at the Daily update time
+(an App setting), that fetches closing prices and FX rates (and, once a week, splits) for every
+tracked security, catching up any days missed since the last stored close, then fires any alert
+whose condition is met by any close stored since that alert was last checked. _Avoid_: Sync,
+refresh, poll
+
+**App settings**: Values an admin changes while the app runs that apply to every user: which market
+data providers are used and in what order, each provider's daily call allowance, the Tracked
+securities cap, and the **Daily update time** (a whole hour in the app's time zone, no earlier than
+two hours after the US close). Lowering the cap below the current count refuses new tracked
+securities but removes none. _Avoid_: Config, env settings, preferences
 
 **Brokerage import**: Bringing a brokerage's activity export into the user's transactions. Every row
 is shown in a preview the user confirms first; rows already recorded are skipped, rows that look
