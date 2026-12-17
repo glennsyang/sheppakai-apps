@@ -14,6 +14,7 @@ import {
 	deleteSession,
 	deleteTopic,
 	getHistory,
+	getOverdueWeek,
 	getPlan,
 	getSession,
 	getWeekOf,
@@ -576,6 +577,71 @@ describe('rescheduling weeks', () => {
 		expect(db.select().from(schema.familyWorshipRescheduledWeeks).all()).toMatchObject([
 			{ userId: me, weekStart: W0, date: '2026-11-26' }
 		]);
+	});
+});
+
+describe('overdue weeks', () => {
+	// The Usual Weekday is Wednesday 25 Nov unless a test changes it.
+	const THU = '2026-11-26';
+	const overdue = (today: string) => getOverdueWeek(db, me, today);
+
+	it('is overdue once the Scheduled Day has passed with no session and no skip', () => {
+		const a = topic('Prayer');
+		planWeek(db, me, W0, a.id, opts);
+
+		expect(overdue(THU)).toMatchObject({
+			weekStart: W0,
+			date: '2026-11-25',
+			plannedTopic: { title: 'Prayer' }
+		});
+	});
+
+	it("isn't overdue before or on the Scheduled Day", () => {
+		expect(overdue(TODAY)).toBeNull();
+		expect(overdue('2026-11-25')).toBeNull();
+	});
+
+	it("isn't overdue once a session is logged", () => {
+		const a = topic('Prayer');
+		log(TODAY, a.id);
+
+		expect(overdue(THU)).toBeNull();
+	});
+
+	it("isn't overdue in a Skipped Week", () => {
+		skipWeek(db, me, W0, null, opts);
+
+		expect(overdue(THU)).toBeNull();
+	});
+
+	it('clears when the week is rescheduled to today or a later day', () => {
+		rescheduleWeek(db, me, W0, '2026-11-27', opts);
+		expect(overdue(THU)).toBeNull();
+
+		rescheduleWeek(db, me, W0, THU, opts);
+		expect(overdue(THU)).toBeNull();
+	});
+
+	it('is overdue when the week is rescheduled to an earlier day that has passed', () => {
+		expect(overdue(TODAY)).toBeNull();
+
+		rescheduleWeek(db, me, W0, W0, opts);
+
+		expect(overdue(TODAY)).toMatchObject({ weekStart: W0, date: W0, rescheduled: true });
+	});
+
+	it("doesn't count weeks before the current one", () => {
+		// Last week's Wednesday passed unlogged: on Monday it is only unlogged, not overdue.
+		expect(overdue(W1)).toBeNull();
+		expect(overdue(LAST_WEEK)).toBeNull();
+	});
+
+	it('on a Monday, counts last week when its Scheduled Day was Sunday, as the Logging Reminder does', async () => {
+		await setUsualWeekday(db, me, 0);
+
+		expect(overdue(W1)).toMatchObject({ weekStart: W0, date: '2026-11-29' });
+		// By Tuesday last week is just unlogged.
+		expect(overdue('2026-12-01')).toBeNull();
 	});
 });
 

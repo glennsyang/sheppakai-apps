@@ -27,6 +27,7 @@ import {
 	deleteSession,
 	deleteTopic,
 	getArchivedTopics,
+	getOverdueWeek,
 	getPlan,
 	getTopicQueue,
 	getUsualWeekday,
@@ -102,6 +103,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return {
 			today,
 			plan: getPlan(db, userId, { today }),
+			overdueWeekStart: getOverdueWeek(db, userId, today)?.weekStart ?? null,
 			topicQueue: getTopicQueue(db, userId),
 			archivedTopics: getArchivedTopics(db, userId),
 			topicForm,
@@ -116,6 +118,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return {
 			today,
 			plan: [],
+			overdueWeekStart: null,
 			topicQueue: [],
 			archivedTopics: [],
 			topicForm,

@@ -276,6 +276,7 @@
 					onEditSession={editSession}
 					onSkip={skipWeek}
 					onReschedule={rescheduleWeek}
+					overdue={week.weekStart === data.overdueWeekStart}
 				/>
 			</li>
 		{/each}

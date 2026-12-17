@@ -1,4 +1,4 @@
-import { getWeekOf } from '#lib/server/family-worship/family-worship.js';
+import { getOverdueWeek, getWeekOf } from '#lib/server/family-worship/family-worship.js';
 
 import { loadDailyAgendaEntriesForDate } from '../daily-agenda';
 import { user } from '../db/schema';
@@ -69,8 +69,8 @@ function tonightsFamilyWorship(
 
 /**
  * Send each opted-in user one combined push once their send time has passed: agenda,
- * tasks due, tonight's dinner (mealplanner), tonight's Family Worship topic, bills due this week (budget) and overdue
- * visits. Dinner and bills are household-wide, so they are fetched once per run, and only
+ * tasks due, tonight's dinner (mealplanner), tonight's Family Worship topic, the Overdue Week's
+ * missed day, bills due this week (budget) and overdue visits. Dinner and bills are household-wide, so they are fetched once per run, and only
  * when someone is due; an unreachable app only drops its own section. An empty digest is still logged, so later
  * runs today don't rebuild it.
  */
@@ -115,6 +115,7 @@ export const morningDigestJob: NotificationJob<MorningDigestCandidate> = {
 				tasksDue: await loadTasksDueToday(db, userId, clock.today),
 				dinner,
 				familyWorship: tonightsFamilyWorship(db, userId, clock),
+				familyWorshipMissedDay: getOverdueWeek(db, userId, clock.today)?.date ?? null,
 				bills,
 				visits
 			},

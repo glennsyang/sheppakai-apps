@@ -59,6 +59,7 @@ const emptySections: MorningDigestSections = {
 	tasksDue: [],
 	dinner: null,
 	familyWorship: null,
+	familyWorshipMissedDay: null,
 	bills: [],
 	visits: []
 };
@@ -133,6 +134,7 @@ describe('buildMorningDigestMessage', () => {
 				tasksDue: [createTask()],
 				dinner: 'Chicken tikka masala',
 				familyWorship: 'Psalm 23',
+				familyWorshipMissedDay: null,
 				bills: [
 					{ merchant: 'Phone', amount: 45.5, dueDate: TODAY },
 					{ merchant: 'Hydro', amount: 120, dueDate: '2026-10-30' }
@@ -210,5 +212,14 @@ describe('isMorningDigestDue', () => {
 	it('stays due all day for an early send time', () => {
 		expect(isMorningDigestDue('19', '40', '00:00')).toBe(true);
 		expect(isMorningDigestDue('23', '59', '04:30')).toBe(true);
+	});
+
+	it("names the missed date while the week's Family Worship is overdue", () => {
+		const message = buildMorningDigestMessage(
+			{ ...emptySections, familyWorshipMissedDay: '2026-01-14' },
+			TODAY
+		);
+
+		expect(message).toMatch(/^📖 Family Worship not logged \(missed Wed, Jan 14\)\n\n🚀 /);
 	});
 });
