@@ -23,12 +23,10 @@
 
 	let openModal = $state<boolean>(false);
 
-	// Calculate monthly total income
 	let monthlyTotalIncome = $derived(
 		data.monthlyIncomes.reduce((sum, item) => sum + item.amount, 0)
 	);
 
-	// Calculate yearly total income
 	let yearlyTotalIncome = $derived(data.yearlyIncomes.reduce((sum, item) => sum + item.amount, 0));
 
 	const monthYear = useMonthYearParams('/income');

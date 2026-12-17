@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ url, parent }) => {
 		return {
 			monthlyExpenses,
 			yearlyExpenses,
-			// Completed months only (#385). Excluded Expenses still count: the page's yearly
+			// Completed months only. Excluded Expenses still count: the page's yearly
 			// total is every fuel receipt for the business books, so the average matches it.
 			monthlyAverage: completedMonthsAverage(
 				yearlyExpenses.map(({ date, amount }) => ({ date, amount })),

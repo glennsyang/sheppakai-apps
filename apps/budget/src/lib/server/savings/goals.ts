@@ -18,7 +18,7 @@ import { formatDateForStorage, getAppTodayDate } from '#lib/utils/dates.js';
 
 /**
  * The Savings Goal module: the one place for Savings Goal progress and the Goal Status rules.
- * The `/savings/goals` page, the dashboard and `/api/v1/savings/goals` all call it (#375).
+ * The `/savings/goals` page, the dashboard and `/api/v1/savings/goals` all call it.
  *
  * - Completed is automatic: a goal whose Contributions reach its target is Completed, and goes
  *   back to Active when they drop below it. Archived goals are left alone.

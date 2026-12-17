@@ -13,7 +13,7 @@
 		type ValueHistory
 	} from '#lib/value-chart.js';
 
-	// The Portfolio value chart (#456, #472): CAD Value and Cost over the chosen range; the gap
+	// The Portfolio value chart: CAD Value and Cost over the chosen range; the gap
 	// between them is the unrealized gain.
 
 	let { history, today }: { history: ValueHistory; today: string } = $props();

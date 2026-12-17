@@ -31,7 +31,6 @@
 	let openWelcomeModal = $state<boolean>(false);
 	let openSessionsSheet = $state<boolean>(false);
 
-	// Get all forms contexts
 	const setUserRoleForm = setUserRoleFormContext.get();
 	const setPasswordFormData = setPasswordFormContext.get();
 	const banUserFormData = banUserFormContext.get();

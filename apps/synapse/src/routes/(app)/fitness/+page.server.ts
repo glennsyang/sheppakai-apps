@@ -126,13 +126,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	try {
 		const db = getDb();
-		// Load weight entries
 		const weights = await db.query.weightEntries.findMany({
 			where: eq(weightEntries.userId, userId),
 			orderBy: [desc(weightEntries.date), desc(weightEntries.time)]
 		});
 
-		// Load goal weight
 		const goalWeight = await db.query.goalWeights.findFirst({
 			where: eq(goalWeights.userId, userId)
 		});
@@ -170,12 +168,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				)
 			);
 
-		// Load calorie target
 		const calorieTarget = await db.query.dailyCalorieTargets.findFirst({
 			where: eq(dailyCalorieTargets.userId, userId)
 		});
 
-		// Load workout reminders
 		const reminders = await db.query.workoutReminders.findMany({
 			where: eq(workoutReminders.userId, userId),
 			orderBy: [desc(workoutReminders.createdAt)]

@@ -1,5 +1,5 @@
 // Runs the Budget write path and the duplicate cleanup migration against the real schema in an
-// in-memory SQLite database, so the one-Budget-per-category-per-month rule is exercised for real (#380).
+// in-memory SQLite database, so the one-Budget-per-category-per-month rule is exercised for real.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

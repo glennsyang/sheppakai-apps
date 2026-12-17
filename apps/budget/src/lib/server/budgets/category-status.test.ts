@@ -1,4 +1,4 @@
-// Category Status against real schema rows in an in-memory SQLite database (#371).
+// Category Status against real schema rows in an in-memory SQLite database.
 import { fileURLToPath } from 'node:url';
 
 import Database from 'better-sqlite3';

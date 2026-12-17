@@ -52,7 +52,6 @@
 		return typeof message === 'object' && message?.type === 'success';
 	}
 
-	// Profile form
 	// svelte-ignore state_referenced_locally
 	const profileFormStore = superForm(data.profileForm, {
 		onUpdate: ({ form }) => {
@@ -70,7 +69,6 @@
 		enhance: profileEnhance
 	} = profileFormStore;
 
-	// Password form
 	// svelte-ignore state_referenced_locally
 	const passwordFormStore = superForm(data.passwordForm, {
 		resetForm: true,
@@ -89,7 +87,6 @@
 		enhance: passwordEnhance
 	} = passwordFormStore;
 
-	// Visit settings form
 	// svelte-ignore state_referenced_locally
 	const visitSettingsFormStore = superForm(data.visitSettingsForm, {
 		onUpdate: ({ form }) => {
@@ -107,7 +104,6 @@
 		enhance: visitSettingsEnhance
 	} = visitSettingsFormStore;
 
-	// Dashboard goal settings form
 	// svelte-ignore state_referenced_locally
 	const dashboardGoalSettingsFormStore = superForm(data.dashboardGoalSettingsForm, {
 		onUpdate: ({ form }) => {
@@ -125,7 +121,6 @@
 		enhance: dashboardGoalSettingsEnhance
 	} = dashboardGoalSettingsFormStore;
 
-	// Morning digest settings form
 	// svelte-ignore state_referenced_locally
 	const morningDigestFormStore = superForm(data.morningDigestForm, {
 		onUpdate: ({ form }) => {
@@ -143,24 +138,20 @@
 		enhance: morningDigestEnhance
 	} = morningDigestFormStore;
 
-	// Profile editing state
 	let isEditingProfile = $state(false);
 	let isEditingPassword = $state(false);
 	let isEditingVisitSettings = $state(false);
 	let isEditingDashboardGoals = $state(false);
 	let isEditingMorningDigest = $state(false);
 
-	// Derived values from data
 	const userEmail = $derived(data.user?.email || '');
 	const passwordUpdatedAt = $derived(data.passwordUpdatedAt || '');
 
-	// Reset profile form
 	function resetProfileForm() {
 		$profileForm.name = data.user?.name || '';
 		isEditingProfile = false;
 	}
 
-	// Reset password form
 	function resetPasswordForm() {
 		$passwordForm.currentPassword = '';
 		$passwordForm.newPassword = '';

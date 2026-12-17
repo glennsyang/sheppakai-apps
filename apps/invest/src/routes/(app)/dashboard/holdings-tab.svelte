@@ -13,7 +13,7 @@
 
 	import type { PageData } from './$types';
 
-	// The Holdings, set like a timetable (#452). Each Account keeps one hue on its chip and column
+	// The Holdings, set like a timetable. Each Account keeps one hue on its chip and column
 	// group; picking an Account recedes the others rather than hiding them; notes are reference
 	// marks († ‡ §) with a printed key at the foot. A CAD / native toggle for Value and Today, and
 	// sortable columns. Three widths:

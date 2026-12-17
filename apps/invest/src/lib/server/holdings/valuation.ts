@@ -4,7 +4,7 @@ import type { Currency, Market } from '#lib/securities.js';
 
 import { closeInTermsOf, type Holding, type HoldingSplit } from './derive';
 
-// Holdings + stored closes + USD/CAD → the dashboard's numbers (decided in #452). Pure: the caller
+// Holdings + stored closes + USD/CAD → the dashboard's numbers. Pure: the caller
 // reads the closes and rates. Results are full-precision decimal strings, `null` where unknown;
 // percentages are fractions (`'0.05'` is 5%).
 //

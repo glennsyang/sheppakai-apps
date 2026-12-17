@@ -9,7 +9,7 @@ import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// The Security page (#476): one Security, held, watched or only alerted on. A detail page: a
+// The Security page: one Security, held, watched or only alerted on. A detail page: a
 // missing Security is a 404 and a failed read a 500, as the page has nothing to show without it.
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {

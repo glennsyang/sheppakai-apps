@@ -10,7 +10,7 @@ import { realizedGainsForUser, valuationForUser } from './holdings/index';
 import { lastOfEachWeek } from './holdings/value-history';
 import { watchlistForUser } from './watchlist';
 
-// The Security page (#476): everything about one Security, held or not. Every price it shows (the
+// The Security page: everything about one Security, held or not. Every price it shows (the
 // latestClose, the chart, target and alert lines, buy and sell markers) is in today's share terms, so a
 // Split is no cliff on the chart.
 

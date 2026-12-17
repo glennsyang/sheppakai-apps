@@ -25,8 +25,6 @@
 	import type { PageProps } from './$types';
 	import PriceChart from './price-chart.svelte';
 
-	// The Security page (#476): one Security, held, watched or only alerted on.
-
 	let { data }: PageProps = $props();
 
 	type SplitRow = (typeof data.splits)[number];

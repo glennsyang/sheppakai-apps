@@ -1,4 +1,4 @@
-// The dashboard's Portfolio value chart (decided in #456): its ranges and which points each shows.
+// The dashboard's Portfolio value chart: its ranges and which points each shows.
 // The Security page's price chart uses the same ranges.
 // The points themselves are built on the server (`#lib/server/holdings/value-history.ts`).
 

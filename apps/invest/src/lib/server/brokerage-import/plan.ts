@@ -10,22 +10,14 @@ import { checkTrackedCap, heldSecurityIds } from '../tracked-cap';
 // text and a snapshot of what's recorded in, a preview of every row out. Pure: nothing is read or
 // written here, so `applyImport` can run it again inside its database transaction.
 //
-// Rows: `Trade` / `BUY` → Buy, `Trade` / `SELL` → Sell (its negative quantity's size),
-// `Dividend` → Dividend (net cash amount), `MoneyMovement` / `EFT` → Deposit or Withdrawal by its
-// description (its size stored); all dated by the effective date. Any other
-// sign is a reversal, skipped. Only CAD rows are imported (#565). Symbols lose `.TO` and match
-// `{ticker, market}` with CAD → TSX, USD → US (ADR 0002). A row exactly matching a recorded
-// Transaction (Account, date, type, Security, quantity and cash amount; a Deposit or Withdrawal
-// has no Security) is already recorded; failing that, one with the same Account, Security, type and cash
-// amount dated within 3 days is a near match, skipped unless the user keeps it. One recorded
-// Transaction stands for one row only, exact matches first.
+// Rows are dated by the effective date; only CAD rows are imported (see `rowKind` and `toValues`).
+// Symbols lose `.TO` and match `{ticker, market}` with CAD → TSX, USD → US (ADR 0002). A row
+// exactly matching a recorded Transaction is already recorded; failing that, one with the same
+// Account, Security, type and cash amount within 3 days is a near match, skipped unless kept. One
+// recorded Transaction stands for one row only, exact matches first.
 //
-// Rule flags: the kept rows are checked in import order against the recorded Transactions with
-// the write guard's rules (below zero, a Dividend with no prior Buy, the Tracked securities cap);
-// Deposits and Withdrawals skip those (Cash is never checked, ADR 0003) but are flagged going into
-// an Account whose base currency isn't CAD.
-// A row that breaks one is flagged with why and left out of the checks of the rows after it, so
-// each flag names its own row. The user skips it (or what it depends on) before confirming.
+// Rule flags: a kept row that breaks a write guard rule is flagged with why and left out of the
+// checks of the rows after it, so each flag names its own row (see `flagRuleBreaks`).
 
 /** Days either side of a recorded Transaction's date that make a row a near match. */
 const NEAR_DAYS = 3;
@@ -267,7 +259,7 @@ function toValues(
 	if (row.currency !== 'CAD' && row.currency !== 'USD') {
 		return { reason: `Rows in ${row.currency || 'no currency'} can't be imported.` };
 	}
-	// USD rows would need an FX rate (ADR 0001); the user trades on the TSX only (#565).
+	// USD rows would need an FX rate (ADR 0001); the user trades on the TSX only.
 	if (row.currency === 'USD') return { reason: "USD rows aren't imported yet." };
 
 	const date = row.effective_date.trim();
@@ -513,7 +505,6 @@ export function planImport(text: string, snapshot: ImportSnapshot): ImportPlan |
 		return { base, values: toValues(row, snapshot, accountId ?? null, pick) };
 	});
 
-	// Recorded Transactions not yet standing for a row, by fingerprint and by near key.
 	// Recorded Transactions a row may match: Buys, Sells and Dividends, then Deposits and
 	// Withdrawals.
 	const recorded: Matchable[] = [

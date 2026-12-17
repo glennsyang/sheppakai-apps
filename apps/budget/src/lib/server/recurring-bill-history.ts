@@ -2,7 +2,7 @@ import type { UpcomingBill } from '#lib/types.js';
 import { padMonth, toMonthKey } from '#lib/utils/dates.js';
 
 /**
- * Pure helpers for recurring bill history (#240). Months are `YYYY-MM` keys, which sort and
+ * Pure helpers for recurring bill history. Months are `YYYY-MM` keys, which sort and
  * compare correctly as strings. Payment periods are `YYYY-MM` for Monthly bills and `YYYY`
  * for Yearly bills.
  */

@@ -68,12 +68,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			routineConditions.push(or(...moodConditions));
 		}
 
-		// Add duration filter
 		if (duration) {
 			routineConditions.push(eq(meditationRoutines.durationMinutes, duration));
 		}
 
-		// Fetch routines
 		const routines = await db.query.meditationRoutines.findMany({
 			where: and(
 				or(eq(meditationRoutines.userId, userId), eq(meditationRoutines.isPredefined, true)),

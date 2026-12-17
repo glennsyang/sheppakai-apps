@@ -12,7 +12,7 @@ import {
 	type HoldingTransaction
 } from './derive';
 
-// Transactions + stored closes + USD/CAD → the Portfolio value chart's points (decided in #456).
+// Transactions + stored closes + USD/CAD → the Portfolio value chart's points.
 // Pure and recomputed at every load; nothing is stored.
 //
 // - The points are the dates any charted Security has a stored close (its trading days), up to

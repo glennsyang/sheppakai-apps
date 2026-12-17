@@ -117,7 +117,7 @@ const budgetActionConfig = {
 };
 
 export const actions = {
-	// Saves onto the existing Budget for that category and month if there is one (#380).
+	// Saves onto the existing Budget for that category and month if there is one.
 	create: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(budgetSchema));
 		if (!form.valid) return invalidForm(form);

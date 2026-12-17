@@ -19,7 +19,7 @@ export type WindowCleaningJobInput = {
 
 /**
  * The single write path for Jobs: the `/window-cleaning` form actions and
- * `/api/v1/window-cleaning/jobs` (#373).
+ * `/api/v1/window-cleaning/jobs`.
  */
 
 function toWindowCleaningJobRow(input: WindowCleaningJobInput) {

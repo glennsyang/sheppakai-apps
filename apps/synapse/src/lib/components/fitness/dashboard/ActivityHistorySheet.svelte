@@ -99,7 +99,6 @@
 				})
 	);
 
-	// Group by date
 	const grouped = $derived.by(() => {
 		const groups: { date: string; label: string; items: ActivityItem[] }[] = [];
 		let current: (typeof groups)[0] | null = null;

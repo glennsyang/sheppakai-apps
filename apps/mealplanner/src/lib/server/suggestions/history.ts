@@ -1,5 +1,5 @@
 // The household's cook log and ratings, as prompt context for a Suggestion, and the
-// "don't re-suggest what we just ate" rule on the model's output (#197).
+// "don't re-suggest what we just ate" rule on the model's output.
 import { and, desc, eq, gte, lte, max, notInArray } from 'drizzle-orm';
 
 import { toLocalIsoDate } from '#lib/dates.js';

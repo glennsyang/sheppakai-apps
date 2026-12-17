@@ -1,5 +1,5 @@
 // Runs the recurring write path against the real schema and migrations in an in-memory SQLite
-// database, so bill price history and per-period payments are exercised for real (#240).
+// database, so bill price history and per-period payments are exercised for real.
 import { fileURLToPath } from 'node:url';
 
 import Database from 'better-sqlite3';

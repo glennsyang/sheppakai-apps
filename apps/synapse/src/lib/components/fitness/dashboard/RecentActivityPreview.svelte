@@ -69,7 +69,6 @@
 		onViewAll
 	}: Props = $props();
 
-	// Build merged chronological feed
 	const feed = $derived.by((): ActivityItem[] => {
 		const items: ActivityItem[] = [
 			...workouts.map((w) => ({

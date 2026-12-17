@@ -9,7 +9,7 @@ import type { RecurringBill } from '#lib/types.js';
 import { currentMonthKey } from '#lib/utils/dates.js';
 
 /**
- * The single write path for recurring bills (#240). Every change applies from the current
+ * The single write path for recurring bills. Every change applies from the current
  * month on: past months keep the price that was in effect, so their totals never move. The
  * one exception is `setRecurringBillAmountForMonth`, an explicit one-month correction of the past.
  */

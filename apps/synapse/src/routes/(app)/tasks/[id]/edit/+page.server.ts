@@ -33,7 +33,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		// Parse JSON fields for form
 		const tagsString = (parseTaskTags(task.tags) ?? []).join(', ');
 
-		// Prepare form data
 		const form = await superValidate(
 			{
 				title: task.title,

@@ -40,7 +40,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	try {
 		const db = getDb();
 
-		// Fetch routine
 		const routine = await db.query.meditationRoutines.findFirst({
 			where: and(
 				eq(meditationRoutines.id, params.id),
@@ -71,7 +70,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			limit: 20
 		});
 
-		// Parse JSON fields
 		const parsedRoutine = {
 			...routine,
 			moodTags: safeParse(routine.moodTags, stringListSchema, [], 'meditationRoutine.moodTags')
@@ -89,7 +87,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				}
 			: null;
 
-		// Initialize forms
 		const scheduleForm = schedule
 			? await superValidate(
 					{
@@ -182,7 +179,6 @@ export const actions = {
 			});
 
 			if (existingSchedule) {
-				// Update existing schedule
 				await db
 					.update(meditationSchedules)
 					.set({
@@ -199,7 +195,6 @@ export const actions = {
 					userId: getUser(locals).id
 				});
 			} else {
-				// Create new schedule
 				const scheduleId = generateId();
 
 				await db.insert(meditationSchedules).values({
@@ -348,7 +343,6 @@ export const actions = {
 				return message(form, { type: 'error', text: 'Cannot edit this routine' }, { status: 403 });
 			}
 
-			// Parse mood tags
 			const moodTagsJson = JSON.stringify(splitCommaSeparated(form.data.mood_tags));
 
 			await db

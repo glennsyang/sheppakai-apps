@@ -23,7 +23,6 @@
 
 	let { data }: PageProps = $props();
 
-	// Profile form
 	// svelte-ignore state_referenced_locally
 	const profileFormStore = superForm(data.profileForm, {
 		onUpdate: ({ form }) => {
@@ -41,7 +40,6 @@
 		enhance: profileEnhance
 	} = profileFormStore;
 
-	// Password form
 	// svelte-ignore state_referenced_locally
 	const passwordFormStore = superForm(data.passwordForm, {
 		resetForm: true,
@@ -60,21 +58,17 @@
 		enhance: passwordEnhance
 	} = passwordFormStore;
 
-	// Profile editing state
 	let isEditingProfile = $state(false);
 	let isEditingPassword = $state(false);
 
-	// Derived values from data
 	const userEmail = $derived(data.user?.email || '');
 	const passwordUpdatedAt = $derived(data.passwordUpdatedAt || '');
 
-	// Reset profile form
 	function resetProfileForm() {
 		$profileForm.name = data.user?.name || '';
 		isEditingProfile = false;
 	}
 
-	// Reset password form
 	function resetPasswordForm() {
 		$passwordForm.currentPassword = '';
 		$passwordForm.newPassword = '';

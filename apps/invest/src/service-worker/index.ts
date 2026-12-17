@@ -1,5 +1,5 @@
-// Invest's service worker holds the Push Notification handlers (issue #514) and the shared
-// "Waking up…" screen (issue #526). The wake screen is its only fetch handling: there is still no
+// Invest's service worker holds the Push Notification handlers and the shared
+// "Waking up…" screen. The wake screen is its only fetch handling: there is still no
 // asset caching, so pages always load from the network.
 import { self } from '$app/service-worker';
 import { createPushHandlers } from '@sheppakai/shared/push-service-worker';

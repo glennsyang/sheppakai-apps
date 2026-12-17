@@ -7,7 +7,7 @@
 	import type { PageData } from './$types';
 
 	// The top of the dashboard, read first on a phone: the portfolio's CAD value at full scale and
-	// today's change, then total return, dividends and realized gains this year (#452). All in CAD.
+	// today's change, then total return, dividends and realized gains this year. All in CAD.
 
 	let {
 		valuation,

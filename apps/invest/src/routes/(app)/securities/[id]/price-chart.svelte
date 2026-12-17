@@ -15,7 +15,7 @@
 		rangeStart
 	} from '#lib/value-chart.js';
 
-	// The Security page's price chart (#476): split-adjusted closes in today's share terms, a
+	// The Security page's price chart: split-adjusted closes in today's share terms, a
 	// dashed line for the Watchlist target and each armed Alert, and a marker on each buy and sell.
 
 	interface Props {
