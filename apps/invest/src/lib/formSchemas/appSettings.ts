@@ -6,6 +6,11 @@ import {
 	type UseDefaultField,
 	useDefaultField
 } from '#lib/app-setting-keys.js';
+import {
+	EARLIEST_DAILY_UPDATE_HOUR,
+	formatHour,
+	LATEST_DAILY_UPDATE_HOUR
+} from '#lib/daily-update-time.js';
 import { MARKET_DATA_PROVIDER_NAMES } from '#lib/market-data-providers.js';
 
 const WHOLE = 'Enter a whole number of at least 1';
@@ -18,6 +23,15 @@ const atLeastOne = z
 	.number({ error: WHOLE })
 	.min(1, WHOLE)
 	.refine((n) => Number.isInteger(n), WHOLE);
+
+const HOUR = `Choose ${formatHour(EARLIEST_DAILY_UPDATE_HOUR)} or later: today’s closes aren’t posted until a couple of hours after the US close`;
+
+/** The Daily update time: a whole hour from 6 pm to 11 pm (`APP_TIME_ZONE`). */
+const dailyUpdateHour = z
+	.number({ error: HOUR })
+	.min(EARLIEST_DAILY_UPDATE_HOUR, HOUR)
+	.max(LATEST_DAILY_UPDATE_HOUR, HOUR)
+	.refine((n) => Number.isInteger(n), HOUR);
 
 /**
  * Admin → Settings (glossary **App settings**). Each setting has a "Use default" box, saved as
@@ -36,7 +50,9 @@ export const appSettingsSchema = z
 		alphaVantageDailyCallLimitUseDefault: z.boolean(),
 		alphaVantageDailyCallLimit: atLeastOne.optional(),
 		maxTrackedSecuritiesUseDefault: z.boolean(),
-		maxTrackedSecurities: atLeastOne.optional()
+		maxTrackedSecurities: atLeastOne.optional(),
+		dailyUpdateHourUseDefault: z.boolean(),
+		dailyUpdateHour: dailyUpdateHour.optional()
 	} satisfies Record<AppSettingKey | UseDefaultField, z.ZodType>)
 	.superRefine((data, ctx) => {
 		// The value is needed only when its "Use default" box is off.
@@ -44,5 +60,8 @@ export const appSettingsSchema = z
 			if (!data[useDefaultField(key)] && data[key] === undefined) {
 				ctx.addIssue({ code: 'custom', path: [key], message: WHOLE });
 			}
+		}
+		if (!data.dailyUpdateHourUseDefault && data.dailyUpdateHour === undefined) {
+			ctx.addIssue({ code: 'custom', path: ['dailyUpdateHour'], message: HOUR });
 		}
 	});

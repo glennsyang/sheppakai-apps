@@ -1,0 +1,1 @@
+ALTER TABLE `app_settings` ADD `daily_update_hour` integer;

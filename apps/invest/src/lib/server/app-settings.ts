@@ -1,8 +1,9 @@
 // The glossary **App settings**: the Market data providers and their order, each provider's daily
-// call limit, and the Tracked securities cap. Each is read here, never from `$app/env/private`:
-// the value saved on Admin → Settings, else the env variable, else that variable's built-in
-// default (`src/env.ts`). Everything that needs one of them calls `getAppSettings()` or a helper
-// below, so a save takes effect on the next read without a restart.
+// call limit, the Tracked securities cap and the Daily update time. Each is read here, never from
+// `$app/env/private`: the value saved on Admin → Settings, else the env variable, else that
+// variable's built-in default (`src/env.ts`); the Daily update time has no env variable, only 8 pm.
+// Everything that needs one of them calls `getAppSettings()` or a helper below, so a save takes
+// effect on the next read without a restart.
 
 import {
 	ALPHA_VANTAGE_API_KEY,
@@ -13,6 +14,7 @@ import {
 	MAX_TRACKED_SECURITIES
 } from '$app/env/private';
 
+import { DEFAULT_DAILY_UPDATE_HOUR } from '#lib/daily-update-time.js';
 import { logger } from '#lib/server/logger.js';
 
 import { appSettingsQueries, type SavedAppSettings } from './db/queries/appSettings';
@@ -39,17 +41,19 @@ export function effectiveAppSettings(
 		eodhdDailyCallLimit: saved?.eodhdDailyCallLimit ?? defaults.eodhdDailyCallLimit,
 		alphaVantageDailyCallLimit:
 			saved?.alphaVantageDailyCallLimit ?? defaults.alphaVantageDailyCallLimit,
-		maxTrackedSecurities: saved?.maxTrackedSecurities ?? defaults.maxTrackedSecurities
+		maxTrackedSecurities: saved?.maxTrackedSecurities ?? defaults.maxTrackedSecurities,
+		dailyUpdateHour: saved?.dailyUpdateHour ?? defaults.dailyUpdateHour
 	};
 }
 
-/** The env values (each already its built-in default when unset). */
+/** The env values (each already its built-in default when unset), and the 8 pm Daily update time. */
 function envDefaults(): AppSettingValues {
 	return {
 		marketDataProviders: MARKET_DATA_PROVIDERS,
 		eodhdDailyCallLimit: EODHD_DAILY_CALL_LIMIT,
 		alphaVantageDailyCallLimit: ALPHA_VANTAGE_DAILY_CALL_LIMIT,
-		maxTrackedSecurities: MAX_TRACKED_SECURITIES
+		maxTrackedSecurities: MAX_TRACKED_SECURITIES,
+		dailyUpdateHour: DEFAULT_DAILY_UPDATE_HOUR
 	};
 }
 
@@ -69,7 +73,8 @@ export const NOTHING_SAVED: SavedAppSettings = {
 	marketDataProviders: null,
 	eodhdDailyCallLimit: null,
 	alphaVantageDailyCallLimit: null,
-	maxTrackedSecurities: null
+	maxTrackedSecurities: null,
+	dailyUpdateHour: null
 };
 
 /** What needs no database: the env values and which providers have their API key. */
@@ -105,6 +110,11 @@ export type AppSettings = ReturnType<typeof getAppSettings>;
 /** The Tracked securities cap in effect. */
 export function maxTrackedSecurities(): number {
 	return getAppSettings().effective.maxTrackedSecurities;
+}
+
+/** The Daily update time in effect: a whole hour in `APP_TIME_ZONE`. */
+export function dailyUpdateHour(): number {
+	return getAppSettings().effective.dailyUpdateHour;
 }
 
 // The last reason the saved App settings weren't used, so each is logged once, not on every call.

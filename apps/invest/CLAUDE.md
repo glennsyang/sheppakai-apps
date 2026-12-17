@@ -58,12 +58,14 @@ do: `marketDataProviders()` logs an error and uses the env values instead.
 **App settings** (glossary): `MARKET_DATA_PROVIDERS`, `EODHD_DAILY_CALL_LIMIT`,
 `ALPHA_VANTAGE_DAILY_CALL_LIMIT` and `MAX_TRACKED_SECURITIES` are only defaults. The single-row
 `app_settings` table (migration 0015, one nullable column each, plus `updated_at` / `updated_by`)
-overrides them; null means "use the env value". Never import those four from `$app/env/private`:
-read them through `src/lib/server/app-settings.ts` (`getAppSettings()`, `maxTrackedSecurities()`,
-`marketDataProviders()`). Admin → Settings (`/admin/settings`, superforms, admin-only) saves them
-with `saveAppSettings`, which refuses (nothing saved) when the providers break a rule, the message
-shown on the providers field. A cap below the tracked count saves with a `warning`; nothing is
-removed. `getMarketData()` rebuilds the seam when the effective providers or limits change.
+overrides them; null means "use the env value". The table also holds `daily_update_hour` (migration
+0016), the Daily update time, which has no env variable: null means 8 pm. Never import those four
+from `$app/env/private`: read them through `src/lib/server/app-settings.ts` (`getAppSettings()`,
+`maxTrackedSecurities()`, `marketDataProviders()`, `dailyUpdateHour()`). Admin → Settings
+(`/admin/settings`, superforms, admin-only) saves them with `saveAppSettings`, which refuses
+(nothing saved) when the providers break a rule, the message shown on the providers field. A cap
+below the tracked count saves with a `warning`; nothing is removed. `getMarketData()` rebuilds the
+seam when the effective providers or limits change.
 
 ---
 
@@ -111,8 +113,23 @@ removed. `getMarketData()` rebuilds the seam when the effective providers or lim
 ## Daily update
 
 - `POST /api/cron/daily-update` (`createCronHandler`, owns the account's single Sentry cron monitor)
-  runs `runDailyUpdate` (`src/lib/server/daily-update.ts`); `invest-daily-update.yml` calls it at
-  03:00 UTC through `cron-trigger.yml`, whose jq-check fails on `stoppedBy`.
+  runs `runDailyUpdate` (`src/lib/server/daily-update.ts`); `invest-daily-update.yml` calls it every
+  hour at :05 through `cron-trigger.yml`, whose jq-check fails on `stoppedBy`.
+- **Daily update time** (an App setting, `dailyUpdateHour`, 18–23 in `APP_TIME_ZONE`, null = 8 pm):
+  the endpoint's `plan` (`planDailyUpdate`, `src/lib/server/daily-update-time.ts`) runs the update
+  only on the first trigger at or after that hour on an `APP_TIME_ZONE` day not yet claimed; other
+  triggers answer a 200 no-op `{ result: { skipped } }` with no Sentry check-in. A run claims its
+  day in `daily_update_day` (migration 0017, primary key = the day) before any provider call, so a
+  run that fails or is cut short by a restart still counts as the day's run: no retry, tomorrow's
+  run catches up (decided on #574). `workflow_dispatch` sends `{"force":true}`: it runs at once and
+  counts as that day's run. No two runs overlap: the workflow has a `concurrency` group, and the
+  plan answers `skipped: 'running'` while a run is in progress (`runClaimedDailyUpdate` releases
+  it). The gating is the pure `dailyUpdateDue` (`src/lib/daily-update-time.ts`), which reads zones
+  through `Intl`, never a fixed offset. Each check-in sends the monitor schedule `0 <hour> * * *`
+  with `timezone: APP_TIME_ZONE`, so a changed time reaches Sentry by upsert. When the day's run was
+  forced before the saved hour, the trigger in that hour sends one `ok` check-in for the slot. Known
+  effect: moving the time later can leave Sentry expecting the old hour once (one possible missed
+  alert) until the next run updates the schedule.
 - Order: USD/CAD, on Sundays (UTC) each Tracked security's splits, then their closes. Splits come
   first because only the first provider serves them, so its day goes to them and the closes can fall
   through to the next provider. Each series goes from its newest stored date (inclusive) to today

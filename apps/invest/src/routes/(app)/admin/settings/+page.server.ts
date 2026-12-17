@@ -13,14 +13,15 @@ import {
 	saveAppSettings,
 	type SavedAppSettings
 } from '#lib/server/app-settings.js';
+import { dailyUpdateRanToday } from '#lib/server/daily-update-time.js';
 import { logger } from '#lib/server/logger.js';
 import { trackedSecurities } from '#lib/server/tracked-securities.js';
 import { overCapWarning } from '#lib/tracked-cap-warning.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// Admin → Settings: the glossary **App settings**, each saved or on "Use default" (null, the env
-// value). A save takes effect on the next read; the Market data seam rebuilds on its next use.
+// Admin → Settings: the glossary **App settings**, each saved or on "Use default" (null: the env
+// value, or 8 pm for the Daily update time). A save takes effect on the next read; the Market data seam rebuilds on its next use.
 
 const LOAD_FAILED = 'Failed to load the App settings. Please try refreshing the page.';
 const SAVE_FAILED = 'Could not save the App settings. Please try again.';
@@ -43,6 +44,19 @@ function trackedCount(userId: string | undefined): number | null {
 	}
 }
 
+/**
+ * Whether today's Daily update has run, so a new time takes effect tomorrow; false when the run
+ * history can't be read, which only leaves out that note.
+ */
+function ranToday(userId: string | undefined): boolean {
+	try {
+		return dailyUpdateRanToday();
+	} catch (error) {
+		logger.error('Failed to read the Daily update runs:', error, { userId });
+		return false;
+	}
+}
+
 export const load: PageServerLoad = async ({ locals }) => {
 	assertAdmin(locals);
 	try {
@@ -53,7 +67,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			apiKeys: settings.apiKeys,
 			updatedAt: settings.updatedAt,
 			updatedBy: settings.updatedBy,
-			trackedCount: trackedCount(locals.user?.id)
+			trackedCount: trackedCount(locals.user?.id),
+			dailyUpdateRanToday: ranToday(locals.user?.id)
 		};
 	} catch (error) {
 		logger.error('Failed to load App settings:', error, { userId: locals.user?.id });
@@ -70,6 +85,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			updatedAt: null,
 			updatedBy: null,
 			trackedCount: null,
+			dailyUpdateRanToday: false,
 			loadError: LOAD_FAILED
 		};
 	}
@@ -96,10 +112,13 @@ export const actions = {
 			maxTrackedSecurities: unlessDefault(
 				data.maxTrackedSecuritiesUseDefault,
 				data.maxTrackedSecurities
-			)
+			),
+			dailyUpdateHour: unlessDefault(data.dailyUpdateHourUseDefault, data.dailyUpdateHour)
 		};
 
+		let hourBefore: number | undefined;
 		try {
+			hourBefore = getAppSettings().effective.dailyUpdateHour;
 			const result = saveAppSettings(values, user.id);
 			if (!result.ok) {
 				// The rule's message on the providers field, and as the form's banner.
@@ -112,15 +131,21 @@ export const actions = {
 		}
 		logger.info('App settings saved', { userId: user.id, ...values });
 
-		// Saved: from here on nothing fails the save, at worst the warning is left out.
-		const cap = values.maxTrackedSecurities ?? envAppSettings().defaults.maxTrackedSecurities;
+		// Saved: from here on nothing fails the save, at worst a note is left out.
+		const defaults = envAppSettings().defaults;
+		const hourAfter = values.dailyUpdateHour ?? defaults.dailyUpdateHour;
+		const tomorrowNote =
+			hourAfter !== hourBefore && ranToday(user.id)
+				? ' Today’s Daily update has already run, so the new time takes effect tomorrow.'
+				: '';
+		const cap = values.maxTrackedSecurities ?? defaults.maxTrackedSecurities;
 		const tracked = trackedCount(user.id);
 		if (tracked !== null && tracked > cap) {
 			return message(form, {
 				type: 'warning',
-				text: `Settings saved. ${overCapWarning(tracked, cap)}`
+				text: `Settings saved.${tomorrowNote} ${overCapWarning(tracked, cap)}`
 			});
 		}
-		return message(form, { type: 'success', text: 'Settings saved.' });
+		return message(form, { type: 'success', text: `Settings saved.${tomorrowNote}` });
 	})
 } satisfies Actions;

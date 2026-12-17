@@ -70,14 +70,23 @@ All four apps are on SDK v11 (one version, pinned in the `pnpm-workspace.yaml` c
 
 `createCronHandler` (`packages/shared/src/cron.ts`) takes an optional `monitor` (`slug`, `schedule`,
 `checkinMargin`, `maxRuntime`). When set, the job runs inside `Sentry.withMonitor`, which upserts the
-monitor and sends `in_progress` → `ok` / `error` check-ins (timezone `Etc/UTC`). Sentry then alerts on
+monitor and sends `in_progress` → `ok` / `error` check-ins (timezone `Etc/UTC`, unless a `plan` gives one). Sentry then alerts on
 **missed** and **failed** runs.
+
+An optional `plan` decides per call, before the job runs: `{ skip: true, result }` answers a 200 with
+`result` and sends **no** check-in (or, with `checkIn`, one `ok` check-in for a slot whose work
+already ran, e.g. invest's Daily update forced earlier that day); `{ skip: false, schedule, timezone }` runs the job and checks in
+with that schedule and time zone instead of the static ones. Invest's Daily update uses it: the
+workflow triggers hourly, only the trigger at the admin-set Daily update time runs, and each check-in
+carries `0 <hour> * * *` in `APP_TIME_ZONE`, so a changed time (or a DST change in that zone) carries
+through by upsert.
 
 - Check-ins are only sent for **authorized** runs. A 401 (e.g. `CRON_SECRET` drift) sends nothing, so it
   shows up as a missed run.
 - No check-ins when `NODE_ENV !== 'production'` (same rule as the logger's `IS_DEV`).
-- `schedule` must match the `cron:` line in the app's workflow exactly; both sides carry a comment pointing
-  at the other.
+- Without a `plan`, `schedule` must match the `cron:` line in the app's workflow exactly; both sides carry a
+  comment pointing at the other. With a `plan` that gives the schedule (invest), the workflow triggers
+  more often than the monitor expects and the no-op triggers send nothing.
 - `checkinMargin` is 30 min because GitHub Actions scheduled runs are often 10–30 min late.
 
 | App    | Route                    | Workflow                  | Slug                  |

@@ -15,6 +15,8 @@
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
+	import { DAILY_UPDATE_HOURS, formatHour } from '#lib/daily-update-time.js';
 	import {
 		MARKET_DATA_PROVIDER_NAMES,
 		PROVIDER_LABELS,
@@ -59,6 +61,13 @@
 			: ($form.maxTrackedSecurities ?? data.defaults.maxTrackedSecurities)
 	);
 
+	// The hour shown: the default while "Use default" is on, else the one picked.
+	let hourShown = $derived(
+		$form.dailyUpdateHourUseDefault
+			? data.defaults.dailyUpdateHour
+			: ($form.dailyUpdateHour ?? data.defaults.dailyUpdateHour)
+	);
+
 	const savedAt = $derived(
 		data.updatedAt
 			? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -74,7 +83,7 @@
 	{/if}
 	<p class="text-muted-foreground text-sm">
 		App settings apply to every user and take effect without a restart. A setting on "Use default"
-		follows its environment variable.
+		follows its environment variable (the Daily update time's default is 8 pm).
 		{#if savedAt}
 			Last saved {savedAt}{data.updatedBy ? ` by ${data.updatedBy}` : ''}.
 		{/if}
@@ -180,6 +189,50 @@
 			{#if data.trackedCount !== null && data.trackedCount > capAfterSave}
 				<FormMessage type="warning" text={overCapWarning(data.trackedCount, capAfterSave)} />
 			{/if}
+		</SettingsSection>
+
+		<SettingsSection
+			id="daily-update-heading"
+			title="Daily update time"
+			description="When the Daily update runs each evening, in the app's time zone. 6 pm at the earliest, so the day's closes are posted."
+		>
+			<div class="flex flex-col gap-2">
+				<Label for="dailyUpdateHour-input">Time</Label>
+				<Select.Root
+					type="single"
+					disabled={$form.dailyUpdateHourUseDefault}
+					value={String(hourShown)}
+					onValueChange={(value) => ($form.dailyUpdateHour = Number(value))}
+				>
+					<Select.Trigger
+						id="dailyUpdateHour-input"
+						class="max-w-40"
+						aria-invalid={$errors.dailyUpdateHour ? 'true' : undefined}
+					>
+						{formatHour(hourShown)}
+					</Select.Trigger>
+					<Select.Content>
+						{#each DAILY_UPDATE_HOURS as hour (hour)}
+							<Select.Item value={String(hour)} label={formatHour(hour)} />
+						{/each}
+					</Select.Content>
+				</Select.Root>
+				{#if !$form.dailyUpdateHourUseDefault}
+					<input type="hidden" name="dailyUpdateHour" value={hourShown} />
+				{/if}
+				{@render useDefaultBox(
+					'dailyUpdateHourUseDefault',
+					`default: ${formatHour(data.defaults.dailyUpdateHour)}`
+				)}
+				{#if data.dailyUpdateRanToday}
+					<p class="text-muted-foreground text-sm">
+						Today's Daily update has already run, so a new time takes effect tomorrow.
+					</p>
+				{/if}
+				{#if $errors.dailyUpdateHour}
+					<p class="text-destructive text-sm">{$errors.dailyUpdateHour}</p>
+				{/if}
+			</div>
 		</SettingsSection>
 
 		{#if $message}
