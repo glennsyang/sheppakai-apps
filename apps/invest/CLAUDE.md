@@ -117,16 +117,19 @@ seam when the effective providers or limits change.
   hour at :05 through `cron-trigger.yml`, whose jq-check fails on `stoppedBy`.
 - **Daily update time** (an App setting, `dailyUpdateHour`, 18–23 in `APP_TIME_ZONE`, null = 8 pm):
   the endpoint's `plan` (`planDailyUpdate`, `src/lib/server/daily-update-time.ts`) runs the update
-  only on the first trigger at or after that hour on an `APP_TIME_ZONE` day with no run (checked
-  against `daily_update_run.started_at`); other triggers answer a 200 no-op
-  `{ result: { skipped } }` with no Sentry check-in. `workflow_dispatch` sends `{"force":true}`: it
-  runs at once and counts as that day's run. The gating is the pure `dailyUpdateDue`
-  (`src/lib/daily-update-time.ts`), which reads zones through `Intl`, never a fixed offset. Each
-  check-in sends the monitor schedule `0 <hour> * * *` with `timezone: APP_TIME_ZONE`, so a changed
-  time reaches Sentry by upsert. Known effects: a run that fails still counts as the day's run (its
-  row is recorded), so the next hourly trigger doesn't retry it; tomorrow's run catches up. A forced
-  run, or a time changed after the last run, can leave Sentry expecting a check-in at the old hour:
-  one possible missed alert.
+  only on the first trigger at or after that hour on an `APP_TIME_ZONE` day not yet claimed; other
+  triggers answer a 200 no-op `{ result: { skipped } }` with no Sentry check-in. A run claims its
+  day in `daily_update_day` (migration 0017, primary key = the day) before any provider call, so a
+  run that fails or is cut short by a restart still counts as the day's run: no retry, tomorrow's
+  run catches up (decided on #574). `workflow_dispatch` sends `{"force":true}`: it runs at once and
+  counts as that day's run. No two runs overlap: the workflow has a `concurrency` group, and the
+  plan answers `skipped: 'running'` while a run is in progress (`runClaimedDailyUpdate` releases
+  it). The gating is the pure `dailyUpdateDue` (`src/lib/daily-update-time.ts`), which reads zones
+  through `Intl`, never a fixed offset. Each check-in sends the monitor schedule `0 <hour> * * *`
+  with `timezone: APP_TIME_ZONE`, so a changed time reaches Sentry by upsert. When the day's run was
+  forced before the saved hour, the trigger in that hour sends one `ok` check-in for the slot. Known
+  effect: moving the time later can leave Sentry expecting the old hour once (one possible missed
+  alert) until the next run updates the schedule.
 - Order: USD/CAD, on Sundays (UTC) each Tracked security's splits, then their closes. Splits come
   first because only the first provider serves them, so its day goes to them and the closes can fall
   through to the next provider. Each series goes from its newest stored date (inclusive) to today

@@ -120,6 +120,13 @@
 			"when": 1797485158187,
 			"tag": "0016_daily_update_hour",
 			"breakpoints": true
+		},
+		{
+			"idx": 17,
+			"version": "6",
+			"when": 1797521077589,
+			"tag": "0017_daily_update_day",
+			"breakpoints": true
 		}
 	]
 }

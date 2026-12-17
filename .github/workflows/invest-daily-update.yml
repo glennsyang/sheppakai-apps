@@ -11,6 +11,12 @@ on:
 
 permissions: {}
 
+# One trigger at a time: a manual run waits for a scheduled one still going (and vice versa), never
+# cancelling it. The endpoint also refuses to start a run while one is in progress.
+concurrency:
+  group: invest-daily-update
+  cancel-in-progress: false
+
 jobs:
   daily-update:
     uses: ./.github/workflows/cron-trigger.yml

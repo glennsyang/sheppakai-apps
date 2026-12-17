@@ -30,15 +30,6 @@ export const dailyUpdateRunQueries = {
 			.limit(1)
 			.get(),
 
-	/** When the run that started last started, or `undefined` before the first one. */
-	lastStartedAt: (): Date | undefined =>
-		getDb()
-			.select({ startedAt: dailyUpdateRun.startedAt })
-			.from(dailyUpdateRun)
-			.orderBy(desc(dailyUpdateRun.startedAt))
-			.limit(1)
-			.get()?.startedAt,
-
 	/** Deletes the runs that started before `cutoff`. */
 	pruneBefore: (cutoff: Date): void => {
 		getDb().delete(dailyUpdateRun).where(lt(dailyUpdateRun.startedAt, cutoff)).run();

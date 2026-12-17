@@ -74,14 +74,18 @@ export type CronMonitor = {
 	maxRuntime?: number;
 };
 
+/** A monitor schedule for one call: a crontab in `timezone` (default `Etc/UTC`). */
+type CronSchedule = { schedule?: string; timezone?: string };
+
 /**
  * What one authorized call does, decided before the job runs: `skip` answers 200 with `result`
- * and sends no check-in; otherwise the job runs, checking in with this call's `schedule` and
+ * and sends no check-in, unless `checkIn` asks for one `ok` check-in on that schedule (a slot
+ * whose work already ran). Otherwise the job runs, checking in with this call's `schedule` and
  * `timezone` when given (Sentry upserts the monitor, so a changed schedule carries through).
  */
 export type CronPlan =
-	| { skip: true; result: unknown }
-	| { skip: false; schedule?: string; timezone?: string };
+	| { skip: true; result: unknown; checkIn?: CronSchedule }
+	| ({ skip: false } & CronSchedule);
 
 /**
  * Builds a cron `POST` handler: rejects anything not carrying `Bearer <secret>`, then runs
@@ -106,15 +110,25 @@ export function createCronHandler(options: {
 }): (event: { request: Request }) => Promise<Response> {
 	const { secret, name, run, plan, monitor, logger } = options;
 
-	const runJob = (schedule = monitor?.schedule, timezone = 'Etc/UTC'): Promise<unknown> => {
+	/** The monitor config for a call; undefined when no check-in may be sent. */
+	const monitorConfig = ({ schedule = monitor?.schedule, timezone = 'Etc/UTC' }: CronSchedule) => {
 		// Same dev rule as @sheppakai/logger's IS_DEV: local runs must not pollute the monitors.
-		if (!monitor || !schedule || process.env.NODE_ENV !== 'production') return run();
-		return Sentry.withMonitor(monitor.slug, run, {
-			schedule: { type: 'crontab', value: schedule },
-			checkinMargin: monitor.checkinMargin,
-			maxRuntime: monitor.maxRuntime,
-			timezone
-		});
+		if (!monitor || !schedule || process.env.NODE_ENV !== 'production') return undefined;
+		return {
+			slug: monitor.slug,
+			config: {
+				schedule: { type: 'crontab' as const, value: schedule },
+				checkinMargin: monitor.checkinMargin,
+				maxRuntime: monitor.maxRuntime,
+				timezone
+			}
+		};
+	};
+
+	const runJob = (schedule: CronSchedule): Promise<unknown> => {
+		const checkIn = monitorConfig(schedule);
+		if (!checkIn) return run();
+		return Sentry.withMonitor(checkIn.slug, run, checkIn.config);
 	};
 
 	return async ({ request }) => {
@@ -129,6 +143,8 @@ export function createCronHandler(options: {
 			const planned: CronPlan = plan ? await plan(request) : { skip: false };
 			if (planned.skip) {
 				logger.info(`⏭️ Cron job skipped: ${name}`, { result: planned.result });
+				const slot = planned.checkIn && monitorConfig(planned.checkIn);
+				if (slot) Sentry.captureCheckIn({ monitorSlug: slot.slug, status: 'ok' }, slot.config);
 				return Response.json({
 					success: true,
 					timestamp: new Date().toISOString(),
@@ -136,7 +152,7 @@ export function createCronHandler(options: {
 				});
 			}
 			logger.info(`⏰ Starting cron job: ${name}`);
-			const result = await runJob(planned.schedule, planned.timezone);
+			const result = await runJob(planned);
 			logger.info(`✅ Cron job completed: ${name}`);
 			return Response.json({
 				success: true,

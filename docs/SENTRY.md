@@ -74,7 +74,8 @@ monitor and sends `in_progress` → `ok` / `error` check-ins (timezone `Etc/UTC`
 **missed** and **failed** runs.
 
 An optional `plan` decides per call, before the job runs: `{ skip: true, result }` answers a 200 with
-`result` and sends **no** check-in; `{ skip: false, schedule, timezone }` runs the job and checks in
+`result` and sends **no** check-in (or, with `checkIn`, one `ok` check-in for a slot whose work
+already ran, e.g. invest's Daily update forced earlier that day); `{ skip: false, schedule, timezone }` runs the job and checks in
 with that schedule and time zone instead of the static ones. Invest's Daily update uses it: the
 workflow triggers hourly, only the trigger at the admin-set Daily update time runs, and each check-in
 carries `0 <hour> * * *` in `APP_TIME_ZONE`, so a changed time (or a DST change in that zone) carries

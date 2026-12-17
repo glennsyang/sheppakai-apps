@@ -6,7 +6,8 @@ const { SECRET, job, sentry, state } = vi.hoisted(() => ({
 	sentry: {
 		withMonitor: vi.fn<(slug: string, callback: () => unknown, config?: unknown) => unknown>(
 			(_slug, callback) => callback()
-		)
+		),
+		captureCheckIn: vi.fn<(checkIn: unknown, config?: unknown) => string>(() => 'id')
 	},
 	state: { db: undefined as unknown }
 }));
@@ -27,7 +28,7 @@ vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => ({}) }
 vi.mock('#lib/server/notifications/index.js', () => ({ alertNotifier: () => ({}) }));
 
 import { saveAppSettings, NOTHING_SAVED } from '#lib/server/app-settings.js';
-import { dailyUpdateRunQueries } from '#lib/server/db/queries/index.js';
+import { dailyUpdateDayQueries } from '#lib/server/db/queries/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 
 import { POST } from './+server';
@@ -51,13 +52,10 @@ function post(headers: Record<string, string> = {}, body?: string) {
 const authorized = (body?: string) =>
 	post({ authorization: `Bearer ${SECRET}`, 'content-type': 'application/json' }, body);
 
+/** A Daily update that started at `startedAt`: its APP_TIME_ZONE day is claimed. */
 function ranAt(startedAt: Date) {
-	dailyUpdateRunQueries.insert({
-		startedAt,
-		finishedAt: startedAt,
-		outcome: 'ok',
-		failedSeries: 0
-	});
+	const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(startedAt);
+	dailyUpdateDayQueries.claim(day, startedAt);
 }
 
 beforeEach(() => {
@@ -65,6 +63,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(AT_8_05_PM);
 	sentry.withMonitor.mockClear();
+	sentry.captureCheckIn.mockClear();
 	job.runDailyUpdate.mockReset();
 	job.runDailyUpdate.mockResolvedValue({
 		outcome: 'ok',
@@ -149,6 +148,39 @@ describe('the hourly trigger’s no-op', () => {
 	});
 });
 
+describe('one run per day', () => {
+	it('counts a run that fails as the day’s run, so the next trigger doesn’t retry it', async () => {
+		job.runDailyUpdate.mockRejectedValueOnce(new Error('provider down'));
+		expect((await authorized()).status).toBe(500);
+
+		vi.setSystemTime(new Date('2027-01-15T04:05:00Z'));
+		const response = await authorized();
+
+		expect(await response.json()).toMatchObject({ result: { skipped: 'alreadyRan' } });
+		expect(job.runDailyUpdate).toHaveBeenCalledOnce();
+	});
+
+	it('runs nothing while a run is in progress, even when forced', async () => {
+		let finish = () => {};
+		job.runDailyUpdate.mockImplementationOnce(
+			() => new Promise((resolve) => (finish = () => resolve({ stoppedBy: null })))
+		);
+		const first = authorized();
+		await vi.waitFor(() => expect(job.runDailyUpdate).toHaveBeenCalledOnce());
+
+		const second = await authorized(JSON.stringify({ force: true }));
+
+		expect(await second.json()).toMatchObject({ result: { skipped: 'running' } });
+		finish();
+		expect((await first).status).toBe(200);
+		expect(job.runDailyUpdate).toHaveBeenCalledOnce();
+
+		// Once it finishes, a forced run goes ahead again.
+		await authorized(JSON.stringify({ force: true }));
+		expect(job.runDailyUpdate).toHaveBeenCalledTimes(2);
+	});
+});
+
 describe('a forced run (workflow_dispatch)', () => {
 	it('runs at any hour', async () => {
 		vi.setSystemTime(AT_10_AM);
@@ -194,6 +226,22 @@ describe('Sentry check-ins', () => {
 			maxRuntime: 10,
 			timezone: 'America/Vancouver'
 		});
+	});
+
+	it('checks in for the scheduled slot when the day’s run was forced earlier', async () => {
+		vi.setSystemTime(AT_10_AM);
+		await authorized(JSON.stringify({ force: true }));
+		sentry.withMonitor.mockClear();
+
+		vi.setSystemTime(AT_8_05_PM);
+		await authorized();
+
+		expect(job.runDailyUpdate).toHaveBeenCalledOnce();
+		expect(sentry.withMonitor).not.toHaveBeenCalled();
+		expect(sentry.captureCheckIn).toHaveBeenCalledWith(
+			{ monitorSlug: 'invest-daily-update', status: 'ok' },
+			expect.objectContaining({ schedule: { type: 'crontab', value: '0 20 * * *' } })
+		);
 	});
 
 	it('sends no check-in for a no-op', async () => {

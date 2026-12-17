@@ -32,7 +32,7 @@ vi.mock('#lib/server/tracked-securities.js', async (importOriginal) => {
 });
 
 import { getAppSettings } from '#lib/server/app-settings.js';
-import { dailyUpdateRunQueries } from '#lib/server/db/queries/index.js';
+import { dailyUpdateDayQueries } from '#lib/server/db/queries/index.js';
 import * as schema from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
@@ -148,7 +148,8 @@ describe('admin settings load', () => {
 /** A Daily update that started just now, so today has had its run. */
 function recordRunNow() {
 	const now = new Date();
-	dailyUpdateRunQueries.insert({ startedAt: now, finishedAt: now, outcome: 'ok', failedSeries: 0 });
+	const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(now);
+	dailyUpdateDayQueries.claim(today, now);
 }
 
 describe('Daily update time', () => {

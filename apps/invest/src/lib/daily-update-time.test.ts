@@ -47,15 +47,25 @@ describe('dailyUpdateDue in America/Vancouver (fixed UTC-7)', () => {
 	it('does not run twice in one day', () => {
 		expect(due('2027-01-15T04:05:00Z', { lastStartedAt: '2027-01-15T03:05:00Z' })).toEqual({
 			due: false,
-			reason: 'alreadyRan'
+			reason: 'alreadyRan',
+			fillsSlot: false
 		});
 	});
 
-	it('counts a forced run earlier the same day as that day’s run', () => {
-		// Forced at 10 am; the 8 pm trigger is then a no-op.
+	it('counts a forced run earlier the same day as that day’s run, and fills its slot', () => {
+		// Forced at 10 am; the 8 pm trigger then runs nothing but checks in for the 8 pm slot.
 		expect(due('2027-01-15T03:05:00Z', { lastStartedAt: '2027-01-14T17:00:00Z' })).toEqual({
 			due: false,
-			reason: 'alreadyRan'
+			reason: 'alreadyRan',
+			fillsSlot: true
+		});
+	});
+
+	it('fills the slot only in the saved hour, so later triggers send nothing', () => {
+		expect(due('2027-01-15T04:05:00Z', { lastStartedAt: '2027-01-14T17:00:00Z' })).toEqual({
+			due: false,
+			reason: 'alreadyRan',
+			fillsSlot: false
 		});
 	});
 
@@ -93,7 +103,7 @@ describe('dailyUpdateDue across a DST change (America/Toronto)', () => {
 		// 8 pm EDT on Mar 8 ran; 9 pm EDT is 01:05 UTC on Mar 9, still Mar 8 in Toronto.
 		expect(
 			due('2026-03-09T01:05:00Z', { timeZone: TORONTO, lastStartedAt: '2026-03-09T00:05:00Z' })
-		).toEqual({ due: false, reason: 'alreadyRan' });
+		).toEqual({ due: false, reason: 'alreadyRan', fillsSlot: false });
 	});
 });
 

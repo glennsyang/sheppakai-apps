@@ -37,7 +37,14 @@ export function sameDayIn(timeZone: string, now: Date, moment: Date | undefined)
 	return moment !== undefined && dayAndHour(moment, timeZone).day === dayAndHour(now, timeZone).day;
 }
 
-type DailyUpdateDue = { due: true } | { due: false; reason: 'notYet' | 'alreadyRan' };
+type DailyUpdateDue =
+	| { due: true }
+	| { due: false; reason: 'notYet' }
+	/**
+	 * `fillsSlot`: today's run started before the saved hour (a forced run) and this is the trigger
+	 * in that hour, so it checks in for the scheduled slot; otherwise Sentry would report a miss.
+	 */
+	| { due: false; reason: 'alreadyRan'; fillsSlot: boolean };
 
 /**
  * Whether a trigger at `now` runs the Daily update: one run per `timeZone` day, the first trigger
@@ -48,14 +55,21 @@ export function dailyUpdateDue(options: {
 	now: Date;
 	hour: number;
 	timeZone: string;
-	/** When the last recorded run started; `undefined` before the first. */
+	/** When the last run started (its day's claim); `undefined` before the first. */
 	lastStartedAt: Date | undefined;
 	force: boolean;
 }): DailyUpdateDue {
 	const { now, hour, timeZone, lastStartedAt, force } = options;
 	if (force) return { due: true };
-	if (sameDayIn(timeZone, now, lastStartedAt)) return { due: false, reason: 'alreadyRan' };
-	if (dayAndHour(now, timeZone).hour < hour) return { due: false, reason: 'notYet' };
+	const current = dayAndHour(now, timeZone);
+	if (lastStartedAt !== undefined) {
+		const last = dayAndHour(lastStartedAt, timeZone);
+		if (last.day === current.day) {
+			const fillsSlot = current.hour === hour && last.hour < hour;
+			return { due: false, reason: 'alreadyRan', fillsSlot };
+		}
+	}
+	if (current.hour < hour) return { due: false, reason: 'notYet' };
 	return { due: true };
 }
 

@@ -5,7 +5,8 @@ import { type CronPlan, createCronHandler, verifyCronAuthorization } from './cro
 const sentry = vi.hoisted(() => ({
 	withMonitor: vi.fn<(slug: string, callback: () => unknown, config?: unknown) => unknown>(
 		(_slug, callback) => callback()
-	)
+	),
+	captureCheckIn: vi.fn<(checkIn: unknown, config?: unknown) => string>(() => 'check-in-id')
 }));
 vi.mock('@sentry/sveltekit', () => sentry);
 
@@ -145,6 +146,7 @@ describe('createCronHandler monitor', () => {
 
 	beforeEach(() => {
 		sentry.withMonitor.mockClear();
+		sentry.captureCheckIn.mockClear();
 		vi.stubEnv('NODE_ENV', 'production');
 	});
 
@@ -228,6 +230,57 @@ describe('createCronHandler monitor', () => {
 			maxRuntime: 10,
 			timezone: 'America/Vancouver'
 		});
+	});
+
+	it('sends an ok check-in for a skip that checks in for its slot, still running nothing', async () => {
+		const run = vi.fn<() => Promise<unknown>>(async () => {});
+		const response = await call(
+			createCronHandler({
+				secret: strongSecret,
+				name: 'job',
+				run,
+				plan: async () => ({
+					skip: true,
+					result: { skipped: 'alreadyRan' },
+					checkIn: { schedule: '0 20 * * *', timezone: 'America/Vancouver' }
+				}),
+				monitor,
+				logger
+			}),
+			`Bearer ${strongSecret}`
+		);
+		expect(response.status).toBe(200);
+		expect(run).not.toHaveBeenCalled();
+		expect(sentry.withMonitor).not.toHaveBeenCalled();
+		expect(sentry.captureCheckIn).toHaveBeenCalledWith(
+			{ monitorSlug: 'app-job', status: 'ok' },
+			{
+				schedule: { type: 'crontab', value: '0 20 * * *' },
+				checkinMargin: 30,
+				maxRuntime: 10,
+				timezone: 'America/Vancouver'
+			}
+		);
+	});
+
+	it('sends no slot check-in outside production', async () => {
+		vi.stubEnv('NODE_ENV', 'development');
+		await call(
+			createCronHandler({
+				secret: strongSecret,
+				name: 'job',
+				run: async () => {},
+				plan: async () => ({
+					skip: true,
+					result: {},
+					checkIn: { schedule: '0 20 * * *', timezone: 'America/Vancouver' }
+				}),
+				monitor,
+				logger
+			}),
+			`Bearer ${strongSecret}`
+		);
+		expect(sentry.captureCheckIn).not.toHaveBeenCalled();
 	});
 
 	it('returns 500 without running the job when the plan throws', async () => {
