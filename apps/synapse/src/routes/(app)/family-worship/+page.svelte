@@ -6,6 +6,7 @@
 	import PageShell from '#lib/components/app/PageShell.svelte';
 	import LogSessionDialog from '#lib/components/family-worship/LogSessionDialog.svelte';
 	import PlannedWeekRow from '#lib/components/family-worship/PlannedWeekRow.svelte';
+	import RescheduleWeekDialog from '#lib/components/family-worship/RescheduleWeekDialog.svelte';
 	import SkipWeekDialog from '#lib/components/family-worship/SkipWeekDialog.svelte';
 	import TopicActionButton from '#lib/components/family-worship/TopicActionButton.svelte';
 	import TopicCard from '#lib/components/family-worship/TopicCard.svelte';
@@ -19,6 +20,7 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
 		type PlannedWeekView,
+		type ScheduledDay,
 		type SessionEntry,
 		type TopicEntry,
 		WEEKDAY_NAMES
@@ -46,7 +48,7 @@
 	let weekToSkip = $state<{ weekStart: string; dateLabel: string } | null>(null);
 	let showSkipDialog = $state(false);
 
-	/** A session starts on the week's Usual Weekday, or today if that hasn't come yet. */
+	/** A session starts on the week's Scheduled Day, or today if that hasn't come yet. */
 	function logWeek(week: PlannedWeekView) {
 		logDefaults = {
 			date: week.date <= data.today ? week.date : data.today,
@@ -63,6 +65,14 @@
 	function skipWeek(week: PlannedWeekView) {
 		weekToSkip = { weekStart: week.weekStart, dateLabel: formatDateMedium(week.date) };
 		showSkipDialog = true;
+	}
+
+	let weekToReschedule = $state<ScheduledDay | null>(null);
+	let showRescheduleDialog = $state(false);
+
+	function rescheduleWeek({ weekStart, date, rescheduled }: PlannedWeekView) {
+		weekToReschedule = { weekStart, date, rescheduled };
+		showRescheduleDialog = true;
 	}
 
 	let topicToEdit = $state<TopicEntry | null>(null);
@@ -265,6 +275,7 @@
 					onLog={logWeek}
 					onEditSession={editSession}
 					onSkip={skipWeek}
+					onReschedule={rescheduleWeek}
 				/>
 			</li>
 		{/each}
@@ -313,6 +324,16 @@
 	onClose={() => {
 		showSkipDialog = false;
 		weekToSkip = null;
+	}}
+/>
+
+<RescheduleWeekDialog
+	bind:open={showRescheduleDialog}
+	formData={data.rescheduleForm}
+	week={weekToReschedule}
+	onClose={() => {
+		showRescheduleDialog = false;
+		weekToReschedule = null;
 	}}
 />
 

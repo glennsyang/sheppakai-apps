@@ -24,7 +24,7 @@ import {
 } from '#lib/server/dashboard/builders.js';
 import { runDashboardQueries } from '#lib/server/dashboard/queries.js';
 import { getDb } from '#lib/server/db/index.js';
-import { getThisWeek, getTopicQueue } from '#lib/server/family-worship/family-worship.js';
+import { getWeekOf, getTopicQueue } from '#lib/server/family-worship/family-worship.js';
 import { logger } from '#lib/server/logger.js';
 import { isMealEstimateEnabled } from '#lib/server/meal-estimate/index.js';
 import { formatTodayLabel, getISODayOfWeek, getTodayString } from '#lib/utils/date.js';
@@ -110,7 +110,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			todayAgendaSummary: buildTodayAgendaSummary(data.agendaEntriesForTrend, today),
 			todayMeals: buildTodayMeals(data.todayMealsRaw, data.calorieTargetRaw),
 			dashboardGoals,
-			familyWorship: buildFamilyWorshipCard(getThisWeek(db, user.id, today), today),
+			familyWorship: buildFamilyWorshipCard(getWeekOf(db, user.id, today), today),
 			familyWorshipTopics: getTopicQueue(db, user.id).map(({ id, title }) => ({ id, title })),
 			sessionForm,
 			...mealLogging

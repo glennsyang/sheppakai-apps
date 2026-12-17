@@ -8,6 +8,7 @@ import type { Db } from '../notification-jobs/run-job';
 import { buildTestDb, TEST_USER } from '../notification-jobs/test-harness';
 import {
 	archiveTopic,
+	clearReschedule,
 	clearWeek,
 	createTopic,
 	deleteSession,
@@ -15,12 +16,13 @@ import {
 	getHistory,
 	getPlan,
 	getSession,
-	getThisWeek,
+	getWeekOf,
 	getTopicHistory,
 	getTopicQueue,
 	listSessions,
 	logSession,
 	planWeek,
+	rescheduleWeek,
 	setUsualWeekday,
 	skipWeek,
 	unskipWeek,
@@ -225,7 +227,7 @@ describe('logging sessions', () => {
 		const result = log(TODAY, a.id, { note: 'Read Matthew 6' });
 
 		expect(result).toEqual({ ok: true, sessionId: expect.any(String) });
-		expect(getThisWeek(db, me, TODAY)).toMatchObject({
+		expect(getWeekOf(db, me, TODAY)).toMatchObject({
 			plannedTopic: { title: 'Prayer' },
 			session: { date: TODAY, topicTitle: 'Prayer', note: 'Read Matthew 6' }
 		});
@@ -238,7 +240,7 @@ describe('logging sessions', () => {
 
 		log(TODAY, a.id);
 
-		expect(getThisWeek(db, me, TODAY).plannedTopic?.title).toBe('Prayer');
+		expect(getWeekOf(db, me, TODAY).plannedTopic?.title).toBe('Prayer');
 		expect(queue()).toEqual(['Kindness', 'Prayer']);
 	});
 
@@ -262,7 +264,7 @@ describe('logging sessions', () => {
 
 		log(TODAY, b.id);
 
-		expect(getThisWeek(db, me, TODAY).plannedTopic?.title).toBe('Kindness');
+		expect(getWeekOf(db, me, TODAY).plannedTopic?.title).toBe('Kindness');
 		expect(queue()).toEqual(['Prayer', 'Patience', 'Kindness']);
 	});
 
@@ -271,10 +273,10 @@ describe('logging sessions', () => {
 		skipWeek(db, me, W0, 'Illness', opts);
 
 		expect(log(TODAY, a.id)).toEqual({ ok: false, reason: 'week_skipped' });
-		expect(getThisWeek(db, me, TODAY).session).toBeNull();
+		expect(getWeekOf(db, me, TODAY).session).toBeNull();
 
 		expect(log(TODAY, a.id, { confirmUnskip: true }).ok).toBe(true);
-		expect(getThisWeek(db, me, TODAY)).toMatchObject({ skip: null, session: { topicId: a.id } });
+		expect(getWeekOf(db, me, TODAY)).toMatchObject({ skip: null, session: { topicId: a.id } });
 	});
 
 	it('refuses a future date and an archived or unknown topic', () => {
@@ -305,7 +307,7 @@ describe('continue next week', () => {
 			reason: 'next_week_conflict',
 			topicTitle: 'Kindness'
 		});
-		expect(getThisWeek(db, me, TODAY).session).toBeNull();
+		expect(getWeekOf(db, me, TODAY).session).toBeNull();
 	});
 
 	it('replace: next week takes the topic and the replaced one goes to the front', () => {
@@ -361,7 +363,7 @@ describe('editing and deleting sessions', () => {
 			updateSession(db, me, logged.sessionId, { date: TODAY, topicId: b.id, note: 'Fixed' }, opts)
 		).toEqual({ ok: true });
 
-		expect(getThisWeek(db, me, TODAY)).toMatchObject({
+		expect(getWeekOf(db, me, TODAY)).toMatchObject({
 			plannedTopic: { title: 'Kindness' },
 			session: { topicTitle: 'Kindness', note: 'Fixed' }
 		});
@@ -391,7 +393,7 @@ describe('editing and deleting sessions', () => {
 		if (!logged.ok) throw new Error('log failed');
 
 		expect(deleteSession(db, me, logged.sessionId)).toEqual({ ok: true });
-		expect(getThisWeek(db, me, TODAY)).toMatchObject({
+		expect(getWeekOf(db, me, TODAY)).toMatchObject({
 			session: null,
 			plannedTopic: { title: 'Prayer' }
 		});
@@ -445,14 +447,14 @@ describe('skipping weeks', () => {
 		expect(skipWeek(db, me, W0, 'Travel', opts)).toEqual({ ok: true });
 
 		expect(planTitles(2).map((row) => row.planned)).toEqual([null, 'Kindness']);
-		expect(getThisWeek(db, me, TODAY).skip).toEqual({ reason: 'Travel' });
+		expect(getWeekOf(db, me, TODAY).skip).toEqual({ reason: 'Travel' });
 		expect(queue()).toEqual(['Prayer', 'Patience', 'Kindness']);
 	});
 
 	it('can be undone', () => {
 		skipWeek(db, me, W0, null, opts);
 		expect(unskipWeek(db, me, W0)).toEqual({ ok: true });
-		expect(getThisWeek(db, me, TODAY).skip).toBeNull();
+		expect(getWeekOf(db, me, TODAY).skip).toBeNull();
 	});
 
 	it('refuses a week that already has a session', () => {
@@ -460,6 +462,120 @@ describe('skipping weeks', () => {
 		log(TODAY, a.id);
 
 		expect(skipWeek(db, me, W0, null, opts)).toEqual({ ok: false, reason: 'week_has_session' });
+	});
+});
+
+describe('rescheduling weeks', () => {
+	const thisWeek = (userId = me) => getWeekOf(db, userId, TODAY);
+
+	it('moves one week to another day of that week, with or without a planned topic', () => {
+		expect(rescheduleWeek(db, me, W0, '2026-11-26', opts)).toEqual({ ok: true });
+
+		expect(thisWeek()).toMatchObject({ date: '2026-11-26', rescheduled: true, plannedTopic: null });
+	});
+
+	it('keeps the planned topic and leaves other weeks on the Usual Weekday', () => {
+		const a = topic('Prayer');
+		planWeek(db, me, W0, a.id, opts);
+
+		rescheduleWeek(db, me, W0, '2026-11-29', opts);
+
+		expect(getPlan(db, me, { today: TODAY, weeks: 2, lookbackWeeks: 0 })).toMatchObject([
+			{ weekStart: W0, date: '2026-11-29', rescheduled: true, plannedTopic: { title: 'Prayer' } },
+			{ weekStart: W1, date: '2026-12-02', rescheduled: false }
+		]);
+	});
+
+	it('allows a day earlier in the week than today', () => {
+		expect(rescheduleWeek(db, me, W0, W0, opts)).toEqual({ ok: true });
+		expect(thisWeek().date).toBe(W0);
+	});
+
+	it('moves an already rescheduled week again', () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		rescheduleWeek(db, me, W0, '2026-11-27', opts);
+
+		expect(thisWeek()).toMatchObject({ date: '2026-11-27', rescheduled: true });
+	});
+
+	it('refuses a date outside the week, and a weekStart that is not a Monday', () => {
+		expect(rescheduleWeek(db, me, W0, '2026-11-30', opts)).toEqual({
+			ok: false,
+			reason: 'date_outside_week'
+		});
+		expect(rescheduleWeek(db, me, W0, '2026-11-22', opts)).toEqual({
+			ok: false,
+			reason: 'date_outside_week'
+		});
+		expect(rescheduleWeek(db, me, '2026-11-24', '2026-11-26', opts)).toEqual({
+			ok: false,
+			reason: 'invalid_week'
+		});
+		expect(thisWeek()).toMatchObject({ date: '2026-11-25', rescheduled: false });
+	});
+
+	it('refuses a week that already has a session', () => {
+		const a = topic('Prayer');
+		log(TODAY, a.id);
+
+		expect(rescheduleWeek(db, me, W0, '2026-11-26', opts)).toEqual({
+			ok: false,
+			reason: 'week_has_session'
+		});
+	});
+
+	it('returns to the Usual Weekday when cleared, or when moved to the Usual Weekday', async () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		expect(clearReschedule(db, me, W0)).toEqual({ ok: true });
+		expect(thisWeek()).toMatchObject({ date: '2026-11-25', rescheduled: false });
+
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		expect(rescheduleWeek(db, me, W0, '2026-11-25', opts)).toEqual({ ok: true });
+		expect(thisWeek()).toMatchObject({ date: '2026-11-25', rescheduled: false });
+
+		// Changing the Usual Weekday later doesn't resurrect the override.
+		await setUsualWeekday(db, me, 4);
+		expect(thisWeek()).toMatchObject({ date: '2026-11-26', rescheduled: false });
+	});
+
+	it("doesn't change the Usual Weekday", async () => {
+		rescheduleWeek(db, me, W0, '2026-11-27', opts);
+		expect(getPlan(db, me, { today: TODAY, weeks: 1, lookbackWeeks: 0 })[0]?.date).toBe(
+			'2026-11-27'
+		);
+		await setUsualWeekday(db, me, 1);
+		// The override is a date, so it stays put when the Usual Weekday changes.
+		expect(thisWeek()).toMatchObject({ date: '2026-11-27', rescheduled: true });
+		expect(getPlan(db, me, { today: TODAY, weeks: 2, lookbackWeeks: 0 })[1]?.date).toBe(W1);
+	});
+
+	it('is not marked as rescheduled once the Usual Weekday changes to its day', async () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		await setUsualWeekday(db, me, 4); // Thursday
+
+		expect(thisWeek()).toMatchObject({ date: '2026-11-26', rescheduled: false });
+	});
+
+	it('can be skipped; unskipping restores the rescheduled day', () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		skipWeek(db, me, W0, null, opts);
+		expect(thisWeek().skip).toEqual({ reason: null });
+
+		unskipWeek(db, me, W0);
+		expect(thisWeek()).toMatchObject({ date: '2026-11-26', rescheduled: true, skip: null });
+	});
+
+	it('is per user, and goes when the user is deleted', () => {
+		rescheduleWeek(db, me, W0, '2026-11-26', opts);
+		rescheduleWeek(db, OTHER_USER.id, W0, '2026-11-28', opts);
+		expect(thisWeek().date).toBe('2026-11-26');
+		expect(thisWeek(OTHER_USER.id).date).toBe('2026-11-28');
+
+		db.delete(schema.user).where(eq(schema.user.id, OTHER_USER.id)).run();
+
+		expect(db.select().from(schema.familyWorshipRescheduledWeeks).all()).toMatchObject([
+			{ userId: me, weekStart: W0, date: '2026-11-26' }
+		]);
 	});
 });
 
@@ -603,6 +719,6 @@ describe('records are per user', () => {
 		// Their week having a session doesn't block mine.
 		expect(log(TODAY, mine.id).ok).toBe(true);
 		expect(getHistory(db, me).flatMap((m) => m.entries)).toHaveLength(1);
-		expect(getThisWeek(db, OTHER_USER.id, TODAY).session?.topicTitle).toBe('Kindness');
+		expect(getWeekOf(db, OTHER_USER.id, TODAY).session?.topicTitle).toBe('Kindness');
 	});
 });

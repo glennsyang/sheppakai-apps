@@ -13,6 +13,9 @@ export const apiPlanWeekSchema = z.object({
 	topicId: z.string().min(1, 'topicId is required')
 });
 
+/** `PUT /api/v1/family-worship/plan/{weekStart}/date`: a day inside that week. */
+export const apiRescheduleWeekSchema = z.object({ date: apiDate });
+
 export const apiSessionListQuerySchema = z.object({
 	topicId: z.string().min(1).optional(),
 	limit: apiListLimit

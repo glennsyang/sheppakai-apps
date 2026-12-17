@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import { idSchema } from '#lib/schemas/common.js';
 import {
 	planWeekSchema,
+	rescheduleWeekSchema,
 	sessionSchema,
 	skipWeekSchema,
 	topicQueueOrderSchema,
@@ -20,6 +21,7 @@ import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { getDb } from '#lib/server/db/index.js';
 import {
 	archiveTopic,
+	clearReschedule,
 	clearWeek,
 	createTopic,
 	deleteSession,
@@ -31,6 +33,7 @@ import {
 	logSession,
 	planWeek,
 	reorderTopicQueue,
+	rescheduleWeek,
 	restoreTopic,
 	setUsualWeekday,
 	skipWeek,
@@ -46,7 +49,7 @@ import { getTodayString } from '#lib/utils/date.js';
 import type { Actions, PageServerLoad } from './$types';
 import { sessionFailure, weekFailure } from './session-responses';
 
-/** A one-tap week action (plan, clear, skip, unskip) answering with a message either way. */
+/** A week action (plan, clear, skip, unskip, reschedule) answering with a message either way. */
 function weekAction<S extends ZodValidationSchema>(
 	schema: S,
 	failureVerb: string,
@@ -88,6 +91,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const editTopicForm = await superValidate(zod4(updateTopicSchema));
 	const sessionForm = await superValidate(zod4(sessionSchema));
 	const editSessionForm = await superValidate(zod4(updateSessionSchema));
+	const rescheduleForm = await superValidate(zod4(rescheduleWeekSchema));
 	const today = getTodayString();
 
 	try {
@@ -104,6 +108,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			editTopicForm,
 			sessionForm,
 			editSessionForm,
+			rescheduleForm,
 			usualWeekdayForm
 		};
 	} catch (error) {
@@ -117,6 +122,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			editTopicForm,
 			sessionForm,
 			editSessionForm,
+			rescheduleForm,
 			usualWeekdayForm: await superValidate(zod4(usualWeekdaySchema)),
 			loadError: 'Failed to load Family Worship. Please try refreshing the page.'
 		};
@@ -232,6 +238,20 @@ export const actions = {
 
 	unskipWeek: weekAction(weekSchema, 'undo the skip', 'Skip undone.', (db, userId, data) =>
 		unskipWeek(db, userId, data.weekStart)
+	),
+
+	rescheduleWeek: weekAction(
+		rescheduleWeekSchema,
+		'reschedule the week',
+		'Week rescheduled.',
+		(db, userId, data) => rescheduleWeek(db, userId, data.weekStart, data.date)
+	),
+
+	clearReschedule: weekAction(
+		weekSchema,
+		'move the week back',
+		'Week moved back to the usual day.',
+		(db, userId, data) => clearReschedule(db, userId, data.weekStart)
 	),
 
 	logSession: requireAuth(async ({ request }, user) => {

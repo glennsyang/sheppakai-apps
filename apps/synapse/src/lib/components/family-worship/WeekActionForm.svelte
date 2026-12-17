@@ -5,11 +5,11 @@
 	import { toast } from 'svelte-sonner';
 
 	/**
-	 * A one-tap Planned Week action (plan, clear, skip, undo a skip): posts the week and any extra
+	 * A one-tap Planned Week action (plan, clear, skip, undo a skip, undo a reschedule): posts the week and any extra
 	 * fields to the Family Worship page and toasts the result.
 	 */
 	interface Props {
-		action: 'planWeek' | 'clearWeek' | 'skipWeek' | 'unskipWeek';
+		action: 'planWeek' | 'clearWeek' | 'skipWeek' | 'unskipWeek' | 'clearReschedule';
 		weekStart: string;
 		fields?: Record<string, string>;
 		/** Lets a control elsewhere submit this form (`form={id}`), or call `requestSubmit()`. */

@@ -4,6 +4,7 @@ import {
 	apiCreateSessionSchema,
 	apiPlanQuerySchema,
 	apiPlanWeekSchema,
+	apiRescheduleWeekSchema,
 	apiSkipWeekSchema,
 	apiUpdateSessionSchema
 } from './family-worship';
@@ -104,5 +105,13 @@ describe('apiSkipWeekSchema', () => {
 		expect(
 			apiSkipWeekSchema.safeParse({ weekStart: '2026-11-23', reason: 'x'.repeat(201) }).success
 		).toBe(false);
+	});
+});
+
+describe('apiRescheduleWeekSchema', () => {
+	it('requires a YYYY-MM-DD date', () => {
+		expect(apiRescheduleWeekSchema.safeParse({}).success).toBe(false);
+		expect(apiRescheduleWeekSchema.safeParse({ date: 'Thursday' }).success).toBe(false);
+		expect(apiRescheduleWeekSchema.parse({ date: '2026-11-26' })).toEqual({ date: '2026-11-26' });
 	});
 });

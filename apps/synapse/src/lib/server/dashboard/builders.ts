@@ -356,6 +356,7 @@ export function buildFamilyWorshipCard(week: PlannedWeekView, today: string): Fa
 		state,
 		topic: state === 'skipped' ? null : topic,
 		dayLabel: getDayLabel(week.session?.date ?? week.date, today, tomorrow),
+		rescheduled: !week.session && week.rescheduled,
 		skipReason: week.skip?.reason ?? null,
 		logDefaults: { date: today, topicId: topic?.id ?? null }
 	};

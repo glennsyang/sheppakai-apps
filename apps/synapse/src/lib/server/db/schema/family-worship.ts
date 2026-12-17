@@ -181,3 +181,37 @@ export const familyWorshipSkippedWeeksRelations = relations(
 		user: one(user, { fields: [familyWorshipSkippedWeeks.userId], references: [user.id] })
 	})
 );
+
+/**
+ * Family Worship Rescheduled Weeks
+ * A week moved to another day of that same week (`date`, YYYY-MM-DD Pacific, inside
+ * `weekStart` … `weekStart + 6`). The Usual Weekday is unchanged. Kept apart from Planned Weeks so
+ * a week can be rescheduled without a topic.
+ */
+export const familyWorshipRescheduledWeeks = sqliteTable(
+	'family_worship_rescheduled_weeks',
+	{
+		id: text('id').primaryKey().$defaultFn(generateId),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		weekStart: text('week_start').notNull(),
+		date: text('date').notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+		updatedAt: integer('updated_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date())
+	},
+	(table) => [
+		uniqueIndex('family_worship_rescheduled_weeks_user_week_idx').on(table.userId, table.weekStart)
+	]
+);
+
+export const familyWorshipRescheduledWeeksRelations = relations(
+	familyWorshipRescheduledWeeks,
+	({ one }) => ({
+		user: one(user, { fields: [familyWorshipRescheduledWeeks.userId], references: [user.id] })
+	})
+);

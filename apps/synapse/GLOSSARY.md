@@ -182,7 +182,8 @@ doesn't finish the topic. Inside Family Worship, "Session" alone is fine.
 _Avoid_: Study, meeting, entry
 
 **Usual Weekday**: The day of the week you normally hold family worship (Wednesday unless you change
-it). It sets the date each planned week shows and when the reminders go out.
+it). It sets the date each planned week shows and when the reminders go out, except in a Rescheduled
+Week, which follows its rescheduled day instead.
 
 _Avoid_: Worship day, study night
 
@@ -195,6 +196,13 @@ is only skipped when you mark it; a past week with no session is just unlogged.
 
 _Avoid_: Missed week, gap
 
+**Rescheduled Week**: A week moved to another day of that same week (Monday to Sunday), without
+changing the Usual Weekday. The week's date, tonight's topic in the Morning Digest and the Logging
+Reminder follow the rescheduled day. A week's **Scheduled Day** is its rescheduled day if it has
+one, otherwise its Usual Weekday.
+
+_Avoid_: Moved week, override
+
 **Topic Queue**: The order you study your active topics in. Every active topic is in it; planning a
 topic sends it to the back, a planned topic you don't study goes back to the front, and the top of
 the queue is next week's suggestion.
@@ -206,8 +214,9 @@ session and isn't skipped.
 
 _Avoid_: Topic alert
 
-**Logging Reminder**: The push and email sent at 9am the morning after your usual weekday when that
-week has no session and isn't skipped.
+**Logging Reminder**: The push and email sent at 9am the morning after the week's Scheduled Day (its
+rescheduled day, or else your usual weekday) when that week has no session and isn't skipped. It
+goes out at most once a week, even if the week is rescheduled after it was sent.
 
 _Avoid_: Missed-week alert
 
