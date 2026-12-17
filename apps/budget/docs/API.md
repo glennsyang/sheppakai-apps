@@ -115,8 +115,9 @@ Monthly-only fields include:
 
 Yearly-only fields include:
 
-- `timeRangeData[]` — `{ month, in, out, budgeted }` per chart month. `budgeted` is that month's
-  category budgets plus recurring, matching the monthly `plannedExpensesTotal`.
+- `timeRangeData[]` — `{ month, monthKey, in, out, budgeted }` per chart month. `monthKey` is
+  `YYYY-MM`, so months from the prior year can be told apart. `budgeted` is that month's category
+  budgets plus recurring, matching the monthly `plannedExpensesTotal`.
 - `excludedExpenses[]` — `{ id, date, payee, notes, amount, categoryName }` for every
   excluded-from-budget expense in the calendar year, newest first. They sum to
   `excludedExpensesTotal`.

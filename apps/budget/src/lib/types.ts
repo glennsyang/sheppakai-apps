@@ -155,7 +155,8 @@ export type Contribution = QueryRow<'contribution', { goal: true; user: typeof o
 
 export type ChartData = {
 	date: Date;
-	actual: number;
+	/** `null` for a month that hasn't happened yet: the spent line stops before it. */
+	actual: number | null;
 	planned: number;
 };
 
@@ -168,6 +169,8 @@ export type MonthlySpentChartData = {
 
 export type TimeRangeInOutData = {
 	month: string;
+	/** `YYYY-MM`: the month's year, which `month` alone can't give when a range crosses a year. */
+	monthKey: string;
 	in: number;
 	out: number;
 	/** Planned total for the month (category budgets + recurring). Yearly view only. */

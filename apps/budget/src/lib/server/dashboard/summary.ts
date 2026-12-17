@@ -203,6 +203,7 @@ export async function loadMonthlyDashboard(url: URL) {
 
 			monthlyInOutData.push({
 				month: monthNames[targetMonth - 1],
+				monthKey: toMonthKey(targetMonth, targetYear),
 				in: monthInc.reduce((acc, inc) => acc + inc.amount, 0),
 				out:
 					monthTx.reduce((acc, t) => acc + t.amount, 0) +
@@ -369,6 +370,7 @@ export async function loadYearlyDashboard(url: URL) {
 
 			timeRangeData.push({
 				month: monthNames[range.month - 1],
+				monthKey: toMonthKey(range.month, range.year),
 				in: monthInc.reduce((acc, inc) => acc + inc.amount, 0),
 				out: monthTx.reduce((acc, t) => acc + t.amount, 0) + monthRecurringBills,
 				budgeted: monthBudgeted + monthRecurringBills
