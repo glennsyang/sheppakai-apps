@@ -71,63 +71,69 @@
 		{@render actions?.()}
 	</Card.Header>
 	<Card.Content>
-		<Chart.Container config={chartConfig} class="aspect-auto h-64 w-full sm:h-72">
-			<LineChart
-				data={chartData}
-				x="date"
-				xScale={scaleUtc()}
-				seriesLayout="overlap"
-				series={[
-					{
-						key: 'actual',
-						label: chartConfig.actual.label,
-						color: chartConfig.actual.color
-					},
-					{
-						key: 'planned',
-						label: chartConfig.planned.label,
-						color: chartConfig.planned.color
-					}
-				]}
-				props={{
-					xAxis: {
-						ticks: chartData.length,
-						format: (v: Date) => formatMonthShortUtc(v)
-					},
-					yAxis: {
-						format: (v: number) => formatCurrencyRounded(v)
-					}
-				}}
-			>
-				{#snippet marks()}
-					<!-- Spent is a solid ink line; budgeted is a dotted muted line (Neutral Ink Rule). -->
-					<Spline
-						seriesKey="actual"
-						curve={curveMonotoneX}
-						motion="tween"
-						class="stroke-foreground stroke-[2px]"
-					/>
-					<Spline
-						seriesKey="planned"
-						curve={curveMonotoneX}
-						motion="tween"
-						class="stroke-muted-foreground stroke-[1.5px] [stroke-dasharray:1_4] [stroke-linecap:round]"
-					/>
-				{/snippet}
-				{#snippet tooltip()}
-					<Chart.Tooltip labelFormatter={(v: Date) => formatMonthLongUtc(v)} indicator="dot" />
-				{/snippet}
-			</LineChart>
-		</Chart.Container>
-		<ul class="text-muted-foreground mt-3 flex items-center justify-center gap-5 text-xs">
-			<li class="flex items-center gap-2">
-				<span class="bg-foreground h-0.5 w-4 rounded-full" aria-hidden="true"></span>Spent
-			</li>
-			<li class="flex items-center gap-2">
-				<span class="border-muted-foreground/70 w-4 border-t-2 border-dotted" aria-hidden="true"
-				></span>Budgeted
-			</li>
-		</ul>
+		{#if chartData.length === 0}
+			<p class="text-muted-foreground bg-muted/50 rounded-lg px-4 py-8 text-center text-sm">
+				No months to show yet.
+			</p>
+		{:else}
+			<Chart.Container config={chartConfig} class="aspect-auto h-64 w-full sm:h-72">
+				<LineChart
+					data={chartData}
+					x="date"
+					xScale={scaleUtc()}
+					seriesLayout="overlap"
+					series={[
+						{
+							key: 'actual',
+							label: chartConfig.actual.label,
+							color: chartConfig.actual.color
+						},
+						{
+							key: 'planned',
+							label: chartConfig.planned.label,
+							color: chartConfig.planned.color
+						}
+					]}
+					props={{
+						xAxis: {
+							ticks: chartData.length,
+							format: (v: Date) => formatMonthShortUtc(v)
+						},
+						yAxis: {
+							format: (v: number) => formatCurrencyRounded(v)
+						}
+					}}
+				>
+					{#snippet marks()}
+						<!-- Spent is a solid ink line; budgeted is a dotted muted line (Neutral Ink Rule). -->
+						<Spline
+							seriesKey="actual"
+							curve={curveMonotoneX}
+							motion="tween"
+							class="stroke-foreground stroke-[2px]"
+						/>
+						<Spline
+							seriesKey="planned"
+							curve={curveMonotoneX}
+							motion="tween"
+							class="stroke-muted-foreground stroke-[1.5px] [stroke-dasharray:1_4] [stroke-linecap:round]"
+						/>
+					{/snippet}
+					{#snippet tooltip()}
+						<Chart.Tooltip labelFormatter={(v: Date) => formatMonthLongUtc(v)} indicator="dot" />
+					{/snippet}
+				</LineChart>
+			</Chart.Container>
+			<ul class="text-muted-foreground mt-3 flex items-center justify-center gap-5 text-xs">
+				<li class="flex items-center gap-2">
+					<span class="bg-foreground h-0.5 w-4 rounded-full" aria-hidden="true"></span>Spent
+				</li>
+				<li class="flex items-center gap-2">
+					<span class="border-muted-foreground/70 w-4 border-t-2 border-dotted" aria-hidden="true"
+					></span>Budgeted
+				</li>
+			</ul>
+		{/if}
 	</Card.Content>
 	<Card.Footer>
 		<div class="flex w-full items-start gap-2 text-xs">
