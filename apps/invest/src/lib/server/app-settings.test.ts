@@ -32,14 +32,16 @@ const NONE_SAVED = {
 	marketDataProviders: null,
 	eodhdDailyCallLimit: null,
 	alphaVantageDailyCallLimit: null,
-	maxTrackedSecurities: null
+	maxTrackedSecurities: null,
+	dailyUpdateHour: null
 };
 
 const ENV = {
 	marketDataProviders: ['fake' as const],
 	eodhdDailyCallLimit: 20,
 	alphaVantageDailyCallLimit: 25,
-	maxTrackedSecurities: 15
+	maxTrackedSecurities: 15,
+	dailyUpdateHour: 20
 };
 
 beforeEach(() => {
@@ -55,14 +57,20 @@ describe('effectiveAppSettings', () => {
 	it('uses each saved value over the env one, field by field', () => {
 		expect(
 			effectiveAppSettings(
-				{ ...NONE_SAVED, marketDataProviders: ['eodhd', 'fake'], maxTrackedSecurities: 8 },
+				{
+					...NONE_SAVED,
+					marketDataProviders: ['eodhd', 'fake'],
+					maxTrackedSecurities: 8,
+					dailyUpdateHour: 22
+				},
 				ENV
 			)
 		).toEqual({
 			marketDataProviders: ['eodhd', 'fake'],
 			eodhdDailyCallLimit: 20,
 			alphaVantageDailyCallLimit: 25,
-			maxTrackedSecurities: 8
+			maxTrackedSecurities: 8,
+			dailyUpdateHour: 22
 		});
 	});
 });
@@ -91,7 +99,8 @@ describe('saveAppSettings', () => {
 				marketDataProviders: ['eodhd', 'fake'],
 				eodhdDailyCallLimit: 100,
 				alphaVantageDailyCallLimit: null,
-				maxTrackedSecurities: 12
+				maxTrackedSecurities: 12,
+				dailyUpdateHour: null
 			},
 			TEST_USER.id,
 			NOW

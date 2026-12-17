@@ -15,6 +15,11 @@ on:
         description: Endpoint path, e.g. /api/cron/email-notifications
         required: true
         type: string
+      body:
+        description: Optional JSON request body, e.g. {"force":true}
+        required: false
+        type: string
+        default: ''
       jq-check:
         description: Optional jq expression the JSON response must satisfy (jq -e)
         required: false
@@ -36,10 +41,12 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           CRON_PATH: ${{ inputs.path }}
           JQ_CHECK: ${{ inputs.jq-check }}
+          BODY: ${{ inputs.body }}
         run: |
           response=$(curl -fsS -X POST "$APP_URL$CRON_PATH" \
             -H "Authorization: Bearer $CRON_SECRET" \
-            -H "Content-Type: application/json")
+            -H "Content-Type: application/json" \
+            ${BODY:+--data "$BODY"})
           # The repo is public, so never print the response body: job results
           # (household budget counts) would land in world-readable Actions logs.
           if [ -n "$JQ_CHECK" ]; then

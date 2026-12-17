@@ -31,7 +31,8 @@ describe('getMarketData', () => {
 				marketDataProviders: ['eodhd', 'fake'],
 				eodhdDailyCallLimit: 7,
 				alphaVantageDailyCallLimit: null,
-				maxTrackedSecurities: null
+				maxTrackedSecurities: null,
+				dailyUpdateHour: null
 			},
 			TEST_USER.id
 		);

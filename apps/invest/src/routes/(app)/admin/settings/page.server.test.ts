@@ -32,6 +32,7 @@ vi.mock('#lib/server/tracked-securities.js', async (importOriginal) => {
 });
 
 import { getAppSettings } from '#lib/server/app-settings.js';
+import { dailyUpdateRunQueries } from '#lib/server/db/queries/index.js';
 import * as schema from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
@@ -49,6 +50,7 @@ function fields(overrides: Record<string, string | string[]> = {}): FormData {
 		eodhdDailyCallLimitUseDefault: 'on',
 		alphaVantageDailyCallLimitUseDefault: 'on',
 		maxTrackedSecuritiesUseDefault: 'on',
+		dailyUpdateHourUseDefault: 'on',
 		...overrides
 	};
 	const body = new FormData();
@@ -128,6 +130,73 @@ describe('admin settings load', () => {
 		expect(data.apiKeys).toEqual({ fake: true, eodhd: true, alphavantage: false });
 		expect(data.trackedCount).toBe(0);
 	});
+
+	it('shows the Daily update time as 8 pm on "Use default", not yet run today', async () => {
+		const data = await loadPage();
+
+		expect(data.form.data).toMatchObject({ dailyUpdateHourUseDefault: true, dailyUpdateHour: 20 });
+		expect(data.dailyUpdateRanToday).toBe(false);
+	});
+
+	it('says when today’s Daily update has already run', async () => {
+		recordRunNow();
+
+		expect((await loadPage()).dailyUpdateRanToday).toBe(true);
+	});
+});
+
+/** A Daily update that started just now, so today has had its run. */
+function recordRunNow() {
+	const now = new Date();
+	dailyUpdateRunQueries.insert({ startedAt: now, finishedAt: now, outcome: 'ok', failedSeries: 0 });
+}
+
+describe('Daily update time', () => {
+	function saveHour(hour: string) {
+		const body = fields({ dailyUpdateHour: hour });
+		body.delete('dailyUpdateHourUseDefault');
+		return save(body);
+	}
+
+	it('saves an hour', async () => {
+		const result = await saveHour('22');
+
+		expect(result).toMatchObject({
+			form: { message: { type: 'success', text: 'Settings saved.' } }
+		});
+		expect(getAppSettings().saved.dailyUpdateHour).toBe(22);
+	});
+
+	it.each(['17', '0', '24', '20.5'])(
+		'refuses %s with a field message and saves nothing',
+		async (hour) => {
+			const result = await saveHour(hour);
+
+			expect(result).toMatchObject({ status: 400 });
+			if (!('data' in result)) throw new Error('expected a failure');
+			expect(String(result.data?.form.errors.dailyUpdateHour)).toMatch(/6 pm/);
+			expect(getAppSettings().saved.dailyUpdateHour).toBeNull();
+		}
+	);
+
+	it('says a changed time takes effect tomorrow when today’s Daily update already ran', async () => {
+		recordRunNow();
+
+		const result = await saveHour('22');
+
+		expect(result).toMatchObject({
+			form: { message: { type: 'success', text: expect.stringContaining('takes effect tomorrow') } }
+		});
+		expect(getAppSettings().saved.dailyUpdateHour).toBe(22);
+	});
+
+	it('says nothing about tomorrow when the time in effect is unchanged', async () => {
+		recordRunNow();
+
+		const result = await saveHour('20');
+
+		expect(result).toMatchObject({ form: { message: { text: 'Settings saved.' } } });
+	});
 });
 
 describe('admin settings load failure', () => {
@@ -185,7 +254,8 @@ describe('admin settings save', () => {
 			marketDataProviders: ['eodhd', 'fake'],
 			eodhdDailyCallLimit: 100,
 			alphaVantageDailyCallLimit: null,
-			maxTrackedSecurities: 12
+			maxTrackedSecurities: 12,
+			dailyUpdateHour: null
 		});
 	});
 

@@ -16,7 +16,7 @@ import { storeProviderSplits } from './splits';
 import { trackedSecurities } from './tracked-securities';
 import { fillWatchBaselines } from './watchlist';
 
-// The glossary **Daily update**: once a day (03:00 UTC, `invest-daily-update.yml`) it fetches
+// The glossary **Daily update**: once a day (at the Daily update time, `invest-daily-update.yml`) it fetches
 // USD/CAD, on Sundays (UTC) the splits of every Tracked security, and then their closes; then it
 // fills any watchlist baseline still waiting for a close, checks the armed Alerts and sends one combined notification of those that fired. There
 // is no market calendar: each series of closes or rates is fetched from its newest stored date

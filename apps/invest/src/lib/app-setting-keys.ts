@@ -10,11 +10,15 @@ export const NUMBER_SETTING_KEYS = [
 ] as const;
 
 /** Every App setting, in the order Admin → Settings shows them. */
-const APP_SETTING_KEYS = ['marketDataProviders', ...NUMBER_SETTING_KEYS] as const;
+const APP_SETTING_KEYS = [
+	'marketDataProviders',
+	...NUMBER_SETTING_KEYS,
+	'dailyUpdateHour'
+] as const;
 
 export type AppSettingKey = (typeof APP_SETTING_KEYS)[number];
 
-/** A setting's "Use default" form field: on means save null (use the env value). */
+/** A setting's "Use default" form field: on means save null (use the default). */
 export type UseDefaultField<K extends AppSettingKey = AppSettingKey> = `${K}UseDefault`;
 
 export const useDefaultField = <K extends AppSettingKey>(key: K): UseDefaultField<K> =>
@@ -28,6 +32,7 @@ export function useDefaultFields(
 		marketDataProvidersUseDefault: isDefault('marketDataProviders'),
 		eodhdDailyCallLimitUseDefault: isDefault('eodhdDailyCallLimit'),
 		alphaVantageDailyCallLimitUseDefault: isDefault('alphaVantageDailyCallLimit'),
-		maxTrackedSecuritiesUseDefault: isDefault('maxTrackedSecurities')
+		maxTrackedSecuritiesUseDefault: isDefault('maxTrackedSecurities'),
+		dailyUpdateHourUseDefault: isDefault('dailyUpdateHour')
 	};
 }

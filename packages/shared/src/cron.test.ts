@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createCronHandler, verifyCronAuthorization } from './cron';
+import { type CronPlan, createCronHandler, verifyCronAuthorization } from './cron';
 
 const sentry = vi.hoisted(() => ({
 	withMonitor: vi.fn<(slug: string, callback: () => unknown, config?: unknown) => unknown>(
@@ -186,6 +186,68 @@ describe('createCronHandler monitor', () => {
 		expect(sentry.withMonitor).toHaveBeenCalledOnce();
 		// withMonitor sees the rejected promise, which is what makes Sentry send an `error` check-in.
 		await expect(sentry.withMonitor.mock.results[0].value).rejects.toBe(error);
+	});
+
+	it('answers a skip with its result and runs nothing, sending no check-in', async () => {
+		const run = vi.fn<() => Promise<unknown>>(async () => ({ sent: 1 }));
+		const response = await call(
+			createCronHandler({
+				secret: strongSecret,
+				name: 'job',
+				run,
+				plan: async () => ({ skip: true, result: { skipped: 'notYet' } }),
+				monitor,
+				logger
+			}),
+			`Bearer ${strongSecret}`
+		);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({
+			success: true,
+			result: { skipped: 'notYet' }
+		});
+		expect(run).not.toHaveBeenCalled();
+		expect(sentry.withMonitor).not.toHaveBeenCalled();
+	});
+
+	it("checks in with the plan's schedule and time zone for this call", async () => {
+		const run = vi.fn<() => Promise<unknown>>(async () => ({ sent: 1 }));
+		const plan = vi.fn<(request: Request) => Promise<CronPlan>>(async () => ({
+			skip: false,
+			schedule: '0 20 * * *',
+			timezone: 'America/Vancouver'
+		}));
+		await call(
+			createCronHandler({ secret: strongSecret, name: 'job', run, plan, monitor, logger }),
+			`Bearer ${strongSecret}`
+		);
+		expect(plan).toHaveBeenCalledWith(expect.any(Request));
+		expect(sentry.withMonitor).toHaveBeenCalledWith('app-job', run, {
+			schedule: { type: 'crontab', value: '0 20 * * *' },
+			checkinMargin: 30,
+			maxRuntime: 10,
+			timezone: 'America/Vancouver'
+		});
+	});
+
+	it('returns 500 without running the job when the plan throws', async () => {
+		const run = vi.fn<() => Promise<unknown>>(async () => {});
+		const response = await call(
+			createCronHandler({
+				secret: strongSecret,
+				name: 'job',
+				run,
+				plan: async () => {
+					throw new Error('db down');
+				},
+				monitor,
+				logger
+			}),
+			`Bearer ${strongSecret}`
+		);
+		expect(response.status).toBe(500);
+		expect(run).not.toHaveBeenCalled();
+		expect(sentry.withMonitor).not.toHaveBeenCalled();
 	});
 
 	it('sends no check-in on 401', async () => {

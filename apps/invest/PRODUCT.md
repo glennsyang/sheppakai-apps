@@ -38,8 +38,8 @@ Success: the owner trusts the numbers enough to stop checking each brokerage sep
 ## Operating Context
 
 - Transactions are entered by hand; Holdings are always derived from them, never entered.
-- A Daily update runs at 03:00 UTC, pulling closes, USD/CAD and splits. Pages never call the market
-  data provider, except Security search.
+- A Daily update runs each evening at the Daily update time (8 pm unless an admin sets it), pulling
+  closes, USD/CAD and splits. Pages never call the market data provider, except Security search.
 - Alerts arrive by email and push (ntfy); the dashboard shows the ones that fired at the latest run.
 - Terminology is fixed by `GLOSSARY.md` (Account, Portfolio, Security, Holding, Split, Pending
   split, Reporting currency, Native currency, FX rate, Cost, Average cost, Realized gain, Total

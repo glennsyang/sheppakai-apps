@@ -111,8 +111,17 @@ removed. `getMarketData()` rebuilds the seam when the effective providers or lim
 ## Daily update
 
 - `POST /api/cron/daily-update` (`createCronHandler`, owns the account's single Sentry cron monitor)
-  runs `runDailyUpdate` (`src/lib/server/daily-update.ts`); `invest-daily-update.yml` calls it at
-  03:00 UTC through `cron-trigger.yml`, whose jq-check fails on `stoppedBy`.
+  runs `runDailyUpdate` (`src/lib/server/daily-update.ts`); `invest-daily-update.yml` calls it every
+  hour at :05 through `cron-trigger.yml`, whose jq-check fails on `stoppedBy`.
+- **Daily update time** (an App setting, `dailyUpdateHour`, 18–23 in `APP_TIME_ZONE`, null = 8 pm):
+  the endpoint's `plan` (`planDailyUpdate`, `src/lib/server/daily-update-time.ts`) runs the update
+  only on the first trigger at or after that hour on an `APP_TIME_ZONE` day with no run (checked
+  against `daily_update_run.started_at`); other triggers answer a 200 no-op
+  `{ result: { skipped } }` with no Sentry check-in. `workflow_dispatch` sends `{"force":true}`: it
+  runs at once and counts as that day's run. The gating is the pure `dailyUpdateDue`
+  (`src/lib/daily-update-time.ts`), which reads zones through `Intl`, never a fixed offset. Each
+  check-in sends the monitor schedule `0 <hour> * * *` with `timezone: APP_TIME_ZONE`, so a changed
+  time reaches Sentry by upsert.
 - Order: USD/CAD, on Sundays (UTC) each Tracked security's splits, then their closes. Splits come
   first because only the first provider serves them, so its day goes to them and the closes can fall
   through to the next provider. Each series goes from its newest stored date (inclusive) to today

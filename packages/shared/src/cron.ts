@@ -63,7 +63,10 @@ export function verifyCronAuthorization(
 export type CronMonitor = {
 	/** Sentry monitor slug, e.g. `<app>-<job>`. */
 	slug: string;
-	/** Crontab in UTC. Must match the `cron:` line in the app's `.github/workflows/*-cron.yml`. */
+	/**
+	 * Crontab in UTC. Must match the `cron:` line in the app's `.github/workflows/*-cron.yml`,
+	 * unless a `plan` gives each call its own schedule.
+	 */
 	schedule: string;
 	/** Minutes a check-in may be late before Sentry reports a miss. */
 	checkinMargin?: number;
@@ -72,10 +75,20 @@ export type CronMonitor = {
 };
 
 /**
+ * What one authorized call does, decided before the job runs: `skip` answers 200 with `result`
+ * and sends no check-in; otherwise the job runs, checking in with this call's `schedule` and
+ * `timezone` when given (Sentry upserts the monitor, so a changed schedule carries through).
+ */
+export type CronPlan =
+	| { skip: true; result: unknown }
+	| { skip: false; schedule?: string; timezone?: string };
+
+/**
  * Builds a cron `POST` handler: rejects anything not carrying `Bearer <secret>`, then runs
  * the job and answers `{ success, timestamp, result? }`, or a logged 500 if it throws.
  * With `monitor` set, authorized production runs report check-ins to Sentry Cron Monitoring;
- * a 401 sends none, so an unauthorized call surfaces as a missed run.
+ * a 401 sends none, so an unauthorized call surfaces as a missed run. With `plan` set, each
+ * authorized call first asks it whether to run (see `CronPlan`); a plan that throws is a 500.
  */
 export function createCronHandler(options: {
 	/** The app's `CRON_SECRET`; a missing, blank or short secret fails closed. */
@@ -83,6 +96,7 @@ export function createCronHandler(options: {
 	/** Human-readable job name for the start/finish/failure log lines. */
 	name: string;
 	run: () => Promise<unknown>;
+	plan?: (request: Request) => Promise<CronPlan>;
 	monitor?: CronMonitor;
 	logger: {
 		info(message: string, meta?: unknown): void;
@@ -90,16 +104,16 @@ export function createCronHandler(options: {
 		error(message: string, meta?: unknown): void;
 	};
 }): (event: { request: Request }) => Promise<Response> {
-	const { secret, name, run, monitor, logger } = options;
+	const { secret, name, run, plan, monitor, logger } = options;
 
-	const runJob = (): Promise<unknown> => {
+	const runJob = (schedule = monitor?.schedule, timezone = 'Etc/UTC'): Promise<unknown> => {
 		// Same dev rule as @sheppakai/logger's IS_DEV: local runs must not pollute the monitors.
-		if (!monitor || process.env.NODE_ENV !== 'production') return run();
+		if (!monitor || !schedule || process.env.NODE_ENV !== 'production') return run();
 		return Sentry.withMonitor(monitor.slug, run, {
-			schedule: { type: 'crontab', value: monitor.schedule },
+			schedule: { type: 'crontab', value: schedule },
 			checkinMargin: monitor.checkinMargin,
 			maxRuntime: monitor.maxRuntime,
-			timezone: 'Etc/UTC'
+			timezone
 		});
 	};
 
@@ -112,8 +126,17 @@ export function createCronHandler(options: {
 		}
 
 		try {
+			const planned: CronPlan = plan ? await plan(request) : { skip: false };
+			if (planned.skip) {
+				logger.info(`⏭️ Cron job skipped: ${name}`, { result: planned.result });
+				return Response.json({
+					success: true,
+					timestamp: new Date().toISOString(),
+					result: planned.result
+				});
+			}
 			logger.info(`⏰ Starting cron job: ${name}`);
-			const result = await runJob();
+			const result = await runJob(planned.schedule, planned.timezone);
 			logger.info(`✅ Cron job completed: ${name}`);
 			return Response.json({
 				success: true,
