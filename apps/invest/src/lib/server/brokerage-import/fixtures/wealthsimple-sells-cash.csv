@@ -1,0 +1,7 @@
+effective_date,effective_time,settlement_date,account_id,account_name,account_type,activity_type,activity_sub_type,description,direction,symbol,name,currency,quantity,unit_price,commission,net_cash_amount
+2025-11-13,21:00:00,,WS0000001CAD,TFSA,TFSA,MoneyMovement,EFT,Deposit,,,,CAD,100,,,100
+2025-11-14,09:43:37,2025-11-17,WS0000001CAD,TFSA,TFSA,Trade,BUY,POW - Power Corp. Of Canada: Bought 2.0000 shares at $32.50 per share (executed at 2025-11-14),LONG,POW,Power Corp. Of Canada,CAD,2,32.5,0,-65
+2026-01-01,21:00:00,,WS0000001CAD,TFSA,TFSA,MoneyMovement,EFT,Withdrawal (executed at 2026-01-02),,,,CAD,-25.91,,,-25.91
+2026-02-10,06:30:00,2026-02-11,WS0000001CAD,TFSA,TFSA,Trade,SELL,POW - Power Corp. Of Canada: Sold 1.0000 shares at $40.32 per share (executed at 2026-02-10),LONG,POW,Power Corp. Of Canada,CAD,-1,40.32,0,40.32
+2026-02-10,09:50:18,2026-02-11,WS0000001CAD,TFSA,TFSA,Trade,SELL,MFC.TO - Manulife Financial Corporation: Sold 2.0000 shares at $45.10 per share (executed at 2026-02-10),LONG,MFC.TO,Manulife Financial Corporation,CAD,-2,45.1,0,90.2
+2023-10-01,21:00:00,,WS0000001CAD,TFSA,TFSA,LegacyCorporateAction,NAME_CHANGE,AIDX - Healwell A.I. Inc.: Distribution of 4.0000 shares (executed at 2023-10-02),LONG,AIDX,Healwell A.I. Inc.,,4,,,

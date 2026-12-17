@@ -8,6 +8,8 @@ vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 import { brokerageAccountLinkQueries } from '#lib/server/db/queries/index.js';
 import { investmentAccount, investmentTransaction, security } from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
+import { cashByAccountForUser } from '#lib/server/holdings/index.js';
+import { writeTransaction } from '#lib/server/transactions.js';
 
 import { confirmImport, previewImport } from './index';
 
@@ -15,6 +17,11 @@ type TestDb = ReturnType<typeof createTestDb>;
 const db = () => state.db as TestDb;
 
 const DRIP = readFileSync(new URL('./fixtures/wealthsimple-drip.csv', import.meta.url), 'utf8');
+// Deposit 100, Buy 2 POW, Withdrawal 25.91, Sells of 1 POW and 2 MFC, and a name change.
+const SELLS_CASH = readFileSync(
+	new URL('./fixtures/wealthsimple-sells-cash.csv', import.meta.url),
+	'utf8'
+);
 const WS_ID = 'WS0000001CAD';
 const LINK = [{ externalAccountId: WS_ID, accountId: 'acc-tfsa' }];
 const LINKED = { links: LINK, securities: [], decisions: [] };
@@ -249,6 +256,129 @@ describe('confirmImport', () => {
 
 		expect(result).toMatchObject({ ok: false });
 		expect(transactionCount()).toBe(3);
+	});
+});
+
+describe('confirmImport: Sells, Deposits and Withdrawals', () => {
+	const tfsaRows = () =>
+		db()
+			.select()
+			.from(investmentTransaction)
+			.all()
+			.filter((t) => t.date >= '2025-11-01')
+			.map(({ type, securityId, quantity, price, amount }) => ({
+				type,
+				securityId,
+				quantity,
+				price,
+				amount
+			}));
+
+	it('adds the Sells, the Deposit and the Withdrawal, and skips the name change', () => {
+		buyBefore('MFC');
+
+		const result = confirmImport(TEST_USER.id, SELLS_CASH, LINKED, OPTIONS);
+
+		expect(result).toEqual({ ok: true, added: 5, recorded: 0, skipped: 1 });
+		expect(tfsaRows()).toEqual(
+			expect.arrayContaining([
+				{ type: 'deposit', securityId: null, quantity: '0', price: '0', amount: '100' },
+				{ type: 'withdrawal', securityId: null, quantity: '0', price: '0', amount: '25.91' },
+				{ type: 'sell', securityId: 'sec-POW', quantity: '1', price: '40.32', amount: '0' },
+				{ type: 'sell', securityId: 'sec-MFC', quantity: '2', price: '45.1', amount: '0' }
+			])
+		);
+	});
+
+	it('adds nothing when the same export is imported twice', () => {
+		buyBefore('MFC');
+		confirmImport(TEST_USER.id, SELLS_CASH, LINKED, OPTIONS);
+
+		const second = confirmImport(TEST_USER.id, SELLS_CASH, NONE, OPTIONS);
+
+		expect(second).toEqual({ ok: true, added: 0, recorded: 5, skipped: 1 });
+		expect(transactionCount()).toBe(1 + 5);
+	});
+
+	it('saves nothing when a Sell takes a Holding below zero', () => {
+		// No MFC held before the export: its Sell of 2 has nothing to sell.
+		const result = confirmImport(TEST_USER.id, SELLS_CASH, LINKED, OPTIONS);
+
+		expect(result).toMatchObject({ ok: false, status: 409, text: expect.stringMatching(/MFC/) });
+		expect(transactionCount()).toBe(0);
+	});
+
+	it('saves nothing when a Deposit would go into a USD Account', () => {
+		buyBefore('MFC');
+		db().update(investmentAccount).set({ baseCurrency: 'USD' }).run();
+
+		const result = confirmImport(TEST_USER.id, SELLS_CASH, LINKED, OPTIONS);
+
+		expect(result).toMatchObject({ ok: false, status: 409, text: expect.stringMatching(/USD/) });
+		expect(transactionCount()).toBe(1);
+	});
+
+	it('moves Cash by each Deposit, Buy, Withdrawal and Sell dated from the cash start', () => {
+		buyBefore('MFC');
+		db().update(investmentAccount).set({ cashStartDate: '2025-06-01', cashStartAmount: '0' }).run();
+
+		confirmImport(TEST_USER.id, SELLS_CASH, LINKED, OPTIONS);
+
+		// 100 − 65 − 25.91 + 40.32 + 90.20
+		expect(cashByAccountForUser(TEST_USER.id)[0].cash).toBe('139.61');
+	});
+
+	it('stores an imported Deposit just as one added by hand', () => {
+		const deposit = SELLS_CASH.split('\n').slice(0, 2).join('\n');
+		const handAdded = writeTransaction(
+			TEST_USER.id,
+			{
+				kind: 'create',
+				values: {
+					type: 'deposit',
+					date: '2025-11-13',
+					accountId: 'acc-tfsa',
+					amount: '100',
+					note: ''
+				}
+			},
+			OPTIONS
+		);
+		expect(handAdded).toMatchObject({ ok: true });
+		// Recorded already, so imported under another Wealthsimple account into a second Account.
+		db()
+			.insert(investmentAccount)
+			.values({
+				id: 'acc-two',
+				userId: TEST_USER.id,
+				name: 'Two',
+				type: 'tfsa',
+				baseCurrency: 'CAD'
+			})
+			.run();
+
+		confirmImport(
+			TEST_USER.id,
+			deposit,
+			{ ...NONE, links: [{ externalAccountId: WS_ID, accountId: 'acc-two' }] },
+			OPTIONS
+		);
+
+		const [byHand, imported] = db()
+			.select()
+			.from(investmentTransaction)
+			.all()
+			.map(
+				({
+					id: _id,
+					entryOrder: _order,
+					accountId: _account,
+					createdAt: _c,
+					updatedAt: _u,
+					...rest
+				}) => rest
+			);
+		expect(imported).toEqual(byHand);
 	});
 });
 

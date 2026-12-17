@@ -316,14 +316,19 @@ seam when the effective providers or limits change.
   and an `ImportSnapshot` (links, Accounts, Securities, every user's recorded Buys/Sells/Dividends,
   applied Splits, Securities tracked apart from Holdings, the cap, and the preview's choices) and
   returns a preview: each row `new`, `near` (possibly recorded), `recorded`, `needsSecurity` or
-  `skipped` (with a reason). `Trade`/`BUY` → Buy (quantity, unit price, commission), `Dividend` →
-  Dividend (net cash amount, effective date). Symbols lose `.TO` and match `{ticker, market}` by
-  currency (CAD → TSX, USD → US). A row exactly matching a recorded Transaction (Account, date,
-  type, Security, quantity, cash = quantity × price + commission or the Dividend amount) is
-  `recorded`; failing that, one with the same Account, Security, type and cash within 3 days is
-  `near` and skipped unless kept. Each recorded Transaction absorbs one row: exact matches first,
-  then near matches closest first. Sells, cash moves, USD rows and other types are `skipped` for now
-  (#565).
+  `skipped` (with a reason). `Trade`/`BUY` → Buy (quantity, unit price, commission), `Trade`/`SELL`
+  → Sell (the size of its negative quantity), `Dividend` → Dividend (net cash amount, effective
+  date), `MoneyMovement`/`EFT` → Deposit or Withdrawal by its description (`Deposit`,
+  `Withdrawal …`; both share the type, so a sign that disagrees is a reversal, skipped; the size is
+  stored, `security_id` null). A reinvestment Buy isn't marked: it's an ordinary Buy a day or two
+  after its Dividend. Symbols lose `.TO` and match `{ticker, market}` by currency (CAD → TSX, USD →
+  US). A row exactly matching a recorded Transaction (Account, date, type, Security, quantity,
+  cash = quantity × price + commission or the Dividend amount) is `recorded`; failing that, one with
+  the same Account, Security, type and cash within 3 days is `near` and skipped unless kept. Each
+  recorded Transaction absorbs one row: exact matches first, then near matches closest first.
+  Recorded Deposits and Withdrawals (the snapshot's `cashTransactions`, the user's own) are matched
+  too. USD rows (the user trades on the TSX only, #565) and other types (e.g.
+  `LegacyCorporateAction`) are `skipped`.
 - Choices (`ImportChoices`): `links`, `securities` (a Security picked for an export symbol with
   none, applied to every row with it, refused unless priced in the row's currency; the plan's
   `picks` lists those it applied) and `decisions` (keep / skip by line and the status chosen under,
@@ -332,17 +337,22 @@ seam when the effective providers or limits change.
   (`securityPickerActions`), so a new Security is added and Backfilled on pick, before the import is
   confirmed. Rule flags: kept rows are checked in import order (`importedTransactions`) with the
   write guard's rules (below zero, Dividend with no prior Buy, the Tracked securities cap via the
-  pure `tracked-cap.ts`); a breaking row gets a `flag` and is left out of the checks after it. Any
-  changed choice needs "Update preview", and Import stays disabled while a kept row is flagged.
+  pure `tracked-cap.ts`); a breaking row gets a `flag` and is left out of the checks after it.
+  Deposits and Withdrawals skip those checks (`importedTransactions` holds only Buys, Sells and
+  Dividends; `keptRows` holds every kept row, which `applyImport` saves) and are flagged only going
+  into a non-CAD Account. Any changed choice needs "Update preview", and Import stays disabled while
+  a kept row is flagged.
 - `brokerage_account_link` (migration 0014) maps a Wealthsimple account id to an Account. The
   preview lists only accounts with rows to import; a stored link (`linked`) is shown, never changed,
-  and one picked in the preview (`chosen`) is stored only when the import is confirmed. Negative
-  quantities and amounts (reversals) are skipped, never sign-flipped. `confirmImport` plans again
-  and runs `applyImport` in one database transaction: refused (nothing saved, links included) while
-  a listed account is unlinked, a kept row is flagged, or the kept rows together fail
-  `checkHoldings` (below zero, Dividend with no prior Buy, Tracked securities cap). The upload is
-  read in memory only; the confirm step posts the text back (superforms `dataType: 'json'`). Tests
-  use the anonymised fixture `fixtures/wealthsimple-drip.csv`.
+  and one picked in the preview (`chosen`) is stored only when the import is confirmed. A sign the
+  row type doesn't expect (a reversal: a negative Buy, Dividend or Deposit, a positive Sell or
+  Withdrawal) is skipped, never flipped. `confirmImport` plans again and runs `applyImport` in one
+  database transaction: refused (nothing saved, links included) while a listed account is unlinked,
+  a kept row is flagged, or the kept rows together fail `checkHoldings` (below zero, Dividend with
+  no prior Buy, Tracked securities cap). The upload is read in memory only; the confirm step posts
+  the text back (superforms `dataType: 'json'`). Tests use the anonymised fixtures
+  `fixtures/wealthsimple-drip.csv` (Buys and Dividends) and `fixtures/wealthsimple-sells-cash.csv`
+  (Deposit, Buy, Withdrawal, Sells, a name change).
 
 ---
 
