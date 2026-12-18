@@ -11,8 +11,8 @@ import { lastOfEachWeek } from './holdings/value-history';
 import { watchlistForUser } from './watchlist';
 
 // The Security page: everything about one Security, held or not. Every price it shows (the
-// latestClose, the chart, target and alert lines, buy and sell markers) is in today's share terms, so a
-// Split is no cliff on the chart.
+// latestClose, the chart, target and alert lines, buy and sell markers) is in today's share terms,
+// so a Split is no cliff on the chart.
 
 const chartNumber = (price: Decimal) => Number(price.round(4).toFixed(4));
 

@@ -68,7 +68,6 @@ vi.mock('./crud-helpers', () => ({
 	writeDeleteAction: mockState.writeDeleteAction
 }));
 
-// Mock schema and schema-dependent modules after mocks are wired
 vi.mock('#lib/formSchemas/index.js', () => ({
 	sendInvoiceSchema: { _tag: 'send-invoice-schema' },
 	windowCleaningJobSchema: { _tag: 'mock-schema' }

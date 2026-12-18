@@ -148,13 +148,13 @@ export function sharedEnvVars(building: boolean) {
 	};
 }
 
-/**
- * `CRON_SECRET`, for the apps with `/api/cron/*` routes (budget, synapse). Spread it into
- * `defineEnvVars` next to `sharedEnvVars`. The same value is also a GitHub Actions secret.
- */
 /** Shared with `verifyCronAuthorization`, so a secret that passes env validation also passes the cron check. */
 export const MIN_CRON_SECRET_LENGTH = 32;
 
+/**
+ * `CRON_SECRET`, for the apps with `/api/cron/*` routes. Spread it into
+ * `defineEnvVars` next to `sharedEnvVars`. The same value is also a GitHub Actions secret.
+ */
 export function cronSecretEnvVar(building: boolean) {
 	return {
 		CRON_SECRET: {

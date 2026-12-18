@@ -23,7 +23,6 @@
 </script>
 
 <div class={cn('mb-0', className)} {...restProps}>
-	<!-- Breadcrumbs if provided -->
 	{#if breadcrumbs.length > 0}
 		<Breadcrumb.Root class="mb-4">
 			<Breadcrumb.List>
@@ -59,7 +58,6 @@
 			{/if}
 		</div>
 
-		<!-- Actions slot -->
 		{#if children}
 			<div class="flex flex-wrap items-center gap-2">{@render children()}</div>
 		{/if}

@@ -7,20 +7,14 @@ import type { sessionQueries } from '#lib/server/db/queries/index.js';
 import type { adminOwnerRelation, ownerRelation } from '#lib/server/db/queries/owner.js';
 import type { RecleanDue } from '#lib/utils/windowCleaningStats.js';
 
-/**
- * Base props for all modal/dialog components in the application.
- * Provides common interface for open state, data initialization, and edit mode.
- *
- * @template T - The entity type for initialData (e.g., Expense, Income, Category)
- */
+/** Props every create/edit modal takes; `T` is the entity it edits. */
 export interface BaseModalProps<T> {
-	/** Controls modal visibility (bindable) */
+	/** Bindable. */
 	open: boolean;
 
-	/** Initial data for editing mode - partial to allow creating with subset of fields */
+	/** Partial, so a create can start from a subset of fields. */
 	initialData?: Partial<T>;
 
-	/** Whether modal is in edit mode (true) or create mode (false) */
 	isEditing?: boolean;
 }
 

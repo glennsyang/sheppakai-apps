@@ -70,7 +70,7 @@ describe('MonthDetailCard', () => {
 		}).body;
 
 		expect(html).toContain('animate-pulse');
-		// Should NOT render the actual dollar amounts while loading
+		// The pace status only renders once loaded
 		expect(html).not.toContain('On track this month');
 		expect(html).not.toContain('Overspent this month');
 	});

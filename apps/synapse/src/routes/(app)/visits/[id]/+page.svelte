@@ -285,7 +285,6 @@
 		</div>
 	</div>
 
-	<!-- Visit History -->
 	<div>
 		<h2 class="mb-4 text-2xl font-semibold">Visit History</h2>
 
@@ -378,7 +377,6 @@
 	</div>
 </div>
 
-<!-- Log Visit Dialog -->
 <Dialog.Root bind:open={showLogVisitDialog}>
 	<Dialog.Content>
 		<Dialog.Header>
@@ -486,7 +484,6 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Edit Person Dialog -->
 <Dialog.Root bind:open={showEditPersonDialog}>
 	<Dialog.Content>
 		<Dialog.Header>
@@ -540,7 +537,6 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Schedule Visit Dialog -->
 <Dialog.Root bind:open={showScheduleVisitDialog}>
 	<Dialog.Content>
 		<Dialog.Header>
@@ -606,7 +602,6 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Archive Person Confirmation -->
 <ConfirmDialog
 	bind:open={showArchivePersonDialog}
 	title="Archive Group Member"
@@ -616,7 +611,6 @@
 	actionUrl="?/archivePerson"
 />
 
-<!-- Delete Person Confirmation -->
 <ConfirmDialog
 	bind:open={showDeletePersonDialog}
 	title="Delete Group Member"
@@ -626,7 +620,6 @@
 	actionUrl="?/deletePerson"
 />
 
-<!-- Delete Visit Confirmation -->
 {#if visitToDelete}
 	<ConfirmDialog
 		open={!!visitToDelete}

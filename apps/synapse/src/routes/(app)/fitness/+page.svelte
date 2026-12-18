@@ -153,7 +153,6 @@
 {:else}
 	<PageShell>
 		<LoadErrorAlert message={data.loadError} />
-		<!-- Header with unified action cluster -->
 		<FitnessDashboardHeader
 			workoutForm={data.workoutForm}
 			weightForm={data.weightForm}
@@ -164,7 +163,6 @@
 			onOpenHistory={() => (historySheetOpen = true)}
 		/>
 
-		<!-- Daily Status Band: Hero KPI cards -->
 		<div
 			class="border-foreground divide-rule mb-6 grid grid-cols-2 gap-x-4 border-y-2 md:grid-cols-4 md:gap-x-0 md:divide-x"
 		>
@@ -214,18 +212,14 @@
 			/>
 		</div>
 
-		<!-- One-tap re-log of frequent meals -->
 		<QuickRelogMeals frequentMeals={insights.nutrition.frequentMeals} />
 
-		<!-- Momentum Panel: 14-day visual strip -->
 		<FitnessMomentumPanel
 			momentum={insights.momentum}
 			calorieTarget={data.calorieTarget?.targetCalories ?? null}
 		/>
 
-		<!-- Collapsible Sections -->
 		<Accordion.Root type="multiple" class="space-y-4">
-			<!-- Workouts Section -->
 			<Accordion.Item value="workouts" class="rounded-xl border-0">
 				<Accordion.Trigger class="px-6 py-4 hover:no-underline data-[state=open]:border-b">
 					<div class="flex items-center gap-3">
@@ -242,7 +236,6 @@
 				</Accordion.Content>
 			</Accordion.Item>
 
-			<!-- Weight Section -->
 			<Accordion.Item value="weight" class="rounded-xl border-0">
 				<Accordion.Trigger class="px-6 py-4 hover:no-underline data-[state=open]:border-b">
 					<div class="flex items-center gap-3">
@@ -260,7 +253,6 @@
 				</Accordion.Content>
 			</Accordion.Item>
 
-			<!-- Nutrition Section -->
 			<Accordion.Item value="nutrition" class="rounded-xl border-0">
 				<Accordion.Trigger class="px-6 py-4 hover:no-underline data-[state=open]:border-b">
 					<div class="flex items-center gap-3">
@@ -277,7 +269,6 @@
 				</Accordion.Content>
 			</Accordion.Item>
 
-			<!-- Habits & Reminders Section -->
 			<Accordion.Item value="reminders" class="rounded-xl border-0">
 				<Accordion.Trigger class="px-6 py-4 hover:no-underline data-[state=open]:border-b">
 					<div class="flex items-center gap-3">
@@ -301,7 +292,6 @@
 				</Accordion.Content>
 			</Accordion.Item>
 
-			<!-- Recent Activity Section -->
 			<Accordion.Item value="recent-activity" class="rounded-xl border-0">
 				<Accordion.Trigger class="px-6 py-4 hover:no-underline data-[state=open]:border-b">
 					<div class="flex items-center gap-3">
@@ -340,7 +330,6 @@
 			</Accordion.Item>
 		</Accordion.Root>
 
-		<!-- Full Activity History Sheet -->
 		<ActivityHistorySheet
 			bind:open={historySheetOpen}
 			workouts={data.workouts}

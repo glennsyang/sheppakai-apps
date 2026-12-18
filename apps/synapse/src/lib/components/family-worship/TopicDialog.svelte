@@ -96,7 +96,6 @@
 
 	function handleOpenChange(isOpen: boolean) {
 		if (open !== undefined) {
-			// Externally controlled - notify via onClose
 			if (!isOpen && onClose) {
 				onClose();
 			}

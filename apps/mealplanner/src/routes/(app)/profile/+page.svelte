@@ -135,7 +135,6 @@
 
 	<div class="grid items-start gap-x-12 lg:grid-cols-2">
 		<div class="min-w-0">
-			<!-- Profile Information -->
 			<section class="profile-section space-y-4 py-6" aria-labelledby="profile-heading">
 				<div class="flex items-center justify-between gap-4">
 					<h2 id="profile-heading" class="text-xl font-bold tracking-tight">Profile information</h2>
@@ -217,7 +216,6 @@
 				</form>
 			</section>
 
-			<!-- Change Password -->
 			<section class="profile-section space-y-4 py-6" aria-labelledby="password-heading">
 				<div class="flex items-center justify-between gap-4">
 					<h2 id="password-heading" class="text-xl font-bold tracking-tight">Password</h2>
@@ -315,7 +313,6 @@
 			</section>
 		</div>
 
-		<!-- Passkeys -->
 		<section class="profile-section min-w-0 space-y-4 py-6" aria-labelledby="passkeys-heading">
 			<div class="flex items-center justify-between gap-4">
 				<h2 id="passkeys-heading" class="text-xl font-bold tracking-tight">Passkeys</h2>

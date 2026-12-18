@@ -28,8 +28,8 @@ export type ProviderSearchResult = Omit<SecurityValues, 'market' | 'currency' | 
 };
 
 /**
- * One provider's wire format (EODHD, fake). Dates are `YYYY-MM-DD`, ranges inclusive, one series
- * per call. An adapter may throw; the seam turns that into `unavailable`.
+ * One provider's wire format (EODHD, Alpha Vantage, fake). Dates are `YYYY-MM-DD`, ranges
+ * inclusive, one series per call. An adapter may throw; the seam turns that into `unavailable`.
  */
 export interface MarketDataAdapter {
 	search(query: string): Promise<MarketDataResult<ProviderSearchResult[]>>;
@@ -47,10 +47,11 @@ export interface MarketDataAdapter {
 export type ProviderAttempt = { provider: string; kind: MarketDataFailure; detail?: string };
 
 /**
- * What the seam answers: the first provider's `ok` (with the `attempts` of any provider that
- * failed before it), or, when none served, a failure naming every provider tried. Its `kind` and `detail` are the last `notSupported` / `unavailable` attempt's
- * (the series itself was the trouble); when every provider was rate limited or refused our key it
- * is `rateLimited`, or `authFailed` if all refused.
+ * What the seam answers: the first provider's `ok` (with the `attempts` of any provider that failed
+ * before it), or, when none served, a failure naming every provider tried. Its `kind` and `detail`
+ * are the last `notSupported` / `unavailable` attempt's (the series itself was the trouble); when
+ * every provider was rate limited or refused our key it is `rateLimited`, or `authFailed` if all
+ * refused.
  */
 export type MarketDataAnswer<T> =
 	| { kind: 'ok'; value: T; attempts?: ProviderAttempt[] }

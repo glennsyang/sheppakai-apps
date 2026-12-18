@@ -65,7 +65,6 @@
 	</Card.Header>
 
 	<Card.Content class="space-y-5">
-		<!-- Day labels -->
 		<div class="grid grid-cols-14 gap-1" style="grid-template-columns: repeat(14, 1fr);">
 			{#each dayData as day (day.date)}
 				<div class="text-muted-foreground text-center text-[10px] font-medium">
@@ -74,7 +73,6 @@
 			{/each}
 		</div>
 
-		<!-- Lane 1: Workout activity -->
 		<div>
 			<div class="mb-1.5 flex items-center gap-1.5">
 				<Dumbbell class="text-muted-foreground h-3 w-3" />
@@ -96,7 +94,6 @@
 			</div>
 		</div>
 
-		<!-- Lane 2: Weight check-ins -->
 		<div>
 			<div class="mb-1.5 flex items-center gap-1.5">
 				<Scale class="text-muted-foreground h-3 w-3" />
@@ -122,7 +119,6 @@
 			</div>
 		</div>
 
-		<!-- Lane 3: Calorie adherence -->
 		<div>
 			<div class="mb-1.5 flex items-center gap-1.5">
 				<UtensilsCrossed class="text-muted-foreground h-3 w-3" />
@@ -149,16 +145,13 @@
 			</div>
 		</div>
 
-		<!-- Legend -->
 		<div class="border-border flex flex-wrap gap-3 border-t pt-3">
-			<!-- Workout type legend items -->
 			{#each workoutLegendItems as item (item.label)}
 				<div class="flex items-center gap-1.5">
 					<div class="h-2.5 w-2.5 rounded-sm {item.color}"></div>
 					<span class="text-muted-foreground text-xs">{item.label}</span>
 				</div>
 			{/each}
-			<!-- Calorie legend items -->
 			{#each calorieLegendItems as item, index (item.label)}
 				<div class="{index === 0 ? 'ml-auto ' : ''}flex items-center gap-1.5">
 					<div class="h-2.5 w-2.5 rounded-sm {item.className}"></div>

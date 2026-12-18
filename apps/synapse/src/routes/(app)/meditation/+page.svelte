@@ -229,10 +229,8 @@
 				</Tabs.Trigger>
 			</Tabs.List>
 
-			<!-- Routines Tab -->
 			<Tabs.Content value="routines" class="mt-0 w-full space-y-4">
 				{#if activeTab === 'routines'}
-					<!-- Filter Panel -->
 					<Collapsible.Root bind:open={filtersOpen}>
 						<Collapsible.Content id="meditation-filter-bar" class="w-full">
 							<div
@@ -325,7 +323,6 @@
 				{/if}
 			</Tabs.Content>
 
-			<!-- History Tab -->
 			<Tabs.Content value="history" class="w-full space-y-4">
 				<Card.Root>
 					<Card.Header>
@@ -415,7 +412,6 @@
 	</PageShell>
 {/if}
 
-<!-- Delete Session Confirm Dialog -->
 <ConfirmDialog
 	bind:open={showDeleteSessionConfirm}
 	title="Delete Session?"
@@ -425,7 +421,6 @@
 	hiddenFields={{ session_id: sessionToDelete ?? '' }}
 />
 
-<!-- Edit Session Dialog -->
 <Dialog.Root bind:open={showEditSessionDialog}>
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>

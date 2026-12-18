@@ -68,11 +68,11 @@ function tonightsFamilyWorship(
 }
 
 /**
- * Send each opted-in user one combined push once their send time has passed: agenda,
- * tasks due, tonight's dinner (mealplanner), tonight's Family Worship topic, the Overdue Week's
- * missed day, bills due this week (budget) and overdue visits. Dinner and bills are household-wide, so they are fetched once per run, and only
- * when someone is due; an unreachable app only drops its own section. An empty digest is still logged, so later
- * runs today don't rebuild it.
+ * Send each opted-in user one combined push once their send time has passed: agenda, tasks due,
+ * tonight's dinner (mealplanner), tonight's Family Worship topic, the Overdue Week's missed day,
+ * bills due this week (budget) and overdue visits. Dinner and bills are household-wide, so they are
+ * fetched once per run, and only when someone is due; an unreachable app only drops its own
+ * section. An empty digest is still logged, so later runs today don't rebuild it.
  */
 export const morningDigestJob: NotificationJob<MorningDigestCandidate> = {
 	type: MORNING_DIGEST_NOTIFICATION_TYPE,

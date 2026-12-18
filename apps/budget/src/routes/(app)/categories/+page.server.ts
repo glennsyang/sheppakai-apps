@@ -20,7 +20,6 @@ export const actions = createCrudActions({
 	table: category,
 	entityName: 'Category',
 	beforeDelete: async (id, _userId) => {
-		// Check if category is in use before deleting
 		const inUse = await expenseQueries.findFirst({
 			where: (expense, { eq }) => eq(expense.categoryId, id)
 		});

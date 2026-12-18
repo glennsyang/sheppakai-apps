@@ -37,11 +37,7 @@ export const monthNames = [
 	'December'
 ];
 
-/**
- * Formats a number as USD currency.
- * @param amount - The amount to format
- * @returns The formatted currency string
- */
+/** `$1,234.56` (en-US, USD symbol). */
 export function formatCurrency(amount: number): string {
 	const formatter = new Intl.NumberFormat('en-US', {
 		style: 'currency',

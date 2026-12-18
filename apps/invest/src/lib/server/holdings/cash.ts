@@ -24,9 +24,9 @@ export type CashTransaction = Pick<
 /**
  * An Account's Cash in its base currency (glossary **Cash**, ADR 0003): the cash start's opening
  * amount, plus Deposits, Sells (proceeds after Commission) and Dividends (net), minus Withdrawals
- * and Buys (cost including Commission), plus Cash corrections (their signed difference), each
- * dated on or after the cash start. A USD Transaction in a CAD Account converts
- * at its own FX rate (ADR 0001). Never refused below zero.
+ * and Buys (cost including Commission), plus Cash corrections (their signed difference), each dated
+ * on or after the cash start. A USD Transaction in a CAD Account converts at its own FX rate
+ * (ADR 0001). Never refused below zero.
  *
  * `null` means no Cash to show, never $0: the Account has no cash start, or a CAD Transaction in a
  * USD Account has no USD rate to convert at (its FX rate is CAD per CAD, so 1).

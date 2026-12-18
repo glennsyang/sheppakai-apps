@@ -21,7 +21,8 @@ import { overCapWarning } from '#lib/tracked-cap-warning.js';
 import type { Actions, PageServerLoad } from './$types';
 
 // Admin → Settings: the glossary **App settings**, each saved or on "Use default" (null: the env
-// value, or 8 pm for the Daily update time). A save takes effect on the next read; the Market data seam rebuilds on its next use.
+// value, or 8 pm for the Daily update time). A save takes effect on the next read; the Market data
+// seam rebuilds on its next use.
 
 const LOAD_FAILED = 'Failed to load the App settings. Please try refreshing the page.';
 const SAVE_FAILED = 'Could not save the App settings. Please try again.';

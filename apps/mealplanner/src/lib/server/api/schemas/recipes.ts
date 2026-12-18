@@ -27,7 +27,7 @@ export const apiUpdateRecipeSchema = z
 	.refine((patch) => Object.keys(patch).length > 0, 'Provide at least one field to update');
 
 export const apiRecipeListQuerySchema = z.object({
-	// 'ai' is the pre-#315 name for 'suggested'; still accepted so existing clients keep working.
+	// 'ai' is the old name for 'suggested'; still accepted so existing clients keep working.
 	source: z
 		.enum(['suggested', 'custom', 'imported', 'ai'])
 		.transform((source) => (source === 'ai' ? 'suggested' : source))

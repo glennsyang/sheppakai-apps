@@ -21,14 +21,12 @@ export const windowCleaningJobQueries = {
 		return baseBuilder.findAll();
 	},
 
-	// Find jobs for a specific customer
 	findByCustomer: async (customerId: string): Promise<WindowCleaningJob[]> => {
 		return baseBuilder.findAll({
 			where: eq(windowCleaningJob.customerId, customerId)
 		});
 	},
 
-	// Find jobs within a month/year
 	findByMonth: async (month: number, year: number): Promise<WindowCleaningJob[]> => {
 		const paddedMonth = String(month).padStart(2, '0');
 		const startDate = `${year}-${paddedMonth}-01`;
@@ -40,7 +38,6 @@ export const windowCleaningJobQueries = {
 		});
 	},
 
-	// Find jobs within a year
 	findByYear: async (year: number): Promise<WindowCleaningJob[]> => {
 		const safeYear = Math.trunc(year);
 		if (!Number.isFinite(safeYear) || safeYear < 1 || safeYear > 9999) {

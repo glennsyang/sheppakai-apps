@@ -10,7 +10,7 @@ type AuthSchema = ZodType<Record<string, unknown>>;
 
 /**
  * Returns `redirectIfAuthenticated(user)`, which sends an already-authenticated
- * visitor away from an auth page (sign-in, register, …) to `postLoginRoute`.
+ * visitor away from an auth page (sign-in, forgot-password, …) to `postLoginRoute`.
  * No-op when signed out.
  */
 export function createRedirectIfAuthenticated(postLoginRoute: string) {

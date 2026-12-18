@@ -107,7 +107,7 @@ describe('budget table', () => {
 
 describe('0028_budget_dedupe migration', () => {
 	it('keeps only the most recently updated Budget per category and month', () => {
-		// Recreate the pre-#380 state: no unique index, duplicates present.
+		// Recreate the state before the dedupe: no unique index, duplicates present.
 		sqlite.exec('DROP INDEX `budget_category_period_unique`');
 		const insert = (id: string, amount: number, updatedAt: string, month = '03') =>
 			db

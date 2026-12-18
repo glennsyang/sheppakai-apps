@@ -25,7 +25,6 @@
 	Unarchive
 </Button>
 
-<!-- Unarchive Confirmation Dialog -->
 <Dialog.Root bind:open={openUnarchiveDialog}>
 	<Dialog.Content>
 		<Dialog.Header>

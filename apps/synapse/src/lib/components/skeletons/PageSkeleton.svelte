@@ -15,7 +15,6 @@
 </script>
 
 <div class={cn('space-y-6', className)} {...restProps}>
-	<!-- Breadcrumb Skeleton (optional) -->
 	{#if showBreadcrumb}
 		<div class="flex items-center gap-2">
 			<Skeleton class="h-4 w-20" />
@@ -24,7 +23,6 @@
 		</div>
 	{/if}
 
-	<!-- Header Skeleton -->
 	<div class="space-y-4">
 		<div class="flex items-center gap-3">
 			<Skeleton class="h-1 w-12 rounded-full bg-[oklch(var(--color-{color})/0.3)]" />
@@ -34,7 +32,6 @@
 		<Skeleton class="h-1 w-full rounded-full bg-[oklch(var(--color-{color})/0.3)]" />
 	</div>
 
-	<!-- Content Area Skeleton -->
 	<div class="space-y-4">
 		{#each [1, 2, 3] as _ (_)}
 			<div class="bg-card rounded-lg border p-6">

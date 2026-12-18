@@ -46,7 +46,6 @@
 
 	type MoodTag = (typeof MOOD_TAGS)[number];
 
-	// Parse selected moods from URL
 	let selectedMoods = $derived.by(() => {
 		const moodParam = page.url.searchParams.get('mood');
 		return moodParam

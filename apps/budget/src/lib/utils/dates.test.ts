@@ -40,7 +40,6 @@ import {
 describe('Date Utilities - Local Timezone Storage', () => {
 	describe('formatDateForStorage', () => {
 		beforeEach(() => {
-			// Mock current time to 2026-01-15 14:30:45
 			vi.useFakeTimers();
 			vi.setSystemTime(new Date('2026-01-15T14:30:45'));
 		});

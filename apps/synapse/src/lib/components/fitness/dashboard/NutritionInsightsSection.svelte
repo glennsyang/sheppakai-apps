@@ -39,7 +39,6 @@
 		</div>
 	</div>
 
-	<!-- Insight cards -->
 	<div
 		class="border-foreground divide-rule grid grid-cols-2 gap-x-4 border-y-2 md:grid-cols-4 md:gap-x-0 md:divide-x"
 	>
@@ -91,7 +90,6 @@
 		/>
 	</div>
 
-	<!-- 7-day calorie adherence chart -->
 	{#if hasFoodEntries}
 		<Card.Root class="bg-card dark:bg-muted border-0 dark:shadow-zinc-800/50">
 			<Card.Header>

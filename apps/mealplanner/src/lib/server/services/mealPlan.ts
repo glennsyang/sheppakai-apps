@@ -54,8 +54,7 @@ function getOrCreateMealPlan(tx: Tx, userId: string, weekStartDate: string, now:
 
 /** The week's Planned Dinners with their Recipes, Monday first. Works on the db or a transaction. */
 function selectWeek(db: Db | Tx, weekStartDate: string): MealPlanEntryWithRecipe[] {
-	// One query: plan → entries → recipes. Inner joins drop entries whose recipe is gone,
-	// matching the old per-entry lookup that skipped missing recipes.
+	// One query: plan → entries → recipes. Inner joins drop entries whose recipe is gone.
 	const rows = db
 		.select({ entry: mealPlanEntries, recipe: recipes })
 		.from(mealPlanEntries)

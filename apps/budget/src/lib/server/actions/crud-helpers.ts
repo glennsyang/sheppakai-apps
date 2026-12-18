@@ -15,10 +15,7 @@ import { requireAuth } from './auth-guard';
 import { invalidForm } from './form-responses';
 import { type CrudMessages, getCrudMessage } from './messages';
 
-/**
- * Type aliases - using Drizzle ORM's type inference to minimize 'any' usage
- * Note: SQLiteTableWithColumns requires 'any' in its constraint due to Drizzle's type system
- */
+// SQLiteTableWithColumns requires `any` in its constraint due to Drizzle's type system.
 type AnyZodSchema = ZodType<Record<string, unknown>>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnySQLiteTable = SQLiteTableWithColumns<any>;
@@ -48,13 +45,11 @@ function isHookError(value: unknown): value is HookError {
 
 /** What every form action needs to know about its entity: the form and the user-facing text. */
 interface FormConfig<TSchema extends AnyZodSchema> {
-	/** Zod schema for form validation */
 	schema: TSchema;
 
-	/** Entity name for logging and messages (e.g., "Expense", "Category") */
+	/** For logs and messages, e.g. "Expense". */
 	entityName: string;
 
-	/** Custom messages to override defaults */
 	messages?: CrudMessages;
 }
 
@@ -207,7 +202,6 @@ interface CrudConfig<
 	TSchema extends AnyZodSchema,
 	TTable extends AnySQLiteTable
 > extends FormConfig<TSchema> {
-	/** Drizzle table reference */
 	table: TTable;
 
 	/** Transform data before creating (e.g., format dates, convert types) */

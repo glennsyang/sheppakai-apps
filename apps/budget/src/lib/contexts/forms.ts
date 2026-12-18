@@ -20,13 +20,7 @@ import type {
 
 import { createContext } from './values';
 
-/**
- * Creates typed context helpers for a specific form.
- *
- * @template T - The inferred schema type from the form
- * @param contextName - Unique name for this form context
- * @returns Object with setter and getter functions
- */
+/** Typed set/get context helpers for one form's `SuperValidated` data. */
 function createFormContext<T extends Record<string, unknown>>(contextName: string) {
 	return createContext<SuperValidated<T>>(contextName);
 }

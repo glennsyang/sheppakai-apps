@@ -6,9 +6,10 @@ import investmentAccount from './investmentAccount';
 import security from './security';
 import user from './user';
 
-// A glossary **Transaction**: a Buy, Sell or Dividend, or a Deposit, Withdrawal or Cash correction. Named `investment_transaction`
-// to match `investment_account` and stay clear of the SQL keyword. Amounts are decimal strings
-// (`#lib/decimal.ts`), never REAL. Holdings are derived from these rows and never stored.
+// A glossary **Transaction**: a Buy, Sell or Dividend, or a Deposit, Withdrawal or Cash correction.
+// Named `investment_transaction` to match `investment_account` and stay clear of the SQL keyword.
+// Amounts are decimal strings (`#lib/decimal.ts`), never REAL. Holdings are derived from these rows
+// and never stored.
 const investmentTransaction = sqliteTable(
 	'investment_transaction',
 	{

@@ -12,16 +12,16 @@ import {
 	type HoldingTransaction
 } from './derive';
 
-// Transactions + stored closes + USD/CAD → the Portfolio value chart's points.
-// Pure and recomputed at every load; nothing is stored.
+// Transactions + stored closes + USD/CAD → the Portfolio value chart's points. Pure and recomputed
+// at every load; nothing is stored.
 //
 // - The points are the dates any charted Security has a stored close (its trading days), up to
 //   today. On each, every Holding is as derived from the Transactions dated on or before it.
 // - Value: quantity × the latest close on or before the date × USD/CAD on or before it (1 for CAD).
 //   Cost: every held Holding's CAD Cost, so it steps only on buys and sells. A Holding with no
 //   close (or, if USD, no rate) that old is left out of Value only, so until it has one the gap
-//   understates the unrealized gain; the point is marked `partial` and the chart footnotes it. A date when something is held but nothing can be valued has
-//   no point (never a 0 Value).
+//   understates the unrealized gain; the point is marked `partial` and the chart footnotes it. A
+//   date when something is held but nothing can be valued has no point (never a 0 Value).
 // - Daily points for the last year (every range up to 1Y); weekly points, the last trading day of
 //   each Monday-to-Sunday week, from the start (5Y and All).
 // - The start is the first Transaction, or the first stored close if later: closes before that

@@ -50,7 +50,6 @@ test.describe('tasks kanban due date filtering', () => {
 		await navigateToKanbanBoard(page);
 		await openFilters(page);
 
-		// Check that the due date filter is present
 		const dueDateFilter = page.getByRole('combobox').filter({ hasText: 'Due date' });
 		await expect(dueDateFilter).toBeVisible();
 	});
@@ -60,7 +59,6 @@ test.describe('tasks kanban due date filtering', () => {
 		await openFilters(page);
 		await openDueDateFilter(page);
 
-		// Check that all due date filter options are available
 		await expect(page.getByRole('option', { name: 'Overdue' })).toBeVisible();
 		await expect(page.getByRole('option', { name: 'Due Today' })).toBeVisible();
 		await expect(page.getByRole('option', { name: 'Upcoming' })).toBeVisible();
@@ -71,32 +69,25 @@ test.describe('tasks kanban due date filtering', () => {
 		await openFilters(page);
 		await openDueDateFilter(page);
 
-		// Select "Due Today" filter
 		await toggleDueDateOption(page, 'Due Today', 'today');
 
-		// Close the dropdown by clicking the button again
 		const dueDateFilterButton = page.getByRole('combobox').filter({ hasText: 'Due date' });
 		await dueDateFilterButton.click();
 
-		// Check that the filter appears as a badge
 		await expect(
 			page.getByRole('button', { name: 'Remove due date filter Due Today' })
 		).toBeVisible();
 
-		// Check that the URL contains the due date filter
 		await expect(page).toHaveURL(/dueDate=today/);
 
-		// Reopen filter to deselect
 		await openDueDateFilter(page);
 		await toggleDueDateOption(page, 'Due Today', 'today');
 		await dueDateFilterButton.click();
 
-		// Check that the filter badge is removed
 		await expect(
 			page.getByRole('button', { name: 'Remove due date filter Due Today' })
 		).not.toBeVisible();
 
-		// Check that the URL parameter is removed
 		await expect(page).not.toHaveURL(/dueDate=today/);
 	});
 
@@ -105,15 +96,12 @@ test.describe('tasks kanban due date filtering', () => {
 		await openFilters(page);
 		await openDueDateFilter(page);
 
-		// Select multiple filters
 		await toggleDueDateOption(page, 'Overdue', 'overdue');
 		await toggleDueDateOption(page, 'Due Today', 'today');
 
-		// Close the dropdown
 		const dueDateFilterButton = page.getByRole('combobox').filter({ hasText: 'Due date' });
 		await dueDateFilterButton.click();
 
-		// Check that multiple filter badges appear
 		await expect(
 			page.getByRole('button', { name: 'Remove due date filter Overdue' })
 		).toBeVisible();
@@ -121,10 +109,8 @@ test.describe('tasks kanban due date filtering', () => {
 			page.getByRole('button', { name: 'Remove due date filter Due Today' })
 		).toBeVisible();
 
-		// Check that the URL contains both filters
 		await expect(page).toHaveURL(/dueDate=overdue%2Ctoday|dueDate=today%2Coverdue/);
 
-		// Check that the dropdown button shows count
 		await expect(dueDateFilterButton).toContainText('2 due date filters selected');
 	});
 
@@ -133,18 +119,14 @@ test.describe('tasks kanban due date filtering', () => {
 		await openFilters(page);
 		await openDueDateFilter(page);
 
-		// Select multiple filters
 		await toggleDueDateOption(page, 'Overdue', 'overdue');
 		await toggleDueDateOption(page, 'Upcoming', 'upcoming');
 
-		// Clear all filters using the clear button
 		await page.getByRole('option', { name: 'Clear due date filters' }).click();
 
-		// Close the dropdown
 		const dueDateFilterButton = page.getByRole('combobox').filter({ hasText: 'Due date' });
 		await dueDateFilterButton.click();
 
-		// Check that no filter badges appear
 		await expect(
 			page.getByRole('button', { name: 'Remove due date filter Overdue' })
 		).not.toBeVisible();
@@ -152,10 +134,8 @@ test.describe('tasks kanban due date filtering', () => {
 			page.getByRole('button', { name: 'Remove due date filter Upcoming' })
 		).not.toBeVisible();
 
-		// Check that the URL parameter is removed
 		await expect(page).not.toHaveURL(/dueDate=/);
 
-		// Check that the dropdown button shows default text
 		await expect(dueDateFilterButton).toContainText('Due date');
 	});
 
@@ -164,18 +144,14 @@ test.describe('tasks kanban due date filtering', () => {
 		await openFilters(page);
 		await openDueDateFilter(page);
 
-		// Select multiple filters
 		await toggleDueDateOption(page, 'Overdue', 'overdue');
 		await toggleDueDateOption(page, 'Due Today', 'today');
 
-		// Close the dropdown
 		const dueDateFilterButton = page.getByRole('combobox').filter({ hasText: 'Due date' });
 		await dueDateFilterButton.click();
 
-		// Remove the "Overdue" filter by clicking the x button on its badge
 		await page.getByRole('button', { name: 'Remove due date filter Overdue' }).click();
 
-		// Check that only "Due Today" filter remains
 		await expect(
 			page.getByRole('button', { name: 'Remove due date filter Overdue' })
 		).not.toBeVisible();
@@ -183,7 +159,6 @@ test.describe('tasks kanban due date filtering', () => {
 			page.getByRole('button', { name: 'Remove due date filter Due Today' })
 		).toBeVisible();
 
-		// Check that the URL only contains the remaining filter
 		await expect(page).toHaveURL(/dueDate=today/);
 		await expect(page).not.toHaveURL(/overdue/);
 	});
@@ -192,22 +167,18 @@ test.describe('tasks kanban due date filtering', () => {
 		await navigateToKanbanBoard(page);
 		await openFilters(page);
 
-		// Set a keyword filter
 		await page.getByPlaceholder('Search title or description').fill('test task');
 		await expect(page).toHaveURL(/keyword=test\+task/);
 
-		// Add a due date filter
 		await openDueDateFilter(page);
 		await toggleDueDateOption(page, 'Due Today', 'today');
 
 		const dueDateFilterButton = page.getByRole('combobox').filter({ hasText: 'Due date' });
 		await dueDateFilterButton.click();
 
-		// Check that both filters are applied
 		await expect(page).toHaveURL(/keyword=test\+task/);
 		await expect(page).toHaveURL(/dueDate=today/);
 
-		// Check that filter badges show
 		await expect(
 			page.getByRole('button', { name: 'Remove due date filter Due Today' })
 		).toBeVisible();
@@ -218,20 +189,16 @@ test.describe('tasks kanban due date filtering', () => {
 		await openFilters(page);
 		await openDueDateFilter(page);
 
-		// Select a filter
 		await toggleDueDateOption(page, 'Upcoming', 'upcoming');
 
 		const dueDateFilterButton = page.getByRole('combobox').filter({ hasText: 'Due date' });
 		await dueDateFilterButton.click();
 
-		// Refresh the page
 		await page.reload();
 		await expect(page.getByRole('heading', { name: 'Tasks' }).first()).toBeVisible();
 
-		// Check that the filter is still applied
 		await expect(page).toHaveURL(/dueDate=upcoming/);
 
-		// Open filters to check the UI state
 		await openFilters(page);
 		await expect(
 			page.getByRole('button', { name: 'Remove due date filter Upcoming' })
@@ -241,22 +208,18 @@ test.describe('tasks kanban due date filtering', () => {
 	test('filter button highlights when due date filters are active', async ({ page }) => {
 		await navigateToKanbanBoard(page);
 
-		// Check initial state - filter button should not be highlighted
 		const filterButton = page.getByLabel('Toggle task filters');
 
 		await openFilters(page);
 		await openDueDateFilter(page);
 
-		// Select a filter
 		await toggleDueDateOption(page, 'Due Today', 'today');
 
 		const dueDateFilterButton = page.getByRole('combobox').filter({ hasText: 'Due date' });
 		await dueDateFilterButton.click();
 
-		// Close filters
 		await filterButton.click();
 
-		// Check that the filter button is highlighted (has active styling)
 		await expect(filterButton).toHaveClass(/border-pen-tasks/);
 	});
 });

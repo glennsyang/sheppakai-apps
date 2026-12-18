@@ -210,7 +210,6 @@
 	</Card.Root>
 </PageFormShell>
 
-<!-- Delete Confirmation Dialog -->
 <ConfirmDialog
 	bind:open={showDeleteDialog}
 	title="Delete Task"

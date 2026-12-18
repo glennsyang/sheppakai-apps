@@ -51,7 +51,6 @@
 		onOpenHistory
 	}: Props = $props();
 
-	// Dialog state
 	let showLogWorkout = $state(false);
 	let showLogWeight = $state(false);
 	let showLogMeal = $state(false);
@@ -138,7 +137,6 @@
 	</div>
 </div>
 
-<!-- Dialog Components -->
 {#if showLogWorkout}
 	<LogWorkoutDialog
 		formData={workoutForm}

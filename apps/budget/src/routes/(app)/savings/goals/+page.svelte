@@ -29,7 +29,6 @@
 	// svelte-ignore state_referenced_locally
 	contributionFormContext.set(data.contributionForm);
 
-	// Make goals available to child components via context
 	savingsGoalsContext.set(() => data.goals);
 	contributionSuccessContext.set(handleContributionSuccess);
 
@@ -228,7 +227,6 @@
 	</Sheet.Content>
 </Sheet.Root>
 
-<!-- Modals -->
 <SavingsGoalModal
 	bind:open={openGoalModal}
 	initialData={editingGoal

@@ -100,7 +100,7 @@ function nextVisitOf(db: TestDb, personId: string) {
 		?.scheduledVisitDate;
 }
 
-/** The rule before #303: the latest visit's follow-up wins once any visit exists. */
+/** The old rule: the latest visit's follow-up wins once any visit exists. */
 function oldStatus(db: TestDb, sqlite: TestSqlite, personId: string) {
 	const person = db.query.people.findFirst({ where: eq(schema.people.id, personId) }).sync()!;
 	const latest = sqlite

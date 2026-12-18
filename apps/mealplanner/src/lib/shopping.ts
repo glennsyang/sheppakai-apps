@@ -263,7 +263,7 @@ export function aisleFor(name: string): Aisle {
 
 // ─── Building the list ───────────────────────────────────────────────────────
 
-// Always in the kitchen; matches the staples gemini.ts tells the model to assume.
+// Always in the kitchen; matches the staples `suggestions/prompts.ts` tells the model to assume.
 const SKIPPED = new Set(['salt', 'black pepper', 'pepper', 'water', 'salt and pepper']);
 
 interface PantryStock {

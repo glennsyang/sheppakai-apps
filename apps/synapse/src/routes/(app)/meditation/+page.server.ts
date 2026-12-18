@@ -48,10 +48,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	try {
 		const db = getDb();
 
-		// Build conditions for routine query
 		const routineConditions = [];
 
-		// Add search filter (title or description)
 		if (search?.trim()) {
 			const searchTerm = `%${search.trim()}%`;
 			routineConditions.push(
@@ -79,13 +77,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			)
 		});
 
-		// Parse moodTags JSON for each routine
 		const parsedRoutines = routines.map((routine) => ({
 			...routine,
 			moodTags: safeParse(routine.moodTags, stringListSchema, [], 'meditationRoutine.moodTags')
 		}));
 
-		// Fetch all schedules for user
 		const schedules = await db.query.meditationSchedules.findMany({
 			where: eq(meditationSchedules.userId, userId),
 			with: {
@@ -93,7 +89,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			}
 		});
 
-		// Parse daysOfWeek JSON for each schedule
 		const parsedSchedules = schedules.map((schedule) => ({
 			...schedule,
 			daysOfWeek: safeParse(
@@ -104,7 +99,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			)
 		}));
 
-		// Fetch recent sessions for history
 		const sessions = await db.query.meditationSessions.findMany({
 			where: eq(meditationSessions.userId, userId),
 			orderBy: [desc(meditationSessions.completedAt)],

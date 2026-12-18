@@ -158,7 +158,7 @@ export function createAppAuth<const Extra extends BetterAuthPlugin[] = []>(
 		},
 		emailVerification: {
 			// Explicit so the "expires in 1 hour" email copy stays true (Better Auth default is also 3600s).
-			expiresIn: 60 * 60, // 1 hour
+			expiresIn: 60 * 60,
 			sendOnSignUp: true,
 			// Without this, better-auth only sends the verification email once, on sign-up, and
 			// a user who missed that email (or let it expire) hits a dead end: sign-in throws

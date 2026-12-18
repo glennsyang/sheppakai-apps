@@ -38,11 +38,9 @@
 	let pendingSuggestion = $state<Suggestion | null>(null);
 	let showDayPicker = $state(false);
 
-	// Custom meal modal state
 	let showCustomModal = $state(false);
 	let customModalDay = $state(0);
 
-	// Variations state
 	let variationsList = $state<Suggestion[] | null>(null);
 	let variationsDay = $state<number | null>(null);
 	let variationsMealName = $state('');

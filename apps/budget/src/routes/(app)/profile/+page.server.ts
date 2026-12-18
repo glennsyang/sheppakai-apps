@@ -83,7 +83,6 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 			accountQueries.findByUserId(currentUser.id)
 		]);
 
-		// Initialize profile form with current user data
 		const profileForm = await superValidate(
 			{ name: fullUserData?.name || '' },
 			zod4(updateProfileSchema)

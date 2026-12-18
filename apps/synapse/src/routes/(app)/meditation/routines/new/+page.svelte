@@ -43,7 +43,6 @@
 		</Card.Header>
 		<Card.Content>
 			<form method="POST" use:enhance class="space-y-4">
-				<!-- Title -->
 				<div class="space-y-2">
 					<Label for="title">Title *</Label>
 					<Input
@@ -58,7 +57,6 @@
 					{/if}
 				</div>
 
-				<!-- Description -->
 				<div class="space-y-2">
 					<Label for="description">Description</Label>
 					<Textarea
@@ -73,7 +71,6 @@
 					{/if}
 				</div>
 
-				<!-- Link URL -->
 				<div class="space-y-2">
 					<Label for="link_url">Meditation Link *</Label>
 					<Input
@@ -92,7 +89,6 @@
 					{/if}
 				</div>
 
-				<!-- Duration -->
 				<div class="space-y-2">
 					<Label for="duration_minutes">Duration (minutes) *</Label>
 					<Input
@@ -109,7 +105,6 @@
 					{/if}
 				</div>
 
-				<!-- Mood Tags -->
 				<div class="space-y-2">
 					<Label for="mood_tags">Mood Tags *</Label>
 					<Input

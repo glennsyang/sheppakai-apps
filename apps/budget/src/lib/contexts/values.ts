@@ -2,32 +2,16 @@ import { getContext, setContext } from 'svelte';
 
 import type { SavingsGoal, WindowCleaningCustomerWithStats } from '#lib/types.js';
 
-/**
- * Creates typed, symbol-keyed context helpers for a single value.
- *
- * @template T - The type of the value stored in context
- * @param contextName - Unique name for this context (used in the symbol and error message)
- * @returns Object with setter and getter functions
- */
+/** Typed, symbol-keyed set/get context helpers; `contextName` names the symbol and the error. */
 export function createContext<T>(contextName: string) {
 	const KEY = Symbol(contextName);
 
 	return {
-		/**
-		 * Sets the value in the component tree.
-		 *
-		 * @param value - Value to make available to descendants
-		 */
 		set(value: T): void {
 			setContext(KEY, value);
 		},
 
-		/**
-		 * Gets the value from the component tree.
-		 *
-		 * @returns The value set by a parent component
-		 * @throws Error if context is not set
-		 */
+		/** Throws when no parent set the context. */
 		get(): T {
 			const context = getContext<T | undefined>(KEY);
 

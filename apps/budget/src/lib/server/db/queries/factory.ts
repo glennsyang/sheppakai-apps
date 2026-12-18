@@ -48,7 +48,6 @@ export function createQueryBuilder<
 	const idColumn = (fields: object) => (fields as { id: Column }).id;
 
 	return {
-		// Find all with optional filters
 		findAll: async <const OW extends QueryWith<T> = W>(options?: {
 			where?: SQL;
 			orderBy?: SQL[];
@@ -65,7 +64,6 @@ export function createQueryBuilder<
 			);
 		},
 
-		// Find by ID with relations
 		findById: async <R extends boolean = true>(
 			id: string,
 			// A default can't be typed against a generic `R`; `true` matches R's own default.
@@ -80,7 +78,6 @@ export function createQueryBuilder<
 			);
 		},
 
-		// Find first matching a condition
 		findFirst: async <const OW extends QueryWith<T> = W>(options?: {
 			where?: SQL | QueryWhere<T>;
 			with?: OW;

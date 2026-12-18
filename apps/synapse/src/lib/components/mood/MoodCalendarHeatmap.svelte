@@ -21,7 +21,6 @@
 
 	let { calendarLogs, today }: Props = $props();
 
-	/** Build a grid of week columns for the current month */
 	const calendarGrid = $derived.by(() => {
 		const todayDate = parseLocalDateString(today);
 		const year = todayDate.getFullYear();
@@ -46,12 +45,10 @@
 			cells.push({ date: toLocalDateString(cellDate), label: d });
 		}
 
-		// Split into weeks (rows of 7)
 		const weeks: Cell[][] = [];
 		for (let i = 0; i < cells.length; i += 7) {
 			weeks.push(cells.slice(i, i + 7));
 		}
-		// Pad last row
 		const lastWeek = weeks[weeks.length - 1];
 		while (lastWeek.length < 7) {
 			lastWeek.push(null);
@@ -91,14 +88,12 @@
 	</Card.Header>
 	<Card.Content>
 		<div class="space-y-2">
-			<!-- Weekday header row -->
 			<div class="grid grid-cols-7 gap-1 text-center">
 				{#each weekdayHeaders as header, i (i)}
 					<div class="text-muted-foreground text-xs font-medium">{header}</div>
 				{/each}
 			</div>
 
-			<!-- Calendar grid -->
 			{#each calendarGrid as week, weekIndex (weekIndex)}
 				<div class="grid grid-cols-7 gap-1">
 					{#each week as cell, dayIndex (dayIndex)}
@@ -139,7 +134,6 @@
 				</div>
 			{/each}
 
-			<!-- Legend -->
 			<div class="text-muted-foreground flex items-center justify-end gap-2 pt-1 text-xs">
 				<span>Low</span>
 				<div class="flex gap-0.5">

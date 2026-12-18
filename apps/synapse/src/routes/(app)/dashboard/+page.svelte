@@ -31,7 +31,6 @@
 	// Optimistic ticks: the stroke draws the moment the box is clicked.
 	let pending = $state<Record<string, boolean>>({});
 
-	// Trend direction helpers
 	function trendDelta(current: number, previous: number): number | null {
 		if (previous === 0) return null;
 		return Math.round(((current - previous) / previous) * 100);

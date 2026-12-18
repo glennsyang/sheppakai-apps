@@ -11,7 +11,6 @@
 </script>
 
 <div class={cn('space-y-8', className)} {...restProps}>
-	<!-- Hero Band Skeleton -->
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 		<div class="space-y-2">
 			<Skeleton class="h-10 w-72 md:h-12 md:w-96" />
@@ -19,7 +18,6 @@
 		</div>
 	</div>
 
-	<!-- Command Strip: 3 Stat Cards Skeleton -->
 	<div class="grid gap-4 sm:grid-cols-3">
 		{#each [1, 2, 3] as i (i)}
 			<div class="bg-card rounded-2xl border p-5">
@@ -35,7 +33,6 @@
 		{/each}
 	</div>
 
-	<!-- Analytics Row 1 Skeleton -->
 	<div class="grid gap-4 md:grid-cols-2">
 		<div class="bg-card rounded-2xl border p-5">
 			<div class="mb-4 flex items-center gap-2">
@@ -70,7 +67,6 @@
 		</div>
 	</div>
 
-	<!-- Analytics Row 2 Skeleton -->
 	<div class="grid gap-4 md:grid-cols-2">
 		{#each [1, 2] as i (i)}
 			<div class="bg-card rounded-2xl border p-5">
@@ -87,7 +83,6 @@
 		{/each}
 	</div>
 
-	<!-- Activity Feed Skeleton -->
 	<div class="bg-card rounded-2xl border">
 		<div class="border-b px-5 py-4">
 			<Skeleton class="h-4 w-32" />

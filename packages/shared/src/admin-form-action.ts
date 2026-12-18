@@ -1,5 +1,5 @@
 // The guard every admin form action goes through. Each app binds it to its own `isAdminUser`
-// once (budget's `adminFormAction`); the shared admin action factories bind it internally.
+// once (e.g. budget's `adminFormAction`); the shared admin action factories bind it internally.
 
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Infer } from 'sveltekit-superforms';

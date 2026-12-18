@@ -15,7 +15,6 @@
 
 	let { weeklyFrequency, weeklyStreak, hasWorkouts }: Props = $props();
 
-	// Dynamic chart config based on workout type options
 	const chartConfig = Object.fromEntries(
 		workoutTypeOptions.map((option) => [
 			option.value,

@@ -46,7 +46,6 @@
 			}
 		},
 		onError: ({ result }) => {
-			// Catastrophic DB crashes (Form data is lost)
 			toast.error(
 				`There was an error ${isEditing ? 'updating' : 'creating'} the expense. Reason: ${result.error.message}`
 			);

@@ -16,7 +16,6 @@
 
 	let { allTags }: Props = $props();
 
-	// Parse selected tags from URL
 	let selectedTags = $derived.by(() => {
 		const tagParam = page.url.searchParams.get('tag');
 		return tagParam

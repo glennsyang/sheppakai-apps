@@ -14,14 +14,12 @@ const baseBuilder = createQueryBuilder({
 export const incomeQueries = {
 	...baseBuilder,
 
-	// Find by date range (most common pattern for income)
 	findByDateRange: async (startDate: string, endDate: string): Promise<Income[]> => {
 		return baseBuilder.findAll({
 			where: and(...dateInRange(income.date, startDate, endDate))
 		});
 	},
 
-	// Find by month/year (convenience method)
 	findByMonth: async (month: number, year: number): Promise<Income[]> => {
 		const paddedMonth = String(month).padStart(2, '0');
 		const startDate = `${year}-${paddedMonth}-01`;

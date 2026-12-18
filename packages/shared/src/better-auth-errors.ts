@@ -3,23 +3,13 @@ import { isRecord } from './guards';
 // Better Auth error code -> user-facing message map, shared by every app's auth actions.
 // Every app sets `minPasswordLength: 12`; PASSWORD_TOO_SHORT matches that.
 
-/**
- * Extracts the error code from a better-auth error response.
- * Better-auth errors have a structure like: { body: { code: string, message: string } }
- * @param error - The error object caught from a better-auth API call
- * @returns The error code string if it exists, undefined otherwise
- */
+/** The `body.code` of a better-auth error (`{ body: { code, message } }`), if it has one. */
 export function getBetterAuthErrorCode(error: unknown): string | undefined {
 	if (!isRecord(error) || !isRecord(error.body)) return undefined;
 	return typeof error.body.code === 'string' ? error.body.code : undefined;
 }
 
-/**
- * Maps better-auth error codes to user-friendly messages.
- * @param error - The error object caught from a better-auth API call
- * @param defaultMessage - Optional default message to return if error code is not recognized
- * @returns A user-friendly error message
- */
+/** User-facing text for a better-auth error, or `defaultMessage` for an unknown code. */
 export function getBetterAuthErrorMessage(
 	error: unknown,
 	defaultMessage = 'An error occurred. Please try again.'
@@ -30,7 +20,6 @@ export function getBetterAuthErrorMessage(
 		return defaultMessage;
 	}
 
-	// Map error codes to user-friendly messages
 	const errorMessages: Record<string, string> = {
 		// User & Authentication errors
 		USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:

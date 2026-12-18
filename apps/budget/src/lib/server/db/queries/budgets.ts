@@ -17,7 +17,6 @@ const baseBuilder = createQueryBuilder({
 export const budgetQueries = {
 	...baseBuilder,
 
-	// Find by month/year (most common pattern for budgets)
 	findByMonthYear: async (month: number, year: number): Promise<Budget[]> => {
 		return baseBuilder.findAll({
 			where: and(eq(budget.year, year.toString()), eq(budget.month, padMonth(month)))
@@ -31,7 +30,6 @@ export const budgetQueries = {
 		});
 	},
 
-	// Find by category and month/year
 	findByCategoryAndMonth: async (
 		categoryId: string,
 		month: number,
