@@ -39,7 +39,6 @@
 		}
 	});
 
-	// Determine available status options based on current status
 	const availableStatuses = $derived(() => {
 		const baseStatuses = [
 			{ value: 'active', label: 'Active' },
@@ -47,7 +46,6 @@
 			{ value: 'paused', label: 'Paused' }
 		];
 
-		// Only show archived option if current status is completed
 		if (initialData?.status === 'completed') {
 			baseStatuses.push({ value: 'archived', label: 'Archived' });
 		}

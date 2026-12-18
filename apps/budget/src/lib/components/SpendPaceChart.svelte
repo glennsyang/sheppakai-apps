@@ -93,7 +93,6 @@
 		return `On track to spend ~${formatCurrencyRounded(forecast.mid)} (${formatCurrencyRounded(forecast.low)}–${formatCurrencyRounded(forecast.high)}) by ${end}.`;
 	});
 
-	// Scrub readout
 	let scrubDay = $state<number | null>(null);
 	let readoutDay = $derived(scrubDay ?? (lastDay >= 1 ? lastDay : null));
 	let readoutSpent = $derived(

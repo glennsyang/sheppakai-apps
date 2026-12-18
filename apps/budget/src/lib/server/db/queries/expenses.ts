@@ -31,14 +31,12 @@ const baseBuilder = createQueryBuilder({
 export const expenseQueries = {
 	...baseBuilder,
 
-	// Find by date range (most common pattern for expenses)
 	findByDateRange: async (startDate: string, endDate: string): Promise<Expense[]> => {
 		return baseBuilder.findAll({
 			where: and(...dateInRange(expense.date, startDate, endDate))
 		});
 	},
 
-	// Find budget-counted expenses by date range.
 	findByDateRangeIncludedInBudget: async (
 		startDate: string,
 		endDate: string
@@ -64,7 +62,6 @@ export const expenseQueries = {
 		});
 	},
 
-	// Find by month/year (convenience method)
 	findByMonth: async (month: number, year: number): Promise<Expense[]> => {
 		const paddedMonth = String(month).padStart(2, '0');
 		const startDate = `${year}-${paddedMonth}-01`;
@@ -87,10 +84,9 @@ export const expenseQueries = {
 		return baseBuilder.findAll({ where });
 	},
 
-	// Search across all expenses by payee or notes (cross-month).
-	// Bounded to SEARCH_RESULT_LIMIT rows to prevent unbounded full-table scans;
-	// a leading-wildcard LIKE cannot use a B-tree index. `limitReached` reports whether the
-	// cap truncated the result set so callers can warn without knowing the limit itself.
+	// Search across all expenses by payee or notes (cross-month), capped at
+	// SEARCH_RESULT_LIMIT. `limitReached` reports whether the cap truncated the result set
+	// so callers can warn without knowing the limit itself.
 	search: async (query: string): Promise<{ expenses: Expense[]; limitReached: boolean }> => {
 		// Escape LIKE wildcards (\, %, _) so user input is treated as a literal string.
 		// The ESCAPE clause tells SQLite that \ is the escape character in the pattern.

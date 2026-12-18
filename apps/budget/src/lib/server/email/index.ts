@@ -207,8 +207,9 @@ type WindowCleaningInvoicePayload = {
 };
 
 /**
- * One-job invoice for a window-cleaning customer, sent as SOJI Maintenance. The tip is left
- * off: it was a gift, not part of the bill. Job notes are internal and never included. Throws on a Brevo failure so the action can tell the user.
+ * One-job invoice for a window-cleaning customer, sent as SOJI Maintenance. The tip is left off: it
+ * was a gift, not part of the bill. Job notes are internal and never included. Throws on a Brevo
+ * failure so the action can tell the user.
  */
 export async function sendWindowCleaningInvoiceEmail(payload: WindowCleaningInvoicePayload) {
 	const date = formatLocalTimestamp(payload.jobDate);

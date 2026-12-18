@@ -231,8 +231,8 @@ export function deriveHoldings(
 }
 
 /**
- * `deriveHoldings` for Transactions and Splits already stored, which the write guards keep at or above zero
- * and with a Buy before every Dividend; throws if they somehow aren't.
+ * `deriveHoldings` for Transactions and Splits already stored, which the write guards keep at or
+ * above zero and with a Buy before every Dividend; throws if they somehow aren't.
  */
 export function deriveStoredHoldings(transactions: HoldingTransaction[], splits: HoldingSplit[]) {
 	const result = deriveHoldings(transactions, splits);

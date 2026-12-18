@@ -31,7 +31,6 @@ import {
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url }) => {
-	// Get month, year, and date range from URL params or use current month/year
 	const { month, year, startDate, endDate } = getMonthRangeFromUrl(url);
 
 	const { startDate: yearStartDate, endDate: yearEndDate } = getYearDateRange(year);

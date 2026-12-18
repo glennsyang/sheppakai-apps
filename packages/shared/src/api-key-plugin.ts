@@ -1,5 +1,5 @@
-// The better-auth API-key plugin as the apps with an /api/v1 surface (budget, synapse) run
-// it. Separate from `auth-config` so apps without API keys never import the plugin.
+// The better-auth API-key plugin as the apps with an /api/v1 surface run it. Separate from
+// `auth-config` so apps without API keys never import the plugin.
 import { apiKey } from '@better-auth/api-key';
 
 export function createApiKeyPlugin() {

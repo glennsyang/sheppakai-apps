@@ -30,7 +30,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			{ type: 'redirect', to: '/tasks' }
 		);
 
-		// Parse JSON fields for form
 		const tagsString = (parseTaskTags(task.tags) ?? []).join(', ');
 
 		const form = await superValidate(

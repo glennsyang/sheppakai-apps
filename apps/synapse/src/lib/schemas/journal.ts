@@ -1,8 +1,5 @@
 import { z } from 'zod';
 
-/**
- * Schema for creating and updating journal entries
- */
 export const journalEntrySchema = z.object({
 	date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (use YYYY-MM-DD)'),
 	content: z.string().min(1, 'Content is required'),
@@ -29,9 +26,6 @@ export function buildWeatherJson(
 	return temp || condition ? JSON.stringify({ temp, condition }) : null;
 }
 
-/**
- * Schema for filtering journal entries
- */
 export const journalFilterSchema = z.object({
 	content: z.string().optional(),
 	date: z

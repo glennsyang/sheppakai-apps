@@ -94,7 +94,6 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 				vapidPublicKey ? pushSubscriptions.listByUser(userId) : []
 			]);
 
-		// Initialize profile form with current user data
 		const profileForm = await superValidate(
 			{ name: fullUserData?.name || '' },
 			zod4(updateProfileSchema)

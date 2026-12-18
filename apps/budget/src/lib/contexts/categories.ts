@@ -2,33 +2,16 @@ import { getContext, setContext } from 'svelte';
 
 import type { Category } from '#lib/types.js';
 
-/**
- * Unique symbol key for categories context to prevent collisions
- */
 const CATEGORIES_KEY = Symbol('categories');
 
-/**
- * Type for the categories context value
- */
 type CategoriesContext = () => Category[];
 
-/**
- * Sets the categories context in the component tree.
- * Should be called once in the root layout.
- *
- * @param categories - Array of categories to make available
- */
+/** Call once, in the `(app)` layout. */
 export function setCategoriesContext(categories: Category[]): void {
 	setContext(CATEGORIES_KEY, () => categories);
 }
 
-/**
- * Gets the categories context from the component tree.
- * Returns a function that provides the current categories array.
- *
- * @returns Function that returns the categories array
- * @throws Error if context is not set (during development)
- */
+/** A getter for the current categories; throws when no parent set the context. */
 export function getCategoriesContext(): CategoriesContext {
 	const context = getContext<CategoriesContext>(CATEGORIES_KEY);
 

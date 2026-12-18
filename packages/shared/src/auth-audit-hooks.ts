@@ -31,8 +31,8 @@ function returnedRecord(returned: unknown): Record<string, unknown> | undefined 
  *
  * Path matching is exact, not `.includes(...)`: Better Auth's internal
  * endpoint paths are `/sign-up/email` and `/sign-in/email` (the app's own
- * `/register` and `/sign-in` SvelteKit routes never appear here — they call
- * `auth.api.signUpEmail`/`signInEmail` directly). `ctx.context.newSession` is
+ * `/sign-in` SvelteKit route never appears here — it calls `auth.api.signInEmail`
+ * directly). `ctx.context.newSession` is
  * the correct accessor for the session just created by either endpoint;
  * `ctx.context.session` is only populated by session-*requiring* endpoints
  * and is never set here.

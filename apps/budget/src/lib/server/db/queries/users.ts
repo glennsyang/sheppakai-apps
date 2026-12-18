@@ -20,7 +20,6 @@ const accountBuilder = createQueryBuilder({
 export const accountQueries = {
 	...accountBuilder,
 
-	// Find account by user ID
 	findByUserId: async (userId: string): Promise<Account | undefined> => {
 		return accountBuilder.findFirst({
 			where: eq(account.userId, userId)

@@ -114,7 +114,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		return 'weight';
 	})();
 
-	// Load up all the forms
 	const calorieForm = await superValidate(zod4(setCalorieTargetSchema));
 	const weightForm = await superValidate(zod4(logWeightSchema));
 	const goalForm = await superValidate(zod4(setGoalWeightSchema));
@@ -135,7 +134,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			where: eq(goalWeights.userId, userId)
 		});
 
-		// Load workouts (limited to recent)
 		const workouts = await db.query.workoutLogs.findMany({
 			where: eq(workoutLogs.userId, userId),
 			orderBy: [desc(workoutLogs.date), desc(workoutLogs.time)],
@@ -145,7 +143,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			}
 		});
 
-		// Load meals (limited to recent) for the entry lists
 		const meals = await db.query.mealLogs.findMany({
 			where: eq(mealLogs.userId, userId),
 			orderBy: [desc(mealLogs.date)],

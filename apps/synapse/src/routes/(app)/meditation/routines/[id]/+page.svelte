@@ -168,7 +168,6 @@
 		</Button>
 	</div>
 
-	<!-- Routine Details -->
 	<Card.Root class="border-pen-mind/35 dark:border-pen-mind/40 mb-6">
 		<Card.Header>
 			<div class="flex items-start justify-between">
@@ -225,7 +224,6 @@
 	</Card.Root>
 
 	<div class="grid gap-6 md:grid-cols-2">
-		<!-- Schedule -->
 		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2">
@@ -308,7 +306,6 @@
 			</Card.Footer>
 		</Card.Root>
 
-		<!-- Session History -->
 		<Card.Root>
 			<Card.Header><Card.Title>Recent Sessions</Card.Title></Card.Header>
 			<Card.Content>
@@ -383,7 +380,6 @@
 	</div>
 </div>
 
-<!-- Schedule Dialog -->
 <Dialog.Root bind:open={showScheduleDialog}>
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
@@ -455,7 +451,6 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Session Dialog -->
 <Dialog.Root bind:open={showSessionDialog}>
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
@@ -551,7 +546,6 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Edit Routine Dialog -->
 <Dialog.Root bind:open={showEditDialog}>
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header><Dialog.Title>Edit Routine</Dialog.Title></Dialog.Header>
@@ -624,7 +618,6 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Delete Routine Confirm Dialog -->
 <ConfirmDialog
 	bind:open={showDeleteConfirm}
 	title="Delete Routine?"
@@ -633,7 +626,6 @@
 	actionUrl="?/deleteRoutine"
 />
 
-<!-- Delete Schedule Confirm Dialog -->
 <ConfirmDialog
 	bind:open={showDeleteScheduleConfirm}
 	title="Delete Schedule?"
@@ -642,7 +634,6 @@
 	actionUrl="?/deleteSchedule"
 />
 
-<!-- Delete Session Confirm Dialog -->
 <ConfirmDialog
 	bind:open={showDeleteSessionConfirm}
 	title="Delete Session?"
@@ -652,7 +643,6 @@
 	hiddenFields={{ session_id: sessionToDelete ?? '' }}
 />
 
-<!-- Edit Session Dialog -->
 <Dialog.Root bind:open={showEditSessionDialog}>
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>

@@ -45,7 +45,6 @@ export const workoutTypeOptions = [
 	}
 ] as const;
 
-// Optimized lookup following mood.ts pattern
 const workoutOptionsByValue = new Map<string, (typeof workoutTypeOptions)[number]>(
 	workoutTypeOptions.map((option) => [option.value, option])
 );

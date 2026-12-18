@@ -43,7 +43,7 @@ const adminUserActions = createAdminUserActions({
 	disableApiKeysForUser: (userId) => apiKeyStore.disableForUser(userId)
 });
 
-// createApiKey / revokeApiKey, shared with budget.
+// createApiKey / revokeApiKey, shared by the apps with an /api/v1 surface.
 const apiKeyActions = createApiKeyAdminActions({
 	auth,
 	store: apiKeyStore,

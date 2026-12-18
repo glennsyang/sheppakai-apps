@@ -243,7 +243,6 @@
 	{/if}
 </PageShell>
 
-<!-- Customer Detail Sheet -->
 <Sheet.Root bind:open={openSheet}>
 	<Sheet.Content side="right" class="flex w-full flex-col gap-0 sm:max-w-xl">
 		<Sheet.Header class="border-b pe-12">
@@ -467,10 +466,8 @@
 	</Sheet.Content>
 </Sheet.Root>
 
-<!-- Add Customer Modal -->
 <WindowCleaningCustomerModal bind:open={openAddCustomerModal} customerForm={data.customerForm} />
 
-<!-- Edit Customer Modal (opened from sheet) -->
 <WindowCleaningCustomerModal
 	bind:open={openEditCustomerModal}
 	initialData={selectedCustomer ?? undefined}
@@ -478,14 +475,12 @@
 	customerForm={data.customerForm}
 />
 
-<!-- Log Job Modal -->
 <WindowCleaningJobModal
 	bind:open={openLogJobModal}
 	jobForm={data.jobForm}
 	preselectedCustomerId={selectedCustomer?.id}
 />
 
-<!-- Edit Job Modal -->
 <WindowCleaningJobModal
 	bind:open={openEditJobModal}
 	initialData={editingJob ?? undefined}
@@ -494,7 +489,6 @@
 	preselectedCustomerId={selectedCustomer?.id}
 />
 
-<!-- Send Invoice Confirm -->
 {#if invoicingJob}
 	<SendInvoiceDialog
 		bind:open={openSendInvoiceModal}
@@ -505,7 +499,6 @@
 	/>
 {/if}
 
-<!-- Delete Job Confirm -->
 <ConfirmModal
 	bind:open={openDeleteJobModal}
 	id={deletingJobId}

@@ -1,7 +1,4 @@
-/**
- * Standard CRUD message templates for consistent user feedback across the application.
- * These messages are used in superforms message() calls for success/error states.
- */
+/** The success and error texts the CRUD actions put in their superforms `message()`. */
 
 export interface CrudMessages {
 	createSuccess?: string;
@@ -12,10 +9,7 @@ export interface CrudMessages {
 	deleteError?: string;
 }
 
-/**
- * Default CRUD message templates.
- * Can be overridden on a per-entity basis via CrudConfig.
- */
+/** Overridable per entity through `CrudConfig.messages`. */
 const DEFAULT_CRUD_MESSAGES = {
 	createSuccess: (entityName: string) => `${entityName} created successfully`,
 	createError: (entityName: string) =>
@@ -28,14 +22,7 @@ const DEFAULT_CRUD_MESSAGES = {
 		`Failed to delete ${entityName.toLowerCase()}. A database error occurred.`
 };
 
-/**
- * Get the message text for a CRUD operation.
- *
- * @param operation - The CRUD operation type
- * @param entityName - The entity name (e.g., "Expense", "Category")
- * @param customMessages - Optional custom messages to override defaults
- * @returns The message text
- */
+/** The text for `operation`: the entity's custom message if set, else the default. */
 export function getCrudMessage(
 	operation:
 		| 'createSuccess'

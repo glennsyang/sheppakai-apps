@@ -16,15 +16,15 @@ import { storeProviderSplits } from './splits';
 import { trackedSecurities } from './tracked-securities';
 import { fillWatchBaselines } from './watchlist';
 
-// The glossary **Daily update**: once a day (at the Daily update time, `invest-daily-update.yml`) it
-// fetches USD/CAD, on Sundays (UTC) the splits of every Tracked security, and then their closes; then it
-// fills any watchlist baseline still waiting for a close, checks the armed Alerts and sends one combined notification of those that fired. There
-// is no market calendar: each series of closes or rates is fetched from its newest stored date
-// (inclusive, so provider corrections land) to today, and a series with nothing stored gets a
-// Backfill, which (like splits) only asks the first provider. Splits are fetched whole each time
-// (one call either way) and only ex-dates with no row yet are stored (`storeProviderSplits`). Calls
-// run one after another with no retries (the seam moves on to the next provider); the next run
-// catches up whatever this one missed.
+// The glossary **Daily update**: once a day (at the Daily update time, `invest-daily-update.yml`)
+// it fetches USD/CAD, on Sundays (UTC) the splits of every Tracked security, and then their closes;
+// then it fills any watchlist baseline still waiting for a close, checks the armed Alerts and sends
+// one combined notification of those that fired. There is no market calendar: each series of closes
+// or rates is fetched from its newest stored date (inclusive, so provider corrections land) to
+// today, and a series with nothing stored gets a Backfill, which (like splits) only asks the first
+// provider. Splits are fetched whole each time (one call either way) and only ex-dates with no row
+// yet are stored (`storeProviderSplits`). Calls run one after another with no retries (the seam
+// moves on to the next provider); the next run catches up whatever this one missed.
 
 /**
  * The earliest date a Backfill asks for. The provider answers with whatever history its plan

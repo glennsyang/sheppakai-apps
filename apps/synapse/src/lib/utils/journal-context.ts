@@ -16,7 +16,6 @@ const weatherMap: Record<number, { label: string; icon: string }> = {
 	65: { label: 'Heavy rain', icon: '🌧️' },
 	71: { label: 'Slight snow', icon: '❄️' },
 	95: { label: 'Thunderstorm', icon: '⛈️' }
-	// Add more codes as needed from WMO standards
 };
 
 const currentWeatherResponseSchema = z.object({

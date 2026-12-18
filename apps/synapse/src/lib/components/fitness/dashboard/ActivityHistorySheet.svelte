@@ -144,7 +144,6 @@
 			</Sheet.Description>
 		</Sheet.Header>
 
-		<!-- Filter tabs -->
 		<div class="bg-muted dark:bg-muted mx-2 flex gap-1 rounded-xl p-1">
 			{#each filters as f (f.value)}
 				<button
@@ -160,7 +159,6 @@
 			{/each}
 		</div>
 
-		<!-- Grouped history -->
 		<div class="mx-4 space-y-6">
 			{#if grouped.length === 0}
 				<p class="text-muted-foreground dark:text-muted-foreground py-8 text-center text-sm">

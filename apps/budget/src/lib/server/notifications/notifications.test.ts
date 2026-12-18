@@ -17,7 +17,6 @@ vi.mock('../logger', () => ({
 	}
 }));
 
-// Mock global fetch before the module is imported
 vi.stubGlobal('fetch', mockState.fetch);
 
 import { sendAuthAlerts } from './index';

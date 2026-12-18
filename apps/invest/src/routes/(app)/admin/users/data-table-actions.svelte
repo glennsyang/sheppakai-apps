@@ -35,8 +35,7 @@
 	const setPasswordFormData = setPasswordFormContext.get();
 	const banUserFormData = banUserFormContext.get();
 
-	// Create separate superForm instances for each form
-	// Use dynamic IDs per user to avoid duplicates across table rows
+	// Per-user form IDs, so table rows don't share superForm state
 	const {
 		form: setRoleForm,
 		errors: setRoleErrors,
@@ -105,7 +104,6 @@
 		}
 	});
 
-	// Update selectedRole when dialog opens
 	$effect(() => {
 		if (openSetRoleDialog) {
 			$setRoleForm.userId = user.id;
@@ -127,12 +125,10 @@
 		}
 	});
 
-	// Derived value for active session count
 	let activeSessionCount = $derived(
 		user.sessions?.filter((s) => new Date(s.expiresAt) > new Date()).length || 0
 	);
 
-	// Helper function to check if session is active
 	function isSessionActive(session: AdminSessionSummary): boolean {
 		return new Date(session.expiresAt) > new Date();
 	}
@@ -160,7 +156,6 @@
 	<DropdownMenu.Item onclick={() => (openRevokeDialog = true)}>Revoke Sessions</DropdownMenu.Item>
 </RowActionsMenu>
 
-<!-- Set Role Dialog -->
 <Dialog.Root bind:open={openSetRoleDialog}>
 	<Dialog.Content>
 		<Dialog.Header>
@@ -198,7 +193,6 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Set Password Dialog -->
 <Dialog.Root bind:open={openSetPasswordDialog}>
 	<Dialog.Content>
 		<Dialog.Header>
@@ -235,7 +229,6 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Ban user Dialog -->
 <Dialog.Root bind:open={openBanDialog}>
 	<Dialog.Content>
 		<Dialog.Header>
@@ -271,7 +264,6 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Unban User Confirmation -->
 <ConfirmModal
 	bind:open={openUnbanDialog}
 	id={user.id}
@@ -282,7 +274,6 @@
 	confirmButtonText="Unban User"
 />
 
-<!-- Revoke Sessions Confirmation -->
 <ConfirmModal
 	bind:open={openRevokeDialog}
 	id={user.id}
@@ -293,7 +284,6 @@
 	confirmButtonText="Revoke Session"
 />
 
-<!-- Send Welcome Email Confirmation -->
 <ConfirmModal
 	bind:open={openWelcomeModal}
 	id={user.id}
@@ -304,7 +294,6 @@
 	confirmButtonText="Send Email"
 />
 
-<!-- Delete User Confirmation -->
 <ConfirmModal
 	bind:open={openDeleteModal}
 	id={user.id}
@@ -315,7 +304,6 @@
 	confirmButtonText="Delete User"
 />
 
-<!-- Sessions Sheet -->
 <Sheet.Root bind:open={openSessionsSheet}>
 	<Sheet.Content side="right" class="flex w-full flex-col sm:max-w-lg">
 		<Sheet.Header>

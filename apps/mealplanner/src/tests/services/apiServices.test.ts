@@ -1,4 +1,4 @@
-// The service functions added for /api/v1, against the real migrations in memory.
+// The service functions behind /api/v1, against the real migrations in memory.
 import { fileURLToPath } from 'node:url';
 
 import Database from 'better-sqlite3';

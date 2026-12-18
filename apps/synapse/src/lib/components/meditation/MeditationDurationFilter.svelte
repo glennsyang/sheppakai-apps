@@ -16,7 +16,6 @@
 		{ value: 30, label: '30 min' }
 	];
 
-	// Parse selected duration from URL (single value)
 	let selectedDuration = $derived.by(() => {
 		const param = page.url.searchParams.get('duration');
 		if (!param) return null;

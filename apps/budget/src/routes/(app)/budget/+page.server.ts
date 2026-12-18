@@ -34,7 +34,6 @@ type CategoryPresets = PresetAmounts & { suggested: PresetType | null };
 const NO_HISTORY: PresetAmounts = { lastMonthSpent: 0, lastMonthBudget: 0, averageSpent: 0 };
 
 export const load: PageServerLoad = async ({ url }) => {
-	// Get month and year from URL params or use current month/year
 	const { month, year } = getMonthYearFromUrl(url);
 
 	// The chart shows the 12 months ending at the selected month; Preset amounts look at the
@@ -44,7 +43,6 @@ export const load: PageServerLoad = async ({ url }) => {
 	const earliestMonth = historyMonths[0];
 	const latestMonth = historyMonths[historyMonths.length - 1];
 
-	// Calculate start and end dates for expense filtering
 	const startDate = `${earliestMonth.year}-${earliestMonth.month}-01`;
 	const endDate = new Date(Number(latestMonth.year), Number(latestMonth.month), 0);
 	const endDateStr = `${latestMonth.year}-${latestMonth.month}-${padMonth(endDate.getDate().toString())}`;

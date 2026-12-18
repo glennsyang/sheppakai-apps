@@ -6,9 +6,6 @@ import { getDb } from '#lib/server/db/index.js';
 import { tasks } from '#lib/server/db/schema/index.js';
 import { getDateUrgencyStatus, getTodayString } from '#lib/utils/date.js';
 
-/**
- * Get all unique tags across the user's tasks
- */
 export async function getAllTags(userId: string): Promise<string[]> {
 	const taskRows = await getDb().query.tasks.findMany({
 		where: eq(tasks.userId, userId),

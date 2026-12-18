@@ -22,7 +22,6 @@
 		<LogWorkoutDialog formData={workoutForm} instanceId="insights" />
 	</div>
 
-	<!-- Insight cards -->
 	<div
 		class="border-foreground divide-rule grid grid-cols-2 gap-x-4 border-y-2 md:grid-cols-4 md:gap-x-0 md:divide-x"
 	>
@@ -64,7 +63,6 @@
 		/>
 	</div>
 
-	<!-- Frequency chart (full width) -->
 	<WorkoutFrequencyChart
 		weeklyFrequency={insights.weeklyFrequency}
 		weeklyStreak={insights.weeklyStreak}

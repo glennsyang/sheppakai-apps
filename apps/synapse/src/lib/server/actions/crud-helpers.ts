@@ -22,10 +22,10 @@ import { requireAuth } from './auth-guard';
 import { invalidForm } from './form-responses';
 
 /**
- * Ported from budget's `createCrudActions`, adapted for synapse: every row belongs to a user, so
- * update and delete are scoped to `id` AND `userId`, and a miss is a 404 rather than a silent
- * no-op. Success defaults to `message(form, { type: 'success', text })` per
- * docs/ERROR_HANDLING_POLICY.md; pass `onSuccess` for a redirect or a different text.
+ * Like budget's `createCrudActions`, but every row belongs to a user, so update and delete are
+ * scoped to `id` AND `userId`, and a miss is a 404 rather than a silent no-op. Success defaults
+ * to `message(form, { type: 'success', text })` per docs/ERROR_HANDLING_POLICY.md; pass
+ * `onSuccess` for a redirect or a different text.
  */
 
 // SQLiteTableWithColumns requires `any` in its constraint due to Drizzle's type system.

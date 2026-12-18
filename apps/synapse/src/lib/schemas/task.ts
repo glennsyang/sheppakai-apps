@@ -26,9 +26,6 @@ type DueDateFilter = (typeof DUE_DATE_FILTERS)[number];
 const dueDateFilterSet = new Set<string>(DUE_DATE_FILTERS);
 const isDueDateFilter = (value: string): value is DueDateFilter => dueDateFilterSet.has(value);
 
-/**
- * Schema for creating a new task item
- */
 export const createTaskSchema = z.object({
 	title: z.string().min(1, 'Title is required').max(200, 'Title too long'),
 	description: z.string().max(5000, 'Description too long').optional(),
@@ -42,9 +39,6 @@ export const createTaskSchema = z.object({
 	state: TaskStateEnum.default('new')
 });
 
-/**
- * Schema for updating an existing task item
- */
 export const updateTaskSchema = z.object({
 	title: z.string().min(1, 'Title is required').max(200, 'Title too long'),
 	description: z.string().max(5000, 'Description too long').optional().nullable(),
@@ -58,9 +52,7 @@ export const updateTaskSchema = z.object({
 	state: TaskStateEnum.optional()
 });
 
-/**
- * Schema for updating task state from the kanban board
- */
+/** Posted by the kanban board when a task changes column. */
 export const updateTaskStateSchema = z.object({
 	id: z.uuid(),
 	state: TaskStateEnum

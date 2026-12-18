@@ -142,7 +142,6 @@
 				/>
 			</section>
 		{:else}
-			<!-- Rating -->
 			<form
 				method="POST"
 				action="?/rate"
@@ -215,7 +214,6 @@
 				</section>
 			</div>
 
-			<!-- Add to planner -->
 			<section class="panel mt-10 pt-6" aria-labelledby="planner-heading">
 				<h2 id="planner-heading" class="mb-3 text-xl font-bold tracking-tight">Add to planner</h2>
 				<form
@@ -253,7 +251,6 @@
 				</p>
 			</section>
 
-			<!-- Cooked it -->
 			<section class="panel mt-10 pt-6" aria-labelledby="cooks-heading">
 				<h2 id="cooks-heading" class="mb-3 text-xl font-bold tracking-tight">Cooked it</h2>
 				<form

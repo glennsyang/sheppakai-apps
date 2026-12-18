@@ -56,7 +56,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			throw redirect(303, '/visits');
 		}
 
-		// Load all visits for this person
 		const personVisits = await db.query.visits.findMany({
 			where: eq(visits.personId, params.id),
 			orderBy: [desc(visits.date), desc(visits.createdAt)]
@@ -195,7 +194,6 @@ export const actions = {
 		try {
 			const db = getDb();
 
-			// Verify person belongs to user
 			const person = await getOwnedEntityOrNull(() =>
 				db.query.people.findFirst({
 					where: and(eq(people.id, params.id), eq(people.userId, user.id))
@@ -245,7 +243,6 @@ export const actions = {
 		try {
 			const db = getDb();
 
-			// Verify person belongs to user
 			const person = await getOwnedEntityOrNull(() =>
 				db.query.people.findFirst({
 					where: and(eq(people.id, params.id), eq(people.userId, user.id))
@@ -289,7 +286,6 @@ export const actions = {
 		try {
 			const db = getDb();
 
-			// Verify person belongs to user
 			const person = await getOwnedEntityOrNull(() =>
 				db.query.people.findFirst({
 					where: and(eq(people.id, params.id), eq(people.userId, user.id))
@@ -320,7 +316,6 @@ export const actions = {
 		try {
 			const db = getDb();
 
-			// Verify person belongs to user
 			const person = await getOwnedEntityOrNull(() =>
 				db.query.people.findFirst({
 					where: and(eq(people.id, params.id), eq(people.userId, user.id))

@@ -80,11 +80,9 @@
 	);
 	let yearlyView = $derived(page.url.searchParams.get('view') ?? data.view ?? 'current');
 
-	// Collapsible state
 	let categoriesOpen = $state(false);
 	let spentByCategoryOpen = $state(false);
 
-	// Expense drawer
 	let openExpenseSheet = $state(false);
 	let openExcludedSheet = $state(false);
 	let selectedCategoryId = $state<string | null>(null);
@@ -172,7 +170,6 @@
 	let categoryStatuses = $derived(data.categoryStatuses ?? []);
 	let statusById = $derived(new Map(categoryStatuses.map((s) => [s.categoryId, s])));
 
-	// Spending breakdown donut chart data (monthly)
 	let spendingBreakdownData: SpendingBreakdownData[] = $derived.by(() => {
 		if (!data.actualExpenses) return [];
 		const totals = new Map<
@@ -200,7 +197,6 @@
 	});
 
 	// Month-over-month delta framing for KPI cards (monthly mode only).
-	// Year-over-year deltas (yearly mode) are deferred to a later phase — no prior-year data is fetched today.
 	type Trend = { direction: 'up' | 'down' | 'flat'; label: string };
 	const TREND_EPSILON = 0.5;
 
@@ -278,12 +274,10 @@
 		return `${monthsLeft} month${monthsLeft === 1 ? '' : 's'} left in ${selectedYear}`;
 	});
 
-	// KPI sparkline data
 	let netflowSparkline = $derived(data.netflowSparkline || []);
 	let spendingSparkline = $derived(data.spendingSparkline || []);
 	let spendingSpikes = $derived(data.spendingSpikes || []);
 
-	// Dashboard section show/hide preferences
 	let visibleSections = $derived(
 		dashboardSectionsForMode(selectedMode === 'yearly' ? 'yearly' : 'monthly')
 	);
@@ -425,7 +419,6 @@
 		);
 	}
 
-	// Monthly netflow chart data (yearly view)
 	let monthlyNetflowData: MonthlyNetflowData[] = $derived(
 		(data.timeRangeData || []).map((d) => ({ month: d.month, net: d.in - d.out }))
 	);
@@ -434,7 +427,7 @@
 	const thisMonthKey = currentMonthKey();
 	let budgetVsSpentData = $derived(toBudgetVsSpentSeries(data.timeRangeData ?? [], thisMonthKey));
 
-	// YTD net balance (yearly view)
+	// Year-to-date stat cards (yearly view)
 	let yearlyStats: Stat[] = $derived.by(() => {
 		const stats: Stat[] = [
 			{
@@ -743,14 +736,12 @@
 			</div>
 		{/if}
 
-		<!-- Savings goals strip (yearly) -->
 		{#if isSectionVisible('goalsStrip') && goalsWithProgress.length > 0}
 			<div class="mb-6">
 				<GoalsSummaryStrip goals={goalsWithProgress} />
 			</div>
 		{/if}
 
-		<!-- All category charts (yearly) -->
 		{#if isSectionVisible('spentByCategory')}
 			<Collapsible.Root bind:open={spentByCategoryOpen}>
 				<Collapsible.Trigger

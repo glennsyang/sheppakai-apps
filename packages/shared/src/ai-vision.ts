@@ -1,6 +1,6 @@
 // Photo and/or text → structured JSON from Gemini or Claude. Apps own the prompt, the output
 // schemas and the validation of what comes back; this module owns the uploaded image and the
-// provider wire formats. Budget's receipt scan and synapse's meal estimate both use it.
+// provider wire formats.
 import { isRecord } from './guards';
 
 export const AI_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;

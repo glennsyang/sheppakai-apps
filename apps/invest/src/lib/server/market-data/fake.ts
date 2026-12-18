@@ -2,9 +2,9 @@ import type { SecurityKey } from '#lib/securities.js';
 
 import type { MarketDataAdapter, ProviderSearchResult, ProviderSplit } from './types';
 
-// The in-memory Market data provider for local dev and tests (`fake` in `MARKET_DATA_PROVIDERS`, the default).
-// Everything is derived from the inputs, so the same call always gets the same answer and nothing
-// touches the network.
+// The in-memory Market data provider for local dev and tests (`fake` in `MARKET_DATA_PROVIDERS`,
+// the default). Everything is derived from the inputs, so the same call always gets the same answer
+// and nothing touches the network.
 
 const LISTINGS: ProviderSearchResult[] = [
 	{

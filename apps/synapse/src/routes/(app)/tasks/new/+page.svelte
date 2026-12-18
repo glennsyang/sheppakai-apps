@@ -19,19 +19,6 @@
 
 	// svelte-ignore state_referenced_locally
 	const { form, errors, enhance, message, submitting } = superForm(data.form, {
-		// dataType: 'form',
-		// onResult: async ({ result, cancel }) => {
-		// 	if (result.type === 'redirect') {
-		// 		cancel();
-		// 		toast.success('Task created successfully!');
-		// 		await goto(result.location);
-		// 	}
-		// },
-		// onUpdate: ({ form }) => {
-		// 	if ($message?.type === 'error') {
-		// 		toast.error(`Error creating task. Reason: ${$message.text}`);
-		// 	}
-		// }
 		onUpdate: () => {
 			if ($message?.type === 'error') {
 				toast.error(`Error creating task. Reason: ${$message.text}`);

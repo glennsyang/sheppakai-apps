@@ -1,6 +1,4 @@
 /**
- * Navigation Classification
- *
  * Distinguishes a same-route navigation (a search-param change such as a month
  * or year switch) from a cross-route one. Same-route navigations should keep
  * the page frame mounted and skeleton only the data regions; cross-route

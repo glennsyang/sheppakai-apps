@@ -124,7 +124,6 @@
 			</Button>
 		</div>
 
-		<!-- Status Filter Tabs -->
 		<Tabs.Root value={activeTab} onValueChange={handleTabChange} class="mb-6 w-full">
 			<div class="w-full overflow-x-auto pb-1">
 				<Tabs.List

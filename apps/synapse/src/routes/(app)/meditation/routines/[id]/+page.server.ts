@@ -52,7 +52,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			throw error(404, 'Routine not found');
 		}
 
-		// Fetch schedule for this routine (if exists)
 		const schedule = await db.query.meditationSchedules.findFirst({
 			where: and(
 				eq(meditationSchedules.routineId, params.id),
@@ -60,7 +59,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			)
 		});
 
-		// Fetch sessions for this routine
 		const sessions = await db.query.meditationSessions.findMany({
 			where: and(
 				eq(meditationSessions.routineId, params.id),
@@ -170,7 +168,6 @@ export const actions = {
 					)
 				: null;
 
-			// Check if schedule already exists
 			const existingSchedule = await db.query.meditationSchedules.findFirst({
 				where: and(
 					eq(meditationSchedules.routineId, routineId),
@@ -330,7 +327,6 @@ export const actions = {
 		try {
 			const db = getDb();
 
-			// Check if routine exists and user owns it
 			const routine = await db.query.meditationRoutines.findFirst({
 				where: and(eq(meditationRoutines.id, routineId), eq(meditationRoutines.userId, user.id))
 			});
@@ -389,7 +385,6 @@ export const actions = {
 		try {
 			const db = getDb();
 
-			// Check if routine exists and user owns it
 			const routine = await db.query.meditationRoutines.findFirst({
 				where: and(eq(meditationRoutines.id, routineId), eq(meditationRoutines.userId, user.id))
 			});

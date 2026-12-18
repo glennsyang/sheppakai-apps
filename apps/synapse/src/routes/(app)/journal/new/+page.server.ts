@@ -14,7 +14,6 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async () => {
 	const form = await superValidate(zod4(journalEntrySchema));
 
-	// Set default date to today, use local timezone
 	form.data.date = getTodayString();
 	form.data.location = 'Home';
 

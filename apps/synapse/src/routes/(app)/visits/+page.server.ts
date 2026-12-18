@@ -46,7 +46,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 			})
 		);
 
-		// Sort by status priority, then by days since last visit
 		peopleWithStatus.sort((a, b) => {
 			const priorityDiff = getStatusPriority(a.status) - getStatusPriority(b.status);
 			if (priorityDiff !== 0) return priorityDiff;

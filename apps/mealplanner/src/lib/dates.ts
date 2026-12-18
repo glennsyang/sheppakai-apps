@@ -1,6 +1,6 @@
 // Calendar-date helpers shared by server and client. Every function works in local
 // date components — never `toISOString()`, which converts to UTC and can shift a
-// local-midnight date onto the previous day (see CLAUDE.md, Known Quirks #3).
+// local-midnight date onto the previous day (see CLAUDE.md, Known Quirks #2).
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 

@@ -1,8 +1,5 @@
 import { calendarDaysBetween, getTodayString } from '#lib/utils/date.js';
 
-/**
- * Visit status types
- */
 export type VisitStatus = 'green' | 'yellow' | 'red' | 'scheduled' | 'none' | 'exempt';
 
 export interface VisitStatusThresholds {
@@ -19,9 +16,6 @@ const VISIT_STATUS_MONTH_DAYS = 365 / 12;
 
 const VISIT_STATUS_ORDER: VisitStatus[] = ['red', 'yellow', 'green', 'scheduled', 'none', 'exempt'];
 
-/**
- * Person with visit status information
- */
 export interface PersonWithStatus {
 	id: string;
 	name: string;
@@ -85,11 +79,8 @@ export function convertVisitThresholdFromDays(days: number, unit: 'days' | 'mont
 }
 
 /**
- * Calculate visit status based on days since last visit
- * - No visits: 'none'
- * - 0–<9 months (0-273 days): 'green'
- * - 9–<12 months (274-364 days): 'yellow'
- * - ≥12 months (365+ days): 'red'
+ * Visit status from the days since the last visit: 'none' with no visits, then 'green',
+ * 'yellow' and 'red' at `thresholds` (default 273 and 365 days).
  */
 export function calculateVisitStatus(
 	lastVisitDate: string | null,
@@ -170,9 +161,6 @@ export function getStatusPriority(status: VisitStatus): number {
 	return VISIT_STATUS_ORDER.indexOf(status) + 1;
 }
 
-/**
- * Get status label text
- */
 export function getStatusLabel(status: VisitStatus): string {
 	switch (status) {
 		case 'green':

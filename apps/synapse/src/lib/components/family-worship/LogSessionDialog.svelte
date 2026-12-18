@@ -144,7 +144,6 @@
 	function handleOpenChange(isOpen: boolean) {
 		if (!isOpen) resetFollowUp();
 		if (open !== undefined) {
-			// Externally controlled - notify via onClose
 			if (!isOpen && onClose) {
 				onClose();
 			}

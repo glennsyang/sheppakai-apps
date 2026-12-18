@@ -31,7 +31,6 @@
 	let selectedCategoryId = $state<string | null>(null);
 	let editAmount = $state<string>('');
 	let editingCustomAmount = $state<boolean>(false);
-	// Track selected preset amount per category
 	let categoryPresetSelections = $state<
 		Record<string, 'lastMonth' | 'lastMonthBudget' | 'average' | 'custom' | null>
 	>({});
@@ -51,12 +50,10 @@
 
 	let sortedCategories = $derived([...categories()].sort((a, b) => a.name.localeCompare(b.name)));
 
-	// Get budget for a specific category
 	function getBudgetForCategory(categoryId: string): Budget | undefined {
 		return data.budget.find((b) => b.category?.id === categoryId);
 	}
 
-	// Calculate total budget for the month
 	let totalBudget = $derived(data.budget.reduce((sum, b) => sum + b.amount, 0));
 
 	let categoriesWithoutBudget = $derived(
@@ -72,19 +69,16 @@
 		selectedCategoryId ? getBudgetForCategory(selectedCategoryId) : null
 	);
 
-	// Get the selected preset for the current category
 	let selectedPresetAmount = $derived(
 		selectedCategoryId ? categoryPresetSelections[selectedCategoryId] || null : null
 	);
 
-	// Create chartData for the selected category
 	let chartData = $derived.by(() => {
 		if (!selectedCategoryId || !data.last12Months) {
 			return [];
 		}
 
 		return data.last12Months.map((monthData) => {
-			// Find budget for this month/category
 			const budgetForMonth = data.historicalBudgets?.find(
 				(b) =>
 					b.category?.id === selectedCategoryId &&
@@ -92,7 +86,6 @@
 					b.year === monthData.year
 			);
 
-			// Find expense total for this month/category
 			const expenseForMonth = data.historicalExpenses?.find(
 				(t) =>
 					t.categoryId === selectedCategoryId &&
@@ -116,7 +109,6 @@
 		if (id && untrack(() => categories().some((c) => c.id === id))) selectedCategoryId = id;
 	});
 
-	// Set first category as selected by default
 	$effect(() => {
 		if (!selectedCategoryId && sortedCategories.length > 0) {
 			selectedCategoryId = sortedCategories[0].id;
@@ -137,7 +129,6 @@
 		} else if (selectedCategoryId && !selectedBudget) {
 			// No budget exists - do not auto-select anything
 			if (categoryPresetSelections[selectedCategoryId]) {
-				// Clear any existing selection when switching to a category without budget
 				categoryPresetSelections[selectedCategoryId] = null;
 			}
 		}

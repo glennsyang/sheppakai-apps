@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	}
 };
 
-// createApiKey / revokeApiKey, shared with synapse.
+// createApiKey / revokeApiKey, shared by the apps with an /api/v1 surface.
 export const actions: Actions = createApiKeyAdminActions({
 	auth,
 	store: apiKeyStore,

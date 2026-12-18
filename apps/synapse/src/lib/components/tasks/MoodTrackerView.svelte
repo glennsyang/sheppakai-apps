@@ -83,10 +83,8 @@
 </script>
 
 <div class="space-y-5">
-	<!-- Compact log form -->
 	<MoodLogForm form={moodForm} todayLog={mood.todayLog} />
 
-	<!-- Stat chips row -->
 	<div class="grid grid-cols-3 gap-3">
 		<div
 			class="border-pen-tasks/35 bg-pen-tasks/10 dark:border-pen-tasks/20 dark:bg-pen-tasks/8 flex flex-col items-center rounded-2xl border px-3 py-3 text-center"
@@ -111,7 +109,6 @@
 		</div>
 	</div>
 
-	<!-- Period selector -->
 	<div class="flex items-center justify-between gap-2">
 		<div class="text-muted-foreground flex items-center gap-2 text-sm">
 			<ChartArea class="h-4 w-4 text-[oklch(var(--color-orange))]" />
@@ -135,9 +132,7 @@
 		</div>
 	</div>
 
-	<!-- Charts grid -->
 	<div class="grid gap-5 md:grid-cols-2 md:items-start">
-		<!-- Left column: trend + heatmap -->
 		<div class="min-w-0 space-y-5">
 			<MoodTrendChart
 				points={mood.trendPoints}
@@ -148,7 +143,6 @@
 			<MoodCalendarHeatmap calendarLogs={mood.calendarLogs} {today} />
 		</div>
 
-		<!-- Right column: weekday bar + distribution -->
 		<div class="min-w-0 space-y-5">
 			<MoodByDayOfWeekChart weekdayAvg={mood.weekdayAvg} rangeLabel={mood.rangeLabel} />
 			<MoodDistributionChart

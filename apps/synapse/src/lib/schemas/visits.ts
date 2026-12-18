@@ -20,26 +20,18 @@ const booleanFromForm = z.preprocess((value) => {
 	return value;
 }, z.boolean());
 
-/**
- * Schema for creating and updating people
- */
 export const personSchema = z.object({
 	name: z.string().min(1, 'Name is required').max(100, 'Name is too long'),
 	isExempt: booleanFromForm.default(false)
 });
 
-/**
- * Schema for scheduling a future visit for a person with no logged visits yet
- */
+/** Schedules a future visit for a person with no logged visits yet. */
 export const scheduleVisitSchema = z.object({
 	scheduledVisitDate: z
 		.string()
 		.regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (use YYYY-MM-DD)')
 });
 
-/**
- * Schema for creating and updating visits
- */
 export const visitSchema = z.object({
 	date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (use YYYY-MM-DD)'),
 	time: z.preprocess(
@@ -60,16 +52,11 @@ export const visitSchema = z.object({
 	)
 });
 
-/**
- * Schema for deleting a single visit
- */
 export const deleteVisitSchema = z.object({
 	visitId: z.string().min(1, 'Visit ID is required')
 });
 
-/**
- * Schema for restoring an archived person from Admin → Archived persons
- */
+/** Restores an archived person from Admin → Archived persons. */
 export const unarchivePersonSchema = z.object({
 	personId: z.string().min(1, 'Person ID is required')
 });

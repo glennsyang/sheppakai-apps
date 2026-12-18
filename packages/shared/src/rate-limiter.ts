@@ -9,7 +9,7 @@ type MessageOptions = NonNullable<Parameters<typeof message>[2]>;
 /**
  * One limiter per auth action (call this once per route, at module scope), so a
  * burst on one action never locks out another. `IPUA` mirrors the 5-req/min figure
- * already used by better-auth's own `rateLimit` config in each app's auth setup for a single
+ * already used by better-auth's own `rateLimit` config in `./auth-config` for a single
  * browser identity; `IP` is a looser net that also catches distributed attempts
  * from behind a shared/NAT IP without tripping on a single legitimate user.
  *

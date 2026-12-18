@@ -40,7 +40,6 @@ const adminUserActions = createAdminUserActions({
 export const load: PageServerLoad = async ({ request, locals }) => {
 	assertAdmin(locals);
 
-	// Initialize all forms with unique IDs
 	const setRoleForm = await superValidate(zod4(setRoleSchema), {
 		id: 'setUserRole'
 	});
@@ -128,7 +127,6 @@ export const actions = {
 		adminUserIdSchema,
 		async ({ request }, form) => {
 			try {
-				// Revoke all sessions for the user
 				await auth.api.revokeUserSessions({
 					body: {
 						userId: form.data.userId

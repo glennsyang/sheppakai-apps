@@ -36,7 +36,6 @@
 			}
 		},
 		onError: ({ result }) => {
-			// Catastrophic DB crashes (Form data is lost)
 			toast.error(
 				`There was an error ${isEditing ? 'updating' : 'creating'} the recurring bill. Reason: ${result.error.message}`
 			);
@@ -60,7 +59,7 @@
 
 	const dueMonthLabel = $derived(months.find((m) => m.value === String($form.dueMonth))?.label);
 
-	// Reset form when modal opens
+	// Fill or reset the form each time the modal opens
 	$effect(() => {
 		if (open) {
 			if (initialData) {

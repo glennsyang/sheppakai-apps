@@ -14,7 +14,7 @@
 
 	let { data }: PageProps = $props();
 
-	// Type guard to ensure role is defined and banned is boolean
+	// The table expects a role and a boolean `banned` on every row
 	const usersWithSessionsAndRole = $derived(
 		data.usersWithSessions.map((user) => ({
 			...user,

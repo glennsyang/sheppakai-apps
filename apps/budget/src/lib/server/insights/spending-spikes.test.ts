@@ -140,7 +140,8 @@ describe('computeSpendingSpikes', () => {
 	it('sorts by percent-over descending and caps at 5 results', () => {
 		const expenses = Array.from({ length: 6 }, (_, i) => {
 			const categoryId = `cat-${i}`;
-			// Trailing average of 50, current spend increasing with i so percentOver descends as i increases: cat-0 is highest.
+			// Trailing average of 50, current spend increasing with i so percentOver descends as i
+			// increases: cat-0 is highest.
 			const currentAmount = 150 - i * 10;
 			return [
 				...buildPriorMonthsSpend(categoryId, `Category ${i}`, 50),

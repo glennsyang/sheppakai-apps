@@ -1,5 +1,4 @@
-// WithUpdatedAt stamps updatedAt from the clock by default, so we
-// Can control the clock via fake timers.
+// withUpdatedAt stamps updatedAt from the clock by default, so these tests use fake timers.
 import Database from 'better-sqlite3';
 import { and } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';

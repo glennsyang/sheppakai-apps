@@ -7,9 +7,6 @@ import { isValidAppDateTime } from '#lib/utils/date.js';
  */
 export const MOOD_TAGS = ['Anxious', 'Low Energy', 'Focused', 'Pre-Sleep', 'General'] as const;
 
-/**
- * Schema for creating a meditation routine
- */
 export const createRoutineSchema = z.object({
 	title: z.string().min(1, 'Title is required').max(100, 'Title must be less than 100 characters'),
 	description: z.string().optional(),
@@ -18,9 +15,6 @@ export const createRoutineSchema = z.object({
 	mood_tags: z.string().min(1, 'At least one mood tag is required')
 });
 
-/**
- * Schema for updating a meditation routine
- */
 export const updateRoutineSchema = z.object({
 	title: z.string().min(1, 'Title is required').max(100, 'Title must be less than 100 characters'),
 	description: z.string().optional(),
@@ -29,18 +23,12 @@ export const updateRoutineSchema = z.object({
 	mood_tags: z.string().min(1, 'At least one mood tag is required')
 });
 
-/**
- * Schema for creating or updating a meditation schedule
- */
 export const scheduleSchema = z.object({
 	cadence: z.enum(['daily', 'weekly', 'custom']),
 	days_of_week: z.string().optional(),
 	time: z.string().regex(/^\d{2}:\d{2}$/, 'Time must be in HH:MM format')
 });
 
-/**
- * Schema for completing a meditation session
- */
 export const completeSessionSchema = z.object({
 	completed_at: z
 		.string()
@@ -51,9 +39,6 @@ export const completeSessionSchema = z.object({
 	notes: z.string().optional()
 });
 
-/**
- * Schema for editing an existing meditation session
- */
 export const editSessionSchema = z.object({
 	id: z.string().min(1),
 	completed_at: z
@@ -65,16 +50,11 @@ export const editSessionSchema = z.object({
 	notes: z.string().optional()
 });
 
-/**
- * Schema for deleting a meditation session (posted by `ConfirmDialog` as a hidden field)
- */
+/** Posted by `ConfirmDialog` as a hidden field. */
 export const deleteSessionSchema = z.object({
 	session_id: z.string().min(1, 'Session ID is required')
 });
 
-/**
- * Schema for filtering meditation routines
- */
 export const routineFilterSchema = z.object({
 	moods: z.array(z.enum([...MOOD_TAGS])).optional(),
 	duration: z.coerce.number().int().optional(),
