@@ -10,7 +10,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import type { windowCleaningJobSchema } from '#lib/formSchemas/index.js';
-	import { getTodayDate, extractDateFromTimestamp } from '#lib/utils/dates.js';
+	import { getAppTodayDate, extractDateFromTimestamp } from '#lib/utils/dates.js';
 
 	interface Props extends BaseModalProps<WindowCleaningJob> {
 		jobForm: SuperValidated<z.infer<typeof windowCleaningJobSchema>>;
@@ -52,7 +52,7 @@
 				$form.customerId = initialData.customerId || preselectedCustomerId || '';
 				$form.jobDate =
 					(initialData.jobDate ? extractDateFromTimestamp(initialData.jobDate) : null) ||
-					getTodayDate();
+					getAppTodayDate();
 				$form.jobTime = initialData.jobTime || '';
 				$form.amountCharged = initialData.amountCharged ?? 0;
 				$form.tip = initialData.tip ?? 0;
@@ -61,7 +61,7 @@
 			} else {
 				$form.id = '';
 				$form.customerId = preselectedCustomerId || '';
-				$form.jobDate = getTodayDate();
+				$form.jobDate = getAppTodayDate();
 				$form.jobTime = '';
 				$form.amountCharged = 0;
 				$form.tip = 0;

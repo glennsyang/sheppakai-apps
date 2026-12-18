@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { RecurringBill, Expense } from '#lib/types.js';
-import { getTodayDate } from '#lib/utils/dates.js';
+import { getAppTodayDate } from '#lib/utils/dates.js';
 
 export const expenseSchema = z.object({
 	id: z.string().optional(),
@@ -98,7 +98,7 @@ export function toExpenseFormData(t: Expense): z.input<typeof expenseSchema> {
 
 /** A fresh, unsaved copy of `t` for the Duplicate action: no id, dated today. */
 export function toDuplicateExpenseFormData(t: Expense): z.input<typeof expenseSchema> {
-	return { ...toExpenseFormData(t), id: '', date: getTodayDate() };
+	return { ...toExpenseFormData(t), id: '', date: getAppTodayDate() };
 }
 
 export function toRecurringBillFormData(r: RecurringBill): z.input<typeof recurringBillSchema> {

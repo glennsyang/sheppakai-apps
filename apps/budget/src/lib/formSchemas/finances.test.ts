@@ -1,7 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecurringBill, Expense } from '#lib/types.js';
-import { getTodayDate } from '#lib/utils/dates.js';
 
 import {
 	recurringBillSchema,
@@ -65,12 +64,17 @@ describe('toExpenseFormData', () => {
 });
 
 describe('toDuplicateExpenseFormData', () => {
-	it('copies the fields but clears the id and dates it today', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('copies the fields but clears the id and dates it today in the app time zone', () => {
+		vi.useFakeTimers({ now: new Date('2027-01-15T01:30:00Z'), toFake: ['Date'] });
 		const data = toDuplicateExpenseFormData(expense);
 		expect(data).toEqual({
 			...toExpenseFormData(expense),
 			id: '',
-			date: getTodayDate()
+			date: '2027-01-14'
 		});
 		expect(expenseSchema.safeParse(data).success).toBe(true);
 	});

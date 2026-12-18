@@ -28,7 +28,6 @@ import {
 	getMonthRangeFromUrl,
 	getMonthYearFromUrl,
 	getPreviousMonthsRange,
-	getTodayDate,
 	getYearDateRange,
 	getYearOptions,
 	getYearProgress,
@@ -37,32 +36,30 @@ import {
 	parseYearParam
 } from './dates';
 
-describe('Date Utilities - Local Timezone Storage', () => {
+describe('Date Utilities - App Time Zone Storage', () => {
 	describe('formatDateForStorage', () => {
 		beforeEach(() => {
 			vi.useFakeTimers();
-			vi.setSystemTime(new Date('2026-01-15T14:30:45'));
 		});
 
 		afterEach(() => {
 			vi.useRealTimers();
 		});
 
-		it('should combine date with current time', () => {
-			const result = formatDateForStorage('2026-02-01');
-			expect(result).toBe('2026-02-01 14:30:45');
+		it('keeps the given date and adds the app-time-zone time, not UTC', () => {
+			vi.setSystemTime(new Date('2027-01-15T01:30:00Z')); // 18:30 on Jan 14 in Vancouver
+			expect(formatDateForStorage('2027-01-14')).toBe('2027-01-14 18:30:00');
+			expect(formatDateForStorage('2026-02-01')).toBe('2026-02-01 18:30:00');
 		});
 
-		it('should use current time components', () => {
-			vi.setSystemTime(new Date('2026-03-20T09:05:03'));
-			const result = formatDateForStorage('2026-03-20');
-			expect(result).toBe('2026-03-20 09:05:03');
+		it('pads single-digit time components', () => {
+			vi.setSystemTime(new Date('2027-04-10T08:02:03Z'));
+			expect(formatDateForStorage('2027-04-10')).toBe('2027-04-10 01:02:03');
 		});
 
-		it('should pad single-digit time components', () => {
-			vi.setSystemTime(new Date('2026-04-10T01:02:03'));
-			const result = formatDateForStorage('2026-04-10');
-			expect(result).toBe('2026-04-10 01:02:03');
+		it('writes midnight as 00, not 24', () => {
+			vi.setSystemTime(new Date('2027-01-15T07:05:09Z'));
+			expect(formatDateForStorage('2027-01-15')).toBe('2027-01-15 00:05:09');
 		});
 	});
 
@@ -169,44 +166,10 @@ describe('Date Utilities - Local Timezone Storage', () => {
 		});
 	});
 
-	describe('getTodayDate', () => {
-		beforeEach(() => {
-			vi.useFakeTimers();
-		});
-
-		afterEach(() => {
-			vi.useRealTimers();
-		});
-
-		it('should return current date in YYYY-MM-DD format', () => {
-			vi.setSystemTime(new Date('2026-01-15T14:30:45'));
-			const result = getTodayDate();
-			expect(result).toBe('2026-01-15');
-		});
-
-		it('should pad single-digit month and day', () => {
-			vi.setSystemTime(new Date('2026-03-05T10:00:00'));
-			const result = getTodayDate();
-			expect(result).toBe('2026-03-05');
-		});
-
-		it('should handle end of year', () => {
-			vi.setSystemTime(new Date('2025-12-31T23:59:59'));
-			const result = getTodayDate();
-			expect(result).toBe('2025-12-31');
-		});
-
-		it('should handle start of year', () => {
-			vi.setSystemTime(new Date('2026-01-01T00:00:00'));
-			const result = getTodayDate();
-			expect(result).toBe('2026-01-01');
-		});
-	});
-
 	describe('getMonthYearFromUrl', () => {
 		beforeEach(() => {
 			vi.useFakeTimers();
-			vi.setSystemTime(new Date('2026-01-20T14:30:45'));
+			vi.setSystemTime(new Date('2026-01-20T14:30:45Z'));
 		});
 
 		afterEach(() => {
@@ -244,7 +207,7 @@ describe('Date Utilities - Local Timezone Storage', () => {
 		});
 
 		it('should handle different current dates', () => {
-			vi.setSystemTime(new Date('2025-07-15T10:00:00'));
+			vi.setSystemTime(new Date('2025-07-15T10:00:00Z'));
 			const url = new URL('http://localhost/');
 			const result = getMonthYearFromUrl(url);
 			expect(result).toEqual({ month: 7, year: 2025 });
@@ -309,7 +272,7 @@ describe('Date Utilities - Local Timezone Storage', () => {
 	describe('getMonthRangeFromUrl', () => {
 		beforeEach(() => {
 			vi.useFakeTimers();
-			vi.setSystemTime(new Date('2026-01-20T14:30:45'));
+			vi.setSystemTime(new Date('2026-01-20T14:30:45Z'));
 		});
 
 		afterEach(() => {
@@ -396,7 +359,7 @@ describe('Date Utilities - Local Timezone Storage', () => {
 	describe('getPreviousMonthsRange', () => {
 		beforeEach(() => {
 			vi.useFakeTimers();
-			vi.setSystemTime(new Date('2026-03-15T12:00:00'));
+			vi.setSystemTime(new Date('2026-03-15T12:00:00Z'));
 		});
 
 		afterEach(() => {
@@ -413,7 +376,7 @@ describe('Date Utilities - Local Timezone Storage', () => {
 		});
 
 		it('handles year rollover when traversing backwards', () => {
-			vi.setSystemTime(new Date('2026-01-20T12:00:00'));
+			vi.setSystemTime(new Date('2026-01-20T12:00:00Z'));
 			const result = getPreviousMonthsRange(4);
 			expect(result).toEqual([
 				{ month: 10, year: 2025, startDate: '2025-10-01', endDate: '2025-10-31' },
@@ -436,7 +399,7 @@ describe('Date Utilities - Local Timezone Storage', () => {
 	describe('getCalendarYearMonthsRange', () => {
 		beforeEach(() => {
 			vi.useFakeTimers();
-			vi.setSystemTime(new Date('2026-03-15T12:00:00'));
+			vi.setSystemTime(new Date('2026-03-15T12:00:00Z'));
 		});
 
 		afterEach(() => {
@@ -736,7 +699,7 @@ describe('Date Utilities - Local Timezone Storage', () => {
 });
 
 describe('formatDayHeading', () => {
-	const now = new Date('2026-10-03T12:00:00');
+	const now = new Date('2026-10-03T12:00:00Z');
 
 	it('omits the year for dates in the current year', () => {
 		expect(formatDayHeading('2026-10-02', now)).toBe('Fri, Oct 2');
@@ -744,6 +707,12 @@ describe('formatDayHeading', () => {
 
 	it('adds the year for other years', () => {
 		expect(formatDayHeading('2025-12-31 08:00:00', now)).toBe('Wed, Dec 31, 2025');
+	});
+
+	it('takes the current year from the app time zone, not UTC', () => {
+		const newYearsEve = new Date('2028-01-01T03:00:00Z'); // 20:00 on Dec 31, 2027 in Vancouver
+		expect(formatDayHeading('2027-12-31', newYearsEve)).toBe('Fri, Dec 31');
+		expect(formatDayHeading('2028-01-01', newYearsEve)).toBe('Sat, Jan 1, 2028');
 	});
 });
 
@@ -782,6 +751,10 @@ describe('APP_TIME_ZONE', () => {
 	it('defaults to America/Vancouver', () => {
 		expect(getAppTodayDate(instant)).toBe('2026-12-01');
 		expect(getCurrentAppMonthYear(instant)).toEqual({ month: 12, year: 2026 });
+	});
+
+	it('gives the Vancouver date when UTC is already on the next day', () => {
+		expect(getAppTodayDate(new Date('2027-01-15T01:30:00Z'))).toBe('2027-01-14');
 	});
 
 	it('follows a configured zone (America/Los_Angeles restores the old behaviour)', () => {

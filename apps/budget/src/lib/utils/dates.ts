@@ -1,4 +1,4 @@
-// Entry dates are stored as local timestamps (YYYY-MM-DD HH:MM:SS) with no UTC conversion; the
+// Entry dates are stored as app-time-zone timestamps (YYYY-MM-DD HH:MM:SS), not UTC; the
 // created_at / updated_at audit columns are still SQLite's current_timestamp (UTC).
 
 import { APP_TIME_ZONE } from '$app/env/public';
@@ -16,14 +16,16 @@ interface PeriodProgress {
 	unit: PeriodProgressUnit;
 }
 
-/** A date input's YYYY-MM-DD with the current local time: "2026-02-01 15:45:32". */
+/** A date input's YYYY-MM-DD with the current time in the app time zone: "2026-02-01 15:45:32". */
 export function formatDateForStorage(dateString: string): string {
-	const now = new Date();
-	const datePart = dateString;
-	const hours = padMonth(String(now.getHours()));
-	const minutes = padMonth(String(now.getMinutes()));
-	const seconds = padMonth(String(now.getSeconds()));
-	return `${datePart} ${hours}:${minutes}:${seconds}`;
+	const time = new Intl.DateTimeFormat('en-US', {
+		timeZone: APP_TIME_ZONE,
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+		hourCycle: 'h23'
+	}).format(new Date());
+	return `${dateString} ${time}`;
 }
 
 /** "2026-02-01 15:45:32" → "2026-02-01", for date inputs. */
@@ -58,7 +60,7 @@ export function formatDayHeading(timestamp: string, now: Date = new Date()): str
 		weekday: 'short',
 		month: 'short',
 		day: 'numeric',
-		...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' })
+		...(date.getFullYear() === getAppDateParts(now).year ? {} : { year: 'numeric' })
 	});
 }
 
@@ -96,15 +98,6 @@ export function filterByDateRange<T extends { date: string }>(
 		const day = row.date.slice(0, 10);
 		return day >= startDate && day <= endDate;
 	});
-}
-
-/** Today as YYYY-MM-DD in the runtime's local time zone, for date input defaults. */
-export function getTodayDate(): string {
-	const now = new Date();
-	const year = now.getFullYear();
-	const month = padMonth(String(now.getMonth() + 1));
-	const day = padMonth(String(now.getDate()));
-	return `${year}-${month}-${day}`;
 }
 
 /** "14:30" or "14:30:00" → "2:30 PM"; null when missing or invalid. */

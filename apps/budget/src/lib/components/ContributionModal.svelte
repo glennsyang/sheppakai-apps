@@ -11,7 +11,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import type { contributionSchema } from '#lib/formSchemas/index.js';
-	import { extractDateFromTimestamp, getTodayDate } from '#lib/utils/dates.js';
+	import { extractDateFromTimestamp, getAppTodayDate } from '#lib/utils/dates.js';
 
 	interface Props extends BaseModalProps<z.infer<typeof contributionSchema>> {
 		goals: SavingsGoal[];
@@ -83,7 +83,7 @@
 				$form.goalId = preselectedGoalId || '';
 				$form.amount = 0;
 				$form.description = '';
-				$form.date = getTodayDate();
+				$form.date = getAppTodayDate();
 			}
 		}
 	});

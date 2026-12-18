@@ -34,6 +34,7 @@ import {
 	filterByDateRange,
 	getAppTodayDate,
 	getCalendarYearMonthsRange,
+	getCurrentAppMonthYear,
 	getMonthDateRange,
 	getMonthProgress,
 	getMonthRangeFromUrl,
@@ -267,7 +268,7 @@ function toCategoryMonthly(
 }
 
 export async function loadYearlyDashboard(url: URL) {
-	const currentYear = new Date().getFullYear();
+	const { month: currentMonth, year: currentYear } = getCurrentAppMonthYear();
 	const view = url.searchParams.get('view') === 'full' ? 'full' : 'current';
 	const year = parseYearParam(url.searchParams.get('year'), currentYear);
 	const { startDate, endDate } = getYearDateRange(year);
@@ -313,7 +314,7 @@ export async function loadYearlyDashboard(url: URL) {
 		}
 	});
 
-	const elapsedMonths = year === currentYear ? new Date().getMonth() + 1 : 12;
+	const elapsedMonths = year === currentYear ? currentMonth : 12;
 	// Each elapsed month counts the prices in effect that month (Yearly bills as amount / 12).
 	let recurringBillsYearlyTotal = 0;
 	for (let m = 1; m <= elapsedMonths; m++) {
