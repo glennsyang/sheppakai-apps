@@ -26,6 +26,11 @@ pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace
 - Never use `console.log` — use the app's logger (`#lib/server/logger`, backed by `@sheppakai/logger`).
 - Always `if (isRedirect(err)) throw err` when catching around auth calls or anything that may redirect.
 - Load and action error handling follows `docs/ERROR_HANDLING_POLICY.md`.
+- **Comments explain why, not what.** Write one only for what the code can't say: a constraint, a
+  gotcha, a non-obvious rule. No label comments (`<!-- Edit Dialog -->`, `// Fetch sessions`), no
+  `@param` / `@returns` that repeat the signature, no commented-out code, no issue numbers or "the old
+  version did X" history, and no lists of which apps use a shared module (they go stale). When you
+  change a value or behaviour, update the comments that mention it.
 - Don't hand-edit `src/lib/components/ui/` (shadcn-svelte CLI output) or `src/lib/server/db/migrations/` (drizzle-kit output).
 
 ### Prefer `packages/shared` over app-local copies
