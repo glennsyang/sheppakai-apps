@@ -11,7 +11,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import type { expenseSchema } from '#lib/formSchemas/index.js';
-	import { extractDateFromTimestamp, getTodayDate } from '#lib/utils/dates.js';
+	import { extractDateFromTimestamp, getAppTodayDate } from '#lib/utils/dates.js';
 
 	interface Props extends Omit<BaseModalProps<z.infer<typeof expenseSchema>>, 'initialData'> {
 		initialData?: Partial<z.infer<typeof expenseSchema>>;
@@ -71,7 +71,7 @@
 				$form.gstAmount = 0;
 				$form.excludedFromBudget = false;
 				$form.categoryId = '';
-				$form.date = getTodayDate();
+				$form.date = getAppTodayDate();
 			}
 		}
 	});

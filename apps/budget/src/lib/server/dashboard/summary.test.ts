@@ -343,6 +343,47 @@ describe('loadYearlyDashboard', () => {
 		);
 	});
 
+	describe('on the last evening of a month in the app time zone', () => {
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it('defaults to the year that is ending on Dec 31', async () => {
+			// 20:00 on Dec 31, 2027 in Vancouver
+			vi.useFakeTimers({ now: new Date('2028-01-01T03:00:00Z'), toFake: ['Date'] });
+
+			const result = await loadYearlyDashboard(
+				new URL('https://example.com/dashboard?mode=yearly')
+			);
+
+			expect(mockExpenseQueries.findByDateRangeIncludedInBudget).toHaveBeenCalledWith(
+				'2027-01-01',
+				'2027-12-31'
+			);
+			expect(result.timeRangeData.at(-1)?.monthKey).toBe('2027-12');
+		});
+
+		it('does not count the next month of recurring bills', async () => {
+			// 20:00 on Mar 31, 2027 in Vancouver
+			vi.useFakeTimers({ now: new Date('2027-04-01T03:00:00Z'), toFake: ['Date'] });
+			mockRecurringBillQueries.findHistory.mockResolvedValue([
+				{
+					amount: 50,
+					cadence: 'Monthly',
+					effectiveFrom: '2027-01',
+					effectiveTo: null,
+					recurringBill: gym
+				}
+			]);
+
+			const result = await loadYearlyDashboard(
+				new URL('https://example.com/dashboard?mode=yearly')
+			);
+
+			expect(result.actualExpensesTotal).toBe(3 * 50);
+		});
+	});
+
 	describe('view=current crossing into the prior year', () => {
 		beforeEach(() => {
 			vi.useFakeTimers({ now: new Date('2026-02-15T19:00:00Z'), toFake: ['Date'] });
