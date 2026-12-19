@@ -48,7 +48,7 @@ describe('writeAlert', () => {
 	it('arms an alert and makes its security tracked', () => {
 		const result = create({ securityId: SHOP.id, direction: 'at_or_above', price: '200' });
 
-		expect(result).toEqual({ ok: true, met: null, alertId: expect.any(String) });
+		expect(result).toEqual({ ok: true, met: null, id: expect.any(String) });
 		expect(alertQueries.listForUser(TEST_USER.id)).toMatchObject([
 			{ ticker: 'SHOP', direction: 'at_or_above', price: '200', state: 'armed' }
 		]);
@@ -66,7 +66,7 @@ describe('writeAlert', () => {
 		expect(result).toEqual({
 			ok: true,
 			met: { date: '2026-12-03', close: '210.5' },
-			alertId: expect.any(String)
+			id: expect.any(String)
 		});
 		expect(alertQueries.armed()).toHaveLength(1);
 	});
@@ -89,12 +89,12 @@ describe('writeAlert', () => {
 		expect(create({ securityId: SHOP.id, direction: 'at_or_above', price: '200' })).toEqual({
 			ok: true,
 			met: null,
-			alertId: expect.any(String)
+			id: expect.any(String)
 		});
 		expect(create({ securityId: SHOP.id, direction: 'at_or_below', price: '110' })).toEqual({
 			ok: true,
 			met: { date: '2026-12-03', close: '210' },
-			alertId: expect.any(String)
+			id: expect.any(String)
 		});
 	});
 
@@ -105,7 +105,12 @@ describe('writeAlert', () => {
 
 		const result = create({ securityId: SHOP.id, direction: 'at_or_above', price: '1' }, 2);
 
-		expect(result).toEqual({ ok: false, status: 409, text: expect.stringMatching(/2 securities/) });
+		expect(result).toEqual({
+			ok: false,
+			status: 409,
+			text: expect.stringMatching(/2 securities/),
+			reason: 'tracked_cap'
+		});
 		expect(alertQueries.armed()).toHaveLength(2);
 	});
 
@@ -139,7 +144,7 @@ describe('writeAlert', () => {
 			{ kind: 'rearm', id: shop.id },
 			{ maxTracked: 2, today: TODAY }
 		);
-		expect(rearmed).toEqual({ ok: true, met: null });
+		expect(rearmed).toEqual({ ok: true, id: shop.id, met: null });
 		expect(alertQueries.listForUser(TEST_USER.id).find((a) => a.id === shop.id)).toMatchObject({
 			state: 'armed',
 			firedDate: null,
@@ -163,7 +168,7 @@ describe('writeAlert', () => {
 			writeAlert(userId, { kind: 'delete', id: shop.id }, { maxTracked: 6, today: TODAY });
 
 		expect(del('someone-else')).toMatchObject({ ok: false, status: 404 });
-		expect(del(TEST_USER.id)).toEqual({ ok: true, met: null });
+		expect(del(TEST_USER.id)).toEqual({ ok: true, id: shop.id, met: null });
 		expect(del(TEST_USER.id)).toMatchObject({ ok: false, status: 404 });
 		expect(trackedSecurities()).toEqual([]);
 	});

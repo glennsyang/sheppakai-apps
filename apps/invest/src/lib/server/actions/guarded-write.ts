@@ -3,17 +3,17 @@ import { message, type SuperValidated } from 'sveltekit-superforms';
 import { maxTrackedSecurities } from '../app-settings';
 import { type SplitChange, writeSplit } from '../splits';
 import { type TransactionChange, writeTransaction } from '../transactions';
-import type { WriteResult } from '../write-result';
+import { pageText, type WriteResult } from '../write-result';
 import { handleDomainAction } from './domain-action';
 
 /**
- * `handleDomainAction` around a guarded write (`writeTransaction`, `writeSplit`): a refusal
+ * `handleDomainAction` around a guarded write (`writeTransaction`, `writeSplit`, `accounts.ts`): a refusal
  * (below zero, the tracked cap, or a row that no longer exists) answers its own status and reason
  * in place of the success message.
  */
-async function handleGuardedWrite<T extends Record<string, unknown>>(
+export async function handleGuardedWrite<T extends Record<string, unknown>>(
 	form: SuperValidated<T>,
-	write: () => WriteResult,
+	write: () => WriteResult | Promise<WriteResult>,
 	options: Parameters<typeof handleDomainAction>[2]
 ) {
 	// `as`: assigned inside the callback, which TypeScript cannot see when narrowing.
@@ -21,12 +21,12 @@ async function handleGuardedWrite<T extends Record<string, unknown>>(
 	const result = await handleDomainAction(
 		form,
 		async () => {
-			outcome = write();
+			outcome = await write();
 		},
 		options
 	);
 	if (outcome.ok) return result;
-	return message(form, { type: 'error', text: outcome.text }, { status: outcome.status });
+	return message(form, { type: 'error', text: pageText(outcome) }, { status: outcome.status });
 }
 
 /** `handleGuardedWrite` around `writeSplit` for the user. */

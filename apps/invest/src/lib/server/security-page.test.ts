@@ -82,8 +82,8 @@ function alert(
 		{ kind: 'create', values: { securityId, direction, price, priceDate } },
 		{ maxTracked: 6, today: priceDate }
 	);
-	if (!result.ok || !result.alertId) throw new Error('alert not created');
-	return result.alertId;
+	if (!result.ok) throw new Error('alert not created');
+	return result.id;
 }
 
 beforeEach(() => {

@@ -16,7 +16,7 @@ import {
 } from './db/queries';
 import type { SyncDb } from './db/queries/transactions';
 import { checkTrackedCap, heldSecurityIds } from './tracked-cap';
-import { refuse, type WriteResult } from './write-result';
+import { type Refusal, refuse } from './write-result';
 
 /** Securities tracked whatever Holdings do: with an armed Alert or on the Watchlist. */
 export function trackedApartFromHoldings(db: SyncDb): Set<string> {
@@ -33,14 +33,10 @@ function trackedSecurityIds(db: SyncDb = getDb()): Set<string> {
  * The refusal for a write that would start tracking `securityId` (arming an Alert, adding to the
  * Watchlist) when that makes one Security too many; `null` when it may go ahead.
  */
-export function refuseOverTrackedCap(
-	db: SyncDb,
-	securityId: string,
-	max: number
-): Exclude<WriteResult, { ok: true }> | null {
+export function refuseOverTrackedCap(db: SyncDb, securityId: string, max: number): Refusal | null {
 	const before = trackedSecurityIds(db);
 	const cap = checkTrackedCap({ before, after: new Set([...before, securityId]), max });
-	return cap.ok ? null : refuse(409, cap.reason);
+	return cap.ok ? null : refuse(409, cap.reason, 'tracked_cap');
 }
 
 /** The Tracked securities, by ticker. */

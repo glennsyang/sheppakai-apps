@@ -62,7 +62,10 @@ describe('writeWatch', () => {
 			{ date: '2026-12-03', close: '150' }
 		]);
 
-		expect(add({ targetPrice: '120', note: 'Wait for a dip' })).toEqual({ ok: true, met: null });
+		expect(add({ targetPrice: '120', note: 'Wait for a dip' })).toMatchObject({
+			ok: true,
+			met: null
+		});
 
 		expect(watchlistForUser(TEST_USER.id, TODAY)).toMatchObject([
 			{
@@ -89,7 +92,7 @@ describe('writeWatch', () => {
 	it('warns through `met` when the also-alert is already met by the newest close', () => {
 		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '110' }]);
 
-		expect(add({ targetPrice: '120', alsoAlert: true })).toEqual({
+		expect(add({ targetPrice: '120', alsoAlert: true })).toMatchObject({
 			ok: true,
 			met: { date: '2026-12-03', close: '110' }
 		});
@@ -143,7 +146,7 @@ describe('writeWatch', () => {
 
 		expect(
 			writeWatch(TEST_USER.id, { kind: 'delete', id: entry.id }, { maxTracked: 6, today: TODAY })
-		).toEqual({ ok: true, met: null });
+		).toMatchObject({ ok: true, met: null });
 		expect(watchlistForUser(TEST_USER.id, TODAY)).toEqual([]);
 		expect(trackedSecurities()).toEqual([]);
 	});
@@ -166,7 +169,7 @@ describe('editing the target of an entry with an also-alert', () => {
 	it('moves the alert to the new target', () => {
 		add({ targetPrice: '120', alsoAlert: true });
 
-		expect(edit('130')).toEqual({ ok: true, met: null });
+		expect(edit('130')).toMatchObject({ ok: true, met: null });
 
 		expect(alertQueries.listForUser(TEST_USER.id)).toMatchObject([
 			{ direction: 'at_or_below', price: '130', state: 'armed' }
@@ -176,7 +179,7 @@ describe('editing the target of an entry with an also-alert', () => {
 	it('warns when the newest close already meets the moved alert', () => {
 		add({ targetPrice: '120', alsoAlert: true });
 
-		expect(edit('155')).toEqual({ ok: true, met: { date: '2026-12-03', close: '150' } });
+		expect(edit('155')).toMatchObject({ ok: true, met: { date: '2026-12-03', close: '150' } });
 	});
 
 	it('leaves a fired alert, and an alert made on the Alerts page, alone', () => {
@@ -214,7 +217,7 @@ describe('editing the target of an entry with an also-alert', () => {
 		const [linked] = alertQueries.armed();
 		writeAlert(TEST_USER.id, { kind: 'delete', id: linked.id }, { maxTracked: 6, today: TODAY });
 
-		expect(edit('130')).toEqual({ ok: true, met: null });
+		expect(edit('130')).toMatchObject({ ok: true, met: null });
 		expect(alertQueries.listForUser(TEST_USER.id)).toEqual([]);
 	});
 });

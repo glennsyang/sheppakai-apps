@@ -5,49 +5,17 @@ import { zod4 } from 'sveltekit-superforms/adapters';
 import { pickSecuritySchema, searchSecuritiesSchema } from '#lib/formSchemas/index.js';
 import { requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
-import { backfillNewSecurity } from '#lib/server/daily-update.js';
-import { securityQueries } from '#lib/server/db/queries/index.js';
 import { logger } from '#lib/server/logger.js';
-import { getMarketData } from '#lib/server/market-data/index.js';
-import type { MarketDataFailure } from '#lib/server/market-data/types.js';
+import { addSecurity, marketDataCallsLeft, searchSecurities } from '#lib/server/securities.js';
 
 // The server half of the shared security picker (`#lib/components/SecurityPicker.svelte`). A page
 // that shows the picker spreads `securityPickerActions` into its actions and
 // `await loadSecurityPicker()` into its load.
 
-const SEARCH_FAILURES: Record<MarketDataFailure, { status: number; text: string }> = {
-	rateLimited: {
-		status: 429,
-		text: "Today's market data call limit is used up. Search works again after midnight UTC."
-	},
-	authFailed: {
-		status: 502,
-		text: 'The market data provider refused our API key, so search is off until it is fixed.'
-	},
-	notSupported: {
-		status: 502,
-		text: "The market data provider doesn't offer search on this plan."
-	},
-	unavailable: {
-		status: 503,
-		text: "The market data provider isn't answering. Try again in a minute."
-	}
-};
-
-/** Calls left today, or `null` if the counter can't be read (the picker then hides the count). */
-async function readCallsLeft(): Promise<number | null> {
-	try {
-		return await getMarketData().callsLeft();
-	} catch (error) {
-		logger.error('Failed to read the market data call budget:', error);
-		return null;
-	}
-}
-
 /** What the picker needs from a page's load. Never throws. */
 export async function loadSecurityPicker() {
 	const searchForm = await superValidate(zod4(searchSecuritiesSchema), { id: 'searchSecurities' });
-	return { searchForm, callsLeft: await readCallsLeft() };
+	return { searchForm, callsLeft: await marketDataCallsLeft() };
 }
 
 export const securityPickerActions = {
@@ -62,16 +30,11 @@ export const securityPickerActions = {
 		});
 		if (!form.valid) return invalidForm(form);
 
-		const result = await getMarketData().search(form.data.query);
-		const callsLeft = await readCallsLeft();
-		if (result.kind === 'ok') return { form, results: result.value, callsLeft };
-
-		const failure = SEARCH_FAILURES[result.kind];
-		const logFields = { userId: user.id, kind: result.kind, detail: result.detail };
-		if (result.kind === 'authFailed') logger.error('Security search failed', undefined, logFields);
-		else logger.warn('Security search failed', logFields);
-		setMessage(form, { type: 'error', text: failure.text });
-		return fail(failure.status, { form, callsLeft });
+		const search = await searchSecurities(user.id, form.data.query);
+		const { callsLeft } = search;
+		if (search.ok) return { form, results: search.results, callsLeft };
+		setMessage(form, { type: 'error', text: search.text });
+		return fail(search.status, { form, callsLeft });
 	}),
 
 	/**
@@ -84,8 +47,7 @@ export const securityPickerActions = {
 
 		const label = `${form.data.ticker} (${form.data.market})`;
 		try {
-			const { security, created } = await securityQueries.findOrCreate(form.data);
-			if (created) void backfillNewSecurity(security);
+			const { security, created } = await addSecurity(form.data);
 			setMessage(form, {
 				type: 'success',
 				text: created ? `${label} added.` : `${label} is already in your securities.`

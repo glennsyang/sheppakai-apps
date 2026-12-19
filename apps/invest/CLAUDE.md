@@ -42,9 +42,12 @@ Same stack as `apps/budget`; this app started as a copy of budget's auth and adm
 - Load and action error handling follows `docs/ERROR_HANDLING_POLICY.md` at the repo root.
 - Single user: EODHD's personal licence allows one viewer, so `/api/v1` keys go only to the user's
   own tools.
-- `/api/v1` routes answer from the same server modules as the pages (`holdings/`, `alerts.ts`,
-  `watchlist.ts`, `transactions-list.ts`), never a copy. Amounts are decimal strings.
-- Pages never call the Market data provider, except Security search.
+- `/api/v1` routes read and write through the same server modules as the pages (`holdings/`,
+  `accounts.ts`, `transactions.ts`, `splits.ts`, `alerts.ts`, `watchlist.ts`, `securities.ts`),
+  never a copy. Amounts are answered as decimal strings.
+- Pages and API routes never call the Market data provider, except Security search
+  (`searchSecurities`) and the Backfill of a Security just added (`addSecurity`), both in
+  `src/lib/server/securities.ts`.
 
 ---
 
@@ -107,9 +110,9 @@ seam when the effective providers or limits change.
   kept as is, so they wait as Pending splits. Tests replay `market-data/fixtures/alphavantage/`.
 - The shared security picker is `#lib/components/SecurityPicker.svelte`. A page that shows it
   spreads `securityPickerActions` into its actions and `await loadSecurityPicker()` into its load
-  (`src/lib/server/actions/security-picker.ts`). Picking dedupes on `{ticker, market}` and calls
-  `backfillNewSecurity` (`src/lib/server/daily-update.ts`, fire-and-forget, never rejects) only for
-  a new Security.
+  (`src/lib/server/actions/security-picker.ts`). Picking (`addSecurity`) dedupes on
+  `{ticker, market}` and calls `backfillNewSecurity` (`src/lib/server/daily-update.ts`,
+  fire-and-forget, never rejects) only for a new Security.
 
 ---
 
@@ -370,10 +373,14 @@ seam when the effective providers or limits change.
 - Admin checks: `src/lib/server/actions/auth-guard.ts` (`ADMIN_USER_IDS`),
   `src/lib/server/actions/admin-guard.ts` (`adminFormAction`).
 - External API (`docs/API.md`): keys are made in Admin → API keys and checked by `requireApiKey`
-  (`src/lib/server/api/`). Every `GET` is built with `readRoute`, which checks the key's scope,
-  validates the query and answers the shared envelope. A key acts as its owner: pass its `userId` to
-  every query, and answer 404 for another user's id. Scopes are in `src/lib/api-scopes.ts`. Banning
-  or demoting an admin disables their keys.
+  (`src/lib/server/api/`). Every `GET` is built with `readRoute` and every write with `writeRoute`,
+  which check the key's scope, validate the query or body and answer the shared envelope; writes are
+  audited too. Guarded writes refuse with `refuse(status, text, reason)` (`write-result.ts`): the
+  API answers `reason`, so renaming one breaks callers, and only `pageText` adds "Refresh the page."
+  Write bodies (`api/schemas/writes.ts`) hand over to the form schemas, so a value's rules live
+  there. A key acts as its owner: pass its `userId` to every query, and answer 404 for another
+  user's id. Scopes are in `src/lib/api-scopes.ts`. Banning or demoting an admin disables their
+  keys.
 
 ---
 

@@ -32,7 +32,8 @@ export type WatchValues = {
 
 export type WatchChange =
 	| { kind: 'create'; values: WatchValues }
-	| { kind: 'update'; id: string; values: Pick<WatchValues, 'targetPrice' | 'note'> }
+	/** A value left out stays as stored. */
+	| { kind: 'update'; id: string; values: Partial<Pick<WatchValues, 'targetPrice' | 'note'>> }
 	| { kind: 'delete'; id: string };
 
 /**
@@ -78,38 +79,43 @@ export function writeWatch(
 	return getDb().transaction((db) => {
 		if (change.kind !== 'create') {
 			const existing = watchlistQueries.findForUser(db, userId, change.id);
-			if (!existing) return refuse(404, 'That watchlist entry no longer exists. Refresh the page.');
+			if (!existing) return refuse(404, 'That watchlist entry no longer exists.');
 			if (change.kind === 'delete') {
 				watchlistQueries.delete(db, userId, change.id);
-				return { ok: true, met: null };
+				return { ok: true, id: change.id, met: null };
 			}
-			const target = parsePrice(change.values.targetPrice);
+			const { targetPrice: typed, note } = change.values;
+			const target = typed === undefined ? null : parsePrice(typed);
 			const asOf = termsDate(existing.securityId, today);
 			const stored = datedPrice(existing.targetPrice, existing.targetPriceDate);
 			const shown =
 				stored === null ? null : closeInTermsOf(stored, asOf, splitsOf(db, existing.securityId));
-			const unchanged = target === null ? shown === null : shown !== null && shown.eq(dec(target));
+			const unchanged =
+				typed === undefined ||
+				(target === null ? shown === null : shown !== null && shown.eq(dec(target)));
 			watchlistQueries.update(db, userId, change.id, {
 				targetPrice: unchanged ? existing.targetPrice : target,
 				targetPriceDate: unchanged ? existing.targetPriceDate : target === null ? null : asOf,
-				note: blankToNull(change.values.note)
+				note: note === undefined ? existing.note : blankToNull(note)
 			});
 			// The "also alert me" Alert follows a new target while armed; a cleared target leaves
 			// it where it is.
-			if (unchanged || target === null || existing.alertId === null) return { ok: true, met: null };
+			if (unchanged || target === null || existing.alertId === null) {
+				return { ok: true, id: existing.id, met: null };
+			}
 			const { met } = repriceArmedAlert(db, userId, existing.alertId, {
 				price: target,
 				priceDate: asOf
 			});
-			return { ok: true, met };
+			return { ok: true, id: existing.id, met };
 		}
 
 		const { securityId, alsoAlert } = change.values;
 		if (!securityQueries.findById(db, securityId)) {
-			return refuse(404, 'That security no longer exists. Refresh the page.');
+			return refuse(404, 'That security no longer exists.');
 		}
 		if (watchlistQueries.findBySecurity(db, userId, securityId)) {
-			return refuse(409, 'That security is already on your watchlist.');
+			return refuse(409, 'That security is already on your watchlist.', 'already_watched');
 		}
 		const overCap = refuseOverTrackedCap(db, securityId, maxTracked);
 		if (overCap) return overCap;
@@ -140,7 +146,7 @@ export function writeWatch(
 				: null;
 		if (alert && !alert.ok) throw new Error(`The watchlist's alert was refused: ${alert.text}`);
 
-		watchlistQueries.insert(db, {
+		const id = watchlistQueries.insert(db, {
 			userId,
 			securityId,
 			targetPrice,
@@ -149,9 +155,9 @@ export function writeWatch(
 			addedDate: today,
 			baselineDate: baseline?.date ?? null,
 			baselineClose: baseline?.close ?? null,
-			alertId: alert?.alertId ?? null
+			alertId: alert?.id ?? null
 		});
-		return { ok: true, met: alert?.met ?? null };
+		return { ok: true, id, met: alert?.met ?? null };
 	});
 }
 

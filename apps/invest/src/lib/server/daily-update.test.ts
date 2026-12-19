@@ -484,14 +484,14 @@ describe('splits in the Daily update', () => {
 		const [early, late] = splitQueries.forSecurities().filter((s) => s.securityId === AAPL.id);
 		if (!early || !late) throw new Error('expected two splits');
 
-		expect(writeSplit(TEST_USER.id, { kind: 'delete', id: early.id })).toEqual({ ok: true });
+		expect(writeSplit(TEST_USER.id, { kind: 'delete', id: early.id })).toMatchObject({ ok: true });
 		expect(
 			writeSplit(TEST_USER.id, {
 				kind: 'update',
 				id: late.id,
 				values: { securityId: AAPL.id, exDate: '2020-09-01', numerator: '5', denominator: '1' }
 			})
-		).toEqual({ ok: true });
+		).toMatchObject({ ok: true });
 		await run(adapter().adapter, { now: new Date('2026-12-13T03:00:00Z') });
 
 		expect(stored(AAPL)).toEqual([
@@ -508,7 +508,7 @@ describe('splits in the Daily update', () => {
 				kind: 'create',
 				values: { securityId: AAPL.id, exDate: '2020-08-31', numerator: '4', denominator: '1' }
 			})
-		).toEqual({ ok: true });
+		).toMatchObject({ ok: true });
 
 		await run(adapter().adapter, { now: SUNDAY });
 
@@ -733,7 +733,7 @@ describe('alerts in the Daily update', () => {
 				{ kind: 'rearm', id: alert.id },
 				{ maxTracked: 6, today: '2026-12-03' }
 			)
-		).toEqual({ ok: true, met: null });
+		).toMatchObject({ ok: true, met: null });
 		const { notifier: n, sent } = notifier();
 
 		await run(closes({}), { alertNotifier: n, now: new Date('2026-12-04T03:00:00Z') });
@@ -765,7 +765,7 @@ describe('alerts in the Daily update', () => {
 				kind: 'create',
 				values: { securityId: SHOP.id, exDate: '2026-11-30', numerator: '2', denominator: '1' }
 			})
-		).toEqual({ ok: true });
+		).toMatchObject({ ok: true });
 
 		await run(closes({ '2026-11-27': '190', '2026-11-30': '95', '2026-12-01': '101' }));
 
