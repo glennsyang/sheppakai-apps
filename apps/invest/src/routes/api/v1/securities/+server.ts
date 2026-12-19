@@ -17,7 +17,8 @@ export const POST: RequestHandler = writeRoute({
 	body: apiCreateSecurity,
 	failure: 'Failed to add the security',
 	write: async ({ body }) => {
-		const { security, created } = await addSecurity(body);
-		return { ...security, created };
-	}
+		const added = await addSecurity(body);
+		return { ok: true, id: added.security.id, ...added };
+	},
+	record: (_userId, { security, created }) => ({ ...security, created })
 });

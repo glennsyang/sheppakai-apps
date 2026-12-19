@@ -11,15 +11,17 @@ vi.mock('./require-api-key', () => ({ requireApiKey }));
 vi.mock('./audit-log', () => ({ recordApiWrite }));
 vi.mock('#lib/server/logger.js', () => ({ logger }));
 
-import { refuse } from '../write-result';
-import { accepted, writeRoute } from './write-route';
+import { refuse, type SavedResult } from '../write-result';
+import { writeRoute } from './write-route';
 
-const write = vi.fn<(context: unknown) => unknown>();
+const write = vi.fn<(context: unknown) => SavedResult | Promise<SavedResult>>();
+const record = vi.fn<(userId: string, saved: { id: string }) => unknown>();
 const options = { scope: 'accounts:write', failure: 'Failed to save the thing', write } as const;
 const route = writeRoute({
 	...options,
 	body: z.object({ name: z.string('name is required') }),
-	status: 201
+	status: 201,
+	record
 });
 
 async function send(body: string, handler = route) {
@@ -44,19 +46,36 @@ beforeEach(() => {
 });
 
 describe('writeRoute', () => {
-	it('answers what write returns, and audits it', async () => {
-		write.mockResolvedValue({ id: 'x' });
+	it('answers the saved record, and audits it', async () => {
+		write.mockResolvedValue({ ok: true, id: 'new' });
+		record.mockResolvedValue({ id: 'new', name: 'A' });
 
-		expect(await send('{"name":"A"}')).toEqual({ status: 201, body: { data: { id: 'x' } } });
+		expect(await send('{"name":"A"}')).toEqual({
+			status: 201,
+			body: { data: { id: 'new', name: 'A' } }
+		});
+		expect(record).toHaveBeenCalledWith('user-a', { ok: true, id: 'new' });
 		expect(requireApiKey).toHaveBeenCalledWith(expect.any(Request), 'accounts:write');
 		expect(write).toHaveBeenCalledWith({ userId: 'user-a', id: 'x', body: { name: 'A' } });
 		expect(recordApiWrite).toHaveBeenCalledExactlyOnceWith(audited(201));
 	});
 
-	it('needs no body when the route takes none', async () => {
-		write.mockReturnValue({ id: 'x' });
+	it('answers the id alone, needing no body, when the route has neither', async () => {
+		write.mockReturnValue({ ok: true, id: 'x' });
 
-		expect(await send('', writeRoute(options))).toMatchObject({ status: 200 });
+		expect(await send('', writeRoute(options))).toEqual({
+			status: 200,
+			body: { data: { id: 'x' } }
+		});
+	});
+
+	it('still answers and audits success when the saved record can’t be read back', async () => {
+		write.mockReturnValue({ ok: true, id: 'new' });
+		record.mockRejectedValue(new Error('secret detail'));
+
+		expect(await send('{"name":"A"}')).toEqual({ status: 201, body: { data: { id: 'new' } } });
+		expect(recordApiWrite).toHaveBeenCalledExactlyOnceWith(audited(201));
+		expect(logger.error).toHaveBeenCalledOnce();
 	});
 
 	it('answers 401 before reading the body', async () => {
@@ -89,7 +108,7 @@ describe('writeRoute', () => {
 			{ code: 'conflict', message: 'Too low.', reason: 'below_zero' }
 		]
 	])('answers and audits a refusal: %o', async (refusal, error) => {
-		write.mockImplementation(() => accepted(refusal));
+		write.mockReturnValue(refusal);
 
 		expect(await send('{"name":"A"}')).toEqual({ status: refusal.status, body: { error } });
 		expect(recordApiWrite).toHaveBeenCalledExactlyOnceWith(audited(refusal.status));

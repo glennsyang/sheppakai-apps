@@ -15,21 +15,29 @@ type WriteEvent = { request: Request; url: URL; params: { id?: string } };
 
 /**
  * A write handler for `/api/v1/*`, the partner of `readRoute`: checks the key for `scope`,
- * validates the JSON body when the route takes one, then answers what `write` returns (the saved
- * record). The outcome goes in the audit log either way. `write` throws an `ApiWriteError` to
- * refuse, usually through `accepted`; anything else thrown is logged and answers `failure` with a
- * 500.
+ * validates the JSON body when the route takes one, then runs `write`. A refusal, or a thrown
+ * `ApiWriteError`, answers as itself; anything else thrown is logged and answers `failure` with a
+ * 500. The outcome goes in the audit log either way.
+ *
+ * Once `write` is done the record is saved, so `record`, which reads it back for the answer, can't
+ * fail the request: the caller would send the write again. If it throws, or is left out (a delete),
+ * the answer is only the `id`.
  */
-export function writeRoute<Body = undefined>(options: {
+export function writeRoute<Saved extends { ok: true; id: string }, Body = undefined>(options: {
 	scope: ApiScope;
 	body?: z.ZodType<Body>;
 	/** 200 when left out. */
 	status?: number;
 	/** Shown to the caller and logged; a sentence without its full stop. */
 	failure: string;
-	write: (context: { userId: string; id: string; body: Body }) => unknown;
+	write: (context: {
+		userId: string;
+		id: string;
+		body: Body;
+	}) => Saved | Refusal | Promise<Saved | Refusal>;
+	record?: (userId: string, saved: Saved) => unknown;
 }) {
-	const { scope, body: schema, status = 200, failure, write } = options;
+	const { scope, body: schema, status = 200, failure, write, record } = options;
 
 	return async ({ request, url, params }: WriteEvent): Promise<Response> => {
 		const auth = await requireApiKey(request, scope);
@@ -52,14 +60,25 @@ export function writeRoute<Body = undefined>(options: {
 				path: url.pathname,
 				action: scope
 			},
-			async () => write({ userId: auth.userId, id: params.id ?? '', body }),
+			async () => {
+				const saved = accepted(await write({ userId: auth.userId, id: params.id ?? '', body }));
+				try {
+					return (await record?.(auth.userId, saved)) ?? { id: saved.id };
+				} catch (error) {
+					logger.error('API: saved, but failed to read the record back', error, {
+						userId: auth.userId,
+						path: url.pathname
+					});
+					return { id: saved.id };
+				}
+			},
 			{ successStatus: status, failureMessage: failure }
 		);
 	};
 }
 
 /** A write's answer once it went through; a refusal is thrown as the API error it answers. */
-export function accepted<T extends { ok: true }>(result: T | Refusal): T {
+function accepted<T extends { ok: true }>(result: T | Refusal): T {
 	if (result.ok) return result;
 	const code = result.status === 404 ? 'not_found' : 'conflict';
 	throw new ApiWriteError(code, result.text, result.status, result.reason);

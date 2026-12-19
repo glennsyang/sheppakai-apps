@@ -3,7 +3,7 @@ import { transactionRecord } from '#lib/server/api/records.js';
 import { apiTransactionListQuery } from '#lib/server/api/schemas/queries.js';
 import { apiCreateTransaction } from '#lib/server/api/schemas/writes.js';
 import { createTransactionFromApi } from '#lib/server/api/transaction-writes.js';
-import { accepted, writeRoute } from '#lib/server/api/write-route.js';
+import { writeRoute } from '#lib/server/api/write-route.js';
 import { transactionsForUser } from '#lib/server/transactions-list.js';
 
 import type { RequestHandler } from './$types';
@@ -20,6 +20,6 @@ export const POST: RequestHandler = writeRoute({
 	body: apiCreateTransaction,
 	status: 201,
 	failure: 'Failed to record the transaction',
-	write: ({ userId, body }) =>
-		transactionRecord(userId, accepted(createTransactionFromApi(userId, body)).id)
+	write: ({ userId, body }) => createTransactionFromApi(userId, body),
+	record: (userId, { id }) => transactionRecord(userId, id)
 });

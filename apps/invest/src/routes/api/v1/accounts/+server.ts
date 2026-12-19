@@ -18,6 +18,9 @@ export const POST: RequestHandler = writeRoute({
 	body: apiCreateAccount,
 	status: 201,
 	failure: 'Failed to create the account',
-	write: async ({ userId, body }) =>
-		accountRecord(userId, await investmentAccountQueries.create(userId, body))
+	write: async ({ userId, body }) => ({
+		ok: true,
+		id: await investmentAccountQueries.create(userId, body)
+	}),
+	record: (userId, { id }) => accountRecord(userId, id)
 });

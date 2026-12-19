@@ -43,7 +43,9 @@ A key acts as the user who owns it:
 | `alerts:read`        | `GET /alerts`                                                                                                                                   |
 | `alerts:write`       | `POST /alerts`, `POST /alerts/{id}/rearm`, `DELETE /alerts/{id}`                                                                                |
 
-A `:write` scope includes deletes, but not the matching `:read`.
+A `:write` scope includes deletes, but not the matching `:read` routes. It still shows what it
+changes: a write answers the whole saved record (an Account with its Cash, a Transaction with its
+realized gain), so a `:write` key can see any record whose id it has.
 
 **Provider calls:** `securities:search` (every search) and `securities:write` (adding a new Security
 starts its Backfill) use the market data providers' daily call allowance, which the Daily update
@@ -62,12 +64,20 @@ needs too. Leave them off a key that doesn't need them. No other route calls a p
 
 ## Writes
 
+- Send `Content-Type: application/json` with every write, even one with no body (a delete, accept,
+  dismiss or re-arm). Without it the request is refused with a plain-text `403`.
 - A create answers `201`, any other write `200`. Both answer the saved record as the read routes
-  show it. A delete answers `{ "id": "…" }`.
+  show it. A delete answers `{ "id": "…" }`, and so does a write that was saved but whose record
+  couldn't be read back: don't send it again.
 - A `PATCH` changes only the fields sent, and needs at least one.
 - An unknown field, or one that belongs to another Transaction type, answers `400`.
 - An Account or Security named in the body that doesn't exist (or an Account that isn't the key
   owner's) answers `404`.
+
+```bash
+curl -X DELETE -H "Authorization: Bearer <key>" -H "Content-Type: application/json" \
+  "https://invest.example.com/api/v1/alerts/<id>"
+```
 
 A write that breaks a rule answers `409` with `code` `conflict` and one of these in `error.reason`:
 

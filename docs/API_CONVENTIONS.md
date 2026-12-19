@@ -32,6 +32,13 @@ Authorization: Bearer <key>
 - Every write, successful or failed, is recorded in an internal audit log with the key that
   made it, so you can trace what an external tool did.
 
+## Content type on writes
+
+Send `Content-Type: application/json` with every `POST`, `PUT`, `PATCH` and `DELETE`, even with no
+body. SvelteKit's cross-site check refuses one without it before the route runs: a plain-text `403`,
+not the envelope below, and no audit entry. The dev server skips the check, so it only shows in a
+production build.
+
 ## Data visibility model
 
 Visibility/ownership semantics are **app-specific** and are documented in each app's `docs/API.md`.
