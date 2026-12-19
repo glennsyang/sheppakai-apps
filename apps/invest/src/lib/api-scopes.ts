@@ -9,11 +9,17 @@
  */
 export const API_SCOPES = [
 	'accounts:read',
+	'accounts:write',
 	'transactions:read',
+	'transactions:write',
 	'securities:read',
+	'securities:write',
+	'securities:search',
 	'portfolio:read',
 	'watchlist:read',
-	'alerts:read'
+	'watchlist:write',
+	'alerts:read',
+	'alerts:write'
 ] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];

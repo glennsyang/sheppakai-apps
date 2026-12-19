@@ -1,3 +1,4 @@
+import { ApiWriteError } from '@sheppakai/shared/api-write';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -64,6 +65,16 @@ describe('readRoute', () => {
 			status: 404,
 			body: { error: { code: 'not_found', message: 'Thing not found.' } }
 		});
+	});
+
+	it('answers a thrown ApiWriteError as itself', async () => {
+		read.mockRejectedValue(new ApiWriteError('rate_limited', 'Used up.', 429, 'provider_limit'));
+
+		expect(await get()).toEqual({
+			status: 429,
+			body: { error: { code: 'rate_limited', message: 'Used up.', reason: 'provider_limit' } }
+		});
+		expect(logger.error).not.toHaveBeenCalled();
 	});
 
 	it('logs a throw and answers 500 without the raw error', async () => {

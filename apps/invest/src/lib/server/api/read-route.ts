@@ -1,5 +1,5 @@
 import { apiError, apiSuccess } from '@sheppakai/shared/api-response';
-import { parseQuery } from '@sheppakai/shared/api-write';
+import { ApiWriteError, parseQuery } from '@sheppakai/shared/api-write';
 import { z } from 'zod';
 
 import type { ApiScope } from '#lib/api-scopes.js';
@@ -12,7 +12,8 @@ type ReadEvent = { request: Request; url: URL; params: { id?: string } };
 /**
  * A `GET /api/v1/*` handler: checks the key for `scope`, validates the query string, then answers
  * what `read` returns for the key's owner. `undefined` from `read` is a 404 saying `notFound`;
- * anything thrown is logged and answers `failure` with a 500.
+ * a thrown `ApiWriteError` answers as itself; anything else thrown is logged and answers `failure`
+ * with a 500.
  */
 export function readRoute<Query = Record<string, never>>(options: {
 	scope: ApiScope;
@@ -43,6 +44,9 @@ export function readRoute<Query = Record<string, never>>(options: {
 			if (data === undefined) return apiError('not_found', notFound, 404);
 			return apiSuccess(data);
 		} catch (error) {
+			if (error instanceof ApiWriteError) {
+				return apiError(error.code, error.message, error.status, error.reason);
+			}
 			logger.error(`API: ${failure}`, error, { userId: auth.userId });
 			return apiError('internal_error', `${failure}.`, 500);
 		}

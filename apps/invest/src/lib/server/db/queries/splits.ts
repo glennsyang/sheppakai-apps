@@ -87,12 +87,11 @@ export const splitQueries = {
 	findById: (db: SyncDb, id: string) =>
 		db.select(columns).from(securitySplit).where(eq(securitySplit.id, id)).get(),
 
+	/** Inserts a Split and answers its id. */
 	insert: (
 		db: SyncDb,
 		values: HoldingSplit & { source: SplitSource; status: SplitStatus }
-	): void => {
-		db.insert(securitySplit).values(values).run();
-	},
+	): string => db.insert(securitySplit).values(values).returning({ id: securitySplit.id }).get().id,
 
 	update: (db: SyncDb, id: string, values: HoldingSplit): void => {
 		db.update(securitySplit)

@@ -9,7 +9,7 @@ import type { SyncDb } from './db/queries/transactions';
 import { deriveHoldings, type HoldingSplit } from './holdings/derive';
 import type { ProviderSplit } from './market-data/types';
 import { belowZeroText } from './transactions';
-import { refuse, type WriteResult } from './write-result';
+import { type Refusal, refuse, type SavedResult } from './write-result';
 
 // Storing and changing Splits (glossary **Split**, **Pending split**). A Split belongs to its
 // Security and applies to every Holding in it, so each change is checked against every
@@ -32,11 +32,12 @@ function canonicalRatio(values: HoldingSplit): HoldingSplit {
 	return { ...values, numerator: side(values.numerator), denominator: side(values.denominator) };
 }
 
-/** Whether every stored Transaction still derives with `applied` as the applied Splits. */
-function guard(db: SyncDb, userId: string, applied: HoldingSplit[]): WriteResult {
+/** Refuses `applied` as the applied Splits when a stored Transaction no longer derives with them. */
+function guard(db: SyncDb, userId: string, applied: HoldingSplit[]): Refusal | undefined {
 	const derived = deriveHoldings(transactionQueries.allForDerivation(db), applied);
-	if ('belowZero' in derived) return refuse(409, belowZeroText(db, userId, derived.belowZero));
-	return { ok: true };
+	return 'belowZero' in derived
+		? refuse(409, belowZeroText(db, userId, derived.belowZero), 'below_zero')
+		: undefined;
 }
 
 const sameSplit = (a: HoldingSplit) => (b: HoldingSplit) =>
@@ -45,28 +46,40 @@ const sameSplit = (a: HoldingSplit) => (b: HoldingSplit) =>
 	a.numerator === b.numerator &&
 	a.denominator === b.denominator;
 
-/** Applies `change` if it keeps every Holding at or above zero. */
-export function writeSplit(userId: string, change: SplitChange): WriteResult {
+/**
+ * Applies `change` if it keeps every Holding at or above zero. Editing a provider Split answers
+ * the id of the user's own Split that replaces it.
+ */
+export function writeSplit(userId: string, change: SplitChange): SavedResult {
 	return getDb().transaction((db) => {
 		const existing = change.kind === 'create' ? undefined : splitQueries.findById(db, change.id);
 		if (change.kind !== 'create' && !existing) {
-			return refuse(404, 'That split no longer exists. Refresh the page.');
+			return refuse(404, 'That split no longer exists.');
+		}
+		// A dismissed row only keeps the Daily update from bringing a Split back: it isn't one the
+		// user can still edit or delete.
+		if (
+			(change.kind === 'update' || change.kind === 'delete') &&
+			existing?.status === 'dismissed'
+		) {
+			return refuse(404, 'That split no longer exists.');
 		}
 		const values = 'values' in change ? canonicalRatio(change.values) : undefined;
 		if (values) {
 			if (!securityQueries.findById(db, values.securityId)) {
-				return refuse(404, 'That security no longer exists. Refresh the page.');
+				return refuse(404, 'That security no longer exists.');
 			}
 			if (splitQueries.liveOn(db, values.securityId, values.exDate, existing?.id)) {
 				return refuse(
 					409,
 					`There's already a split of that security on ${formatLocalTimestamp(values.exDate)}. ` +
-						'Edit that one instead.'
+						'Edit that one instead.',
+					'split_exists'
 				);
 			}
 		}
 		if ((change.kind === 'accept' || change.kind === 'dismiss') && existing?.status !== 'pending') {
-			return refuse(409, 'That split is no longer pending. Refresh the page.');
+			return refuse(409, 'That split is no longer pending.', 'not_pending');
 		}
 
 		// The applied Splits after the change.
@@ -74,8 +87,8 @@ export function writeSplit(userId: string, change: SplitChange): WriteResult {
 		if (existing?.status === 'applied') applied = applied.filter((s) => !sameSplit(existing)(s));
 		if (values) applied.push(values);
 		if (change.kind === 'accept' && existing) applied.push(existing);
-		const checked = guard(db, userId, applied);
-		if (!checked.ok) return checked;
+		const refused = guard(db, userId, applied);
+		if (refused) return refused;
 
 		// A provider Split is never deleted or rewritten: it is left dismissed, and an edit becomes
 		// the user's own Split.
@@ -86,9 +99,11 @@ export function writeSplit(userId: string, change: SplitChange): WriteResult {
 		else if (change.kind === 'accept') splitQueries.setStatus(db, change.id, 'applied');
 		else if (change.kind !== 'create') splitQueries.setStatus(db, change.id, 'dismissed');
 		if ((change.kind === 'create' || (change.kind === 'update' && provider)) && values) {
-			splitQueries.insert(db, { ...values, source: 'user', status: 'applied' });
+			const id = splitQueries.insert(db, { ...values, source: 'user', status: 'applied' });
+			return { ok: true, id };
 		}
-		return { ok: true };
+		if (!existing) throw new Error('A Split write had nothing to change');
+		return { ok: true, id: existing.id };
 	});
 }
 

@@ -32,6 +32,13 @@ Authorization: Bearer <key>
 - Every write, successful or failed, is recorded in an internal audit log with the key that
   made it, so you can trace what an external tool did.
 
+## Content type on writes
+
+Send `Content-Type: application/json` with every `POST`, `PUT`, `PATCH` and `DELETE`, even with no
+body. SvelteKit's cross-site check refuses one without it before the route runs: a plain-text `403`,
+not the envelope below, and no audit entry. The dev server skips the check, so it only shows in a
+production build.
+
 ## Data visibility model
 
 Visibility/ownership semantics are **app-specific** and are documented in each app's `docs/API.md`.
@@ -64,6 +71,10 @@ Every response is one of exactly two shapes:
 | 400         | `validation_failed`                                      | Request body or query parameters failed validation                                                                                                                                   |
 | 400         | `invalid_json`                                           | Request body wasn't valid JSON                                                                                                                                                       |
 | 500         | `internal_error`                                         | Something went wrong server-side; check the server logs                                                                                                                              |
+
+A route that asks an outside provider can also answer `502` or `503` with `internal_error`, or `429`
+with `rate_limited`, when the provider fails or its own allowance is used up. `error.reason` then says
+which.
 
 An error may also carry an optional `error.reason`: a stable, machine-readable string that says
 which rule failed when several share one `code` (for example, which kind of `409 conflict` it was).

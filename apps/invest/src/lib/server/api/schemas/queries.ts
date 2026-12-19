@@ -1,6 +1,7 @@
 import { apiDate, apiListLimit, withPairedDateRange } from '@sheppakai/shared/api-query';
 import { z } from 'zod';
 
+import { searchSecuritiesSchema } from '#lib/formSchemas/index.js';
 import { TRANSACTION_TYPES } from '#lib/transactions.js';
 import { rangeStart } from '#lib/value-chart.js';
 
@@ -27,6 +28,10 @@ export const apiSeriesQuery = withPairedDateRange(z.object(dateRange));
 export const apiCouldBuyQuery = z.object({
 	accountId: z.string('accountId is required').min(1, 'accountId is required'),
 	securityId: z.string('securityId is required').min(1, 'securityId is required')
+});
+
+export const apiSecuritySearchQuery = z.object({
+	q: z.string('q is required').pipe(searchSecuritiesSchema.shape.query)
 });
 
 type DateRange = { startDate?: string | undefined; endDate?: string | undefined };

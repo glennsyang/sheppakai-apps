@@ -32,6 +32,7 @@ export const watchlistQueries = {
 			.where(and(eq(watchlistEntry.userId, userId), eq(watchlistEntry.securityId, securityId)))
 			.get(),
 
+	/** Inserts an entry and answers its id. */
 	insert: (
 		db: SyncDb,
 		values: {
@@ -45,9 +46,8 @@ export const watchlistQueries = {
 			baselineClose: string | null;
 			alertId: string | null;
 		}
-	): void => {
-		db.insert(watchlistEntry).values(values).run();
-	},
+	): string =>
+		db.insert(watchlistEntry).values(values).returning({ id: watchlistEntry.id }).get().id,
 
 	update: (
 		db: SyncDb,

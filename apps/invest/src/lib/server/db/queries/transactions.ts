@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lte, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import type { Currency, Market } from '../../../securities';
@@ -260,7 +260,11 @@ export const transactionQueries = {
 	/** The user's Transaction with this id, or `undefined`. */
 	findForUser: (db: SyncDb, userId: string, id: string) =>
 		db
-			.select(derivationColumns)
+			.select({
+				...derivationColumns,
+				note: investmentTransaction.note,
+				withholdingTax: investmentTransaction.withholdingTax
+			})
 			.from(investmentTransaction)
 			.where(and(eq(investmentTransaction.id, id), eq(investmentTransaction.userId, userId)))
 			.get(),
@@ -279,16 +283,43 @@ export const transactionQueries = {
 			.limit(1)
 			.get() !== undefined,
 
-	/** Inserts after every Transaction the user has entered so far (same-date tie-break). */
-	insert: (db: SyncDb, userId: string, values: TransactionValues) => {
+	/** The user's Transactions with the same Account, Security, type and date as `values`. */
+	sameDay: (
+		db: SyncDb,
+		userId: string,
+		values: Pick<TransactionValues, 'accountId' | 'securityId' | 'type' | 'date'>
+	) =>
+		db
+			.select(derivationColumns)
+			.from(investmentTransaction)
+			.where(
+				and(
+					eq(investmentTransaction.userId, userId),
+					eq(investmentTransaction.accountId, values.accountId),
+					values.securityId === null
+						? isNull(investmentTransaction.securityId)
+						: eq(investmentTransaction.securityId, values.securityId),
+					eq(investmentTransaction.type, values.type),
+					eq(investmentTransaction.date, values.date)
+				)
+			)
+			.all(),
+
+	/**
+	 * Inserts after every Transaction the user has entered so far (same-date tie-break) and answers
+	 * its id.
+	 */
+	insert: (db: SyncDb, userId: string, values: TransactionValues): string => {
 		const last = db
 			.select({ max: sql<number | null>`max(${investmentTransaction.entryOrder})` })
 			.from(investmentTransaction)
 			.where(eq(investmentTransaction.userId, userId))
 			.get();
-		db.insert(investmentTransaction)
+		return db
+			.insert(investmentTransaction)
 			.values({ ...values, userId, entryOrder: (last?.max ?? 0) + 1 })
-			.run();
+			.returning({ id: investmentTransaction.id })
+			.get().id;
 	},
 
 	/** Updates in place; the entry order is kept. */

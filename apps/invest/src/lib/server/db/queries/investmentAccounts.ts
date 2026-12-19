@@ -60,12 +60,13 @@ export const investmentAccountQueries = {
 			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
 			.get()?.name,
 
-	create: async (userId: string, values: AccountValues) => {
+	/** Inserts an Account for the user and answers its id. */
+	create: async (userId: string, values: AccountValues): Promise<string> =>
 		getDb()
 			.insert(investmentAccount)
 			.values({ ...values, userId })
-			.run();
-	},
+			.returning({ id: investmentAccount.id })
+			.get().id,
 
 	/**
 	 * Updates the user's Account: `notFound` when they have no Account with that id. A new base

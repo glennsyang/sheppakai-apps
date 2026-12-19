@@ -6,6 +6,7 @@ import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 import type { AlertWriteResult } from '../alerts';
 import { logger } from '../logger';
+import { pageText } from '../write-result';
 
 /**
  * Runs a write that can arm an Alert (`writeAlert`, `writeWatch`) for a form. A refusal answers
@@ -25,7 +26,7 @@ export async function handleAlertingWrite<T extends Record<string, unknown>>(
 	try {
 		const result = write();
 		if (!result.ok) {
-			return message(form, { type: 'error', text: result.text }, { status: result.status });
+			return message(form, { type: 'error', text: pageText(result) }, { status: result.status });
 		}
 		if (result.met) {
 			return message(form, {
