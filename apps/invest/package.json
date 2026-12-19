@@ -32,6 +32,7 @@
 		"db:studio": "drizzle-kit studio"
 	},
 	"dependencies": {
+		"@better-auth/api-key": "catalog:",
 		"@better-auth/passkey": "catalog:",
 		"@getbrevo/brevo": "catalog:",
 		"@sentry/sveltekit": "catalog:",

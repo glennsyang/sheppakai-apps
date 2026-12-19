@@ -80,7 +80,11 @@ export async function valuationForUser(userId: string, today: string) {
 				market: security?.market ?? '',
 				currency: security?.currency ?? 'CAD',
 				costNative: holding?.costNative.toString() ?? '0',
-				costCad: holding?.costCad.toString() ?? '0'
+				costCad: holding?.costCad.toString() ?? '0',
+				averageCostNative: holding?.averageCostNative?.toString() ?? null,
+				averageCostCad: holding?.averageCostCad?.toString() ?? null,
+				realizedNative: holding?.realizedNative.toString() ?? '0',
+				realizedCad: holding?.realizedCad.toString() ?? '0'
 			};
 		})
 		.toSorted((a, b) => byName(a.accountName, b.accountName) || a.ticker.localeCompare(b.ticker));

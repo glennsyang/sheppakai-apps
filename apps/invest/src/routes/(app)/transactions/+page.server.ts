@@ -16,11 +16,10 @@ import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/s
 import {
 	investmentAccountQueries,
 	securityQueries,
-	priceQueries,
-	transactionQueries
+	priceQueries
 } from '#lib/server/db/queries/index.js';
-import { cashCorrectionTargetsForUser, realizedGainsForUser } from '#lib/server/holdings/index.js';
 import { logger } from '#lib/server/logger.js';
+import { transactionsForUser } from '#lib/server/transactions-list.js';
 import { CASH_SAVED_MESSAGES, TRANSACTION_TYPE_LABELS } from '#lib/transactions.js';
 
 import type { Actions, PageServerLoad } from './$types';
@@ -30,18 +29,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const picker = await loadSecurityPicker();
 
 	try {
-		const realized = realizedGainsForUser(user.id);
-		const cashTo = cashCorrectionTargetsForUser(user.id);
-		const transactions = (await transactionQueries.listByUserId(user.id)).map((row) => ({
-			...row,
-			realizedNative: realized.get(row.id)?.native ?? null,
-			realizedCad: realized.get(row.id)?.cad ?? null,
-			// The Cash a Cash correction set; it stores only the difference.
-			cashTo: cashTo.get(row.id) ?? null
-		}));
 		return {
 			...picker,
-			transactions,
+			transactions: await transactionsForUser(user.id),
 			accounts: investmentAccountQueries.listByUserId(user.id),
 			securities: await securityQueries.list(),
 			usdCadRates: priceQueries.fxRates('USD')

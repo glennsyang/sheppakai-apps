@@ -582,6 +582,8 @@ describe('dividends', () => {
 				date: '2024-03-15',
 				ticker: 'VTI',
 				market: 'US',
+				accountId: 'tfsa',
+				securityId: 'vti',
 				accountName: 'TFSA',
 				amount: '12.5',
 				withholdingTax: '2.2',

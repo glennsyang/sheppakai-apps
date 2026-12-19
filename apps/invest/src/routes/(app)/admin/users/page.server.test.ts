@@ -2,35 +2,46 @@ import { isHttpError } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { api, findSessionSummariesMock, loggerMock, sendWelcomeMock, sendAuthAlertsMock } =
-	vi.hoisted(() => ({
-		api: {
-			banUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-			setRole: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-			unbanUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-			removeUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-			createUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-			getUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-			listUsers: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-			listUserSessions: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-			revokeUserSessions: vi.fn<(...args: unknown[]) => Promise<unknown>>()
-		},
-		findSessionSummariesMock: vi.fn<(userIds: string[]) => Promise<unknown[]>>(),
-		sendWelcomeMock: vi.fn<(user: unknown) => Promise<void>>(),
-		sendAuthAlertsMock: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
-		loggerMock: {
-			error: vi.fn<() => void>(),
-			warn: vi.fn<() => void>(),
-			info: vi.fn<() => void>(),
-			debug: vi.fn<() => void>()
-		}
-	}));
+const {
+	api,
+	disableApiKeysForUserMock,
+	findSessionSummariesMock,
+	loggerMock,
+	sendWelcomeMock,
+	sendAuthAlertsMock
+} = vi.hoisted(() => ({
+	disableApiKeysForUserMock: vi.fn<(userId: string) => Promise<number>>(),
+	api: {
+		banUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+		setRole: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+		unbanUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+		removeUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+		createUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+		getUser: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+		listUsers: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+		listUserSessions: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+		revokeUserSessions: vi.fn<(...args: unknown[]) => Promise<unknown>>()
+	},
+	findSessionSummariesMock: vi.fn<(userIds: string[]) => Promise<unknown[]>>(),
+	sendWelcomeMock: vi.fn<(user: unknown) => Promise<void>>(),
+	sendAuthAlertsMock: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
+	loggerMock: {
+		error: vi.fn<() => void>(),
+		warn: vi.fn<() => void>(),
+		info: vi.fn<() => void>(),
+		debug: vi.fn<() => void>()
+	}
+}));
 
 vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: 'env-admin', FLY_APP_NAME: 'invest-test' }));
 
 vi.mock('#lib/server/auth.js', () => ({
 	auth: { api },
 	allowedEmails: new Set(['admin@example.com', 'listed@example.com'])
+}));
+
+vi.mock('#lib/server/api/api-key-store.js', () => ({
+	apiKeyStore: { disableForUser: disableApiKeysForUserMock }
 }));
 
 vi.mock('#lib/server/db/queries/index.js', () => ({
@@ -55,7 +66,7 @@ const run = (name: keyof typeof actions, fields: Record<string, string>, locals 
 	runAction(actions[name], actionEvent('/admin/users', name, fields, { locals }));
 
 // The user-management behaviour itself is tested in @sheppakai/shared/admin-user-actions;
-// these check this app's wiring (guard, welcome email, Fly app name).
+// these check this app's wiring (guard, API-key hook, welcome email, Fly app name).
 describe('admin users actions — wiring', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -64,6 +75,7 @@ describe('admin users actions — wiring', () => {
 		api.createUser.mockResolvedValue({ user: { ...LISTED, email: 'new@example.com' } });
 		api.revokeUserSessions.mockResolvedValue({});
 		sendWelcomeMock.mockResolvedValue(undefined);
+		disableApiKeysForUserMock.mockResolvedValue(1);
 	});
 
 	it.each([
@@ -81,6 +93,20 @@ describe('admin users actions — wiring', () => {
 		} as App.Locals);
 
 		expect(result).toMatchObject({ status: 403 });
+	});
+
+	it("banUser disables the banned user's API keys", async () => {
+		await run('banUser', { userId: LISTED.id });
+
+		expect(disableApiKeysForUserMock).toHaveBeenCalledWith(LISTED.id);
+	});
+
+	it("setRole disables a demoted admin's API keys", async () => {
+		api.setRole.mockResolvedValue({ user: LISTED });
+
+		await run('setRole', { userId: LISTED.id, role: 'user' });
+
+		expect(disableApiKeysForUserMock).toHaveBeenCalledWith(LISTED.id);
 	});
 
 	it('sendWelcomeEmail sends the set-password welcome email', async () => {

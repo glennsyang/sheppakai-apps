@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, type SQL, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import type { Currency, Market } from '../../../securities';
@@ -82,12 +82,24 @@ type ListedTransaction =
 			currency: null;
 	  });
 
+/** Narrows a list of Transactions; dates are inclusive. */
+export type TransactionFilters = {
+	id?: string | undefined;
+	accountId?: string | undefined;
+	securityId?: string | undefined;
+	type?: TransactionType | undefined;
+	startDate?: string | undefined;
+	endDate?: string | undefined;
+	/** The newest this many; every one when left out. */
+	limit?: number | undefined;
+};
+
 /**
  * Transactions matching `where`, with their Account and Security, newest first. A Cash transaction
  * has no Security, so its `securityId`, `ticker`, `market` and `currency` are null; narrowing on
  * `type` narrows those too.
  */
-const listWithDetails = async (where: SQL | undefined) =>
+const listWithDetails = async (where: SQL | undefined, limit?: number) =>
 	getDb()
 		.select({
 			...derivationColumns,
@@ -103,6 +115,8 @@ const listWithDetails = async (where: SQL | undefined) =>
 		.leftJoin(security, eq(security.id, investmentTransaction.securityId))
 		.where(where)
 		.orderBy(desc(investmentTransaction.date), desc(investmentTransaction.entryOrder))
+		// SQLite reads a negative limit as none.
+		.limit(limit ?? -1)
 		.all()
 		.flatMap(({ ticker, market, currency, ...row }): ListedTransaction[] => {
 			if (isCashRow(row)) return [{ ...row, ticker: null, market: null, currency: null }];
@@ -140,7 +154,21 @@ const cashDerivationRows = (db: SyncDb, where: SQL | undefined) =>
 
 export const transactionQueries = {
 	/** The user's Transactions with their Account and Security, newest first. */
-	listByUserId: (userId: string) => listWithDetails(eq(investmentTransaction.userId, userId)),
+	listByUserId: (userId: string, filters: TransactionFilters = {}) => {
+		const { id, accountId, securityId, type, startDate, endDate, limit } = filters;
+		return listWithDetails(
+			and(
+				eq(investmentTransaction.userId, userId),
+				id === undefined ? undefined : eq(investmentTransaction.id, id),
+				accountId === undefined ? undefined : eq(investmentTransaction.accountId, accountId),
+				securityId === undefined ? undefined : eq(investmentTransaction.securityId, securityId),
+				type === undefined ? undefined : eq(investmentTransaction.type, type),
+				startDate === undefined ? undefined : gte(investmentTransaction.date, startDate),
+				endDate === undefined ? undefined : lte(investmentTransaction.date, endDate)
+			),
+			limit
+		);
+	},
 
 	/** The user's Transactions of one Security with their Account, newest first (its Security page). */
 	listForSecurity: (userId: string, securityId: string) =>
@@ -190,7 +218,9 @@ export const transactionQueries = {
 				amount: investmentTransaction.amount,
 				withholdingTax: investmentTransaction.withholdingTax,
 				fxRate: investmentTransaction.fxRate,
+				accountId: investmentTransaction.accountId,
 				accountName: investmentAccount.name,
+				securityId: security.id,
 				ticker: security.ticker,
 				market: security.market,
 				currency: security.currency

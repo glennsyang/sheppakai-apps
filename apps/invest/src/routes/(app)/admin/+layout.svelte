@@ -7,13 +7,15 @@
 
 	const tabs = [
 		{ href: '/admin/users', label: 'Users' },
-		{ href: '/admin/settings', label: 'Settings' }
+		{ href: '/admin/settings', label: 'Settings' },
+		{ href: '/admin/api-keys', label: 'API keys' },
+		{ href: '/admin/api-logs', label: 'API logs' }
 	];
 
 	const currentPath = $derived(page.url.pathname);
 </script>
 
-<PageShell title="Admin" subtitle="Users, sign-in access and App settings">
+<PageShell title="Admin" subtitle="Users, App settings and API access">
 	<nav aria-label="Admin sections">
 		<ul class="flex flex-wrap items-center gap-5">
 			{#each tabs as tab (tab.href)}

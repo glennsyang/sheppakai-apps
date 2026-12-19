@@ -18,17 +18,17 @@ Security identity:
 
 Same stack as `apps/budget`; this app started as a copy of budget's auth and admin scaffolding.
 
-| Concern    | Choice                                                                |
-| ---------- | --------------------------------------------------------------------- |
-| Framework  | SvelteKit + TypeScript                                                |
-| Database   | SQLite via Drizzle ORM (`better-sqlite3`), **snake_case** columns     |
-| Auth       | better-auth v1 + `admin` + passkeys, via `createAppAuth`. No API keys |
-| UI         | shadcn-svelte (bits-ui) + Tailwind CSS v4                             |
-| Data table | `@tanstack/svelte-table`                                              |
-| Forms      | sveltekit-superforms v3 + Zod v4                                      |
-| Errors     | Sentry (`@sentry/sveltekit`), project `sheppakai-invest`, off in dev  |
-| Testing    | Vitest v5, colocated `*.test.ts`; DB tests use `test-db.ts`           |
-| Linting    | oxlint + oxfmt, `fallow dead-code`                                    |
+| Concern    | Choice                                                               |
+| ---------- | -------------------------------------------------------------------- |
+| Framework  | SvelteKit + TypeScript                                               |
+| Database   | SQLite via Drizzle ORM (`better-sqlite3`), **snake_case** columns    |
+| Auth       | better-auth v1 + `admin` + passkeys + API keys, via `createAppAuth`  |
+| UI         | shadcn-svelte (bits-ui) + Tailwind CSS v4                            |
+| Data table | `@tanstack/svelte-table`                                             |
+| Forms      | sveltekit-superforms v3 + Zod v4                                     |
+| Errors     | Sentry (`@sentry/sveltekit`), project `sheppakai-invest`, off in dev |
+| Testing    | Vitest v5, colocated `*.test.ts`; DB tests use `test-db.ts`          |
+| Linting    | oxlint + oxfmt, `fallow dead-code`                                   |
 
 ---
 
@@ -40,7 +40,10 @@ Same stack as `apps/budget`; this app started as a copy of budget's auth and adm
 - Imports use `#lib/...` (package.json `imports`), not `$lib`.
 - Re-throw SvelteKit redirects in auth/action catch blocks: `if (isRedirect(err)) throw err`.
 - Load and action error handling follows `docs/ERROR_HANDLING_POLICY.md` at the repo root.
-- Single user: no `/api/v1` and no API-key plugin. EODHD's personal licence allows one viewer.
+- Single user: EODHD's personal licence allows one viewer, so `/api/v1` keys go only to the user's
+  own tools.
+- `/api/v1` routes answer from the same server modules as the pages (`holdings/`, `alerts.ts`,
+  `watchlist.ts`, `transactions-list.ts`), never a copy. Amounts are decimal strings.
 - Pages never call the Market data provider, except Security search.
 
 ---
@@ -366,6 +369,11 @@ seam when the effective providers or limits change.
   and `admin-user-actions`.
 - Admin checks: `src/lib/server/actions/auth-guard.ts` (`ADMIN_USER_IDS`),
   `src/lib/server/actions/admin-guard.ts` (`adminFormAction`).
+- External API (`docs/API.md`): keys are made in Admin → API keys and checked by `requireApiKey`
+  (`src/lib/server/api/`). Every `GET` is built with `readRoute`, which checks the key's scope,
+  validates the query and answers the shared envelope. A key acts as its owner: pass its `userId` to
+  every query, and answer 404 for another user's id. Scopes are in `src/lib/api-scopes.ts`. Banning
+  or demoting an admin disables their keys.
 
 ---
 
