@@ -1,3 +1,4 @@
+import type { revokeApiKeySchema } from '@sheppakai/shared/api-key-admin';
 import { getContext, setContext } from 'svelte';
 import type { SuperValidated } from 'sveltekit-superforms';
 import type { z } from 'zod';
@@ -33,3 +34,5 @@ export const setUserRoleFormContext =
 export const setPasswordFormContext =
 	createFormContext<z.infer<typeof setPasswordSchema>>('setPasswordForm');
 export const banUserFormContext = createFormContext<z.infer<typeof banUserSchema>>('banUserForm');
+export const revokeApiKeyFormContext =
+	createFormContext<z.infer<typeof revokeApiKeySchema>>('revokeApiKeyForm');

@@ -16,6 +16,34 @@ import { watchlistForUser } from './watchlist';
 
 const chartNumber = (price: Decimal) => Number(price.round(4).toFixed(4));
 
+/**
+ * The Security's stored closes up to `today`, oldest first: `close` as traded, and `adjusted`, the
+ * same price in today's share terms.
+ */
+export function closesForSecurity(securityId: string, today: string) {
+	const splits = splitQueries.applied(getDb()).filter((s) => s.securityId === securityId);
+	return priceQueries
+		.closes(securityId)
+		.filter((c) => c.date <= today)
+		.map((c) => ({ ...c, adjusted: closeInTermsOf(c, today, splits) }));
+}
+
+/** The newest of `closesForSecurity` and its change from the one before; `null` with none. */
+export function latestCloseOf(closes: ReturnType<typeof closesForSecurity>) {
+	const latest = closes.at(-1);
+	const previous = closes.at(-2);
+	if (!latest) return null;
+	return {
+		date: latest.date,
+		close: latest.adjusted.toString(),
+		change: previous ? latest.adjusted.minus(previous.adjusted).toString() : null,
+		changePct:
+			previous && !previous.adjusted.eq(0)
+				? latest.adjusted.div(previous.adjusted).minus(1).toString()
+				: null
+	};
+}
+
 /** The Security page's data for the user as of `today`, or `null` when there is no such Security. */
 export async function securityPageForUser(userId: string, securityId: string, today: string) {
 	const db = getDb();
@@ -26,26 +54,10 @@ export async function securityPageForUser(userId: string, securityId: string, to
 	const inTodaysTerms = (price: { date: string; close: string }) =>
 		closeInTermsOf(price, today, splits);
 
-	const closes = priceQueries
-		.closes(securityId)
-		.filter((c) => c.date <= today)
-		.map((c) => ({ date: c.date, close: inTodaysTerms(c) }));
+	const closes = closesForSecurity(securityId, today);
+	const latestClose = latestCloseOf(closes);
 
-	const latest = closes.at(-1);
-	const previous = closes.at(-2);
-	const latestClose = latest
-		? {
-				date: latest.date,
-				close: latest.close.toString(),
-				change: previous ? latest.close.minus(previous.close).toString() : null,
-				changePct:
-					previous && !previous.close.eq(0)
-						? latest.close.div(previous.close).minus(1).toString()
-						: null
-			}
-		: null;
-
-	const points = closes.map((c) => ({ date: c.date, close: chartNumber(c.close) }));
+	const points = closes.map((c) => ({ date: c.date, close: chartNumber(c.adjusted) }));
 	const yearAgo = rangeStart('1Y', today) ?? '';
 	const chart: PriceHistory = {
 		daily: points.filter((p) => p.date >= yearAgo),

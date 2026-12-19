@@ -1,12 +1,13 @@
 # External API conventions (`/api/v1`)
 
-Shared rules for the JSON APIs that `budget`, `synapse` and `mealplanner` expose to tools outside the web UI,
-such as a personal AI assistant, a script or a future mobile client. Each app's own endpoint
-list and scopes are in its `docs/API.md`:
+Shared rules for the JSON APIs that `budget`, `synapse`, `mealplanner` and `invest` expose to tools
+outside the web UI, such as a personal AI assistant, a script or a future mobile client. Each app's
+own endpoint list and scopes are in its `docs/API.md`:
 
 - [apps/budget/docs/API.md](../apps/budget/docs/API.md)
 - [apps/synapse/docs/API.md](../apps/synapse/docs/API.md)
 - [apps/mealplanner/docs/API.md](../apps/mealplanner/docs/API.md)
+- [apps/invest/docs/API.md](../apps/invest/docs/API.md)
 
 The shared code is in `packages/shared`: `bearer-token.ts` parses the header and
 `api-response.ts` builds the response envelope.
@@ -57,7 +58,7 @@ Every response is one of exactly two shapes:
 | 401         | `missing_header` / `invalid_scheme` / `malformed_header` | No `Authorization` header, wrong scheme, or malformed value                                                                                                                          |
 | 401         | `invalid_api_key`                                        | Key doesn't exist, is disabled, expired, or lacks the scope the endpoint requires (deliberately indistinguishable from an unknown key, so a caller can't probe which reason applies) |
 | 401         | `unauthorized`                                           | Session-authenticated in-app JSON routes (not `/api/v1`): no signed-in user                                                                                                          |
-| 404         | `not_found`                                              | The record named by the URL doesn't exist (in synapse, also when it belongs to another user)                                                                                         |
+| 404         | `not_found`                                              | The record named by the URL doesn't exist (in synapse and invest, also when it belongs to another user)                                                                              |
 | 409         | `conflict`                                               | The request breaks a rule about the current state of the data (e.g. a duplicate, or a record already taken); the endpoint documents its `error.reason` values |
 | 429         | `rate_limited`                                           | This key's rate limit or request quota was exceeded. Wait and retry                                                                                                                  |
 | 400         | `validation_failed`                                      | Request body or query parameters failed validation                                                                                                                                   |

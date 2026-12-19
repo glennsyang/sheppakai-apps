@@ -1,4 +1,6 @@
 export { default as account, accountRelations } from './account';
+export { default as apiAuditLog, apiAuditLogRelations } from './apiAuditLog';
+export { default as apiKey, apiKeyRelations } from './apiKey';
 export { default as passkey, passkeyRelations } from './passkey';
 export { default as rateLimit } from './rateLimit';
 export { default as session, sessionRelations } from './session';
