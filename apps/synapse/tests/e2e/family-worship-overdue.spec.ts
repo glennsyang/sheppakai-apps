@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect, test } from '@playwright/test';
+import { type APIRequestContext, type APIResponse, expect, test } from '@playwright/test';
 
 const testUserEmail = process.env.E2E_USER_EMAIL;
 const testUserPassword = process.env.E2E_USER_PASSWORD;
@@ -38,20 +38,32 @@ function missedDay(today: string): { weekStart: string; date: string } {
 	return { weekStart, date: weekStart };
 }
 
-/** Posts a Family Worship form action and returns its action result type. */
+/** Posts a Family Worship form action. A refusal answers with a 4xx status, not a 200. */
+function postFamilyWorship(
+	request: APIRequestContext,
+	baseURL: string,
+	action: string,
+	form: Record<string, string>
+) {
+	return request.post(`/family-worship?/${action}`, {
+		form,
+		headers: { origin: new URL(baseURL).origin, accept: 'application/json' }
+	});
+}
+
+async function expectActionSuccess(action: string, response: APIResponse) {
+	const body = await response.text();
+	expect(response.ok(), `${action}: ${response.status()} ${body}`).toBe(true);
+	expect((JSON.parse(body) as { type: string }).type, `${action}: ${body}`).toBe('success');
+}
+
 async function familyWorshipAction(
 	request: APIRequestContext,
 	baseURL: string,
 	action: string,
 	form: Record<string, string>
-): Promise<string> {
-	const response = await request.post(`/family-worship?/${action}`, {
-		form,
-		headers: { origin: new URL(baseURL).origin, accept: 'application/json' }
-	});
-	expect(response.ok(), `${action}: ${response.status()} ${await response.text()}`).toBe(true);
-	const result = (await response.json()) as { type: string };
-	return result.type;
+) {
+	await expectActionSuccess(action, await postFamilyWorship(request, baseURL, action, form));
 }
 
 test.describe('Family Worship overdue indicator', () => {
@@ -68,11 +80,15 @@ test.describe('Family Worship overdue indicator', () => {
 		const { weekStart, date } = missedDay(pacificToday());
 
 		await familyWorshipAction(page.request, origin, 'unskipWeek', { weekStart });
-		const moved = await familyWorshipAction(page.request, origin, 'rescheduleWeek', {
+		const moved = await postFamilyWorship(page.request, origin, 'rescheduleWeek', {
 			weekStart,
 			date
 		});
-		test.skip(moved !== 'success', 'The week already has a session, so it cannot be overdue.');
+		test.skip(
+			moved.status() === 409 && (await moved.text()).includes('week_has_session'),
+			'The week already has a session, so it cannot be overdue.'
+		);
+		await expectActionSuccess('rescheduleWeek', moved);
 
 		try {
 			const missed = mediumLabel(date);
