@@ -225,9 +225,9 @@
 {#snippet phoneList()}
 	<ul class="border-rule divide-border divide-y border-t-2 sm:hidden">
 		{#each rows as row (`${row.accountId}.${row.securityId}`)}
-			{@const value = native ? row.valueNative : row.valueCad}
-			{@const today = native ? row.todayNative : row.todayCad}
-			{@const todayPct = native ? row.todayPctNative : row.todayPctCad}
+			{const value = $derived(native ? row.valueNative : row.valueCad)}
+			{const today = $derived(native ? row.todayNative : row.todayCad)}
+			{const todayPct = $derived(native ? row.todayPctNative : row.todayPctCad)}
 			<li
 				class={[
 					'flex items-start justify-between gap-4 py-3 transition-opacity duration-200',
@@ -299,7 +299,7 @@
 				<Table.Row>
 					{@render sortHead('Security', 'security', false)}
 					{#each valuation.accounts as account (account.id)}
-						{@const dim = recededAccount(account.id) && 'opacity-35'}
+						{const dim = $derived(recededAccount(account.id) && 'opacity-35')}
 						<Table.Head class={['border-border border-l text-right', dim]}>Qty</Table.Head>
 						<Table.Head class={['text-right', dim]}>Value</Table.Head>
 						<Table.Head class={['text-right', dim]}>Return</Table.Head>
@@ -324,8 +324,8 @@
 							)}
 						</Table.Cell>
 						{#each valuation.accounts as account (account.id)}
-							{@const row = line.byAccount.get(account.id)}
-							{@const dim = recededAccount(account.id) && 'opacity-35'}
+							{const row = $derived(line.byAccount.get(account.id))}
+							{const dim = $derived(recededAccount(account.id) && 'opacity-35')}
 							{#if !row}
 								<Table.Cell
 									class={['text-muted-foreground border-border border-l text-right', dim]}
@@ -335,8 +335,8 @@
 								<Table.Cell class={['text-muted-foreground text-right', dim]}>—</Table.Cell>
 								<Table.Cell class={['text-muted-foreground text-right', dim]}>—</Table.Cell>
 							{:else}
-								{@const value = native ? row.valueNative : row.valueCad}
-								{@const ret = native ? row.totalReturnNative : row.totalReturnCad}
+								{const value = $derived(native ? row.valueNative : row.valueCad)}
+								{const ret = $derived(native ? row.totalReturnNative : row.totalReturnCad)}
 								<Table.Cell class={['border-border border-l text-right', dim]}>
 									{row.quantity}
 								</Table.Cell>
@@ -450,10 +450,10 @@
 				</Table.Header>
 				<Table.Body>
 					{#each rows as row (`${row.accountId}.${row.securityId}`)}
-						{@const unit = native ? row.currency : 'CAD'}
-						{@const value = native ? row.valueNative : row.valueCad}
-						{@const today = native ? row.todayNative : row.todayCad}
-						{@const todayPct = native ? row.todayPctNative : row.todayPctCad}
+						{const unit = $derived(native ? row.currency : 'CAD')}
+						{const value = $derived(native ? row.valueNative : row.valueCad)}
+						{const today = $derived(native ? row.todayNative : row.todayCad)}
+						{const todayPct = $derived(native ? row.todayPctNative : row.todayPctCad)}
 						<Table.Row class={['transition-opacity duration-200', receded(row) && 'opacity-35']}>
 							<Table.Cell>
 								<a class="font-bold hover:underline" href="/securities/{row.securityId}">

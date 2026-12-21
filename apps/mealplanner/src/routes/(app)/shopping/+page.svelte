@@ -128,7 +128,7 @@
 					</h3>
 					<ul class="ruled">
 						{#each group.items as item (item.id)}
-							{@const checked = isChecked(item)}
+							{const checked = $derived(isChecked(item))}
 							<li class={['row', { done: checked }]}>
 								<form
 									method="POST"

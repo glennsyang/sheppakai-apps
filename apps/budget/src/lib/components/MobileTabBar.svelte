@@ -113,7 +113,7 @@
 >
 	<ul class="mx-auto grid h-16 max-w-md grid-cols-5">
 		{#each tabs as tab (tab.url)}
-			{@const active = activeTab === tab.url}
+			{const active = $derived(activeTab === tab.url)}
 			<li>
 				<a
 					href={tab.url}
@@ -176,7 +176,7 @@
 				<h3 class="text-muted-foreground px-2 pt-2 pb-1 text-xs">{section.title}</h3>
 				<ul class="grid grid-cols-2 gap-1">
 					{#each section.items as item (item.url)}
-						{@const active = activeUrl === item.url}
+						{const active = $derived(activeUrl === item.url)}
 						<li>
 							<a
 								href={item.url}

@@ -22,7 +22,7 @@
 		<nav aria-label="Admin sections">
 			<ul class="flex flex-wrap gap-2">
 				{#each tabs as tab (tab.href)}
-					{@const active = page.url.pathname === tab.href}
+					{const active = $derived(page.url.pathname === tab.href)}
 					<li>
 						<Button
 							href={tab.href}

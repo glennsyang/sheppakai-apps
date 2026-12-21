@@ -116,7 +116,7 @@
 								{:else if account.cash === null}
 									<span class="text-muted-foreground">—</span>
 								{:else}
-									{@const figure = formatCash(account.cash)}
+									{const figure = $derived(formatCash(account.cash))}
 									<span class={figure.belowZero ? 'text-destructive' : ''}>{figure.text}</span>
 									{#if account.cashStart}
 										<span class="text-muted-foreground block text-xs">

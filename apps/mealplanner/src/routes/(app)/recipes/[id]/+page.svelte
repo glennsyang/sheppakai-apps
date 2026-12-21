@@ -153,13 +153,12 @@
 				aria-label="Rating"
 			>
 				{#each [1, 2, 3, 4, 5] as star (star)}
-					{@const filled = (recipe.rating ?? 0) >= star}
+					{const filled = $derived((recipe.rating ?? 0) >= star)}
 					<button
 						type="submit"
 						name="rating"
 						value={recipe.rating === star ? 0 : star}
-						class="star"
-						class:filled
+						class={['star', { filled }]}
 						aria-label={recipe.rating === star ? `Clear rating` : `Rate ${star} of 5`}
 						aria-pressed={recipe.rating === star}
 					>

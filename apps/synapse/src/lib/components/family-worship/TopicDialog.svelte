@@ -183,7 +183,7 @@
 						Publication links (optional)
 					</legend>
 					{#each $form.publicationLinks as _, index (index)}
-						{@const linkErrors = $errors.publicationLinks?.[index]}
+						{const linkErrors = $derived($errors.publicationLinks?.[index])}
 						<div class="grid gap-1.5 rounded-[3px] border p-2.5">
 							<div class="flex gap-2">
 								<Input

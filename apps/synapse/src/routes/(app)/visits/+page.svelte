@@ -181,8 +181,8 @@
 
 			{#each ['all', 'scheduled', 'red', 'yellow', 'green', 'none', 'exempt'] as tab (tab)}
 				<Tabs.Content value={tab} class="w-full">
-					{@const isScheduledTab = tab === 'scheduled'}
-					{@const peopleInTab = peopleForTab(tab as VisitTab)}
+					{const isScheduledTab = $derived(tab === 'scheduled')}
+					{const peopleInTab = $derived(peopleForTab(tab as VisitTab))}
 					{#if peopleInTab.length === 0}
 						<div class="border-rule border-y border-dashed py-12 text-center">
 							<p class="text-muted-foreground mb-4">
@@ -203,7 +203,7 @@
 						</div>
 						<ul>
 							{#each peopleInTab as person (person.id)}
-								{@const statusMark =
+								{const statusMark = $derived(
 									person.status === 'green'
 										? 'bg-pen-fitness'
 										: person.status === 'yellow'
@@ -214,8 +214,9 @@
 													? 'bg-pen-mind'
 													: person.status === 'exempt'
 														? 'bg-muted-foreground'
-														: 'bg-muted-foreground/50'}
-								{@const statusText =
+														: 'bg-muted-foreground/50'
+								)}
+								{const statusText = $derived(
 									person.status === 'green'
 										? 'text-pen-fitness'
 										: person.status === 'yellow'
@@ -224,7 +225,8 @@
 												? 'text-destructive'
 												: person.status === 'scheduled'
 													? 'text-pen-mind'
-													: 'text-muted-foreground'}
+													: 'text-muted-foreground'
+								)}
 								<li>
 									<a
 										href="/visits/{person.id}"

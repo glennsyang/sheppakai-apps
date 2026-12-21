@@ -45,7 +45,7 @@
 <Card.Root class="gap-0 overflow-hidden py-0">
 	<dl class="bg-border flex flex-wrap gap-px">
 		{#each stats as stat (stat.label)}
-			{@const tone = stat.tone ?? 'neutral'}
+			{const tone = $derived(stat.tone ?? 'neutral')}
 			<div
 				class={[
 					'bg-card relative flex min-w-0 flex-[1_1_calc(50%-1px)] flex-col gap-1 p-4 sm:flex-[1_1_calc(33.333%-1px)] sm:p-5 lg:flex-[1_1_0]',

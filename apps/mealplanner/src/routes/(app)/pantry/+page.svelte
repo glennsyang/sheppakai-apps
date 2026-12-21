@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { autoAnimate } from '@formkit/auto-animate';
+	import { fromAction } from 'svelte/attachments';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 
@@ -103,7 +104,7 @@
 	{#if items.length === 0}
 		<p class="marker ink-faint text-xl">The fridge is bare. Add the first ingredient above.</p>
 	{:else}
-		<ul class="flex flex-wrap gap-x-2.5 gap-y-3" use:autoAnimate>
+		<ul class="flex flex-wrap gap-x-2.5 gap-y-3" {@attach fromAction(autoAnimate)}>
 			{#each items as item (item.id)}
 				<li
 					class="tile flex items-center gap-2 py-1 pr-1 pl-3"

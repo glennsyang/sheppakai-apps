@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { autoAnimate } from '@formkit/auto-animate';
+	import { fromAction } from 'svelte/attachments';
 
 	import Icon from '#lib/components/Icon.svelte';
 	import RecipeDrawer from '#lib/components/RecipeDrawer.svelte';
@@ -112,17 +113,16 @@
 
 		<ul
 			class="mt-7 flex flex-wrap gap-x-2.5 gap-y-3"
-			use:autoAnimate
+			{@attach fromAction(autoAnimate)}
 			aria-label="Pantry ingredients"
 		>
 			{#each data.pantryItems as item (item.id)}
-				{@const on = selectedItems.has(item.name)}
+				{const on = $derived(selectedItems.has(item.name))}
 				<li>
 					<button
 						type="button"
 						onclick={() => toggleItem(item.name)}
-						class="tile px-3 py-1.5 text-[1.05rem] font-semibold"
-						class:tile-off={!on}
+						class={['tile px-3 py-1.5 text-[1.05rem] font-semibold', { 'tile-off': !on }]}
 						style="--tilt: {magnetTilt(item.name)}deg"
 						aria-pressed={on}
 					>
@@ -190,7 +190,10 @@
 					Put one on the week, or read the recipe first.
 				</span>
 			</h2>
-			<div class="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3" use:autoAnimate>
+			<div
+				class="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3"
+				{@attach fromAction(autoAnimate)}
+			>
 				{#each suggestions as suggestion, i (suggestion.name)}
 					<SuggestionCard
 						{suggestion}

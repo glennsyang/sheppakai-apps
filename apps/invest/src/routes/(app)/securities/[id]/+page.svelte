@@ -362,7 +362,7 @@
 	{#if data.watch === null}
 		{@render empty('Not on your watchlist.')}
 	{:else}
-		{@const watch = data.watch}
+		{const watch = $derived(data.watch)}
 		<Card.Root>
 			<Card.Content class="grid gap-4 text-sm sm:grid-cols-4">
 				<div>

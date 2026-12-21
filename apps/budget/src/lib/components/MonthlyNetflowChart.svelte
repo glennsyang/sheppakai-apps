@@ -49,7 +49,7 @@
 		{#snippet tooltip()}
 			<Chart.Tooltip class="w-48">
 				{#snippet formatter({ value })}
-					{@const amount = value as number}
+					{const amount = $derived(value as number)}
 					<div
 						class="size-2 shrink-0 rounded-full"
 						style="background-color: {fillFor(amount)}"

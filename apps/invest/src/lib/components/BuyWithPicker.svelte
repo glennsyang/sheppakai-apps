@@ -45,7 +45,7 @@
 			</Select.Content>
 		</Select.Root>
 		{#if couldBuy.chosen?.cash != null}
-			{@const cash = formatAccountCash(couldBuy.chosen.cash, couldBuy.chosen.baseCurrency)}
+			{const cash = $derived(formatAccountCash(couldBuy.chosen.cash, couldBuy.chosen.baseCurrency))}
 			<span class="tabular-nums {cash.belowZero ? 'text-destructive' : ''}">{cash.text}</span>
 		{/if}
 	</div>

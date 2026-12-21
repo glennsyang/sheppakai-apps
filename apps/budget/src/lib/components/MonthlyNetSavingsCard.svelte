@@ -59,8 +59,8 @@
 					</thead>
 					<tbody class="divide-y">
 						{#each chartData as row (row.month)}
-							{@const net = row.in - row.out}
-							{@const delta = budgetDelta(row.budgeted ?? 0, row.out)}
+							{const net = $derived(row.in - row.out)}
+							{const delta = $derived(budgetDelta(row.budgeted ?? 0, row.out))}
 							<tr>
 								<td class="py-2.5">
 									{row.month}

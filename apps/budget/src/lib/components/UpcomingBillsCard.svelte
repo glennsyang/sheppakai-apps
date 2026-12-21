@@ -46,7 +46,7 @@
 		{:else}
 			<div>
 				{#each upcomingBills as upcoming, i (upcoming.bill.id)}
-					{@const item = upcoming.bill}
+					{const item = $derived(upcoming.bill)}
 					{#if i > 0}
 						<Separator.Root class="my-0" />
 					{/if}

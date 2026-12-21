@@ -412,7 +412,7 @@
 					<Input name="days_of_week" type="hidden" bind:value={$scheduleForm.days_of_week} />
 					<div class="flex flex-wrap gap-2">
 						{#each daysOfWeek as day (day.id)}
-							{@const selectedDays = getSelectedDays()}
+							{const selectedDays = $derived(getSelectedDays())}
 							<Button
 								type="button"
 								variant={selectedDays.includes(day.id) ? 'default' : 'outline'}

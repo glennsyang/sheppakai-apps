@@ -252,8 +252,8 @@
 						</Card.Header>
 						<Card.Content class="space-y-3">
 							{#each $confirmForm.links as link, i (link.externalAccountId)}
-								{@const exported = preview.accounts.find(
-									(a) => a.externalAccountId === link.externalAccountId
+								{const exported = $derived(
+									preview.accounts.find((a) => a.externalAccountId === link.externalAccountId)
 								)}
 								<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
 									<Label for="import-link-{i}" class="sm:w-60">
@@ -335,7 +335,7 @@
 													amount.
 												</span>
 											{:else if row.status === 'needsSecurity'}
-												{@const picked = pickedFor(row.symbol)}
+												{const picked = $derived(pickedFor(row.symbol))}
 												<span class="text-muted-foreground block text-xs">
 													{picked
 														? `Picked ${pickedLabels[row.symbol] ?? 'a security'}: update the preview.`

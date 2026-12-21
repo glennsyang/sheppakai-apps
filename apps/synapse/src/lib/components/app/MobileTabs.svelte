@@ -30,8 +30,8 @@
 >
 	<ul class="grid grid-cols-6 gap-1 px-1.5">
 		{#each tabs as item (item.title)}
-			{@const active = isActive(item.url)}
-			{@const Icon = item.icon}
+			{const active = $derived(isActive(item.url))}
+			{const Icon = $derived(item.icon)}
 			<li style="--pen: oklch(var(--color-{item.pen}))">
 				<a
 					href={item.url}
@@ -78,8 +78,8 @@
 		</Sheet.Header>
 		<ul class="grid gap-1 px-2">
 			{#each moreItems as item (item.title)}
-				{@const active = isActive(item.url)}
-				{@const Icon = item.icon}
+				{const active = $derived(isActive(item.url))}
+				{const Icon = $derived(item.icon)}
 				<li style="--pen: oklch(var(--color-{item.pen}))">
 					<a
 						href={item.url}

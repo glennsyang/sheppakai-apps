@@ -24,8 +24,8 @@
 <Card.Root class="gap-0 py-1.5">
 	<ul class="divide-y">
 		{#each categories as row (row.id)}
-			{@const state = row.status.state}
-			{@const pct = row.status.pctUsed}
+			{const state = $derived(row.status.state)}
+			{const pct = $derived(row.status.pctUsed)}
 			<li>
 				<button
 					type="button"

@@ -40,8 +40,10 @@
 </script>
 
 <div
-	class="flex items-center justify-between rounded-lg border p-3 transition-colors"
-	class:opacity-60={!reminder.enabled}
+	class={[
+		'flex items-center justify-between rounded-lg border p-3 transition-colors',
+		{ 'opacity-60': !reminder.enabled }
+	]}
 >
 	<div class="flex items-center gap-3">
 		<Badge class={getWorkoutBadgeClass(reminder.workoutType)}>
