@@ -2,14 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRequireApiKey = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise<unknown>>());
 const mockFindAll = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise<unknown>>());
+const mockAddJob = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise<unknown>>());
 
 vi.mock('#lib/server/api/require-api-key.js', () => ({ requireApiKey: mockRequireApiKey }));
 vi.mock('#lib/server/db/queries/index.js', () => ({
 	windowCleaningJobQueries: { findAll: mockFindAll }
 }));
-vi.mock('#lib/server/window-cleaning/customers.js', () => ({
-	addJob: vi.fn<(...args: unknown[]) => Promise<unknown>>()
-}));
+vi.mock('#lib/server/window-cleaning/customers.js', () => ({ addJob: mockAddJob }));
 vi.mock('#lib/server/api/audit-log', () => ({
 	recordApiWrite: vi.fn<(...args: unknown[]) => Promise<void>>()
 }));
@@ -22,7 +21,7 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
-import { GET } from './+server';
+import { GET, POST } from './+server';
 
 const customer = {
 	id: 'cust1',
@@ -66,5 +65,24 @@ describe('GET /api/v1/window-cleaning/jobs', () => {
 		const response = await get('/api/v1/window-cleaning/jobs');
 
 		expect(await response.json()).toEqual({ data: [{ ...job, customer: null }] });
+	});
+});
+
+describe('POST /api/v1/window-cleaning/jobs', () => {
+	it('returns the created job with only the customer id and name', async () => {
+		mockAddJob.mockResolvedValue(job);
+		const url = new URL('https://budget.example.com/api/v1/window-cleaning/jobs');
+		const request = new Request(url, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ customerId: 'cust1', jobDate: '2026-08-12', amountCharged: 120 })
+		});
+
+		const response = await POST({ request, url, params: {} } as never);
+
+		expect(response.status).toBe(201);
+		expect(await response.json()).toEqual({
+			data: { ...job, customer: { id: 'cust1', name: 'Pat Doe' } }
+		});
 	});
 });

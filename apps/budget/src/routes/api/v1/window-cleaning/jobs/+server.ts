@@ -15,7 +15,7 @@ import type { WindowCleaningJob } from '#lib/types.js';
 import type { RequestHandler } from './$types';
 
 // The job queries embed the whole customer row (the jobs page needs the email to send invoices).
-// A `windowCleaningJobs:read` key must not get the contact details that
+// A jobs key, read or write, must not get the contact details that
 // `windowCleaningCustomers:read` gates, so the API keeps only who the job is for.
 function toApiJob({ customer, ...job }: WindowCleaningJob) {
 	return { ...job, customer: customer && { id: customer.id, name: customer.name } };
@@ -61,7 +61,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 			path: url.pathname,
 			action: 'windowCleaningJobs:write'
 		},
-		() => addJob(parsed.data, auth.userId),
+		async () => toApiJob(await addJob(parsed.data, auth.userId)),
 		{ successStatus: 201, failureMessage: 'Failed to create window cleaning job' }
 	);
 };

@@ -237,8 +237,8 @@ Requires `windowCleaningJobs:read`. Query parameters (all optional, applied in t
 - `year` — a whole year's jobs
 - (none) — every job
 
-Each job's `customer` holds only `id` and `name`. Contact details need
-`windowCleaningCustomers:read` (`GET /api/v1/window-cleaning/customers`).
+Each job's `customer` holds only `id` and `name` (here and in the `POST` response). Contact details
+need `windowCleaningCustomers:read` (`GET /api/v1/window-cleaning/customers`).
 
 ```bash
 curl -H "Authorization: Bearer sk_live_xxx" \
