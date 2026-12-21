@@ -8,6 +8,19 @@ import { logger } from '#lib/server/logger.js';
 
 import type { RequestHandler } from './$types';
 
+type DashboardSummary = Awaited<ReturnType<typeof getDashboardSummary>>;
+
+// The page load needs the raw expense and budget rows, but `dashboard:read` grants summary
+// numbers only: expense rows are gated by `transactions:read` and budget rows by `budgets:read`.
+function withoutRecordRows(summary: DashboardSummary) {
+	if (summary.mode === 'yearly') {
+		const { actualExpenses: _expenses, allYearBudgets: _budgets, ...rest } = summary;
+		return rest;
+	}
+	const { actualExpenses: _expenses, plannedExpenses: _budgets, ...rest } = summary;
+	return rest;
+}
+
 export const GET: RequestHandler = async ({ request, url }) => {
 	const auth = await requireApiKey(request, 'dashboard:read');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);
@@ -17,7 +30,7 @@ export const GET: RequestHandler = async ({ request, url }) => {
 
 	try {
 		const summary = await getDashboardSummary(url);
-		return apiSuccess(summary);
+		return apiSuccess(withoutRecordRows(summary));
 	} catch (error) {
 		logger.error('API: failed to load dashboard summary', error);
 		return apiError('internal_error', 'Failed to load dashboard summary.', 500);
