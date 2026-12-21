@@ -74,8 +74,7 @@
 			</button>
 			<a
 				href="/profile"
-				class="avatar"
-				class:avatar-active={isActive('/profile')}
+				class={['avatar', { 'avatar-active': isActive('/profile') }]}
 				title={user?.name ?? ''}
 				aria-label="Profile settings for {user?.name ?? 'User'}"
 			>

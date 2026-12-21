@@ -55,7 +55,7 @@
 	{#if props.mode === 'year'}
 		<span class="min-w-16 px-1 text-center text-sm font-medium tabular-nums">{props.year}</span>
 	{:else}
-		{@const current = props}
+		{const current = $derived(props)}
 		<Select.Root
 			type="single"
 			value={current.month.toString()}

@@ -25,7 +25,7 @@
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton tooltipContent={item.title} isActive={item.url === activeUrl}>
 					{#snippet child({ props })}
-						{@const IconComponent = item.icon}
+						{const IconComponent = $derived(item.icon)}
 						<a href={item.url} data-sveltekit-preload-data="hover" {...props}>
 							<IconComponent />
 							<span>{item.title}</span>

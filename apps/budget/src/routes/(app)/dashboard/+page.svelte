@@ -758,7 +758,7 @@
 				<Collapsible.Content>
 					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						{#each sortedCategories as category (category.id)}
-							{@const categoryMonthlyData = getCategoryMonthlyData(category.id)}
+							{const categoryMonthlyData = $derived(getCategoryMonthlyData(category.id))}
 							<MonthlyCategoryChart
 								chartTitle={category?.name}
 								chartData={categoryMonthlyData}

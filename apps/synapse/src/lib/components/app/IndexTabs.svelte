@@ -19,8 +19,8 @@
 >
 	<ul class="mt-16 flex w-full flex-col items-end gap-1.5">
 		{#each items as item (item.title)}
-			{@const active = isActive(item.url)}
-			{@const Icon = item.icon}
+			{const active = $derived(isActive(item.url))}
+			{const Icon = $derived(item.icon)}
 			<li class="flex w-full justify-end" style="--pen: oklch(var(--color-{item.pen}))">
 				<a
 					href={item.url}

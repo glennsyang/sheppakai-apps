@@ -134,7 +134,9 @@
 						/>
 						<div class="flex flex-wrap gap-2">
 							{#each daysOfWeek as day (day.id)}
-								{@const selectedDays = $form.daysOfWeek ? JSON.parse($form.daysOfWeek) : []}
+								{const selectedDays = $derived(
+									$form.daysOfWeek ? JSON.parse($form.daysOfWeek) : []
+								)}
 								<Button
 									type="button"
 									variant={selectedDays.includes(day.id) ? 'default' : 'outline'}

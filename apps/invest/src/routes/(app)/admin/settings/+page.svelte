@@ -138,7 +138,7 @@
 				{#if disabledProviders.length > 0}
 					<ul class="flex flex-col gap-2" aria-label="Disabled providers">
 						{#each disabledProviders as name (name)}
-							{@const hasKey = data.apiKeys[name]}
+							{const hasKey = $derived(data.apiKeys[name])}
 							<li
 								class={[
 									'flex items-center gap-2 rounded-[10px] border border-dashed px-3 py-2 text-sm',
@@ -263,7 +263,7 @@
 	label: string,
 	fallback: number
 )}
-	{@const useDefault = useDefaultField(field)}
+	{const useDefault = $derived(useDefaultField(field))}
 	<div class="flex flex-col gap-2">
 		<Label for="{field}-input">{label}</Label>
 		<Input

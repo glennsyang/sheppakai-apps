@@ -58,7 +58,7 @@
 							<Chart.Tooltip hideLabel />
 						{/snippet}
 						{#snippet arc({ props, visibleData, index })}
-							{@const categoryId = visibleData[index].categoryId}
+							{const categoryId = $derived(visibleData[index].categoryId)}
 							<Arc
 								{...props}
 								onclick={categoryId ? () => onSliceClick?.(categoryId) : undefined}
@@ -69,7 +69,7 @@
 				</Chart.Container>
 				<ul class="space-y-0.5">
 					{#each sortedChartData as item (item.category)}
-						{@const share = (item.amount / categoryTotal) * 100}
+						{const share = $derived((item.amount / categoryTotal) * 100)}
 						<li>
 							<button
 								type="button"

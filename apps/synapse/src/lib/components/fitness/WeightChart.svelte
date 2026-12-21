@@ -134,7 +134,7 @@
 						<p class="text-sm font-semibold">{entries[0].weightLbs} lbs</p>
 					</div>
 					{#if entries.length >= 2}
-						{@const change = entries[0].weightLbs - entries[entries.length - 1].weightLbs}
+						{const change = $derived(entries[0].weightLbs - entries[entries.length - 1].weightLbs)}
 						<div class="flex items-center gap-1 text-sm font-semibold">
 							{#if change < 0}
 								<span class="text-pen-fitness">

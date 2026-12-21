@@ -220,7 +220,7 @@
 				<h2 class="border-b px-4 py-3 text-sm font-semibold tracking-tight">Categories</h2>
 				<ul class="min-h-0 flex-1 overflow-y-auto p-1.5">
 					{#each sortedCategories as category (category.id)}
-						{@const categoryBudget = getBudgetForCategory(category.id)}
+						{const categoryBudget = $derived(getBudgetForCategory(category.id))}
 						<li>
 							<button
 								class={[
@@ -274,7 +274,7 @@
 						</Select.Trigger>
 						<Select.Content>
 							{#each sortedCategories as category (category.id)}
-								{@const categoryBudget = getBudgetForCategory(category.id)}
+								{const categoryBudget = $derived(getBudgetForCategory(category.id))}
 								<Select.Item value={category.id} label={category.name}>
 									<span class="flex w-full items-center gap-2">
 										<span

@@ -139,7 +139,7 @@
 		<div class="flex w-full items-start gap-2 text-xs">
 			<div class="grid gap-1.5">
 				{#if stats.trend}
-					{@const trend = stats.trend}
+					{const trend = $derived(stats.trend)}
 					<div
 						class={[
 							'flex items-center gap-1.5 leading-none font-medium tabular-nums',

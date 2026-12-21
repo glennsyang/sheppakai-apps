@@ -268,7 +268,7 @@
 						</div>
 						<ul>
 							{#each data.todayAgendaSummary.items as item (item.id)}
-								{@const done = pending[item.id] ?? item.completed}
+								{const done = $derived(pending[item.id] ?? item.completed)}
 								<li class="border-rule flex min-h-11 items-center gap-2 border-b">
 									<form
 										method="POST"
@@ -466,8 +466,8 @@
 			{@render heading('Recent activity', 'teal')}
 			<ul class="grid grid-cols-1 gap-x-10 md:grid-cols-2">
 				{#each data.recentActivity as item (item.id)}
-					{@const cfg = activityConfig[item.type as keyof typeof activityConfig]}
-					{@const Icon = cfg.icon}
+					{const cfg = $derived(activityConfig[item.type as keyof typeof activityConfig])}
+					{const Icon = $derived(cfg.icon)}
 					<li style="--pen: oklch(var(--color-{cfg.pen}))">
 						<a
 							href={item.href}

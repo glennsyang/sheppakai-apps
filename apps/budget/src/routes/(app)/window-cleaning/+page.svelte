@@ -174,7 +174,7 @@
 				{:else}
 					<ul class="max-h-72 divide-y overflow-y-auto border-t">
 						{#each data.dueCustomers as customer (customer.id)}
-							{@const reclean = customer.reclean}
+							{const reclean = $derived(customer.reclean)}
 							{#if reclean}
 								<li>
 									<button

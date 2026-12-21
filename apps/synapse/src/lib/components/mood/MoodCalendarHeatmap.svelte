@@ -97,8 +97,8 @@
 			{#each calendarGrid as week, weekIndex (weekIndex)}
 				<div class="grid grid-cols-7 gap-1">
 					{#each week as cell, dayIndex (dayIndex)}
-						{@const log = cell ? logByDate.get(cell.date) : null}
-						{@const future = cell ? isFuture(cell.date) : false}
+						{const log = $derived(cell ? logByDate.get(cell.date) : null)}
+						{const future = $derived(cell ? isFuture(cell.date) : false)}
 						<Tooltip.Root>
 							<Tooltip.Trigger>
 								<div

@@ -20,7 +20,7 @@
 	<nav aria-label="Admin sections">
 		<ul class="bg-muted inline-flex flex-wrap items-center gap-0.5 rounded-lg p-[3px]">
 			{#each tabs as tab (tab.href)}
-				{@const active = currentPath === tab.href}
+				{const active = $derived(currentPath === tab.href)}
 				<li class="h-10 md:h-[30px]">
 					<a
 						href={tab.href}

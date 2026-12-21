@@ -219,7 +219,7 @@
 							</Table.Cell>
 							<Table.Cell class="text-right whitespace-nowrap tabular-nums">
 								{#if row.ticker === null}
-									{@const currency = baseCurrencies.get(row.accountId) ?? ''}
+									{const currency = $derived(baseCurrencies.get(row.accountId) ?? '')}
 									{#if row.type === 'cash_correction'}
 										{#if row.cashTo !== null}
 											Set to {formatMoney(row.cashTo)}

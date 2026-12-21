@@ -292,8 +292,8 @@
 {#if isMobileLayout}
 	<div class="space-y-4">
 		{#each visibleColumns as column (column.value)}
-			{@const isNewColumn = column.value === 'new'}
-			{@const isDoneColumn = column.value === 'done'}
+			{const isNewColumn = $derived(column.value === 'new')}
+			{const isDoneColumn = $derived(column.value === 'done')}
 			<section id={isDoneColumn ? mobileDoneColumnId : undefined} class="space-y-2.5">
 				<div
 					class={['overflow-hidden rounded-[3px] border-[1.5px] px-3.5 py-3', column.headerClass]}
@@ -410,8 +410,8 @@
 		style={`grid-template-columns: ${desktopGridColumns};`}
 	>
 		{#each visibleColumns as column (column.value)}
-			{@const isNewColumn = column.value === 'new'}
-			{@const isDoneColumn = column.value === 'done'}
+			{const isNewColumn = $derived(column.value === 'new')}
+			{const isDoneColumn = $derived(column.value === 'done')}
 			<section
 				id={isDoneColumn ? desktopDoneColumnId : undefined}
 				class="flex min-w-0 flex-col gap-2.5"

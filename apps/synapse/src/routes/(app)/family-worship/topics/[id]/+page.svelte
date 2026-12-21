@@ -30,7 +30,7 @@
 	</Button>
 
 	{#if data.history}
-		{@const history = data.history}
+		{const history = $derived(data.history)}
 		<h1 class="page-title mb-4 break-words" style="--pen: oklch(var(--color-brown))">
 			{history.topic.title}
 		</h1>

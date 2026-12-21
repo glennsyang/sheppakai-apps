@@ -71,13 +71,11 @@
 
 <ol class="week ruled" aria-label="Dinners for the week">
 	{#each DAY_LABELS as day, i (day)}
-		{@const entry = entriesByDay.get(i)}
-		{@const isToday = todayIndex === i}
-		{@const isPast = todayIndex !== null && i < todayIndex}
+		{const entry = $derived(entriesByDay.get(i))}
+		{const isToday = $derived(todayIndex === i)}
+		{const isPast = $derived(todayIndex !== null && i < todayIndex)}
 		<li
-			class="day"
-			class:day-past={isPast}
-			class:animate-stick={stuckDay === i && entry}
+			class={['day', { 'day-past': isPast, 'animate-stick': stuckDay === i && entry }]}
 			aria-current={isToday ? 'date' : undefined}
 		>
 			{#if isToday}
@@ -85,7 +83,7 @@
 			{/if}
 
 			<div class="day-label">
-				<span class="marker text-lg leading-none sm:text-xl" class:ink-red={isToday}>
+				<span class={['marker text-lg leading-none sm:text-xl', { 'ink-red': isToday }]}>
 					<span class="sm:hidden">{day.slice(0, 3)}</span><span class="hidden sm:inline">
 						{day}
 					</span>

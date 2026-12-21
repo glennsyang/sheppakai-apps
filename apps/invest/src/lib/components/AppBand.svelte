@@ -59,7 +59,7 @@
 		<nav aria-label="Sections" class="hidden h-full md:block">
 			<ul class="flex h-full items-stretch gap-6 text-[0.9375rem] font-medium">
 				{#each sidebarData.navMain as item (item.url)}
-					{@const active = activeUrl === item.url}
+					{const active = $derived(activeUrl === item.url)}
 					<li class="flex">
 						<a
 							href={item.url}
