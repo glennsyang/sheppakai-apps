@@ -99,7 +99,9 @@ curl -H "Authorization: Bearer sk_live_xxx" "https://budget.example.com/api/v1/c
 ### `GET /api/v1/dashboard`
 
 Requires `dashboard:read`. The same summary numbers the Dashboard page computes (totals, budget
-progress, spending trends, savings goals). Query parameters:
+progress, spending trends, savings goals). It carries no expense or budget records: list those with
+`GET /api/v1/expenses` (`transactions:read`) and `GET /api/v1/budgets` (`budgets:read`). Query
+parameters:
 
 - `mode` — `monthly` (default) or `yearly`
 - `month` / `year` — for `mode=monthly`
@@ -234,6 +236,9 @@ Requires `windowCleaningJobs:read`. Query parameters (all optional, applied in t
 - `month` / `year` — `year` is required when `month` is given
 - `year` — a whole year's jobs
 - (none) — every job
+
+Each job's `customer` holds only `id` and `name` (here and in the `POST` response). Contact details
+need `windowCleaningCustomers:read` (`GET /api/v1/window-cleaning/customers`).
 
 ```bash
 curl -H "Authorization: Bearer sk_live_xxx" \
