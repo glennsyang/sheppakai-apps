@@ -1,11 +1,11 @@
 # Content-Security-Policy Strategy
 
-Single source of truth for how CSP is configured across the three apps (`apps/synapse`,
-`apps/budget`, `apps/mealplanner`).
+Single source of truth for how CSP is configured across the four apps (`apps/budget`,
+`apps/invest`, `apps/mealplanner`, `apps/synapse`).
 
 ## Strategy — SvelteKit `csp` nonce mode
 
-All three apps configure CSP **only** through the `csp` option with `mode: 'nonce'` in each app's
+All four apps configure CSP **only** through the `csp` option with `mode: 'nonce'` in each app's
 `sveltekit({ ... })` call in `vite.config.ts`:
 
 ```js
@@ -48,8 +48,8 @@ serving assets to another origin.
 No `unsafe-eval`, no `unsafe-inline`. The SvelteKit nonce covers SvelteKit's own inline scripts; the
 app ships no other inline scripts.
 
-- **`layerchart` (2.x) / `d3-scale` / `d3-shape` do not use `Function()` or `eval()`.** `synapse`
-  and `budget` both render layerchart charts under `script-src 'self'` with no `unsafe-eval`.
+- **`layerchart` (2.x) / `d3-scale` / `d3-shape` do not use `Function()` or `eval()`.** `budget`,
+  `invest` and `synapse` render layerchart charts under `script-src 'self'` with no `unsafe-eval`.
   `mealplanner` has no charts at all (no `layerchart`/`d3-*` dependency) — its former
   `script-src 'unsafe-eval'` was stale copy-paste and was removed.
 - **The `sveltekit-superforms` → `arktype` (`@ark/util`) CSP probe is expected to be blocked.** On
@@ -66,41 +66,42 @@ available; `bits-ui` and chart colour vars set runtime-computed CSS custom prope
 - `style-src-elem`: `'self' 'unsafe-inline'`
 - `style-src-attr`: `'unsafe-inline'`
 
-`budget` splits these two directives out explicitly; `synapse`/`mealplanner` use a single
-`style-src 'self' 'unsafe-inline'` (plus `https://fonts.googleapis.com` — see below) — equivalent
-for our purposes.
+`budget`, `invest` and `synapse` split these two directives out explicitly; `mealplanner` uses a
+single `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` — equivalent for our purposes.
 
 ## Pre-paint theme scripts
 
 Each app runs a tiny inline `<script>` in `<head>` to set the theme/dark class before first paint.
-SvelteKit's nonce mode only nonces the inline `<script>`/`<style>` **it** generates, so all three
+SvelteKit's nonce mode only nonces the inline `<script>`/`<style>` **it** generates, so all four
 apps put this script in `src/app.html` with `nonce="%sveltekit.nonce%"` — the only supported way to
 nonce a hand-written script. `script-src` stays `'self'` + the per-request nonce.
 
-- **`budget` / `synapse`** — the snippet mirrors `mode-watcher`'s `setInitialMode` (key
-  `mode-watcher-mode`, so existing preferences carry over), and every `<ModeWatcher>` gets
-  `disableHeadScriptInjection` so it doesn't inject its own un-nonced `{@html}` copy. If a
-  `defaultTheme`/`data-theme` is ever used, pass it to `<ModeWatcher>` too.
-- **`mealplanner`** — the hand-written `localStorage`/`prefers-color-scheme` snippet, nonced the
-  same way.
+The snippet mirrors `mode-watcher`'s `setInitialMode`, and every `<ModeWatcher>` gets
+`disableHeadScriptInjection` so it doesn't inject its own un-nonced `{@html}` copy. If a
+`defaultTheme`/`data-theme` is ever used, pass it to `<ModeWatcher>` too. The snippet must read the
+same `localStorage` key as `<ModeWatcher>`:
+
+- **`budget` / `invest` / `synapse`** — the default key, `mode-watcher-mode`.
+- **`mealplanner`** — `color-scheme`, passed as `modeStorageKey`.
 
 Passing `nonce` to `<ModeWatcher>` doesn't work: components can't read the request nonce.
 
 ## Canonical directive set
 
-| directive                                                   | baseline (all three)                                                    | extra (per app)                                                     | why                                                                               |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `default-src`                                               | `'self'`                                                                | —                                                                   |                                                                                   |
-| `script-src`                                                | `'self'`                                                                | —                                                                   | nonce added automatically by `kit.csp`                                            |
-| `style-src-elem` / `style-src`                              | `'self' 'unsafe-inline'`                                                | `+ https://fonts.googleapis.com` (synapse, mealplanner)             | runtime `<style>` injection; synapse + mealplanner load a Google Fonts stylesheet |
-| `style-src-attr`                                            | `'unsafe-inline'`                                                       | —                                                                   | runtime-computed CSS custom properties                                            |
-| `img-src`                                                   | `'self' data: https:`                                                   | —                                                                   |                                                                                   |
-| `font-src`                                                  | `'self'`                                                                | `+ https://fonts.gstatic.com` (synapse, mealplanner)                | Google Fonts font files (synapse + mealplanner)                                   |
-| `connect-src`                                               | `'self'`, `https://*.ingest.us.sentry.io`, `https://*.ingest.sentry.io` | `https://nominatim.openstreetmap.org`, `https://api.open-meteo.com` | Sentry client transport; synapse geocoding + weather                              |
-| `frame-ancestors`                                           | `'none'`                                                                | —                                                                   |                                                                                   |
-| `object-src`                                                | `'none'`                                                                | —                                                                   |                                                                                   |
-| `base-uri`                                                  | `'self'`                                                                | —                                                                   |                                                                                   |
-| `manifest-src` / `worker-src` / `frame-src` / `form-action` | _(budget/mealplanner: not set — inherit `default-src`)_                 | `'self'` / `'self'` / `'none'` / `'self'`                           | synapse sets them explicitly; budget/mealplanner may adopt later — non-blocking   |
+| directive                                   | baseline (all four)                                                     | extra (per app)                                                                 | why                                                                               |
+| ------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `default-src`                               | `'self'`                                                                | —                                                                               |                                                                                   |
+| `script-src`                                | `'self'`                                                                | —                                                                               | nonce added automatically by `kit.csp`                                            |
+| `style-src-elem` / `style-src`              | `'self' 'unsafe-inline'`                                                | `+ https://fonts.googleapis.com` (synapse, mealplanner)                         | runtime `<style>` injection; synapse + mealplanner load a Google Fonts stylesheet |
+| `style-src-attr`                            | `'unsafe-inline'`                                                       | —                                                                               | runtime-computed CSS custom properties                                            |
+| `img-src`                                   | `'self' data:`                                                          | —                                                                               |                                                                                   |
+| `font-src`                                  | `'self'`                                                                | `+ https://fonts.gstatic.com` (synapse, mealplanner)                            | Google Fonts font files (synapse + mealplanner)                                   |
+| `connect-src`                               | `'self'`, `https://*.ingest.us.sentry.io`, `https://*.ingest.sentry.io` | `+ https://nominatim.openstreetmap.org`, `https://api.open-meteo.com` (synapse) | Sentry client transport; synapse geocoding + weather                              |
+| `frame-ancestors`                           | `'none'`                                                                | —                                                                               |                                                                                   |
+| `object-src`                                | `'none'`                                                                | —                                                                               |                                                                                   |
+| `base-uri`                                  | `'self'`                                                                | —                                                                               |                                                                                   |
+| `form-action`                               | `'self'`                                                                | —                                                                               | does not fall back to `default-src`, so it must be set                            |
+| `manifest-src` / `worker-src` / `frame-src` | _(not set — fall back to `default-src`)_                                | `'self'` / `'self'` / `'none'` (synapse)                                        | the other apps may adopt later — non-blocking                                     |
 
 ### Per-app `connect-src`
 
