@@ -211,10 +211,13 @@ seam when the effective providers or limits change.
 
 - `runAiAnalysis` (`src/lib/server/ai-analysis/index.ts`) runs one for a user's Watchlist entry with
   the `analyst` passed in (pages pass `currentAnalyst()`; tests a `createFakeAnalyst()`, whose
-  `requests` records what it was asked) and answers `ok | notFound | off | failed`, never throwing.
-  An `ai_analysis` row (migration 0019) already saved that `APP_TIME_ZONE` day is answered again
-  without asking the analyst, and a call while one is running shares that run, so two presses pay
-  once. A failure saves nothing and is `logger.error` (Sentry).
+  `requests` records what it was asked) and answers `ok | notFound | off | limitReached | failed`,
+  never throwing. An `ai_analysis` row (migration 0019) already saved that `APP_TIME_ZONE` day is
+  answered again without asking the analyst unless `runAgain`, and a call while one is running
+  shares that run, so two presses pay once. At most `DAILY_AI_ANALYSIS_LIMIT` (5, fixed in code) a
+  user a day, counted from saved rows plus runs in progress. Failed runs don't count, nor do those
+  of an entry removed since (its rows go with it). A failure saves nothing and is `logger.error`
+  (Sentry).
 - The analyst is sent stored data only (`analystRequest`, `request.ts`): prices in today's share
   terms (not the latest close's, as the Watchlist tab shows them), price stats (`price-stats.ts`),
   the note, every Holding in CAD, this Security's own with average cost, and total Cash. The row
@@ -228,7 +231,8 @@ seam when the effective providers or limits change.
   `aiAnalysisProvider()` in `app-settings.ts`, which answers `off` and logs an error for `claude`
   with no `ANTHROPIC_API_KEY`. Off hides Analyze.
 - Dashboard: the Watchlist row's Analyze form posts `?/analyze`, whose answer carries `analysis`
-  beside `{ form }` for `ai-analysis-dialog.svelte`.
+  beside `{ form }` for `ai-analysis-dialog.svelte`, which shows the close and Target price used and
+  a Run again button.
 
 ---
 

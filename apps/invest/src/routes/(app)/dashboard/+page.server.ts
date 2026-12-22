@@ -1,8 +1,13 @@
 import { message, superValidate, type SuperValidated } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
-import { ANALYZE_FAILED } from '#lib/ai-analysis.js';
-import { createWatchSchema, updateWatchSchema, watchIdSchema } from '#lib/formSchemas/index.js';
+import { ANALYZE_FAILED, DAILY_AI_ANALYSIS_LIMIT } from '#lib/ai-analysis.js';
+import {
+	analyzeSchema,
+	createWatchSchema,
+	updateWatchSchema,
+	watchIdSchema
+} from '#lib/formSchemas/index.js';
 import { handleAlertingWrite } from '#lib/server/actions/alerting-write.js';
 import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
@@ -131,6 +136,10 @@ function handleWatchWrite<T extends Record<string, unknown>>(
 const ANALYZE_REFUSED = {
 	notFound: { status: 404, text: 'That watchlist entry no longer exists. Refresh the page.' },
 	off: { status: 409, text: 'AI analysis is turned off.' },
+	limitReached: {
+		status: 429,
+		text: `You've reached today's limit of ${DAILY_AI_ANALYSIS_LIMIT} AI analyses. Try again tomorrow.`
+	},
 	failed: { status: 500, text: ANALYZE_FAILED }
 } as const;
 
@@ -170,17 +179,18 @@ export const actions: Actions = {
 		);
 	}),
 	/**
-	 * Runs an AI analysis of a Watchlist entry. Deliberately answers more than `{ form }`
+	 * Runs an AI analysis of a Watchlist entry, or shows today's again. Deliberately answers more than `{ form }`
 	 * (ERROR_HANDLING_POLICY's contract): the AI analysis, which the dialog shows without
 	 * reloading the page.
 	 */
 	analyze: requireAuth(async ({ request }, user) => {
-		const form = await superValidate(request, zod4(watchIdSchema));
+		const form = await superValidate(request, zod4(analyzeSchema));
 		if (!form.valid) return invalidForm(form);
 
 		const run = await runAiAnalysis(user.id, form.data.id, {
 			analyst: currentAnalyst(),
-			today: todayInAppTimeZone()
+			today: todayInAppTimeZone(),
+			runAgain: form.data.runAgain
 		});
 		if (run.status === 'ok') {
 			return {

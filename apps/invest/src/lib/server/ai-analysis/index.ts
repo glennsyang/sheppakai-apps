@@ -2,7 +2,11 @@
 
 import { ANTHROPIC_API_KEY } from '$app/env/private';
 
-import type { AiAnalysis, AiAnalysisProvider } from '#lib/ai-analysis.js';
+import {
+	type AiAnalysis,
+	type AiAnalysisProvider,
+	DAILY_AI_ANALYSIS_LIMIT
+} from '#lib/ai-analysis.js';
 
 import { aiAnalysisProvider } from '../app-settings';
 import { aiAnalysisQueries } from '../db/queries';
@@ -19,6 +23,7 @@ type AiAnalysisRun =
 	/** No such Watchlist entry, or another user's. */
 	| { status: 'notFound' }
 	| { status: 'off' }
+	| { status: 'limitReached' }
 	/** Already logged; nothing was saved. */
 	| { status: 'failed' };
 
@@ -34,31 +39,48 @@ export function currentAnalyst(): Analyst | null {
 }
 
 /** Runs still waiting for the analyst, by Watchlist entry and day. */
-const inProgress = new Map<string, Promise<AiAnalysisRun>>();
+const inProgress = new Map<string, { userId: string; day: string; run: Promise<AiAnalysisRun> }>();
+
+/** Runs in progress count too, or several at once could pass the limit; a failed one stops counting. */
+function limitReached(userId: string, day: string): boolean {
+	const running = [...inProgress.values()].filter((r) => r.userId === userId && r.day === day);
+	return aiAnalysisQueries.countOnDay(userId, day) + running.length >= DAILY_AI_ANALYSIS_LIMIT;
+}
 
 /**
  * The AI analysis of one of the user's Watchlist entries for `today`: the one already saved that
- * day, else a new one from the analyst (`null`: the feature is off). A second call while one is
- * running shares it, so pressing Analyze twice pays once. Never throws.
+ * day (unless `runAgain`), else a new one from the analyst (`null`: the feature is off), up to the
+ * daily limit. A second call while one is running shares it, so pressing Analyze twice pays once.
+ * Never throws.
  */
 export async function runAiAnalysis(
 	userId: string,
 	entryId: string,
-	{ analyst, today }: { analyst: Analyst | null; today: string }
+	{
+		analyst,
+		today,
+		runAgain = false
+	}: { analyst: Analyst | null; today: string; runAgain?: boolean }
 ): Promise<AiAnalysisRun> {
 	if (!analyst) return { status: 'off' };
 	try {
 		const entry = watchlistForUser(userId, today).find((row) => row.id === entryId);
 		if (!entry) return { status: 'notFound' };
 
-		const saved = aiAnalysisQueries.latestOnDay(entryId, today);
-		if (saved) return { status: 'ok', analysis: saved };
-
+		// Before the saved one, which a Run again in progress is about to replace.
 		const key = `${entryId} ${today}`;
 		const running = inProgress.get(key);
-		if (running) return await running;
+		// Awaits only when there is one: pausing here otherwise would let two presses both start a run.
+		const shared = running && (await running.run);
+		if (shared?.status === 'ok') return shared;
+
+		const saved = runAgain ? undefined : aiAnalysisQueries.latestOnDay(entryId, today);
+		if (saved) return { status: 'ok', analysis: saved };
+		if (shared) return shared;
+		if (limitReached(userId, today)) return { status: 'limitReached' };
+
 		const run = askAnalyst(userId, entry, { analyst, today });
-		inProgress.set(key, run);
+		inProgress.set(key, { userId, day: today, run });
 		try {
 			return await run;
 		} finally {

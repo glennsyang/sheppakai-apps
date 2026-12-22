@@ -668,8 +668,11 @@ describe('watchlist actions', () => {
 });
 
 describe('analyzing a watchlist entry', () => {
-	const analyze = (id: string) =>
-		runAction(actions.analyze, actionEvent('/dashboard', 'analyze', { id }, { user: TEST_USER }));
+	const analyze = (id: string, runAgain?: 'true') =>
+		runAction(
+			actions.analyze,
+			actionEvent('/dashboard', 'analyze', { id, runAgain }, { user: TEST_USER })
+		);
 
 	beforeEach(() => {
 		state.aiAnalysisProvider = 'fake';
@@ -684,6 +687,21 @@ describe('analyzing a watchlist entry', () => {
 		expect(await analyze('watch')).toMatchObject({
 			form: { message: { type: 'success' } },
 			analysis: { day: '2026-12-02', stance: 'wait_for_target' }
+		});
+	});
+
+	it('runs again up to the daily limit, then says it is reached', async () => {
+		const first = await analyze('watch');
+		expect(await analyze('watch')).toEqual(first);
+		for (let i = 0; i < 4; i++) {
+			expect(await analyze('watch', 'true')).toMatchObject({ analysis: { day: '2026-12-02' } });
+		}
+
+		expect(await analyze('watch', 'true')).toMatchObject({
+			status: 429,
+			data: {
+				form: { message: { type: 'error', text: expect.stringContaining('limit of 5') } }
+			}
 		});
 	});
 
