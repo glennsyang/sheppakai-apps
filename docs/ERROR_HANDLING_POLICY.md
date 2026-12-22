@@ -214,6 +214,10 @@ soft-deletes and so cannot use `deleteAction`.
   `getDb()`) in one try/catch that rethrows `isHttpError` / `isRedirect`, logs the cause, and
   throws `error(500)`. `tasks/[id]/edit` redirects to `/tasks` for a missing task instead of a 404.
   `apps/synapse/src/routes/(app)/detail-load-errors.test.ts` pins this down.
+- **invest actions that answer data for a dialog**: `searchSecurities` / `pickSecurity`
+  (`apps/invest/src/lib/server/actions/security-picker.ts`) and the dashboard's `analyze` answer the
+  usual `{ form }` message plus the results, Security or AI analysis the open dialog shows without
+  reloading the page.
 - **synapse Daily Agenda actions**: `failAgendaValidation` / `failAgendaMutation` in
   `apps/synapse/src/routes/(app)/tasks/+page.server.ts` answer with a structured `agendaAction`
   payload (scope, entity id, field errors, values) that `DailyAgendaView` reads to drive its inline

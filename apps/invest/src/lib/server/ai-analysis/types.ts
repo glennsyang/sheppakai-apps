@@ -1,4 +1,5 @@
 import type { AiAnalysisResult } from '#lib/ai-analysis.js';
+import type { Market } from '#lib/securities.js';
 
 /**
  * What an analyst is asked, from stored data only. The prices are decimal strings in the share
@@ -6,7 +7,7 @@ import type { AiAnalysisResult } from '#lib/ai-analysis.js';
  */
 export type AnalystRequest = {
 	ticker: string;
-	market: string;
+	market: Market;
 	name: string;
 	currency: string;
 	close: string | null;

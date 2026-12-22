@@ -4,7 +4,6 @@ import { getDb } from '../index';
 import { aiAnalysis } from '../schema';
 
 export const aiAnalysisQueries = {
-	/** Saves an AI analysis and answers the row. */
 	insert: (values: typeof aiAnalysis.$inferInsert) =>
 		getDb().insert(aiAnalysis).values(values).returning().get(),
 

@@ -1,6 +1,6 @@
 // Runs the glossary **AI analysis** for a Watchlist entry: the only way a page reaches an analyst.
 
-import type { AiAnalysis } from '#lib/ai-analysis.js';
+import type { AiAnalysis, AiAnalysisProvider } from '#lib/ai-analysis.js';
 
 import { aiAnalysisProvider } from '../app-settings';
 import { aiAnalysisQueries } from '../db/queries';
@@ -20,9 +20,14 @@ type AiAnalysisRun =
 	/** Already logged; nothing was saved. */
 	| { status: 'failed' };
 
+const ANALYSTS: Record<AiAnalysisProvider, () => Analyst | null> = {
+	off: () => null,
+	fake: createFakeAnalyst
+};
+
 /** The analyst the AI analysis provider picks, or `null` while it is off. */
 export function currentAnalyst(): Analyst | null {
-	return aiAnalysisProvider() === 'off' ? null : createFakeAnalyst();
+	return ANALYSTS[aiAnalysisProvider()]();
 }
 
 /**

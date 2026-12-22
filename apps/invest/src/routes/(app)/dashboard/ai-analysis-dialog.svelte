@@ -41,7 +41,9 @@
 			{#if analysis}
 				<div class="space-y-4">
 					<p>
-						<span class="text-lg font-bold">{STANCE_LABELS[analysis.stance]}</span>
+						<span class="text-lg leading-tight font-bold [font-stretch:80%]">
+							{STANCE_LABELS[analysis.stance]}
+						</span>
 						<span class="text-muted-foreground ml-1">{analysis.confidence} confidence</span>
 					</p>
 					<p>{analysis.summary}</p>
