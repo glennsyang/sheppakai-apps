@@ -52,6 +52,17 @@ Don't port one app's convention into another.
 
 ## Svelte / SvelteKit patterns
 
+### Official Svelte tools
+
+The `svelte` plugin (`sveltejs/ai-tools`, enabled in `.claude/settings.json`) provides the Svelte MCP server, the `svelte-core-bestpractices` and `svelte-code-writer` skills, and the `svelte-file-editor` agent.
+
+- For Svelte or SvelteKit questions, call `list-sections` first, then `get-documentation` for every relevant section. Don't answer from memory.
+- After writing or editing Svelte code, run `svelte-autofixer` with the installed Svelte version, and repeat until it returns no issues or suggestions.
+- Use the `svelte-file-editor` agent for larger `.svelte` work, to keep docs and autofixer output out of the main context.
+- Where the plugin's advice conflicts with this file, this file wins.
+
+### Conventions
+
 - Svelte 5 runes only: `$state`, `$derived`, `$effect`, `$props`, `$bindable`. No `$:` reactive statements.
 - Forms submit through SvelteKit form actions with `use:enhance` (which revalidates for you), e.g. `<form method="POST" action="?/updateName" use:enhance>`. Never listen for `submit` on `window` or call `invalidateAll()` from a DOM listener.
 - **Any form with a field the user types into or picks from goes through sveltekit-superforms**: `superForm` on the client (initialised once; use `defaults(zod4Client(schema))` when the load has no form) and `superValidate` in the action. Plain `use:enhance` with `actionMessage()` is only for button-only forms (hidden inputs plus a submit: delete, confirm, toggle, sign-out).
@@ -71,9 +82,9 @@ When asked for a review, lead with findings (bugs, regressions, risks, missing t
 
 ## Shared toolkit
 
-Shared skills, agents and commands for all three apps live in the repo-root `.claude/` folder (no plugin install needed) — it is the single source; there are no copies under `.github/`.
+Shared skills, agents and commands for all three apps live in the repo-root `.claude/` folder — it is the single source; there are no copies under `.github/`. Svelte skills are the exception: they come from the `svelte` plugin (see "Official Svelte tools").
 
-- **Skills:** `svelte-code-writer`, `svelte5-best-practices`, `better-auth-best-practices`, `shadcn-svelte-components`, `tailwind-patterns`, `brevo-email-log` (checks Brevo's transactional email event log to verify whether a specific email actually sent/delivered/bounced — all three apps send through the same Brevo account) and `restore-db-backup`.
+- **Skills:** `better-auth-best-practices`, `shadcn-svelte-components`, `tailwind-patterns`, `brevo-email-log` (checks Brevo's transactional email event log to verify whether a specific email actually sent/delivered/bounced — all three apps send through the same Brevo account) and `restore-db-backup`.
 - **Agents:** `code-structure-reviewer` and `security-reviewer` (in `.claude/agents/`) are available on demand — invoke them when you want a structural or security pass on a change, not automatically on every PR. They aren't wired into any automated hook.
 
 ---

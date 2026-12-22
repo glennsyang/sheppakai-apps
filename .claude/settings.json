@@ -5,5 +5,16 @@
 			"WebFetch(domain:github.com)",
 			"Bash(gh api *)"
 		]
+	},
+	"extraKnownMarketplaces": {
+		"svelte": {
+			"source": {
+				"source": "github",
+				"repo": "sveltejs/ai-tools"
+			}
+		}
+	},
+	"enabledPlugins": {
+		"svelte@svelte": true
 	}
 }
