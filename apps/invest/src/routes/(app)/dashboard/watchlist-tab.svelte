@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance, type SubmitFunction } from '$app/forms';
+	import { applyAction, enhance, type SubmitFunction } from '$app/forms';
 	import BellIcon from '@lucide/svelte/icons/bell';
 	import EyeIcon from '@lucide/svelte/icons/eye';
 	import PlusIcon from '@lucide/svelte/icons/plus';
@@ -66,7 +66,13 @@
 		// The `$state` proxy, so writing the answer to it updates the dialog.
 		const run = analyzing;
 		analyzeOpen = true;
-		return ({ result }) => {
+		return async ({ result }) => {
+			// The session expired: go to sign-in, which a retry in the dialog never would.
+			if (result.type === 'redirect') {
+				analyzeOpen = false;
+				await applyAction(result);
+				return;
+			}
 			const data = result.type === 'success' ? result.data : undefined;
 			const analysis = (data as { analysis?: AiAnalysis } | undefined)?.analysis;
 			if (analysis) run.analysis = analysis;
