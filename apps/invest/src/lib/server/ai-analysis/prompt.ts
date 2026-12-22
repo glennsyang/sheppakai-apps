@@ -1,6 +1,10 @@
 import type { AnalystRequest } from './types';
 
-// Raise PROMPT_VERSION (`request.ts`) when anything here changes.
+/**
+ * Saved with each AI analysis. Raise it whenever the prompts here or what the analyst is sent
+ * (`request.ts`) changes.
+ */
+export const PROMPT_VERSION = 2;
 
 export const SYSTEM_PROMPT = `You are an investment analyst. One investor asks whether to buy one security on their watchlist now. They buy and hold for the long term, in Canada, and report in CAD. Give a clear, balanced view they can check for themselves. This is analysis, not personal advice.
 
@@ -34,7 +38,7 @@ Answer
 /** The note is the user's own text; keep it inside its tags. */
 const insideTags = (note: string) => note.replace(/[<>]/g, ' ');
 
-export function userPrompt({ note, promptVersion: _, ...data }: AnalystRequest): string {
+export function userPrompt({ note, ...data }: AnalystRequest): string {
 	const ask = `Should I buy ${data.ticker} (${data.name}, ${data.market}) now?
 
 Stored data:

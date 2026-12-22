@@ -10,6 +10,7 @@ import { logger } from '../logger';
 import { watchlistForUser, type WatchlistRow } from '../watchlist';
 import { createClaudeAnalyst } from './claude';
 import { createFakeAnalyst } from './fake';
+import { PROMPT_VERSION } from './prompt';
 import { analystRequest } from './request';
 import type { Analyst } from './types';
 
@@ -83,7 +84,7 @@ async function askAnalyst(
 			closeDate: request.closeDate,
 			targetPrice: request.targetPrice,
 			baselineClose: request.baselineClose,
-			promptVersion: request.promptVersion,
+			promptVersion: PROMPT_VERSION,
 			userId,
 			watchlistEntryId: entry.id,
 			day: today,

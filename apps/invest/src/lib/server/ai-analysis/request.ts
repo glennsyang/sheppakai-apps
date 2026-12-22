@@ -6,14 +6,12 @@ import { closeInTermsOf } from '../holdings/derive';
 import { cashTotalForUser, valuationForUser } from '../holdings/index';
 import { closesForSecurity } from '../security-page';
 import type { WatchlistRow } from '../watchlist';
-import { changeFrom, priceStats } from './price-stats';
+import { changeFrom, FRACTION_DP, priceStats } from './price-stats';
 import type { AnalystRequest } from './types';
-
-/** Saved with each AI analysis. Raise it whenever what the analyst is sent or told changes. */
-const PROMPT_VERSION = 2;
 
 const CAD_DP = 2;
 const cents = (value: string) => dec(value).round(CAD_DP).toString();
+const centsOrNull = (value: string | null) => (value === null ? null : cents(value));
 
 /** What the analyst is asked about one of the user's Watchlist entries, as of `today`. */
 export async function analystRequest(
@@ -58,11 +56,11 @@ export async function analystRequest(
 		holdings: rows.map((r) => ({
 			ticker: r.ticker,
 			market: r.market,
-			valueCad: r.valueCad === null ? null : cents(r.valueCad),
+			valueCad: centsOrNull(r.valueCad),
 			portfolioShare:
 				r.valueCad === null || !portfolioCad?.gt(0)
 					? null
-					: dec(r.valueCad).div(portfolioCad).round(4).toString()
+					: dec(r.valueCad).div(portfolioCad).round(FRACTION_DP).toString()
 		})),
 		ownHoldings: rows
 			.filter((r) => r.securityId === entry.securityId)
@@ -70,12 +68,11 @@ export async function analystRequest(
 				quantity: r.quantity,
 				averageCost:
 					r.averageCostNative === null ? null : dec(r.averageCostNative).round(PRICE_DP).toString(),
-				valueCad: r.valueCad === null ? null : cents(r.valueCad)
+				valueCad: centsOrNull(r.valueCad)
 			})),
 		cash: cash && {
 			totalCad: cents(cash.totalCad),
 			accountsNotCounted: cash.awaitingUsdCad + cash.uncountable
-		},
-		promptVersion: PROMPT_VERSION
+		}
 	};
 }

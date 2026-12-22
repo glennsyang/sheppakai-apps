@@ -49,8 +49,9 @@ that is fixed, on Admin → Settings or by restoring the secret.
 `AI_ANALYSIS_PROVIDER` is `fake` (a canned AI analysis, no network), `claude` or `off`, which hides
 Analyze on the Watchlist tab and refuses to run one. `claude` is a paid Claude call with web search
 that takes 30–90 seconds; it sends Anthropic the Watchlist entry with its note, every Holding's CAD
-value and total Cash. With `claude` and no `ANTHROPIC_API_KEY`, the feature acts as `off` and logs
-an error (Sentry). Prod sets `off` in `fly.toml`, so canned answers never show there.
+value, the quantity and average cost of this Security's own, and total Cash. With `claude` and no
+`ANTHROPIC_API_KEY`, the feature acts as `off` and logs an error (Sentry). Prod sets `off` in
+`fly.toml`, so canned answers never show there.
 
 Each SvelteKit env validator sees only its own value, so the provider rules (at least one enabled;
 each enabled real provider needs its API key; `alphavantage` is never first), checked against the

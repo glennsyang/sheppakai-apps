@@ -217,9 +217,10 @@ seam when the effective providers or limits change.
   once. A failure saves nothing and is `logger.error` (Sentry).
 - The analyst is sent stored data only (`analystRequest`, `request.ts`): prices in today's share
   terms (not the latest close's, as the Watchlist tab shows them), price stats (`price-stats.ts`),
-  the note, every Holding in CAD and total Cash. The row keeps the close, target and baseline sent,
-  plus the model and prompt version. Raise `PROMPT_VERSION` when what is sent or asked changes. Rows
-  go with their Watchlist entry (`ON DELETE cascade`).
+  the note, every Holding in CAD, this Security's own with average cost, and total Cash. The row
+  keeps the close, target and baseline sent, plus the model and prompt version. Raise
+  `PROMPT_VERSION` when what is sent or asked changes. Rows go with their Watchlist entry
+  (`ON DELETE cascade`).
 - `claude.ts` asks Claude through `@sheppakai/shared/ai-research` (web search, 120 s timeout) with
   the prompts in `prompt.ts`. An answer that fails its Zod schema, a source link that isn't http(s)
   included, is a failure; a source its searches never returned is dropped.

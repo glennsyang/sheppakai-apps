@@ -19,7 +19,6 @@ export type AnalystRequest = {
 	close: string | null;
 	closeDate: string | null;
 	targetPrice: string | null;
-	/** The day the Target price was set. */
 	targetPriceDate: string | null;
 	baselineClose: string | null;
 	baselineDate: string | null;
@@ -28,7 +27,6 @@ export type AnalystRequest = {
 	/** From the close to the Target price: negative when the target is below it. */
 	targetDistance: string | null;
 	priceStats: PriceStats | null;
-	/** The user's own text. */
 	note: string | null;
 	/** One per Security and Account; `portfolioShare` is of the Portfolio's value, Cash left out. */
 	holdings: {
@@ -41,7 +39,6 @@ export type AnalystRequest = {
 	ownHoldings: { quantity: string; averageCost: string | null; valueCad: string | null }[];
 	/** `null` when no Account has a cash start. */
 	cash: { totalCad: string; accountsNotCounted: number } | null;
-	promptVersion: number;
 };
 
 /** Whoever answers an AI analysis. `analyze` rejects when it can't. */

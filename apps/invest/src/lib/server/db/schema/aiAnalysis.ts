@@ -6,9 +6,10 @@ import user from './user';
 import watchlistEntry from './watchlistEntry';
 
 // One row per successful **AI analysis** of a Watchlist entry; a failed run saves nothing. `day` is
-// the `APP_TIME_ZONE` day it was asked for. The last columns are what the analyst was sent, so an
+// the `APP_TIME_ZONE` day it was asked for. The last columns are the prices the analyst was sent, so an
 // old AI analysis still makes sense after prices move or the target is edited: `close`,
-// `target_price` and `baseline_close` are in the share terms of `day`, not as stored.
+// `target_price` and `baseline_close` are in the share terms of `day` (of
+// `close_date` for `prompt_version` 1), not as stored.
 const aiAnalysis = sqliteTable(
 	'ai_analysis',
 	{

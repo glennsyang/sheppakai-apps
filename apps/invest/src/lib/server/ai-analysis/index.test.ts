@@ -154,8 +154,7 @@ describe('runAiAnalysis', () => {
 			close: '78',
 			closeDate: '2026-12-07',
 			targetPrice: '60',
-			baselineClose: '75',
-			promptVersion: 2
+			baselineClose: '75'
 		};
 		expect(analyst.requests).toMatchObject([
 			{
@@ -171,7 +170,7 @@ describe('runAiAnalysis', () => {
 				targetDistance: '-0.2308' // 78 → 60
 			}
 		]);
-		expect(savedRows()).toMatchObject([{ ...inputs, model: 'fake' }]);
+		expect(savedRows()).toMatchObject([{ ...inputs, model: 'fake', promptVersion: 2 }]);
 	});
 
 	it('sends the price stats, split-adjusted, over the stored closes', async () => {
@@ -209,6 +208,20 @@ describe('runAiAnalysis', () => {
 			average200Day: '102.6', // (150 × 100 + 49 × 110 + 130) ÷ 200
 			change3Month: { change: '0.1', since: '2026-09-04' }, // 100 → 110
 			change1Year: { change: '0.25', since: '2025-12-04' } // 88 → 110
+		});
+	});
+
+	it('measures the 1-year change from a history that starts within a week of a year ago', async () => {
+		const id = watchShop();
+		// A Backfill offers one year, and a year ago can be a weekend or holiday.
+		priceQueries.upsertCloses('shop', [{ date: '2025-12-08', close: '120' }]);
+		const analyst = createFakeAnalyst();
+
+		await runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY });
+
+		expect(analyst.requests[0]?.priceStats?.change1Year).toEqual({
+			change: '0.25', // 120 → 150
+			since: '2025-12-08'
 		});
 	});
 

@@ -14,12 +14,17 @@ export type PriceStats = {
 	/** `null` with fewer closes stored than the average takes in. */
 	average50Day: string | null;
 	average200Day: string | null;
-	/** `null` when the stored closes start later. */
+	/** `null` when the stored closes start over a week later. */
 	change3Month: ChangeSince | null;
 	change1Year: ChangeSince | null;
 };
 
-const FRACTION_DP = 4;
+export const FRACTION_DP = 4;
+
+/** A one-year Backfill can start a few days late, as a year ago may be a weekend or holiday. */
+const LATE_START_DAYS = 7;
+
+const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 
 /** `amount ÷ base − 1`, or `null` when there is no base. */
 export function changeFrom(base: Decimal, amount: Decimal): string | null {
@@ -50,7 +55,9 @@ export function priceStats(closes: AdjustedClose[], today: string): PriceStats |
 						.div(days)
 				);
 	const changeSince = (start: string): ChangeSince | null => {
-		const base = closes.findLast((c) => c.date <= start);
+		const base =
+			closes.findLast((c) => c.date <= start) ??
+			(daysBetween(start, first.date) <= LATE_START_DAYS ? first : undefined);
 		const change = base ? changeFrom(base.adjusted, latest.adjusted) : null;
 		return base && change !== null ? { change, since: base.date } : null;
 	};
