@@ -28,7 +28,7 @@
 		suggested: null
 	} as const;
 
-	let selectedCategoryId = $state<string | null>(null);
+	let pickedCategoryId = $state<string | null>(null);
 	let editAmount = $state<string>('');
 	let editingCustomAmount = $state<boolean>(false);
 	let categoryPresetSelections = $state<
@@ -49,6 +49,7 @@
 	const reloading = usePendingReload();
 
 	let sortedCategories = $derived([...categories()].sort((a, b) => a.name.localeCompare(b.name)));
+	let selectedCategoryId = $derived(pickedCategoryId ?? sortedCategories[0]?.id ?? null);
 
 	function getBudgetForCategory(categoryId: string): Budget | undefined {
 		return data.budget.find((b) => b.category?.id === categoryId);
@@ -67,10 +68,6 @@
 
 	let selectedBudget = $derived(
 		selectedCategoryId ? getBudgetForCategory(selectedCategoryId) : null
-	);
-
-	let selectedPresetAmount = $derived(
-		selectedCategoryId ? categoryPresetSelections[selectedCategoryId] || null : null
 	);
 
 	let chartData = $derived.by(() => {
@@ -106,13 +103,7 @@
 	let categoryParam = $derived(page.url.searchParams.get('category'));
 	$effect(() => {
 		const id = categoryParam;
-		if (id && untrack(() => categories().some((c) => c.id === id))) selectedCategoryId = id;
-	});
-
-	$effect(() => {
-		if (!selectedCategoryId && sortedCategories.length > 0) {
-			selectedCategoryId = sortedCategories[0].id;
-		}
+		if (id && untrack(() => categories().some((c) => c.id === id))) pickedCategoryId = id;
 	});
 
 	// Preset amounts for the selected category, computed on the server (Category History)
@@ -120,19 +111,12 @@
 		(selectedCategoryId ? data.presets[selectedCategoryId] : undefined) ?? NO_PRESETS
 	);
 
-	// Auto-select preset from the server's suggestion for this month's budget
-	$effect(() => {
-		if (selectedCategoryId && selectedBudget) {
-			if (!categoryPresetSelections[selectedCategoryId] && presetAmounts.suggested) {
-				categoryPresetSelections[selectedCategoryId] = presetAmounts.suggested;
-			}
-		} else if (selectedCategoryId && !selectedBudget) {
-			// No budget exists - do not auto-select anything
-			if (categoryPresetSelections[selectedCategoryId]) {
-				categoryPresetSelections[selectedCategoryId] = null;
-			}
-		}
-	});
+	// The user's pick, else the server's suggestion. Nothing is highlighted until a budget exists.
+	let selectedPresetAmount = $derived(
+		selectedCategoryId && selectedBudget
+			? (categoryPresetSelections[selectedCategoryId] ?? presetAmounts.suggested)
+			: null
+	);
 
 	function cancelEditing() {
 		editAmount = '';
@@ -230,7 +214,7 @@
 										: 'hover:bg-muted/60'
 								]}
 								aria-current={selectedCategoryId === category.id ? 'true' : undefined}
-								onclick={() => (selectedCategoryId = category.id)}
+								onclick={() => (pickedCategoryId = category.id)}
 							>
 								<span
 									class="size-2 shrink-0 rounded-full"
@@ -256,7 +240,7 @@
 					<Select.Root
 						type="single"
 						value={selectedCategoryId ?? undefined}
-						onValueChange={(v) => v && (selectedCategoryId = v)}
+						onValueChange={(v) => v && (pickedCategoryId = v)}
 					>
 						<Select.Trigger class="h-11 w-full" aria-label="Category">
 							{#if selectedCategory}

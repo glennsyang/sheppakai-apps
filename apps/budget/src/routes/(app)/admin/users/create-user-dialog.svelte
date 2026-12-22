@@ -37,12 +37,11 @@
 		}
 	});
 
-	$effect(() => {
-		if (!open) {
-			allowlistCommand = null;
-			reset();
-		}
-	});
+	function openDialog() {
+		allowlistCommand = null;
+		reset();
+		open = true;
+	}
 
 	async function copyCommand() {
 		if (!allowlistCommand) return;
@@ -51,7 +50,7 @@
 	}
 </script>
 
-<Button onclick={() => (open = true)}>
+<Button onclick={openDialog}>
 	<UserPlusIcon class="size-4" />
 	Add user
 </Button>

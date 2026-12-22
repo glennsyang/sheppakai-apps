@@ -51,9 +51,6 @@
 	let showToggleReminderDialog = $state(false);
 
 	// ─── Edit state ───────────────────────────────────────────────────────────────
-	let showEditWorkoutDialog = $state(false);
-	let showEditWeightDialog = $state(false);
-	let showEditMealDialog = $state(false);
 
 	let weightToEdit = $state<{
 		id: string;
@@ -85,25 +82,6 @@
 		description: string;
 		caloriesEstimate: number | null;
 	} | null>(null);
-
-	// ─── Edit effects ───────────────────────────────────────────────────────────────
-	$effect(() => {
-		if (workoutToEdit) {
-			showEditWorkoutDialog = true;
-		}
-	});
-
-	$effect(() => {
-		if (weightToEdit) {
-			showEditWeightDialog = true;
-		}
-	});
-
-	$effect(() => {
-		if (mealToEdit) {
-			showEditMealDialog = true;
-		}
-	});
 
 	// ─── History sheet ─────────────────────────────────────────────────────────────
 	let historySheetOpen = $state(false);
@@ -357,34 +335,25 @@
 		<LogWorkoutDialog
 			formData={data.workoutForm}
 			editEntry={workoutToEdit}
-			bind:open={showEditWorkoutDialog}
+			open={workoutToEdit !== null}
 			instanceId="edit-main"
-			onClose={() => {
-				showEditWorkoutDialog = false;
-				workoutToEdit = null;
-			}}
+			onClose={() => (workoutToEdit = null)}
 		/>
 
 		<LogWeightDialog
-			bind:open={showEditWeightDialog}
+			open={weightToEdit !== null}
 			formData={data.weightForm}
 			editEntry={weightToEdit}
 			instanceId="edit-main"
-			onClose={() => {
-				showEditWeightDialog = false;
-				weightToEdit = null;
-			}}
+			onClose={() => (weightToEdit = null)}
 		/>
 
 		<LogMealDialog
 			formData={data.mealForm}
 			editEntry={mealToEdit}
-			bind:open={showEditMealDialog}
+			open={mealToEdit !== null}
 			instanceId="edit-main"
-			onClose={() => {
-				showEditMealDialog = false;
-				mealToEdit = null;
-			}}
+			onClose={() => (mealToEdit = null)}
 		/>
 
 		<!-- ─── Confirm dialogs ────────────────────────────────────────────────── -->

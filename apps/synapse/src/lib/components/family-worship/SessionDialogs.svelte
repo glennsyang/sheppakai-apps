@@ -20,37 +20,26 @@
 	}
 
 	let { formData, topics, today, editing = $bindable(), deleting = $bindable() }: Props = $props();
-
-	let showEdit = $state(false);
-	let showDelete = $state(false);
-
-	$effect(() => {
-		if (editing) showEdit = true;
-	});
-	$effect(() => {
-		if (deleting) showDelete = true;
-	});
-	$effect(() => {
-		if (!showDelete) deleting = null;
-	});
 </script>
 
 <LogSessionDialog
-	bind:open={showEdit}
+	open={!!editing}
 	{formData}
 	editEntry={editing}
 	{topics}
 	{today}
 	instanceId="edit-history"
 	actionPath="/family-worship"
-	onClose={() => {
-		showEdit = false;
-		editing = null;
-	}}
+	onClose={() => (editing = null)}
 />
 
 <ConfirmDialog
-	bind:open={showDelete}
+	bind:open={
+		() => !!deleting,
+		(isOpen) => {
+			if (!isOpen) deleting = null;
+		}
+	}
 	title="Delete Session"
 	message={deleting
 		? `Delete the session on ${formatDateMedium(deleting.date)}? The week's plan is kept.`

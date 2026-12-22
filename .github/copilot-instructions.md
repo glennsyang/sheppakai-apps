@@ -19,6 +19,13 @@ There is one source of agent guidance, and it is not under `.github/`:
 - `apps/<app>/CLAUDE.md`: app-specific stack, conventions and patterns.
 - `.claude/skills/` and `.claude/agents/`: shared skills and reviewer agents.
 
+## Svelte
+
+- Use the Svelte MCP server (configured in `.vscode/mcp.json`): `list-sections`, then
+  `get-documentation` for Svelte or SvelteKit questions, and `svelte-autofixer` after every edit to a
+  `.svelte` or `.svelte.ts` file. Without MCP, run `npx -y @sveltejs/mcp --help` for the same tools.
+- The root `CLAUDE.md` lists the autofixer suggestions to ignore and when `$effect` is acceptable.
+
 ## Conventions
 
 - Use `pnpm`, never `npm`. Shared dependency versions come from the `catalog:` in

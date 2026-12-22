@@ -36,11 +36,8 @@
 	// Set by a receipt scan so the modal opens prefilled; cleared for a blank "Add".
 	let scanInitialData = $state<Partial<z.infer<typeof expenseSchema>>>();
 
-	// svelte-ignore state_referenced_locally
-	let searchInput = $state(data.searchQuery ?? '');
-	$effect(() => {
-		searchInput = data.searchQuery ?? '';
-	});
+	// Typing overrides this until the next load brings a new query.
+	let searchInput = $derived(data.searchQuery ?? '');
 
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 

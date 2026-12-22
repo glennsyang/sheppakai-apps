@@ -9,7 +9,7 @@ pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace
 | `apps/mealplanner` | Pantry-driven dinner planning (Gemini + Claude suggestions)                |
 | `apps/synapse`     | Personal life management (tasks, journal, fitness, meditation, visits)     |
 | `packages/logger`  | Structured logger (`@sheppakai/logger`)                                    |
-| `packages/shared`  | Server/client modules shared by all four apps (`@sheppakai/shared/<mod>`) |
+| `packages/shared`  | Server/client modules shared by all four apps (`@sheppakai/shared/<mod>`)  |
 | `scripts/`         | Repo-level scripts (`check-redirect-throws.mjs`, `migrate.js`, `start.sh`) |
 | `docs/`            | Cross-app policies: auth, API, CSP, Sentry, errors, env, backups           |
 
@@ -57,7 +57,12 @@ Don't port one app's convention into another.
 The `svelte` plugin (`sveltejs/ai-tools`, enabled in `.claude/settings.json`) provides the Svelte MCP server, the `svelte-core-bestpractices` and `svelte-code-writer` skills, and the `svelte-file-editor` agent.
 
 - For Svelte or SvelteKit questions, call `list-sections` first, then `get-documentation` for every relevant section. Don't answer from memory.
-- After writing or editing Svelte code, run `svelte-autofixer` with the installed Svelte version, and repeat until it returns no issues or suggestions.
+- After writing or editing Svelte code, run `svelte-autofixer` with the installed Svelte version, and repeat until only the suggestions below are left. Fix every issue, and never rewrite code just to silence these:
+  - "Use an attachment instead of an action" for `use:enhance` and superForm's `enhance`. Actions are deprecated, but `{@attach enhance()}` needs SvelteKit 3.7, so the forms move together after that upgrade. For any other action, use `{@attach fromAction(action)}` in new code.
+  - "You are calling a function inside an $effect", once you've checked that the function doesn't assign state.
+  - "`svelte-ignore` comment is used, but not warned": the autofixer misses `state_referenced_locally` warnings that `svelte-check` does report. Remove the comment only if `pnpm check` stays clean without it.
+  - `SvelteDate` / `SvelteMap` / `SvelteSet` for a value that is built inside a function or `$derived` and not mutated afterwards.
+  - State assigned in an `$effect`, for the exceptions listed under Conventions.
 - Use the `svelte-file-editor` agent for larger `.svelte` work, to keep docs and autofixer output out of the main context.
 - Where the plugin's advice conflicts with this file, this file wins.
 
@@ -68,7 +73,12 @@ The `svelte` plugin (`sveltejs/ai-tools`, enabled in `.claude/settings.json`) pr
 - **Any form with a field the user types into or picks from goes through sveltekit-superforms**: `superForm` on the client (initialised once; use `defaults(zod4Client(schema))` when the load has no form) and `superValidate` in the action. Plain `use:enhance` with `actionMessage()` is only for button-only forms (hidden inputs plus a submit: delete, confirm, toggle, sign-out).
 - Never `fetch` a form action (`fetch('?/…')`, the `x-sveltekit-action` header) from a component to save data. To submit without a visible form, keep a hidden superForm and call its `submit()`. The only exceptions are drag-and-drop saves (Synapse Task board, Topic Queue), which have no form to enhance, and the Synapse Daily Agenda forms (see `docs/ERROR_HANDLING_POLICY.md`).
 - After a manual `fetch` to an API route, call `invalidateAll()` from `$app/navigation`.
-- Avoid `onMount` unless you need a browser-only API (canvas, IntersectionObserver, measurements) or a third-party library init. Fetch data in `+page.server.ts` loads; react to changes with `$derived` / `$effect`.
+- Avoid `onMount` unless you need a browser-only API (canvas, IntersectionObserver, measurements) or a third-party library init. Fetch data in `+page.server.ts` loads.
+- `$effect` is an escape hatch; don't assign state in one to keep it in sync. Use `$derived` (assignable, for a value the user can override until its source changes), do the work in the event handler, listen with `<svelte:window>` / `<svelte:document>`, or use `{@attach}` for DOM libraries. Assigning state in an `$effect` is right only for:
+  - browser-only values that must not differ during hydration (`isPasskeySupported()`, the reader's local date, `sessionStorage`);
+  - timers and other external sources that need cleanup;
+  - a URL param that sets a value the user can then change (Budget's `?category=`);
+  - filling a superForm's `$form`, or state edited alongside it, when the entry being edited changes.
 - Use element event attributes (`onclick={...}`), not `addEventListener`.
 - Read page info from `page` in `$app/state`, not `$app/stores`.
 

@@ -22,13 +22,6 @@
 		actionUrl: string;
 	} = $props();
 
-	let paid = $state(false);
-
-	// Untick each time the dialog opens, so one job's choice doesn't carry over to the next
-	$effect(() => {
-		if (open) paid = false;
-	});
-
 	const sentOn = $derived(
 		invoiceSentAt
 			? new Date(invoiceSentAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })
@@ -64,8 +57,9 @@
 			}}
 		>
 			<input type="hidden" name="id" value={jobId} />
+			<!-- Unbound on purpose: closing the dialog unmounts it, so one job's tick never carries over. -->
 			<label class="flex items-center gap-2 py-2 text-sm">
-				<Checkbox name="paid" value="true" bind:checked={paid} />
+				<Checkbox name="paid" value="true" />
 				Already paid (email shows "Amount paid" instead of "Amount due")
 			</label>
 			<Dialog.Footer>

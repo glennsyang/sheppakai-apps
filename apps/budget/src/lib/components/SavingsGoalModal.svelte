@@ -39,7 +39,7 @@
 		}
 	});
 
-	const availableStatuses = $derived(() => {
+	const availableStatuses = $derived.by(() => {
 		const baseStatuses = [
 			{ value: 'active', label: 'Active' },
 			{ value: 'completed', label: 'Completed' },
@@ -155,7 +155,7 @@
 						{$form.status.charAt(0).toUpperCase() + $form.status.slice(1)}
 					</Select.Trigger>
 					<Select.Content>
-						{#each availableStatuses() as status (status.value)}
+						{#each availableStatuses as status (status.value)}
 							<Select.Item value={status.value} label={status.label}>{status.label}</Select.Item>
 						{/each}
 					</Select.Content>

@@ -48,13 +48,6 @@
 	let internalOpen = $state(false);
 	const dialogOpen = $derived(open !== undefined ? open : internalOpen);
 
-	// Open dialog externally when editEntry is provided
-	$effect(() => {
-		if (editEntry && open === undefined) {
-			internalOpen = true;
-		}
-	});
-
 	const formId = $derived(editEntry ? `edit-session-${editEntry.id}` : `log-session-${instanceId}`);
 
 	/** The follow-up question the server asked for, if any. */
