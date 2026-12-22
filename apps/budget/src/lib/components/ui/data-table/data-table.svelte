@@ -236,12 +236,12 @@
 				{/if}
 				<ul class="divide-y">
 					{#each group.rows as row (row.id)}
-						{@const leads = cellsFor(row, 'lead')}
-						{@const titles = cellsFor(row, 'title')}
-						{@const details = cellsFor(row, 'detail').filter(hasContent)}
-						{@const values = cellsFor(row, 'value')}
-						{@const subvalues = cellsFor(row, 'subvalue').filter(hasContent)}
-						{@const actions = cellsFor(row, 'actions')}
+						{const leads = $derived(cellsFor(row, 'lead'))}
+						{const titles = $derived(cellsFor(row, 'title'))}
+						{const details = $derived(cellsFor(row, 'detail').filter(hasContent))}
+						{const values = $derived(cellsFor(row, 'value'))}
+						{const subvalues = $derived(cellsFor(row, 'subvalue').filter(hasContent))}
+						{const actions = $derived(cellsFor(row, 'actions'))}
 						<li
 							class={[
 								'relative flex min-h-14 items-center gap-3 py-2.5 ps-4 pe-2',
@@ -310,7 +310,7 @@
 				{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
 					<tr>
 						{#each headerGroup.headers.filter((h) => !h.column.columnDef.meta?.phoneOnly) as header (header.id)}
-							{@const meta = header.column.columnDef.meta}
+							{const meta = $derived(header.column.columnDef.meta)}
 							<th
 								colspan={header.colSpan}
 								class={[
@@ -345,7 +345,7 @@
 						{#each row
 							.getVisibleCells()
 							.filter((c) => !c.column.columnDef.meta?.phoneOnly) as cell (cell.id)}
-							{@const meta = cell.column.columnDef.meta}
+							{const meta = $derived(cell.column.columnDef.meta)}
 							<td
 								class={[
 									'h-12 px-3 py-2 align-middle first:ps-4 last:pe-4 lg:first:ps-5 lg:last:pe-5',
