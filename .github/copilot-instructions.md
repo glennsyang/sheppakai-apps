@@ -1,14 +1,15 @@
 # sheppakai-apps Copilot Instructions
 
-pnpm monorepo with three SvelteKit (Svelte 5 runes) apps and shared workspace packages.
+pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and shared workspace packages.
 
 ## Layout
 
 - `apps/budget`: household budget and side-business bookkeeping
+- `apps/invest`: personal investment tracker (TSX/US holdings valued in CAD)
 - `apps/mealplanner`: pantry-driven dinner planning
 - `apps/synapse`: personal life management (tasks, journal, fitness)
 - `packages/logger`: shared structured logger (`@sheppakai/logger`)
-- `packages/shared`: server/client modules shared by all three apps (`@sheppakai/shared/<module>`)
+- `packages/shared`: server/client modules shared by all four apps (`@sheppakai/shared/<module>`)
 
 ## Where the guidance lives
 

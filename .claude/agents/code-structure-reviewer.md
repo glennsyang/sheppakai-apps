@@ -36,7 +36,7 @@ Prioritize these areas in order:
 
 ### A. The DRY pattern & abstraction
 
-- If the same Zod schema or fetch logic exists in more than two `+page.server.ts` files, suggest moving it to `$lib/server/`.
+- If the same Zod schema or fetch logic exists in more than two `+page.server.ts` files, suggest moving it to `#lib/server/`.
 - Check for duplicated Tailwind patterns in `.svelte` files; suggest creating a reusable component if a pattern repeats more than three times.
 
 ### B. Error handling strategy

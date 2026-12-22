@@ -82,9 +82,9 @@ When asked for a review, lead with findings (bugs, regressions, risks, missing t
 
 ## Shared toolkit
 
-Shared skills, agents and commands for all three apps live in the repo-root `.claude/` folder — it is the single source; there are no copies under `.github/`. Svelte skills are the exception: they come from the `svelte` plugin (see "Official Svelte tools").
+Shared skills, agents and commands for all four apps live in the repo-root `.claude/` folder — it is the single source; there are no copies under `.github/`. Svelte skills are the exception: they come from the `svelte` plugin (see "Official Svelte tools").
 
-- **Skills:** `better-auth-best-practices`, `shadcn-svelte-components`, `tailwind-patterns`, `brevo-email-log` (checks Brevo's transactional email event log to verify whether a specific email actually sent/delivered/bounced — all three apps send through the same Brevo account) and `restore-db-backup`.
+- **Skills:** `better-auth-best-practices`, `shadcn-svelte-components`, `tailwind-patterns`, `brevo-email-log` (checks Brevo's transactional email event log to verify whether a specific email actually sent/delivered/bounced — all four apps send through the same Brevo account) and `restore-db-backup`.
 - **Agents:** `code-structure-reviewer` and `security-reviewer` (in `.claude/agents/`) are available on demand — invoke them when you want a structural or security pass on a change, not automatically on every PR. They aren't wired into any automated hook.
 
 ---

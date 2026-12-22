@@ -13,20 +13,19 @@
 
 	let { data }: { data: PageData } = $props();
 
-	let formState = $derived(
-		superForm(data.form, {
-			validators: zod4(personSchema),
-			onUpdated({ form }) {
-				if (form.message) {
-					if (form.message.type === 'error') {
-						toast.error(form.message.text);
-					}
+	// Init once: superForm inside $derived re-runs on every data refresh and its teardown
+	// removes the <form> from the DOM.
+	// svelte-ignore state_referenced_locally
+	const { form, errors, enhance, submitting } = superForm(data.form, {
+		validators: zod4(personSchema),
+		onUpdated({ form }) {
+			if (form.message) {
+				if (form.message.type === 'error') {
+					toast.error(form.message.text);
 				}
 			}
-		})
-	);
-
-	const { form, errors, enhance, submitting } = $derived(formState);
+		}
+	});
 </script>
 
 <div class="container mx-auto max-w-2xl p-6">

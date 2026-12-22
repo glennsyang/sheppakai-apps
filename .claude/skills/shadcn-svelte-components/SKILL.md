@@ -9,7 +9,7 @@ description: |
 
 # shadcn-svelte Components
 
-> **Documentation:** [shadcn-svelte.com](https://www.shadcn-svelte.com/) | Use `context7` for API reference
+> **Documentation:** [shadcn-svelte.com](https://www.shadcn-svelte.com/) | [bits-ui.com](https://bits-ui.com/docs) for the underlying primitives' API
 
 Use shadcn-svelte components (bits-ui) for UI. Import with namespace pattern.
 
@@ -17,11 +17,11 @@ Use shadcn-svelte components (bits-ui) for UI. Import with namespace pattern.
 
 ```svelte
 <script lang="ts">
-	import * as Dialog from '$lib/components/ui/dialog';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 </script>
 ```
 
@@ -99,8 +99,8 @@ When using trigger components with custom elements like Button, **always use the
 
 ```svelte
 <script lang="ts">
-	import * as Dialog from '$lib/components/ui/dialog';
-	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	let openCreateDialog = $state(false);
 </script>
@@ -143,8 +143,9 @@ When using trigger components with custom elements like Button, **always use the
 
 ```svelte
 <script lang="ts">
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import { statusOptions } from './options';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { statusOptions } from './options.js';
 </script>
 
 <DropdownMenu.Root>
@@ -154,7 +155,7 @@ When using trigger components with custom elements like Button, **always use the
 		{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content>
-		{#each statusOptions as option}
+		{#each statusOptions as option (option.value)}
 			<DropdownMenu.Item onclick={() => handleSelect(option.value)}>
 				{option.label}
 			</DropdownMenu.Item>
@@ -167,15 +168,13 @@ When using trigger components with custom elements like Button, **always use the
 
 ```typescript
 // options.ts
-import type { DropdownItem } from '$lib/types';
-
 export enum Status {
     Active = 'active',
     Inactive = 'inactive',
     Pending = 'pending'
 }
 
-export const statusOptions: DropdownItem<Status>[] = [
+export const statusOptions: { value: Status; label: string }[] = [
     { value: Status.Active, label: 'Active' },
     { value: Status.Inactive, label: 'Inactive' },
     { value: Status.Pending, label: 'Pending' }
