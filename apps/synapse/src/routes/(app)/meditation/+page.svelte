@@ -44,7 +44,6 @@
 	let showEditSessionDialog = $state(false);
 	let showDeleteSessionConfirm = $state(false);
 	let sessionToDelete = $state<string | null>(null);
-	// svelte-ignore state_referenced_locally
 	let selectedSession = $state<(typeof data.sessions)[number] | null>(null);
 
 	// svelte-ignore state_referenced_locally

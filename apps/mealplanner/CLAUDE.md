@@ -51,8 +51,8 @@ recipes → planned dinners go on the Monday–Sunday week plan.
 ### Svelte
 
 - **Svelte 5 runes only**: `$state`, `$derived`, `$effect`, `$props`, `$bindable`.
-- Never use `onMount` or manual `addEventListener`. Use `$effect` and Svelte event attributes
-  instead.
+- Never use `onMount` or manual `addEventListener`. Use event attributes, `<svelte:window>` /
+  `<svelte:document>` or `{@attach}`. `$effect` is a last resort: see the root `CLAUDE.md`.
 - Use `page` from `$app/state` (not `$app/stores`) for reactive page info.
 
 ### Logging

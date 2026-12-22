@@ -59,13 +59,6 @@
 	let internalOpen = $state(false);
 	const dialogOpen = $derived(open !== undefined ? open : internalOpen);
 
-	// Open dialog externally when editEntry is provided
-	$effect(() => {
-		if (editEntry && open === undefined) {
-			internalOpen = true;
-		}
-	});
-
 	const formId = $derived(editEntry ? `edit-meal-${editEntry.id}` : `log-meal-${instanceId}`);
 
 	// svelte-ignore state_referenced_locally

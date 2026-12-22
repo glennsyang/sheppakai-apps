@@ -56,13 +56,6 @@
 	const dialogOpen = $derived(open !== undefined ? open : internalOpen);
 	let workoutExercises = $state<Exercise[]>([]);
 
-	// Open dialog externally when editEntry is provided
-	$effect(() => {
-		if (editEntry && open === undefined) {
-			internalOpen = true;
-		}
-	});
-
 	const formId = $derived(editEntry ? `edit-workout-${editEntry.id}` : `log-workout-${instanceId}`);
 
 	// svelte-ignore state_referenced_locally
@@ -100,14 +93,13 @@
 			$form.durationMinutes = editEntry.durationMinutes;
 			$form.steps = editEntry.steps;
 			$form.notes = editEntry.notes;
-			if (editEntry.exercises && editEntry.exercises.length > 0) {
-				workoutExercises = editEntry.exercises.map((e) => ({
-					exerciseName: e.exerciseName,
-					sets: e.sets,
-					reps: e.reps,
-					weightLbs: e.weightLbs
-				}));
-			}
+			// Assigned even when empty, so the previously edited workout's exercises don't linger.
+			workoutExercises = editEntry.exercises.map((e) => ({
+				exerciseName: e.exerciseName,
+				sets: e.sets,
+				reps: e.reps,
+				weightLbs: e.weightLbs
+			}));
 		}
 	});
 

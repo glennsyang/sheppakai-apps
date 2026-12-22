@@ -116,7 +116,7 @@ exactly** when adding a new one:
 ```ts
 let {
   formData,             // SuperValidated<Infer<typeof someSchema>>
-  editEntry = null,     // non-null → editing an existing row
+  editEntry = null,     // non-null → editing an existing row; the parent must also pass `open`
   onClose,
   open = $bindable(),   // no default: unset → self-open mode (renders its own trigger)
   instanceId = 'default'
@@ -125,9 +125,6 @@ let {
 const isEditing = $derived(editEntry !== null);
 let internalOpen = $state(false);
 const dialogOpen = $derived(open !== undefined ? open : internalOpen);
-
-// externally-controlled open when editing
-$effect(() => { if (editEntry && open === undefined) internalOpen = true; });
 
 const formId = $derived(editEntry ? `edit-<thing>-${editEntry.id}` : `log-<thing>-${instanceId}`);
 
@@ -138,12 +135,13 @@ const { form, errors, enhance, message, submitting } = superForm(formData, {
   onError: ({ result }) => { /* toast.error */ }
 });
 
-// populate fields from editEntry via a second $effect
+// populate $form from editEntry in an $effect (the one place this skeleton needs one)
 ```
 
 Leave `open` unset to place a self-contained dialog that renders its own trigger button; pass
-`bind:open` (plus `onClose`) to control it from the parent. On success, `onUpdate` resets
-`internalOpen` only in self-open mode and calls `onClose` exactly once.
+`bind:open` (plus `onClose`) to control it from the parent. An edit dialog needs no separate `show`
+flag: pass `open={entryToEdit !== null}` and clear `entryToEdit` in `onClose`. On success,
+`onUpdate` resets `internalOpen` only in self-open mode and calls `onClose` exactly once.
 
 Server actions are named `?/log<Thing>` and `?/update<Thing>` on the same route.
 
