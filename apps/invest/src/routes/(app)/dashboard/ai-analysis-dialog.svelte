@@ -57,6 +57,9 @@
 					<section class="space-y-1.5">
 						<h3 class="label-caps text-muted-foreground">Sources</h3>
 						<ul class="space-y-1">
+							{#if analysis.sources.length === 0}
+								<li>None cited, so check the claims yourself.</li>
+							{/if}
 							{#each analysis.sources as source, i (i)}
 								<li>
 									<a

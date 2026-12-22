@@ -110,12 +110,21 @@ export const variables = defineEnvVars({
 	},
 	AI_ANALYSIS_PROVIDER: {
 		description:
-			'Who answers an AI analysis of a Watchlist entry: off (hides Analyze) or fake (a canned ' +
-			'answer, no network). Defaults to fake.',
+			'Who answers an AI analysis of a Watchlist entry: off (hides Analyze), fake (a canned ' +
+			'answer, no network) or claude (paid, needs ANTHROPIC_API_KEY). Defaults to fake.',
 		schema: z.preprocess(
 			(value) => value || undefined,
 			z.enum(AI_ANALYSIS_PROVIDERS).default('fake')
 		)
+	},
+	ANTHROPIC_API_KEY: {
+		description:
+			'Anthropic API key. Needed when AI_ANALYSIS_PROVIDER is claude (without it AI analysis is ' +
+			'off), ignored otherwise.',
+		schema: z
+			.string()
+			.optional()
+			.transform((value) => value || undefined)
 	},
 	SENTRY_DSN: {
 		description:

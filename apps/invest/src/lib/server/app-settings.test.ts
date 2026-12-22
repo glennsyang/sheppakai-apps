@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ db: undefined as unknown }));
+const state = vi.hoisted(() => ({
+	db: undefined as unknown,
+	aiAnalysisProvider: 'fake',
+	anthropicApiKey: undefined as string | undefined
+}));
 const logError = vi.hoisted(() => vi.fn<(...args: unknown[]) => void>());
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('$app/env/private', () => ({
@@ -9,7 +13,13 @@ vi.mock('$app/env/private', () => ({
 	ALPHA_VANTAGE_API_KEY: undefined,
 	EODHD_DAILY_CALL_LIMIT: 20,
 	ALPHA_VANTAGE_DAILY_CALL_LIMIT: 25,
-	MAX_TRACKED_SECURITIES: 15
+	MAX_TRACKED_SECURITIES: 15,
+	get AI_ANALYSIS_PROVIDER() {
+		return state.aiAnalysisProvider;
+	},
+	get ANTHROPIC_API_KEY() {
+		return state.anthropicApiKey;
+	}
 }));
 vi.mock('#lib/server/logger.js', () => ({
 	logger: { info: vi.fn<() => void>(), error: logError }
@@ -21,6 +31,7 @@ import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { writeWatch } from '#lib/server/watchlist.js';
 
 import {
+	aiAnalysisProvider,
 	getAppSettings,
 	effectiveAppSettings,
 	marketDataProviders,
@@ -45,6 +56,7 @@ const ENV = {
 };
 
 beforeEach(() => {
+	logError.mockClear();
 	state.db = createTestDb();
 });
 
@@ -87,6 +99,20 @@ describe('getAppSettings', () => {
 		});
 		expect(maxTrackedSecurities()).toBe(15);
 		expect(marketDataProviders()).toEqual([{ name: 'fake', dailyLimit: 20 }]);
+	});
+});
+
+describe('aiAnalysisProvider', () => {
+	it('is Claude only with its API key; without one it is off, logged once', () => {
+		state.aiAnalysisProvider = 'claude';
+		state.anthropicApiKey = 'anthropic-key';
+		expect(aiAnalysisProvider()).toBe('claude');
+		expect(logError).not.toHaveBeenCalled();
+
+		state.anthropicApiKey = undefined;
+		expect(aiAnalysisProvider()).toBe('off');
+		expect(aiAnalysisProvider()).toBe('off');
+		expect(logError).toHaveBeenCalledOnce();
 	});
 });
 

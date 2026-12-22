@@ -9,6 +9,7 @@ import {
 	AI_ANALYSIS_PROVIDER,
 	ALPHA_VANTAGE_API_KEY,
 	ALPHA_VANTAGE_DAILY_CALL_LIMIT,
+	ANTHROPIC_API_KEY,
 	EODHD_API_KEY,
 	EODHD_DAILY_CALL_LIMIT,
 	MARKET_DATA_PROVIDERS,
@@ -119,9 +120,23 @@ export function dailyUpdateHour(): number {
 	return getAppSettings().effective.dailyUpdateHour;
 }
 
-/** The AI analysis provider in effect. Not saved on Admin → Settings yet: always the env value. */
+// Every dashboard load asks for the provider, so a missing key is logged once, not each time.
+let missingKeyLogged = false;
+
+/**
+ * The AI analysis provider in effect: `off`, with an error logged, when it is `claude` and
+ * `ANTHROPIC_API_KEY` isn't set. Not saved on Admin → Settings yet: always the env value.
+ */
 export function aiAnalysisProvider(): AiAnalysisProvider {
-	return AI_ANALYSIS_PROVIDER;
+	if (AI_ANALYSIS_PROVIDER !== 'claude' || ANTHROPIC_API_KEY) {
+		missingKeyLogged = false;
+		return AI_ANALYSIS_PROVIDER;
+	}
+	if (!missingKeyLogged) {
+		missingKeyLogged = true;
+		logger.error('AI analysis is off: the provider is claude but ANTHROPIC_API_KEY isn’t set');
+	}
+	return 'off';
 }
 
 // The last reason the saved App settings weren't used, so each is logged once, not on every call.

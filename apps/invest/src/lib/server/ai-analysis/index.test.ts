@@ -12,6 +12,7 @@ import { writeWatch } from '#lib/server/watchlist.js';
 
 import { createFakeAnalyst } from './fake';
 import { runAiAnalysis } from './index';
+import type { Analyst } from './types';
 
 const TODAY = '2026-12-04';
 const LIMITS = { maxTracked: 6, today: TODAY };
@@ -24,12 +25,12 @@ function db() {
 const savedRows = () => db().select().from(schema.aiAnalysis).all();
 
 /** Watches SHOP with a $120 target and answers the entry's id. */
-function watchShop(): string {
+function watchShop(note = ''): string {
 	const result = writeWatch(
 		TEST_USER.id,
 		{
 			kind: 'create',
-			values: { securityId: 'shop', targetPrice: '120', note: '', alsoAlert: false }
+			values: { securityId: 'shop', targetPrice: '120', note, alsoAlert: false }
 		},
 		LIMITS
 	);
@@ -90,6 +91,34 @@ describe('runAiAnalysis', () => {
 		expect(savedRows()).toHaveLength(1);
 	});
 
+	it('shares the run in progress when pressed twice, then can run again after it fails', async () => {
+		const id = watchShop();
+		const answers: PromiseWithResolvers<never>[] = [];
+		const slow: Analyst = {
+			model: 'slow',
+			analyze: () => {
+				const answer = Promise.withResolvers<never>();
+				answers.push(answer);
+				return answer.promise;
+			}
+		};
+
+		const first = runAiAnalysis(TEST_USER.id, id, { analyst: slow, today: TODAY });
+		const second = runAiAnalysis(TEST_USER.id, id, { analyst: slow, today: TODAY });
+		await vi.waitFor(() => expect(answers).not.toHaveLength(0));
+		answers[0]?.reject(new Error('timed out'));
+
+		expect(await Promise.all([first, second])).toEqual([
+			{ status: 'failed' },
+			{ status: 'failed' }
+		]);
+		expect(answers).toHaveLength(1);
+		const analyst = createFakeAnalyst();
+		expect(await runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY })).toMatchObject({
+			status: 'ok'
+		});
+	});
+
 	it('asks the analyst again the next day', async () => {
 		const id = watchShop();
 		const analyst = createFakeAnalyst();
@@ -103,19 +132,20 @@ describe('runAiAnalysis', () => {
 
 	it('sends the close, target and baseline in today’s share terms, and saves the same', async () => {
 		const id = watchShop();
-		// 2-for-1 after the watch: the $120 target and $150 baseline are now $60 and $75.
+		// 2-for-1 today, after the latest close: the $120 target, $150 baseline and $156 close are
+		// now $60, $75 and $78.
 		db()
 			.insert(schema.securitySplit)
 			.values({
 				securityId: 'shop',
-				exDate: '2026-12-07',
+				exDate: '2026-12-08',
 				numerator: '2',
 				denominator: '1',
 				source: 'provider',
 				status: 'applied'
 			})
 			.run();
-		priceQueries.upsertCloses('shop', [{ date: '2026-12-07', close: '78' }]);
+		priceQueries.upsertCloses('shop', [{ date: '2026-12-07', close: '156' }]);
 		const analyst = createFakeAnalyst();
 
 		await runAiAnalysis(TEST_USER.id, id, { analyst, today: '2026-12-08' });
@@ -125,12 +155,136 @@ describe('runAiAnalysis', () => {
 			closeDate: '2026-12-07',
 			targetPrice: '60',
 			baselineClose: '75',
-			promptVersion: 1
+			promptVersion: 2
 		};
-		expect(analyst.requests).toEqual([
-			{ ticker: 'SHOP', market: 'TSX', name: 'Shopify Inc', currency: 'CAD', ...inputs }
+		expect(analyst.requests).toMatchObject([
+			{
+				ticker: 'SHOP',
+				market: 'TSX',
+				name: 'Shopify Inc',
+				currency: 'CAD',
+				today: '2026-12-08',
+				...inputs,
+				targetPriceDate: '2026-12-03',
+				baselineDate: '2026-12-03',
+				changeSinceAdded: '0.04', // 75 → 78
+				targetDistance: '-0.2308' // 78 → 60
+			}
 		]);
 		expect(savedRows()).toMatchObject([{ ...inputs, model: 'fake' }]);
+	});
+
+	it('sends the price stats, split-adjusted, over the stored closes', async () => {
+		const id = watchShop();
+		db().delete(schema.securityClose).run();
+		// 250 closes, one a day, from 2026-03-30 to 2026-12-04: 200 at $200 before a 2-for-1 on
+		// 2026-10-16, then 50 at $110. Two outliers mark the range.
+		const closes = Array.from({ length: 250 }, (_, i) => ({
+			date: new Date(Date.UTC(2026, 2, 30 + i)).toISOString().slice(0, 10),
+			close: i < 200 ? '200' : '110'
+		}));
+		closes[10] = { date: '2026-04-09', close: '160' };
+		closes[240] = { date: '2026-11-25', close: '130' };
+		priceQueries.upsertCloses('shop', [{ date: '2025-12-04', close: '176' }, ...closes]);
+		db()
+			.insert(schema.securitySplit)
+			.values({
+				securityId: 'shop',
+				exDate: '2026-10-16',
+				numerator: '2',
+				denominator: '1',
+				source: 'provider',
+				status: 'applied'
+			})
+			.run();
+		const analyst = createFakeAnalyst();
+
+		await runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY });
+
+		expect(analyst.requests[0]?.priceStats).toEqual({
+			firstCloseDate: '2025-12-04',
+			low52Week: { close: '80', date: '2026-04-09' },
+			high52Week: { close: '130', date: '2026-11-25' },
+			average50Day: '110.4', // (49 × 110 + 130) ÷ 50
+			average200Day: '102.6', // (150 × 100 + 49 × 110 + 130) ÷ 200
+			change3Month: { change: '0.1', since: '2026-09-04' }, // 100 → 110
+			change1Year: { change: '0.25', since: '2025-12-04' } // 88 → 110
+		});
+	});
+
+	it('leaves out averages and changes the stored closes don’t reach back far enough for', async () => {
+		const id = watchShop();
+		const analyst = createFakeAnalyst();
+
+		await runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY });
+
+		expect(analyst.requests[0]?.priceStats).toEqual({
+			firstCloseDate: '2026-12-03',
+			low52Week: { close: '150', date: '2026-12-03' },
+			high52Week: { close: '150', date: '2026-12-03' },
+			average50Day: null,
+			average200Day: null,
+			change3Month: null,
+			change1Year: null
+		});
+	});
+
+	it('sends the note, every Holding in CAD, this Security’s own and the Cash', async () => {
+		db()
+			.insert(schema.security)
+			.values({
+				id: 'vti',
+				ticker: 'VTI',
+				market: 'US',
+				name: 'Vanguard Total Market',
+				type: 'etf',
+				currency: 'USD'
+			})
+			.run();
+		priceQueries.upsertCloses('vti', [{ date: '2026-12-03', close: '300' }]);
+		priceQueries.upsertFxRates('USD', [{ date: '2026-12-03', rate: '1.4' }]);
+		db()
+			.insert(schema.investmentAccount)
+			.values({
+				id: 'tfsa',
+				userId: TEST_USER.id,
+				name: 'TFSA',
+				type: 'tfsa',
+				baseCurrency: 'CAD',
+				cashStartDate: '2026-12-01',
+				cashStartAmount: '2500.55'
+			})
+			.run();
+		const buy = {
+			userId: TEST_USER.id,
+			accountId: 'tfsa',
+			type: 'buy',
+			date: '2026-01-05'
+		} as const;
+		db()
+			.insert(schema.investmentTransaction)
+			.values([
+				{ ...buy, securityId: 'shop', entryOrder: 1, quantity: '4', price: '100', fxRate: '1' },
+				{ ...buy, securityId: 'vti', entryOrder: 2, quantity: '10', price: '250', fxRate: '1.36' }
+			])
+			.run();
+		const id = watchShop('Cheap after the earnings miss');
+		const analyst = createFakeAnalyst();
+
+		await runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY });
+
+		expect(analyst.requests).toMatchObject([
+			{
+				note: 'Cheap after the earnings miss',
+				holdings: [
+					// 4 × 150 and 10 × 300 × 1.4, of 4800
+					{ ticker: 'SHOP', market: 'TSX', valueCad: '600', portfolioShare: '0.125' },
+					{ ticker: 'VTI', market: 'US', valueCad: '4200', portfolioShare: '0.875' }
+				],
+				ownHoldings: [{ quantity: '4', averageCost: '100', valueCad: '600' }],
+				cash: { totalCad: '2500.55', accountsNotCounted: 0 }
+			}
+		]);
 	});
 
 	it('is "not found" for a missing entry or another user’s', async () => {

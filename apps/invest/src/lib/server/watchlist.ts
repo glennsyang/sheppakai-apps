@@ -227,3 +227,5 @@ export function watchlistForUser(userId: string, today: string) {
 		};
 	});
 }
+
+export type WatchlistRow = ReturnType<typeof watchlistForUser>[number];

@@ -20,7 +20,8 @@ Declared in `src/env.ts` with `defineEnvVars` (the shared set from `@sheppakai/s
 | `EODHD_DAILY_CALL_LIMIT`         | `20`                           | EODHD calls per UTC day (free plan)              |
 | `ALPHA_VANTAGE_DAILY_CALL_LIMIT` | `25`                           | Alpha Vantage calls per UTC day (free plan)      |
 | `MAX_TRACKED_SECURITIES`         | `15`                           | Most Tracked securities at once                  |
-| `AI_ANALYSIS_PROVIDER`           | `fake`                         | Who answers an AI analysis: `off` or `fake`      |
+| `AI_ANALYSIS_PROVIDER`           | `fake`                         | `off`, `fake` or `claude` (see below)            |
+| `ANTHROPIC_API_KEY`              | unset                          | Required only when the provider is `claude`      |
 | `SENTRY_DSN`                     | `sheppakai-invest` project DSN | Public. Sentry is off in dev                     |
 
 Push Notifications (Profile → Notifications, Fired Alerts) are off, and Profile hides the section,
@@ -45,9 +46,11 @@ When the saved providers break a rule (a saved provider whose API key has since 
 settings can't be read, the app logs an error (Sentry) and uses the env providers and limits until
 that is fixed, on Admin → Settings or by restoring the secret.
 
-`AI_ANALYSIS_PROVIDER` is `fake` (a canned AI analysis, no network) or `off`, which hides Analyze on
-the Watchlist tab and refuses to run one. Prod sets `off` in `fly.toml`, so canned answers never
-show there.
+`AI_ANALYSIS_PROVIDER` is `fake` (a canned AI analysis, no network), `claude` or `off`, which hides
+Analyze on the Watchlist tab and refuses to run one. `claude` is a paid Claude call with web search
+that takes 30–90 seconds; it sends Anthropic the Watchlist entry with its note, every Holding's CAD
+value and total Cash. With `claude` and no `ANTHROPIC_API_KEY`, the feature acts as `off` and logs
+an error (Sentry). Prod sets `off` in `fly.toml`, so canned answers never show there.
 
 Each SvelteKit env validator sees only its own value, so the provider rules (at least one enabled;
 each enabled real provider needs its API key; `alphavantage` is never first), checked against the

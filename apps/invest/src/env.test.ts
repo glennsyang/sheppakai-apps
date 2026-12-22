@@ -55,6 +55,8 @@ describe('invest env variables', () => {
 		expect(valueOf('EODHD_API_KEY', 'key-123')).toBe('key-123');
 		expect(valueOf('ALPHA_VANTAGE_API_KEY', '')).toBeUndefined();
 		expect(valueOf('ALPHA_VANTAGE_API_KEY', 'av-456')).toBe('av-456');
+		expect(valueOf('ANTHROPIC_API_KEY', '')).toBeUndefined();
+		expect(valueOf('ANTHROPIC_API_KEY', 'sk-789')).toBe('sk-789');
 	});
 
 	it('accepts alphavantage as a market data provider', () => {
@@ -68,6 +70,7 @@ describe('invest env variables', () => {
 		expect(valueOf('AI_ANALYSIS_PROVIDER', undefined)).toBe('fake');
 		expect(valueOf('AI_ANALYSIS_PROVIDER', '')).toBe('fake');
 		expect(valueOf('AI_ANALYSIS_PROVIDER', 'off')).toBe('off');
+		expect(valueOf('AI_ANALYSIS_PROVIDER', 'claude')).toBe('claude');
 		expect(validate('AI_ANALYSIS_PROVIDER', 'gemini').issues).toBeDefined();
 	});
 
