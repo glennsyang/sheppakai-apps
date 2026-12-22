@@ -3,6 +3,7 @@ import { cronSecretEnvVar, sharedEnvVars } from '@sheppakai/shared/env';
 import { defineEnvVars } from '@sveltejs/kit/env';
 import { z } from 'zod';
 
+import { AI_ANALYSIS_PROVIDERS } from './lib/ai-analysis';
 import { MARKET_DATA_PROVIDER_NAMES } from './lib/server/market-data/config';
 
 /**
@@ -106,6 +107,15 @@ export const variables = defineEnvVars({
 			'Default for the Tracked securities cap App setting: most Tracked securities (held, watched or alerted) at once, so the Daily update fits ' +
 			'in the providers’ daily call limits together. Defaults to 15.',
 		schema: positiveInt('MAX_TRACKED_SECURITIES', 15)
+	},
+	AI_ANALYSIS_PROVIDER: {
+		description:
+			'Who answers an AI analysis of a Watchlist entry: off (hides Analyze) or fake (a canned ' +
+			'answer, no network). Defaults to fake.',
+		schema: z.preprocess(
+			(value) => value || undefined,
+			z.enum(AI_ANALYSIS_PROVIDERS).default('fake')
+		)
 	},
 	SENTRY_DSN: {
 		description:

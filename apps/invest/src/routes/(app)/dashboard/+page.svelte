@@ -70,6 +70,7 @@
 					watchlist={data.watchlist}
 					couldBuy={data.couldBuy}
 					armedSecurityIds={data.armedSecurityIds}
+					aiAnalysisOn={data.aiAnalysisOn}
 					watchForm={data.watchForm}
 					searchForm={data.searchForm}
 					callsLeft={data.callsLeft}

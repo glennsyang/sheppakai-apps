@@ -20,3 +20,4 @@ export { default as watchlistEntry } from './watchlistEntry';
 export { default as pushSubscription, pushSubscriptionRelations } from './pushSubscription';
 export { default as brokerageAccountLink } from './brokerageAccountLink';
 export { default as appSettings } from './appSettings';
+export { default as aiAnalysis } from './aiAnalysis';

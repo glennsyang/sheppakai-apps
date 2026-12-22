@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { applyAction, enhance, type SubmitFunction } from '$app/forms';
 	import BellIcon from '@lucide/svelte/icons/bell';
 	import EyeIcon from '@lucide/svelte/icons/eye';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import { actionMessage } from '@sheppakai/shared/action-message';
 
+	import { type AiAnalysis, ANALYZE_FAILED } from '#lib/ai-analysis.js';
 	import BuyWithPicker from '#lib/components/BuyWithPicker.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -14,6 +17,7 @@
 
 	import type { PageData } from './$types';
 	import AddWatchDialog from './add-watch-dialog.svelte';
+	import AiAnalysisDialog, { type AnalyzeRun } from './ai-analysis-dialog.svelte';
 	import EditWatchDialog from './edit-watch-dialog.svelte';
 
 	// The dashboard's Watchlist tab: Security + name + bell, Close, Change since added + date
@@ -25,6 +29,7 @@
 		watchlist,
 		couldBuy,
 		armedSecurityIds,
+		aiAnalysisOn,
 		watchForm,
 		searchForm,
 		callsLeft,
@@ -34,6 +39,7 @@
 		| 'watchlist'
 		| 'couldBuy'
 		| 'armedSecurityIds'
+		| 'aiAnalysisOn'
 		| 'watchForm'
 		| 'searchForm'
 		| 'callsLeft'
@@ -47,6 +53,33 @@
 	let editOpen = $state(false);
 	let removing = $state<Row | null>(null);
 	let removeOpen = $state(false);
+
+	let analyzing = $state<AnalyzeRun | null>(null);
+	let analyzeOpen = $state(false);
+
+	/**
+	 * Opens the dialog on this press's own run. The answer goes to that run, not to whichever the
+	 * dialog now shows, so a slow one never replaces another Security's.
+	 */
+	function analyze(row: Row): ReturnType<SubmitFunction> {
+		analyzing = { ticker: row.ticker, analysis: null, error: null };
+		// The `$state` proxy, so writing the answer to it updates the dialog.
+		const run = analyzing;
+		analyzeOpen = true;
+		return async ({ result }) => {
+			// The session expired: go to sign-in, which a retry in the dialog never would.
+			if (result.type === 'redirect') {
+				analyzeOpen = false;
+				await applyAction(result);
+				return;
+			}
+			const data = result.type === 'success' ? result.data : undefined;
+			const analysis = (data as { analysis?: AiAnalysis } | undefined)?.analysis;
+			if (analysis) run.analysis = analysis;
+			else
+				run.error = actionMessage(result, { success: ANALYZE_FAILED, error: ANALYZE_FAILED }).text;
+		};
+	}
 
 	function startEdit(row: Row) {
 		editing = row;
@@ -188,6 +221,12 @@
 							</Table.Cell>
 							<Table.Cell>
 								<div class="flex justify-end gap-1">
+									{#if aiAnalysisOn}
+										<form method="POST" action="?/analyze" use:enhance={() => analyze(row)}>
+											<input type="hidden" name="id" value={row.id} />
+											<Button type="submit" size="sm" variant="ghost">Analyze</Button>
+										</form>
+									{/if}
 									<Button size="sm" variant="ghost" onclick={() => startEdit(row)}>Edit</Button>
 									<Button size="sm" variant="ghost" onclick={() => startRemove(row)}>Remove</Button>
 								</div>
@@ -210,6 +249,8 @@
 />
 
 <EditWatchDialog bind:open={editOpen} entry={editing} />
+
+<AiAnalysisDialog bind:open={analyzeOpen} run={analyzing} />
 
 <ConfirmModal
 	bind:open={removeOpen}

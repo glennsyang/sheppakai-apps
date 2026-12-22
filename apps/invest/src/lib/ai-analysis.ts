@@ -1,0 +1,37 @@
+// The glossary **AI analysis**: Claude's dated, cited view on whether to buy one Watchlist entry's
+// Security. Shared by the schema, the server module and the dialog. Analysis, not advice.
+
+/** Who answers an AI analysis; `off` turns the feature off, `fake` is canned and free. */
+export const AI_ANALYSIS_PROVIDERS = ['off', 'fake'] as const;
+export type AiAnalysisProvider = (typeof AI_ANALYSIS_PROVIDERS)[number];
+
+export const STANCES = ['buy_now', 'wait_for_target', 'pass', 'needs_more_research'] as const;
+type Stance = (typeof STANCES)[number];
+
+export const STANCE_LABELS: Record<Stance, string> = {
+	buy_now: 'Buy now',
+	wait_for_target: 'Wait for target',
+	pass: 'Pass',
+	needs_more_research: 'Needs more research'
+};
+
+export const CONFIDENCES = ['low', 'medium', 'high'] as const;
+
+export type AiAnalysisSource = { title: string; url: string };
+
+/** What an analyst answers. */
+export type AiAnalysisResult = {
+	stance: Stance;
+	confidence: (typeof CONFIDENCES)[number];
+	summary: string;
+	reasonsFor: string[];
+	reasonsAgainst: string[];
+	targetPriceView: string;
+	whatWouldChangeThis: string[];
+	sources: AiAnalysisSource[];
+};
+
+/** A saved one, dated with its `APP_TIME_ZONE` day (`YYYY-MM-DD`). */
+export type AiAnalysis = AiAnalysisResult & { id: string; day: string };
+
+export const ANALYZE_FAILED = "Couldn't analyze, try again";

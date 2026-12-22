@@ -6,6 +6,7 @@
 // effect on the next read without a restart.
 
 import {
+	AI_ANALYSIS_PROVIDER,
 	ALPHA_VANTAGE_API_KEY,
 	ALPHA_VANTAGE_DAILY_CALL_LIMIT,
 	EODHD_API_KEY,
@@ -14,6 +15,7 @@ import {
 	MAX_TRACKED_SECURITIES
 } from '$app/env/private';
 
+import type { AiAnalysisProvider } from '#lib/ai-analysis.js';
 import { DEFAULT_DAILY_UPDATE_HOUR } from '#lib/daily-update-time.js';
 import { logger } from '#lib/server/logger.js';
 
@@ -115,6 +117,11 @@ export function maxTrackedSecurities(): number {
 /** The Daily update time in effect: a whole hour in `APP_TIME_ZONE`. */
 export function dailyUpdateHour(): number {
 	return getAppSettings().effective.dailyUpdateHour;
+}
+
+/** The AI analysis provider in effect. Not saved on Admin → Settings yet: always the env value. */
+export function aiAnalysisProvider(): AiAnalysisProvider {
+	return AI_ANALYSIS_PROVIDER;
 }
 
 // The last reason the saved App settings weren't used, so each is logged once, not on every call.

@@ -10,3 +10,4 @@ export { splitQueries } from './splits';
 export { alertQueries } from './alerts';
 export { watchlistQueries } from './watchlist';
 export { brokerageAccountLinkQueries } from './brokerageAccountLinks';
+export { aiAnalysisQueries } from './aiAnalyses';
