@@ -122,7 +122,7 @@ GitHub Actions deploy the apps, trigger cron endpoints and take encrypted DB bac
 
 ### S5 Outbound and third-party data
 
-- paths: `packages/shared/src/ai-vision.ts`, `packages/shared/src/image-resize.ts`, `packages/shared/src/email.ts`, `packages/shared/src/ntfy.ts`, `packages/shared/src/web-push*.ts`, `packages/shared/src/push-*.ts`, `apps/budget/src/lib/server/receipt-scan/**`, `apps/budget/src/lib/server/email/**`, `apps/budget/src/lib/server/push/**`, `apps/budget/src/lib/server/notifications/**`, `apps/budget/src/lib/server/jobs/**`
+- paths: `packages/shared/src/ai-vision.ts`, `packages/shared/src/ai-research.ts`, `packages/shared/src/claude-messages.ts`, `packages/shared/src/image-resize.ts`, `packages/shared/src/email.ts`, `packages/shared/src/ntfy.ts`, `packages/shared/src/web-push*.ts`, `packages/shared/src/push-*.ts`, `apps/budget/src/lib/server/receipt-scan/**`, `apps/budget/src/lib/server/email/**`, `apps/budget/src/lib/server/push/**`, `apps/budget/src/lib/server/notifications/**`, `apps/budget/src/lib/server/jobs/**`
 - reached by: P3 (uploads, push subscriptions), P5 (responses), P6 (cron)
 - input: receipt image bytes, push subscription endpoints, model output JSON
 - invariants:
