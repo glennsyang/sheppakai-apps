@@ -15,4 +15,12 @@ All four apps (budget, invest, mealplanner, synapse) apply the same Better Auth 
 
 Cookie prefixes differ per app (`sheppakai_budget`, `sheppakai_invest`, `synapse_auth_`, `mealplanner_auth_`) and stay as they are: renaming one signs every user out.
 
-Passkeys are an optional second sign-in method in every app; password sign-in stays. Design: [PASSKEYS.md](PASSKEYS.md).
+## Passkeys
+
+Passkeys are an optional second sign-in method in every app. New accounts still start with an email and password, and the password stays as the recovery path for a lost device. Passkey-only accounts would need a new recovery design first.
+
+- **A password reset deletes all of the user's passkeys** (`onPasswordReset` in `createAppAuth`). A reset is how a hacked account is recovered, and Better Auth leaves passkeys alone, so one an intruder added would keep working. If the delete fails, the reset still completes and the operator gets a priority-5 alert to remove them by hand. A password change from Profile keeps passkeys: the user is signed in and can remove them there.
+- **Every new passkey sends the user an email and the operator an alert** (`createAuthAfterHooks`), so a passkey the user didn't add gets noticed.
+- **The allowlist and ban checks apply to passkey sign-ins.** The allowlist's `hooks.before` gate only sees `/sign-in/email`; `createAllowlistSessionGuard` and the admin plugin's ban check run on every session created, so keep both on session creation.
+- **Registering the `passkey` table in the app's `tables` map turns the plugin on.** Better Auth checks every plugin's tables before each query, so the plugin without its table breaks all auth in that app.
+- **Passkeys are bound to the app's domain.** One made in budget doesn't work in synapse, and changing an app's domain orphans its passkeys: users sign in with their password and add new ones.

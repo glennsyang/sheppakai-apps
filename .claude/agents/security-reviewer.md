@@ -34,7 +34,7 @@ Decide scope before you start, and state it in the report's `## Scope` section:
 
 Read these first. They define intended behaviour; review the code against them and flag places where the code and the policy disagree:
 
-- `docs/AUTH_POLICY.md`, `docs/PASSKEYS.md`: sign-in, allowlist, session, passkey rules
+- `docs/AUTH_POLICY.md`: sign-in, allowlist, session, passkey rules
 - `docs/API_CONVENTIONS.md`: API key, scope and response rules for `+server.ts` routes
 - `docs/CSP.md`: intended CSP and header policy
 - `docs/ENVIRONMENT.md`: which env vars are secret, required, or public
