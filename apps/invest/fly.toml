@@ -25,6 +25,11 @@ primary_region = 'iad'
   auto_start_machines = true
   min_machines_running = 0
 
+  # An AI analysis sends no bytes until Claude answers (up to 120 s), so the proxy must not close
+  # the connection as idle before then.
+  [http_service.http_options]
+    idle_timeout = 180
+
   [[http_service.checks]]
     interval = '1m0s'
     timeout = '5s'
