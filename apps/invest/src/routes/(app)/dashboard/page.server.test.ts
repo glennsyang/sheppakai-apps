@@ -1,7 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ db: undefined as unknown }));
+const state = vi.hoisted(() => ({
+	db: undefined as unknown,
+	aiAnalysisProvider: 'fake' as 'off' | 'fake'
+}));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => ({}) }));
 vi.mock('#lib/server/daily-update.js', () => ({ backfillNewSecurity: vi.fn<() => void>() }));
@@ -12,6 +15,10 @@ vi.mock('#lib/server/logger.js', () => ({
 		warn: vi.fn<() => void>(),
 		error: vi.fn<() => void>()
 	}
+}));
+vi.mock('#lib/server/app-settings.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/server/app-settings.js')>()),
+	aiAnalysisProvider: () => state.aiAnalysisProvider
 }));
 vi.mock('#lib/utils/dates.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/utils/dates.js')>()),
@@ -657,5 +664,52 @@ describe('watchlist actions', () => {
 		expect(data.loadError).toBeDefined();
 		expect(data.watchlist).toMatchObject([{ ticker: 'SHOP', shownTarget: '140' }]);
 		expect(data.securities).toHaveLength(1);
+	});
+});
+
+describe('analyzing a watchlist entry', () => {
+	const analyze = (id: string) =>
+		runAction(actions.analyze, actionEvent('/dashboard', 'analyze', { id }, { user: TEST_USER }));
+
+	beforeEach(() => {
+		state.aiAnalysisProvider = 'fake';
+		(state.db as ReturnType<typeof createTestDb>)
+			.insert(watchlistEntry)
+			.values({ id: 'watch', userId: TEST_USER.id, securityId: 'xeqt', addedDate: '2026-12-01' })
+			.run();
+	});
+
+	it('answers the AI analysis for the dialog', async () => {
+		expect((await loadDashboard()).aiAnalysisOn).toBe(true);
+		expect(await analyze('watch')).toMatchObject({
+			form: { message: { type: 'success' } },
+			analysis: { day: '2026-12-02', stance: 'wait_for_target' }
+		});
+	});
+
+	it('answers 404 for an entry that no longer exists', async () => {
+		expect(await analyze('gone')).toMatchObject({
+			status: 404,
+			data: { form: { message: { type: 'error' } } }
+		});
+	});
+
+	it('asks to try again when the run fails', async () => {
+		(state.db as ReturnType<typeof createTestDb>).run(sql`drop table ai_analysis`);
+
+		expect(await analyze('watch')).toMatchObject({
+			status: 500,
+			data: { form: { message: { type: 'error', text: "Couldn't analyze, try again" } } }
+		});
+	});
+
+	it('refuses while the provider is off, and tells the page to hide the button', async () => {
+		state.aiAnalysisProvider = 'off';
+
+		expect((await loadDashboard()).aiAnalysisOn).toBe(false);
+		expect(await analyze('watch')).toMatchObject({
+			status: 409,
+			data: { form: { message: { type: 'error' } } }
+		});
 	});
 });

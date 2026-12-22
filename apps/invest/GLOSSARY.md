@@ -119,6 +119,13 @@ close; not itself an alert. _Avoid_: Alert price, limit
 once, records the date and close, and stops being checked until the user re-arms it. _Avoid_: Active
 / triggered, enabled / disabled
 
+**AI analysis**: Claude's dated, cited view on whether to buy one watchlist entry's security, made
+when the user asks for it: a stance, a confidence, reasons for and against, a view on the target
+price and the sources it drew on. Analysis, not advice. _Avoid_: Recommendation, buy check, insight
+
+**Stance**: The verdict of an AI analysis: buy now, wait for target, pass, or needs more research.
+_Avoid_: Rating, signal
+
 ### Data
 
 **Market data provider**: An external source of closing prices, FX rates and splits (EODHD, Alpha
@@ -143,9 +150,10 @@ refresh, poll
 
 **App settings**: Values an admin changes while the app runs that apply to every user: which market
 data providers are used and in what order, each provider's daily call allowance, the Tracked
-securities cap, and the **Daily update time** (a whole hour in the app's time zone, no earlier than
-two hours after the US close). Lowering the cap below the current count refuses new tracked
-securities but removes none. _Avoid_: Config, env settings, preferences
+securities cap, the **AI analysis provider** (off, fake or Claude), and the **Daily update time** (a
+whole hour in the app's time zone, no earlier than two hours after the US close). Lowering the cap
+below the current count refuses new tracked securities but removes none. _Avoid_: Config, env
+settings, preferences
 
 **Brokerage import**: Bringing a brokerage's activity export into the user's transactions. Every row
 is shown in a preview the user confirms first; rows already recorded are skipped, rows that look

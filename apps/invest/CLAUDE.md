@@ -207,6 +207,23 @@ seam when the effective providers or limits change.
 
 ---
 
+## AI analysis
+
+- `runAiAnalysis` (`src/lib/server/ai-analysis/index.ts`) runs one for a user's Watchlist entry with
+  the `analyst` passed in (pages pass `currentAnalyst()`; tests a `createFakeAnalyst()`, whose
+  `requests` records what it was asked) and answers `ok | notFound | off | failed`, never throwing.
+  An `ai_analysis` row (migration 0019) already saved that `APP_TIME_ZONE` day is answered again
+  without asking the analyst. A failure saves nothing and is `logger.error` (Sentry).
+- The analyst is sent stored data only, prices in the latest close's share terms, and the row keeps
+  those same inputs plus the model and prompt version. Raise `PROMPT_VERSION` when what is sent or
+  asked changes. Rows go with their Watchlist entry (`ON DELETE cascade`).
+- The provider is `AI_ANALYSIS_PROVIDER` (`off | fake`; prod `off`), read only through
+  `aiAnalysisProvider()` in `app-settings.ts`. Off hides Analyze.
+- Dashboard: the Watchlist row's Analyze form posts `?/analyze`, whose answer carries `analysis`
+  beside `{ form }` for `ai-analysis-dialog.svelte`.
+
+---
+
 ## Security page
 
 - `/securities/[id]` (`securityPageForUser`, `src/lib/server/security-page.ts`) for any Security,

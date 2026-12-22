@@ -11,6 +11,8 @@ primary_region = 'iad'
   # Real prices from EODHD, then Alpha Vantage when EODHD is out of calls or down (the default,
   # fake, serves canned data). EODHD_API_KEY and ALPHA_VANTAGE_API_KEY are Fly secrets.
   MARKET_DATA_PROVIDERS = 'eodhd,alphavantage'
+  # The default, fake, would show canned AI analyses.
+  AI_ANALYSIS_PROVIDER = 'off'
 
 [[mounts]]
   source = 'sheppakai_invest_data'

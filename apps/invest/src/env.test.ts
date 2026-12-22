@@ -64,6 +64,13 @@ describe('invest env variables', () => {
 		]);
 	});
 
+	it('defaults the AI analysis provider to the fake, and accepts only known ones', () => {
+		expect(valueOf('AI_ANALYSIS_PROVIDER', undefined)).toBe('fake');
+		expect(valueOf('AI_ANALYSIS_PROVIDER', '')).toBe('fake');
+		expect(valueOf('AI_ANALYSIS_PROVIDER', 'off')).toBe('off');
+		expect(validate('AI_ANALYSIS_PROVIDER', 'gemini').issues).toBeDefined();
+	});
+
 	it('leaves Push Notifications off until the VAPID keys are set', () => {
 		expect(valueOf('VAPID_PUBLIC_KEY', undefined)).toBeUndefined();
 		expect(valueOf('VAPID_PRIVATE_KEY', undefined)).toBeUndefined();
