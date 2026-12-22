@@ -1,6 +1,6 @@
 # Passkeys: feasibility and rollout plan
 
-Planning record for #264. No code has changed yet; the work is split into #265 (shared), #266 (budget), #267 (mealplanner) and #268 (synapse).
+Planning record for #264, since shipped in #265 (shared), #266 (budget), #267 (mealplanner) and #268 (synapse). `invest` was added later and has had passkeys from its first scaffold, built from the same shared pieces. The plan below is kept as written, for three apps, except where it states how the code works today.
 
 ## Verdict: Go
 
@@ -14,7 +14,7 @@ Passkeys fit the current auth setup with low risk and about 1.5 to 2 days of wor
 
 Why it's low risk:
 
-- All three apps build Better Auth through `createAppAuth` (`packages/shared/src/auth-config.ts`), so the server plugin is added once.
+- All four apps build Better Auth through `createAppAuth` (`packages/shared/src/auth-config.ts`), so the server plugin is added once.
 - The plugin (`@better-auth/passkey`) is published at the same version as our `better-auth` (1.7.19).
 - Password sign-in stays. Passkeys are an extra, optional way in.
 - The existing allowlist and ban checks still apply (see [Security](#security)).
@@ -212,7 +212,7 @@ One new `passkey` table per app, generated with `pnpm --filter <app> db:generate
 | `aaguid`           | text, nullable    | Identifies the provider (iCloud, Google, …) |
 | `createdAt`        | timestamp         |                                             |
 
-Column names follow each app's convention: snake_case for budget and mealplanner (`user_id`, `public_key`, …), camelCase for synapse. The table is new, so the migration is a plain `CREATE TABLE`, with no rebuild of existing tables.
+Column names follow each app's convention: snake_case for budget, invest and mealplanner (`user_id`, `public_key`, …), camelCase for synapse. The table is new, so the migration is a plain `CREATE TABLE`, with no rebuild of existing tables.
 
 Register the table as `passkey` in the `tables` map each app passes to `createAppAuth`. That turns the plugin on for that app (see [Server](#server-265)).
 

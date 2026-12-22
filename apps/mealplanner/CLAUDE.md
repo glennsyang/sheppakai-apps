@@ -332,7 +332,7 @@ const { form, errors, constraints, enhance, message, submitting } = superForm(da
 ## Security
 
 - Security headers are set by `createServerHandle` in `packages/shared/src/server-handle.ts` (shared
-  by all three apps): `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  by all four apps): `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and
   `Strict-Transport-Security` in production.
 - **CSP is not set in `hooks.server.ts`.** It is nonce-based, configured by the `csp` option of

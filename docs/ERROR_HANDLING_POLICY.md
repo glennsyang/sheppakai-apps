@@ -2,9 +2,9 @@
 
 ## Overview
 
-This is the target policy for every app in the monorepo (`apps/budget`, `apps/synapse`,
-`apps/mealplanner`). All SvelteKit server load functions and actions must handle errors
-consistently, so that:
+This is the target policy for every app in the monorepo (`apps/budget`, `apps/invest`,
+`apps/mealplanner`, `apps/synapse`). All SvelteKit server load functions and actions must handle
+errors consistently, so that:
 
 - **Operational visibility**: errors are logged with enough context to debug them
 - **Graceful degradation**: users see a helpful message instead of a generic 500 page
@@ -15,19 +15,19 @@ Paths in the examples below are relative to the app (`apps/<app>/`); most of the
 
 ## Adoption status
 
-| Area                                    | budget | synapse                             | mealplanner  |
-| --------------------------------------- | ------ | ----------------------------------- | ------------ |
-| Load functions return `loadError`       | ✅     | ✅                                  | ✅           |
-| Auth forms via `handleAuthFormAction`   | ✅     | ✅                                  | ✅           |
-| Non-auth actions use `message(form, …)` | ✅     | ✅ (except Daily Agenda, see below) | ✅           |
-| `/api/v1` JSON envelope                 | ✅     | ✅                                  | n/a (no API) |
+| Area                                    | budget | invest                            | mealplanner | synapse                            |
+| --------------------------------------- | ------ | --------------------------------- | ----------- | ---------------------------------- |
+| Load functions return `loadError`       | ✅      | ✅                                 | ✅           | ✅                                  |
+| Auth forms via `handleAuthFormAction`   | ✅      | ✅                                 | ✅           | ✅                                  |
+| Non-auth actions use `message(form, …)` | ✅      | ✅ (except dialog data, see below) | ✅           | ✅ (except Daily Agenda, see below) |
+| `/api/v1` JSON envelope                 | ✅      | ✅                                 | ✅           | ✅                                  |
 
-All three apps follow this policy (#19). New code in any app does too.
+All four apps follow this policy (#19). New code in any app does too.
 
 Each app has the same building blocks: `invalidForm` in
-`src/lib/server/actions/form-responses.ts` for validation failures, and (budget, synapse)
+`src/lib/server/actions/form-responses.ts` for validation failures, and
 `actionMessage()` in `@sheppakai/shared/action-message` for components that submit with plain
-`use:enhance`. mealplanner's planner/pantry components use `actionFailureText()` in
+`use:enhance`. mealplanner's planner/pantry components also use `actionFailureText()` in
 `src/lib/action-result.ts` for the same job. Actions that post no fields of their own (synapse's
 `archivePerson`, `deleteRoutine`, …) validate against `noFieldsSchema` / `idSchema` in
 `src/lib/schemas/common.ts`, so they still have a form to carry a message.
@@ -119,15 +119,16 @@ therefore has a renderable `App.Superforms.Message` (declared in `src/app.d.ts`)
 read `$message` and `$errors`. No page has to branch on which shape the server happened to send.
 
 A success that the user should look twice at may send `type: 'warning'` in place of `'success'`
-(still 200, still the "stay on page" row). Only invest uses it so far, when it saves a price Alert
-that the latest close already meets. Its `app.d.ts` adds `'warning'` to the Message type,
-`FormMessage` renders it, and the shared `actionMessage` passes it through.
+(still 200, still the "stay on page" row). invest does when it saves a price Alert that the latest
+close already meets, or a tracked-securities cap below the current count. An app that uses it adds
+`'warning'` to the Message type in its `app.d.ts` and renders it (invest's `FormMessage`); the shared
+`actionMessage` passes it through.
 
 ### Implementations
 
-Both halves live in each app's `src/lib/server/actions/auth-form-handler.ts`. The three copies
-match apart from where they import `getBetterAuthErrorMessage` from. In budget, non-auth actions (CRUD helpers,
-admin guard, app routes) import the same validation helper as `invalidForm` from
+Both halves live in `packages/shared/src/auth-form-handler.ts`; each app binds its logger in
+`src/lib/server/actions/auth-form-handler.ts`. Non-auth actions (CRUD helpers, admin guard, app
+routes) import the same validation helper as `invalidForm` from
 `src/lib/server/actions/form-responses.ts`, a re-export that gives it a neutral name without a
 second copy:
 
@@ -173,6 +174,11 @@ instance, because they render no fields of their own: `ConfirmModal`, `PresetBud
 banner out of the raw `ActionResult` via `actionMessage()` in `@sheppakai/shared/action-message`, which
 is the only place that unwraps a result by hand.
 
+Most of invest's non-auth actions go through `handleDomainAction`
+(`src/lib/server/actions/domain-action.ts`), the same error boundary for app actions. Its wrapper
+`handleGuardedWrite` (`guarded-write.ts`) answers a refused write (below zero, the tracked cap, a row
+that no longer exists) with the refusal's own status and reason.
+
 ### Migration status (budget)
 
 Every action in budget follows this contract. The shared `requireAuth` 401 wall is the sole
@@ -197,14 +203,15 @@ soft-deletes and so cannot use `deleteAction`.
 - **`requireAuth` / `requireAdmin` 401/403**: `packages/shared/src/auth-guard.ts` (re-exported
   by each app's `src/lib/server/actions/auth-guard.ts`) returns `fail(401 | 403, { error })`
   because its wrappers run before any `superValidate` and so have no form to carry a message.
-  It is shared by all three apps, so it is not bent to one app's contract. The 401 is defence-in-depth: `src/routes/(app)/+layout.server.ts`
-  already redirects unauthenticated users, so the path is reachable only when a session expires
-  between page load and submit, and `actionMessage()` keeps its `data.error` fallback for it.
+  It is shared by all four apps, so it is not bent to one app's contract. The 401 is
+  defence-in-depth: `src/routes/(app)/+layout.server.ts` already redirects unauthenticated users, so
+  the path is reachable only when a session expires between page load and submit, and
+  `actionMessage()` keeps its `data.error` fallback for it.
   Contrast `createAdminFormAction` (`packages/shared/src/admin-form-action.ts`, bound as
-  `adminFormAction` in budget's `src/lib/server/actions/admin-guard.ts`), which always runs after
-  validation and answers with `message(form, ...)`.
-- **Admin actions in budget use `adminFormAction`**: it answers with `message(form, ...)` after
-  validation. Its admin check is the same one `requireAdmin` / `assertAdmin` use
+  `adminFormAction` in budget's and invest's `src/lib/server/actions/admin-guard.ts`), which
+  always runs after validation and answers with `message(form, ...)`.
+- **Admin actions in budget and invest use `adminFormAction`**: it answers with `message(form, ...)`
+  after validation. Its admin check is the same one `requireAdmin` / `assertAdmin` use
   (`createAdminGuards` in `packages/shared/src/auth-guard.ts`), which honours both the DB `role`
   and the `ADMIN_USER_IDS` bootstrap in every app.
 - **Detail-page loads throw `error()`**: synapse's `journal/[id]`, `tasks/[id]/edit`, `visits/[id]`
@@ -213,11 +220,17 @@ soft-deletes and so cannot use `deleteAction`.
   without its entity, so the error page is the honest answer. Each wraps its whole body (including
   `getDb()`) in one try/catch that rethrows `isHttpError` / `isRedirect`, logs the cause, and
   throws `error(500)`. `tasks/[id]/edit` redirects to `/tasks` for a missing task instead of a 404.
-  `apps/synapse/src/routes/(app)/detail-load-errors.test.ts` pins this down.
+  `apps/synapse/src/routes/(app)/detail-load-errors.test.ts` pins this down. invest's
+  `securities/[id]` load follows the same rule.
+- **invest dashboard reports two load failures**: the watchlist loads apart from the holdings, so
+  its failure comes back as `watchlistError` beside `loadError` and one never hides the other.
 - **invest actions that answer data for a dialog**: `searchSecurities` / `pickSecurity`
   (`apps/invest/src/lib/server/actions/security-picker.ts`) and the dashboard's `analyze` answer the
   usual `{ form }` message plus the results, Security or AI analysis the open dialog shows without
-  reloading the page.
+  reloading the page. The brokerage import's `preview` / `refreshPreview`
+  (`apps/invest/src/routes/(app)/transactions/import/+page.server.ts`) answer a success with
+  `{ form, preview }` and no message, because the preview itself is the result; their failures use
+  `message(...)` as usual.
 - **synapse Daily Agenda actions**: `failAgendaValidation` / `failAgendaMutation` in
   `apps/synapse/src/routes/(app)/tasks/+page.server.ts` answer with a structured `agendaAction`
   payload (scope, entity id, field errors, values) that `DailyAgendaView` reads to drive its inline
@@ -245,7 +258,7 @@ Components should check for `loadError` and display it prominently:
 
 ## JSON API routes
 
-`/api/v1/*` routes (`src/routes/api/v1/` in budget and synapse) have no superform to attach a
+`/api/v1/*` routes (`src/routes/api/v1/` in every app) have no superform to attach a
 `message()` to, so they follow the same policy restated as a plain JSON envelope instead:
 `{ data }` on success, `{ error: { code, message } }` on failure, always with an explicit HTTP
 status — no third shape. See `packages/shared/src/api-response.ts` (`apiSuccess`/`apiError`)
