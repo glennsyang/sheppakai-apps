@@ -130,6 +130,88 @@ describe('runAiAnalysis', () => {
 		expect(analyst.requests).toHaveLength(2);
 	});
 
+	it('runs again when asked, and that one is then the saved one, even in the same second', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T20:00:00Z') });
+		try {
+			const id = watchShop();
+			const analyst = createFakeAnalyst();
+			const first = await runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY });
+
+			const again = await runAiAnalysis(TEST_USER.id, id, {
+				analyst,
+				today: TODAY,
+				runAgain: true
+			});
+
+			expect(analyst.requests).toHaveLength(2);
+			expect(savedRows()).toHaveLength(2);
+			expect(again).toMatchObject({ status: 'ok' });
+			expect(again).not.toEqual(first);
+			expect(await runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY })).toEqual(again);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('refuses the 6th in a day, though today’s saved one still shows, until the next day', async () => {
+		const id = watchShop();
+		const analyst = createFakeAnalyst();
+		const runAgain = (today: string) =>
+			runAiAnalysis(TEST_USER.id, id, { analyst, today, runAgain: true });
+		for (let i = 0; i < 5; i++) expect(await runAgain(TODAY)).toMatchObject({ status: 'ok' });
+
+		expect(await runAgain(TODAY)).toEqual({ status: 'limitReached' });
+		expect(analyst.requests).toHaveLength(5);
+		expect(await runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY })).toMatchObject({
+			status: 'ok'
+		});
+
+		expect(await runAgain('2026-12-05')).toMatchObject({ status: 'ok' });
+	});
+
+	it('doesn’t count a failed run toward the limit', async () => {
+		const id = watchShop();
+		const analyst = createFakeAnalyst();
+		const failing = { model: 'fake', analyze: () => Promise.reject(new Error('overloaded')) };
+		const runAgain = (by: Analyst) =>
+			runAiAnalysis(TEST_USER.id, id, { analyst: by, today: TODAY, runAgain: true });
+		for (let i = 0; i < 4; i++) await runAgain(analyst);
+
+		expect(await runAgain(failing)).toEqual({ status: 'failed' });
+
+		expect(await runAgain(analyst)).toMatchObject({ status: 'ok' });
+	});
+
+	it('counts a run in progress toward the limit, so two at once can’t pass it', async () => {
+		const shop = watchShop();
+		db()
+			.insert(schema.security)
+			.values({
+				id: 'zea',
+				ticker: 'ZEA',
+				market: 'TSX',
+				name: 'BMO MSCI EAFE',
+				type: 'etf',
+				currency: 'CAD'
+			})
+			.run();
+		db()
+			.insert(schema.watchlistEntry)
+			.values({ id: 'watch-zea', userId: TEST_USER.id, securityId: 'zea', addedDate: TODAY })
+			.run();
+		const analyst = createFakeAnalyst();
+		const options = { analyst, today: TODAY, runAgain: true };
+		for (let i = 0; i < 4; i++) await runAiAnalysis(TEST_USER.id, shop, options);
+
+		const both = await Promise.all([
+			runAiAnalysis(TEST_USER.id, shop, options),
+			runAiAnalysis(TEST_USER.id, 'watch-zea', options)
+		]);
+
+		expect(both).toMatchObject([{ status: 'ok' }, { status: 'limitReached' }]);
+		expect(savedRows()).toHaveLength(5);
+	});
+
 	it('sends the close, target and baseline in today’s share terms, and saves the same', async () => {
 		const id = watchShop();
 		// 2-for-1 today, after the latest close: the $120 target, $150 baseline and $156 close are

@@ -31,7 +31,19 @@ export type AiAnalysisResult = {
 	sources: AiAnalysisSource[];
 };
 
-/** A saved one, dated with its `APP_TIME_ZONE` day (`YYYY-MM-DD`). */
-export type AiAnalysis = AiAnalysisResult & { id: string; day: string };
+/**
+ * A saved one, dated with its `APP_TIME_ZONE` day (`YYYY-MM-DD`), and the prices it used: decimal
+ * strings in that day's share terms, `null` when there was none.
+ */
+export type AiAnalysis = AiAnalysisResult & {
+	id: string;
+	day: string;
+	close: string | null;
+	closeDate: string | null;
+	targetPrice: string | null;
+};
+
+/** Most AI analyses a user can make in one `APP_TIME_ZONE` day, as each one costs money. */
+export const DAILY_AI_ANALYSIS_LIMIT = 5;
 
 export const ANALYZE_FAILED = "Couldn't analyze, try again";

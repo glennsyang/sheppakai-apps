@@ -57,16 +57,34 @@
 	let analyzing = $state<AnalyzeRun | null>(null);
 	let analyzeOpen = $state(false);
 
-	/**
-	 * Opens the dialog on this press's own run. The answer goes to that run, not to whichever the
-	 * dialog now shows, so a slow one never replaces another Security's.
-	 */
 	function analyze(row: Row): ReturnType<SubmitFunction> {
-		analyzing = { ticker: row.ticker, analysis: null, error: null };
-		// The `$state` proxy, so writing the answer to it updates the dialog.
-		const run = analyzing;
+		analyzing = {
+			entryId: row.id,
+			ticker: row.ticker,
+			currency: row.currency,
+			running: true,
+			analysis: null,
+			error: null
+		};
 		analyzeOpen = true;
+		// The `$state` proxy, so writing the answer to it updates the dialog.
+		return answerTo(analyzing);
+	}
+
+	/** Keeps the AI analysis there is, so a refused or failed Run again doesn't lose it. */
+	function runAgain(run: AnalyzeRun): ReturnType<SubmitFunction> {
+		run.running = true;
+		run.error = null;
+		return answerTo(run);
+	}
+
+	/**
+	 * Writes the answer to the run that asked, not to whichever the dialog now shows, so a slow one
+	 * never replaces another Security's.
+	 */
+	function answerTo(run: AnalyzeRun): ReturnType<SubmitFunction> {
 		return async ({ result }) => {
+			run.running = false;
 			// The session expired: go to sign-in, which a retry in the dialog never would.
 			if (result.type === 'redirect') {
 				analyzeOpen = false;
@@ -250,7 +268,7 @@
 
 <EditWatchDialog bind:open={editOpen} entry={editing} />
 
-<AiAnalysisDialog bind:open={analyzeOpen} run={analyzing} />
+<AiAnalysisDialog bind:open={analyzeOpen} run={analyzing} onRunAgain={runAgain} />
 
 <ConfirmModal
 	bind:open={removeOpen}

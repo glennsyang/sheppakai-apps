@@ -27,7 +27,13 @@ export {
 } from './transactions';
 export { createSplitSchema, splitIdSchema, updateSplitSchema } from './splits';
 export { alertIdSchema, createAlertSchema } from './alerts';
-export { createWatchSchema, updateWatchSchema, WATCH_NOTE_MAX, watchIdSchema } from './watchlist';
+export {
+	analyzeSchema,
+	createWatchSchema,
+	updateWatchSchema,
+	WATCH_NOTE_MAX,
+	watchIdSchema
+} from './watchlist';
 export { importConfirmSchema, importUploadSchema } from './brokerageImport';
 export { createApiKeySchema } from './apiKeys';
 export { appSettingsSchema } from './appSettings';

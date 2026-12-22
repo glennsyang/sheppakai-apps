@@ -36,3 +36,6 @@ export const updateWatchSchema = z.object({
 export const watchIdSchema = z.object({
 	id: z.string().min(1, 'Watchlist entry ID is required')
 });
+
+/** An AI analysis of a Watchlist entry; `runAgain` makes a new one though today has one. */
+export const analyzeSchema = watchIdSchema.extend({ runAgain: z.boolean() });

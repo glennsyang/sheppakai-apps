@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, sql } from 'drizzle-orm';
 
 import { getDb } from '../index';
 import { aiAnalysis } from '../schema';
@@ -13,7 +13,16 @@ export const aiAnalysisQueries = {
 			.select()
 			.from(aiAnalysis)
 			.where(and(eq(aiAnalysis.watchlistEntryId, watchlistEntryId), eq(aiAnalysis.day, day)))
-			.orderBy(desc(aiAnalysis.createdAt))
+			// `created_at` is in whole seconds; `rowid` orders two made in the same one.
+			.orderBy(desc(aiAnalysis.createdAt), sql`rowid desc`)
 			.limit(1)
-			.get()
+			.get(),
+
+	/** How many AI analyses the user made on `day`. */
+	countOnDay: (userId: string, day: string): number =>
+		getDb()
+			.select({ made: count() })
+			.from(aiAnalysis)
+			.where(and(eq(aiAnalysis.userId, userId), eq(aiAnalysis.day, day)))
+			.get()?.made ?? 0
 };
