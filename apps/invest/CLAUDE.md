@@ -213,12 +213,20 @@ seam when the effective providers or limits change.
   the `analyst` passed in (pages pass `currentAnalyst()`; tests a `createFakeAnalyst()`, whose
   `requests` records what it was asked) and answers `ok | notFound | off | failed`, never throwing.
   An `ai_analysis` row (migration 0019) already saved that `APP_TIME_ZONE` day is answered again
-  without asking the analyst. A failure saves nothing and is `logger.error` (Sentry).
-- The analyst is sent stored data only, prices in the latest close's share terms, and the row keeps
-  those same inputs plus the model and prompt version. Raise `PROMPT_VERSION` when what is sent or
-  asked changes. Rows go with their Watchlist entry (`ON DELETE cascade`).
-- The provider is `AI_ANALYSIS_PROVIDER` (`off | fake`; prod `off`), read only through
-  `aiAnalysisProvider()` in `app-settings.ts`. Off hides Analyze.
+  without asking the analyst, and a call while one is running shares that run, so two presses pay
+  once. A failure saves nothing and is `logger.error` (Sentry).
+- The analyst is sent stored data only (`analystRequest`, `request.ts`): prices in today's share
+  terms (not the latest close's, as the Watchlist tab shows them), price stats (`price-stats.ts`),
+  the note, every Holding in CAD, this Security's own with average cost, and total Cash. The row
+  keeps the close, target and baseline sent, plus the model and prompt version. Raise
+  `PROMPT_VERSION` when what is sent or asked changes. Rows go with their Watchlist entry
+  (`ON DELETE cascade`).
+- `claude.ts` asks Claude through `@sheppakai/shared/ai-research` (web search, 120 s timeout) with
+  the prompts in `prompt.ts`. An answer that fails its Zod schema, a source link that isn't http(s)
+  included, is a failure; a source its searches never returned is dropped.
+- The provider is `AI_ANALYSIS_PROVIDER` (`off | fake | claude`; prod `off`), read only through
+  `aiAnalysisProvider()` in `app-settings.ts`, which answers `off` and logs an error for `claude`
+  with no `ANTHROPIC_API_KEY`. Off hides Analyze.
 - Dashboard: the Watchlist row's Analyze form posts `?/analyze`, whose answer carries `analysis`
   beside `{ form }` for `ai-analysis-dialog.svelte`.
 

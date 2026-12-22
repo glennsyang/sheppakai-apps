@@ -2,7 +2,7 @@
 // Security. Shared by the schema, the server module and the dialog. Analysis, not advice.
 
 /** Who answers an AI analysis; `off` turns the feature off, `fake` is canned and free. */
-export const AI_ANALYSIS_PROVIDERS = ['off', 'fake'] as const;
+export const AI_ANALYSIS_PROVIDERS = ['off', 'fake', 'claude'] as const;
 export type AiAnalysisProvider = (typeof AI_ANALYSIS_PROVIDERS)[number];
 
 export const STANCES = ['buy_now', 'wait_for_target', 'pass', 'needs_more_research'] as const;

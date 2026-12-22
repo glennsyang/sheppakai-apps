@@ -1,16 +1,18 @@
 // Runs the glossary **AI analysis** for a Watchlist entry: the only way a page reaches an analyst.
 
+import { ANTHROPIC_API_KEY } from '$app/env/private';
+
 import type { AiAnalysis, AiAnalysisProvider } from '#lib/ai-analysis.js';
 
 import { aiAnalysisProvider } from '../app-settings';
 import { aiAnalysisQueries } from '../db/queries';
 import { logger } from '../logger';
-import { watchlistForUser } from '../watchlist';
+import { watchlistForUser, type WatchlistRow } from '../watchlist';
+import { createClaudeAnalyst } from './claude';
 import { createFakeAnalyst } from './fake';
+import { PROMPT_VERSION } from './prompt';
+import { analystRequest } from './request';
 import type { Analyst } from './types';
-
-/** Saved with each AI analysis. Raise it whenever what the analyst is sent or told changes. */
-const PROMPT_VERSION = 1;
 
 type AiAnalysisRun =
 	| { status: 'ok'; analysis: AiAnalysis }
@@ -22,7 +24,8 @@ type AiAnalysisRun =
 
 const ANALYSTS: Record<AiAnalysisProvider, () => Analyst | null> = {
 	off: () => null,
-	fake: createFakeAnalyst
+	fake: createFakeAnalyst,
+	claude: () => createClaudeAnalyst(ANTHROPIC_API_KEY)
 };
 
 /** The analyst the AI analysis provider picks, or `null` while it is off. */
@@ -30,9 +33,13 @@ export function currentAnalyst(): Analyst | null {
 	return ANALYSTS[aiAnalysisProvider()]();
 }
 
+/** Runs still waiting for the analyst, by Watchlist entry and day. */
+const inProgress = new Map<string, Promise<AiAnalysisRun>>();
+
 /**
  * The AI analysis of one of the user's Watchlist entries for `today`: the one already saved that
- * day, else a new one from the analyst (`null`: the feature is off). Never throws.
+ * day, else a new one from the analyst (`null`: the feature is off). A second call while one is
+ * running shares it, so pressing Analyze twice pays once. Never throws.
  */
 export async function runAiAnalysis(
 	userId: string,
@@ -47,26 +54,52 @@ export async function runAiAnalysis(
 		const saved = aiAnalysisQueries.latestOnDay(entryId, today);
 		if (saved) return { status: 'ok', analysis: saved };
 
-		const inputs = {
-			close: entry.latestClose?.close ?? null,
-			closeDate: entry.latestClose?.date ?? null,
-			targetPrice: entry.shownTarget,
-			baselineClose: entry.shownBaseline,
-			promptVersion: PROMPT_VERSION
-		};
-		const { ticker, market, name, currency } = entry;
-		const result = await analyst.analyze({ ticker, market, name, currency, ...inputs });
+		const key = `${entryId} ${today}`;
+		const running = inProgress.get(key);
+		if (running) return await running;
+		const run = askAnalyst(userId, entry, { analyst, today });
+		inProgress.set(key, run);
+		try {
+			return await run;
+		} finally {
+			inProgress.delete(key);
+		}
+	} catch (error) {
+		return failed(error, { userId, entryId, model: analyst.model });
+	}
+}
+
+/** Asks the analyst and saves the answer. Never throws. */
+async function askAnalyst(
+	userId: string,
+	entry: WatchlistRow,
+	{ analyst, today }: { analyst: Analyst; today: string }
+): Promise<AiAnalysisRun> {
+	try {
+		const request = await analystRequest(userId, entry, today);
+		const result = await analyst.analyze(request);
 		const analysis = aiAnalysisQueries.insert({
 			...result,
-			...inputs,
+			close: request.close,
+			closeDate: request.closeDate,
+			targetPrice: request.targetPrice,
+			baselineClose: request.baselineClose,
+			promptVersion: PROMPT_VERSION,
 			userId,
-			watchlistEntryId: entryId,
+			watchlistEntryId: entry.id,
 			day: today,
 			model: analyst.model
 		});
 		return { status: 'ok', analysis };
 	} catch (error) {
-		logger.error('AI analysis failed', error, { userId, entryId, model: analyst.model });
-		return { status: 'failed' };
+		return failed(error, { userId, entryId: entry.id, model: analyst.model });
 	}
+}
+
+function failed(
+	error: unknown,
+	context: { userId: string; entryId: string; model: string }
+): AiAnalysisRun {
+	logger.error('AI analysis failed', error, context);
+	return { status: 'failed' };
 }
