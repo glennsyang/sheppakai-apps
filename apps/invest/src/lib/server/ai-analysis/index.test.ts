@@ -167,6 +167,23 @@ describe('runAiAnalysis', () => {
 		expect(analyst.requests).toHaveLength(2);
 	});
 
+	it('shows the saved one when the Run again it joined fails', async () => {
+		const id = watchShop();
+		const saved = await runAiAnalysis(TEST_USER.id, id, {
+			analyst: createFakeAnalyst(),
+			today: TODAY
+		});
+		const failing = { model: 'fake', analyze: () => Promise.reject(new Error('overloaded')) };
+
+		const [again, analyze] = await Promise.all([
+			runAiAnalysis(TEST_USER.id, id, { analyst: failing, today: TODAY, runAgain: true }),
+			runAiAnalysis(TEST_USER.id, id, { analyst: failing, today: TODAY })
+		]);
+
+		expect(again).toEqual({ status: 'failed' });
+		expect(analyze).toEqual(saved);
+	});
+
 	it('refuses the 6th in a day, though today’s saved one still shows, until the next day', async () => {
 		const id = watchShop();
 		const analyst = createFakeAnalyst();

@@ -70,10 +70,13 @@ export async function runAiAnalysis(
 		// Before the saved one, which a Run again in progress is about to replace.
 		const key = `${entryId} ${today}`;
 		const running = inProgress.get(key);
-		if (running) return await running.run;
+		// Awaits only when there is one: pausing here otherwise would let two presses both start a run.
+		const shared = running && (await running.run);
+		if (shared?.status === 'ok') return shared;
 
 		const saved = runAgain ? undefined : aiAnalysisQueries.latestOnDay(entryId, today);
 		if (saved) return { status: 'ok', analysis: saved };
+		if (shared) return shared;
 		if (limitReached(userId, today)) return { status: 'limitReached' };
 
 		const run = askAnalyst(userId, entry, { analyst, today });
