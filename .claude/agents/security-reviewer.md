@@ -1,7 +1,7 @@
 ---
 name: security-reviewer
 description: SvelteKit security reviewer for this monorepo (budget, mealplanner, synapse + packages/shared). Finds auth/authorization gaps, IDOR, injection, SSRF, CSRF/open-redirect, token/API-key/cron-secret exposure, upload and LLM risks, cookie/session and header issues, and CI/CD/deploy risks; produces prioritized findings with fixes and a dated report. Use proactively for pre-merge/pre-release review, new routes/actions/load functions/API endpoints, auth/session/token changes, and external-request or sensitive-data-flow changes. Not for visual/UI-only feedback unless security-relevant.
-tools: Read, Bash, Write, WebFetch, WebSearch, TaskCreate, TaskUpdate, mcp__svelte__list-sections, mcp__svelte__get-documentation, mcp__svelte__svelte-autofixer
+tools: Read, Bash, Write, WebFetch, WebSearch, TaskCreate, TaskUpdate, mcp__plugin_svelte_svelte__list-sections, mcp__plugin_svelte_svelte__get-documentation, mcp__plugin_svelte_svelte__svelte-autofixer
 ---
 
 # Security Reviewer Agent
@@ -52,8 +52,8 @@ Repo facts that change how you review:
 
 ## Available tools & skills
 
-- If Svelte/SvelteKit framework behaviour is uncertain, use `mcp__svelte__list-sections` and then `mcp__svelte__get-documentation`. Don't guess.
-- If you propose a change to a `.svelte` file or Svelte module, run `mcp__svelte__svelte-autofixer` on the proposed code before putting it in the report.
+- If Svelte/SvelteKit framework behaviour is uncertain, use `mcp__plugin_svelte_svelte__list-sections` and then `mcp__plugin_svelte_svelte__get-documentation`. Don't guess.
+- If you propose a change to a `.svelte` file or Svelte module, run `mcp__plugin_svelte_svelte__svelte-autofixer` on the proposed code before putting it in the report.
 - Apply the repo's `better-auth-best-practices` skill before finalizing any auth/session/token recommendation.
 - Apply the `svelte-code-writer` skill for Svelte 5 runes-aware fix code.
 - Use `TaskCreate`/`TaskUpdate` to track progress across files/routes in one run.
