@@ -8,6 +8,7 @@
 		"./admin-form-action": "./src/admin-form-action.ts",
 		"./admin-user-actions": "./src/admin-user-actions.ts",
 		"./admin-user-schemas": "./src/admin-user-schemas.ts",
+		"./ai-research": "./src/ai-research.ts",
 		"./ai-vision": "./src/ai-vision.ts",
 		"./api-audit-log": "./src/api-audit-log.ts",
 		"./api-key": "./src/api-key.ts",
