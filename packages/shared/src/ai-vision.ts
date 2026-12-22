@@ -1,7 +1,8 @@
 // Photo and/or text → structured JSON from Gemini or Claude. Apps own the prompt, the output
 // schemas and the validation of what comes back; this module owns the uploaded image and the
 // provider wire formats.
-import { AiNoOutputError, type AiProvider, parseClaudeJson, sendToClaude } from './claude-messages';
+import { AiNoOutputError, type AiProvider } from './ai-provider';
+import { parseClaudeJson, sendToClaude } from './claude-messages';
 import { isRecord } from './guards';
 
 export { AiNoOutputError, type AiProvider };
@@ -45,7 +46,8 @@ export type ExtractJsonRequest = {
 /**
  * Sends the prompt (and image) to the provider and returns its parsed JSON, unvalidated: the
  * caller checks it against its own Zod schema. Throws a `SyntaxError` when the provider answers
- * with malformed JSON, and a plain `Error` for transport and provider failures.
+ * with malformed JSON, an `AiNoOutputError` when it answers with no text, and a plain `Error` for
+ * transport and provider failures.
  */
 export async function extractJson(request: ExtractJsonRequest): Promise<unknown> {
 	return request.provider === 'claude' ? extractWithClaude(request) : extractWithGemini(request);

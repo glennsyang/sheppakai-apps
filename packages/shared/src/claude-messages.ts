@@ -1,25 +1,6 @@
 // The Claude Messages API wire format, for the shared modules that ask Claude for JSON.
+import { AiNoOutputError } from './ai-provider';
 import { isRecord } from './guards';
-
-export type AiProvider = 'gemini' | 'claude';
-
-/**
- * The provider answered 200 but with no text to parse: Gemini filtered or truncated its own
- * answer (e.g. `finishReason: RECITATION`, `SAFETY`, `MAX_TOKENS`) or blocked the prompt
- * (`blockReason`), or Claude ended its turn without any. Callers can fall back to another
- * provider on this error.
- */
-export class AiNoOutputError extends Error {
-	constructor(
-		readonly provider: AiProvider,
-		readonly reason: string | undefined
-	) {
-		super(
-			`${provider === 'gemini' ? 'Gemini' : 'Claude'} returned no text content (${reason ?? 'no reason given'})`
-		);
-		this.name = 'AiNoOutputError';
-	}
-}
 
 const CLAUDE_ENDPOINT = 'https://api.anthropic.com/v1/messages';
 const CLAUDE_API_VERSION = '2026-10-21';
@@ -73,7 +54,13 @@ export async function sendToClaude({
 
 	if (!response.ok) throw new Error(`Claude request failed with status ${response.status}`);
 
-	const body: unknown = await response.json();
+	const body: unknown = await response.json().catch((err: unknown) => {
+		// Callers read a SyntaxError as Claude answering with malformed JSON.
+		if (err instanceof SyntaxError) {
+			throw new Error('Claude returned an unreadable response', { cause: err });
+		}
+		throw err;
+	});
 	if (!isRecord(body)) throw new Error('Claude returned a non-object response');
 	return {
 		stopReason: body.stop_reason,

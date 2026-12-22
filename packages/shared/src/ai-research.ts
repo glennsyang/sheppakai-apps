@@ -1,11 +1,7 @@
 // A research question → structured JSON from Claude, with web search. Apps own the prompts, the
 // output schema and the validation of what comes back; this module owns the search and its sources.
-import {
-	AiNoOutputError,
-	type ClaudeRequest,
-	parseClaudeJson,
-	sendToClaude
-} from './claude-messages';
+import { AiNoOutputError } from './ai-provider';
+import { type ClaudeRequest, parseClaudeJson, sendToClaude } from './claude-messages';
 import { isRecord } from './guards';
 
 export { AiNoOutputError };
@@ -16,8 +12,9 @@ export type ResearchRequest = {
 	system: string;
 	prompt: string;
 	/**
-	 * Standard JSON Schema; every object needs `additionalProperties: false`. Give it a field for
-	 * source URLs, or `sourceUrls` comes back empty: Claude attaches no citations to JSON answers.
+	 * Standard JSON Schema; every object needs `additionalProperties: false`. Give it a field that
+	 * holds each source's bare URL, copied exactly: models later than Claude 5.5 attach no citations
+	 * to JSON answers, so `sourceUrls` comes from matching those strings to the search results.
 	 */
 	schema: object;
 	/** Covers the whole run, searches included. */
@@ -57,24 +54,23 @@ export async function research({
 	const messages: ClaudeRequest['messages'] = [
 		{ role: 'user', content: [{ type: 'text', text: prompt }] }
 	];
-	const request: ClaudeRequest = {
+	const request = {
 		apiKey,
 		model,
 		maxTokens: 16_000,
-		effort: 'medium',
+		effort: 'medium' as const,
 		system,
 		schema,
 		tools: [WEB_SEARCH_TOOL],
-		messages,
 		signal: AbortSignal.timeout(timeoutMs)
 	};
 
-	let reply = await sendToClaude(request);
+	let reply = await sendToClaude({ ...request, messages });
 	const content = [...reply.content];
 	// Claude can pause a long search turn; sending its partial reply back resumes it.
 	for (let i = 0; reply.stopReason === 'pause_turn' && i < MAX_CONTINUATIONS; i++) {
 		messages.push({ role: 'assistant', content: reply.content });
-		reply = await sendToClaude(request);
+		reply = await sendToClaude({ ...request, messages });
 		content.push(...reply.content);
 	}
 

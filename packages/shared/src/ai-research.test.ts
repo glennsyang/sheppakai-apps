@@ -161,6 +161,13 @@ describe('research', () => {
 		expect((err as Error).message).toContain('status 529');
 	});
 
+	it('throws a plain Error, not a SyntaxError, when the response body is not JSON', async () => {
+		fetchMock.mockResolvedValue(new Response('<html>Bad gateway</html>'));
+		const err = await research(request()).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(Error);
+		expect(err).not.toBeInstanceOf(SyntaxError);
+	});
+
 	it('throws when the request never reaches Claude', async () => {
 		fetchMock.mockRejectedValue(new TypeError('fetch failed'));
 		await expect(research(request())).rejects.toThrow('fetch failed');
