@@ -43,7 +43,10 @@ export type AiAnalysis = AiAnalysisResult & {
 	targetPrice: string | null;
 };
 
-/** Most AI analyses a user can make in one `APP_TIME_ZONE` day, as each one costs money. */
+/**
+ * Most AI analyses a user can have saved in one `APP_TIME_ZONE` day, as each one costs money.
+ * Removing a Watchlist entry deletes its own, so those stop counting.
+ */
 export const DAILY_AI_ANALYSIS_LIMIT = 5;
 
 export const ANALYZE_FAILED = "Couldn't analyze, try again";

@@ -153,6 +153,20 @@ describe('runAiAnalysis', () => {
 		}
 	});
 
+	it('joins a Run again in progress rather than showing the older saved one', async () => {
+		const id = watchShop();
+		const analyst = createFakeAnalyst();
+		await runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY });
+
+		const [again, analyze] = await Promise.all([
+			runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY, runAgain: true }),
+			runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY })
+		]);
+
+		expect(analyze).toEqual(again);
+		expect(analyst.requests).toHaveLength(2);
+	});
+
 	it('refuses the 6th in a day, though today’s saved one still shows, until the next day', async () => {
 		const id = watchShop();
 		const analyst = createFakeAnalyst();

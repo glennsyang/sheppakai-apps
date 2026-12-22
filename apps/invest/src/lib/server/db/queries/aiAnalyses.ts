@@ -18,7 +18,7 @@ export const aiAnalysisQueries = {
 			.limit(1)
 			.get(),
 
-	/** How many AI analyses the user made on `day`. */
+	/** Those of a Watchlist entry removed since are gone, so not counted. */
 	countOnDay: (userId: string, day: string): number =>
 		getDb()
 			.select({ made: count() })

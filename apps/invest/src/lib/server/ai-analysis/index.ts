@@ -23,7 +23,6 @@ type AiAnalysisRun =
 	/** No such Watchlist entry, or another user's. */
 	| { status: 'notFound' }
 	| { status: 'off' }
-	/** The user has made `DAILY_AI_ANALYSIS_LIMIT` today. */
 	| { status: 'limitReached' }
 	/** Already logged; nothing was saved. */
 	| { status: 'failed' };
@@ -68,12 +67,13 @@ export async function runAiAnalysis(
 		const entry = watchlistForUser(userId, today).find((row) => row.id === entryId);
 		if (!entry) return { status: 'notFound' };
 
-		const saved = runAgain ? undefined : aiAnalysisQueries.latestOnDay(entryId, today);
-		if (saved) return { status: 'ok', analysis: saved };
-
+		// Before the saved one, which a Run again in progress is about to replace.
 		const key = `${entryId} ${today}`;
 		const running = inProgress.get(key);
 		if (running) return await running.run;
+
+		const saved = runAgain ? undefined : aiAnalysisQueries.latestOnDay(entryId, today);
+		if (saved) return { status: 'ok', analysis: saved };
 		if (limitReached(userId, today)) return { status: 'limitReached' };
 
 		const run = askAnalyst(userId, entry, { analyst, today });
