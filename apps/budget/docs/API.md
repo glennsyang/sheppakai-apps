@@ -1,7 +1,7 @@
 # External API (`/api/v1`)
 
 A small JSON API for driving sheppakai-budget from outside the web UI. Authentication, the response
-envelope, error codes, CORS and what's out of scope are shared with synapse and documented in
+envelope, error codes, CORS and what's out of scope are shared by every app and documented in
 [docs/API_CONVENTIONS.md](../../../docs/API_CONVENTIONS.md). This file covers what's specific to
 budget.
 

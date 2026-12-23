@@ -1,6 +1,6 @@
 # sheppakai-apps
 
-Three full-stack SvelteKit apps I built and run for my own household, kept in one pnpm monorepo.
+Four full-stack SvelteKit apps I built and run for my own household, kept in one pnpm monorepo.
 They are private, live tools used every day, shared here as a portfolio.
 
 ## The apps
@@ -8,20 +8,32 @@ They are private, live tools used every day, shared here as a portfolio.
 ### Synapse: personal life management
 
 One place to run a day. Tasks (kanban, with priorities and due dates), a journal, fitness tracking
-(workouts, weight, meals), meditation routines and visit tracking for keeping in touch with people.
-A daily agenda ties them together, and scheduled email digests bring you back.
+(workouts, weight, meals, with AI calorie estimates from a photo), meditation routines, family worship
+planning and visit tracking for keeping in touch with people. A daily agenda ties them together.
+Email and push reminders bring you back, and an optional morning digest adds tonight's dinner from
+Meal Planner and upcoming bills from Budget.
 
 ### Meal Planner: dinner planning for a two-person household
 
-Enter what's in the pantry and get dinner suggestions with full recipes, streamed in one at a time.
-Generate variations of a dish, then slot meals into a shared Monday to Sunday planner. It uses
-Google Gemini for suggestions and Anthropic Claude for variations, both with structured output.
+Enter what's in the pantry and get dinner suggestions with full recipes. Generate variations of a
+dish, import recipes from a URL or a photo, then slot dinners into a shared Monday to Sunday planner
+that builds the week's shopping list. Google Gemini answers first and Anthropic Claude is the
+fallback, both with structured output.
 
 ### Budget: household finances and side-business bookkeeping
 
-Transactions, monthly category budgets, recurring bills, income and savings goals, plus the records
-for a small window-cleaning business: customers, jobs, and fuel and business receipts. It installs
-as a PWA for quick logging on a phone, and a weekly summary email supports review.
+Expenses, monthly category budgets, recurring bills, income and savings goals, plus the records for a
+small window-cleaning business: customers, jobs, and fuel and business receipts. It installs as a PWA
+for quick logging on a phone, and a photo of a receipt fills in the expense form. Push notifications
+warn when a budget is close to its limit or over it, and a weekly summary email supports review.
+
+### Invest: personal investment tracking
+
+Stocks and ETFs on the TSX and US markets across several accounts, valued in CAD. Holdings, cash,
+returns and dividends are derived from transactions, entered by hand or imported from a brokerage
+file. A once-a-day update pulls closing prices, exchange rates and splits, then sends price alerts by
+email and push. On request, Claude researches a watchlist entry and writes an
+analysis of it.
 
 ## Tech stack
 
@@ -31,8 +43,9 @@ as a PWA for quick logging on a phone, and a weekly summary email supports revie
 | UI            | Tailwind CSS v4, shadcn-svelte / bits-ui, LayerChart          |
 | Forms         | sveltekit-superforms + Zod                                    |
 | Data          | SQLite with Drizzle ORM (better-sqlite3)                      |
-| Auth          | Better Auth (email + password, invite-only)                   |
-| Email         | Brevo transactional email                                     |
+| Auth          | Better Auth (email + password, passkeys, invite-only)         |
+| Email, push   | Brevo transactional email, Web Push                           |
+| AI            | Google Gemini and Anthropic Claude over plain `fetch`         |
 | Observability | Sentry, plus a shared structured JSON logger                  |
 | Testing       | Vitest; Playwright in Synapse                                 |
 | Tooling       | pnpm workspaces and catalogs, oxlint, oxfmt, fallow, lefthook |
@@ -45,10 +58,13 @@ apps/
   synapse/        Synapse
   mealplanner/    Meal Planner
   budget/         Budget
+  invest/         Invest
 packages/
   logger/         @sheppakai/logger: structured JSON logging with PII redaction and Sentry forwarding
-  shared/         @sheppakai/shared: auth guards, API envelope, bearer-token parsing, Sentry config
-docs/             Repo-wide docs: auth policy, backup/restore, CSP, Sentry, error handling, API conventions, env vars
+  shared/         @sheppakai/shared: auth, API keys and envelope, cron, email, Web Push, AI calls, Sentry config
+scripts/          Migration, container start, redirect check and iOS splash-screen scripts
+config/           Base oxlint, oxfmt and lint-staged config the apps extend
+docs/             Repo-wide docs: auth policy, backup/restore, CSP, Sentry, error handling, API conventions, env vars, ADRs
 ```
 
 App-specific docs (environment variables, external API endpoints) live in `apps/<app>/docs/`.
@@ -58,7 +74,7 @@ Dependencies shared by more than one app are pinned once in the `catalog:` secti
 
 ## Engineering highlights
 
-- **Security by default:** invite-only sign-in with an email allowlist, rate-limited auth forms,
+- **Security by default:** invite-only sign-in with an email allowlist, passkeys, rate-limited auth forms,
   a strict Content Security Policy and security headers, and per-request IDs in every log line.
 - **Privacy-aware logging:** the shared logger strips PII fields and redacts emails and tokens in
   production before anything reaches stdout or Sentry.
@@ -82,10 +98,11 @@ cp apps/budget/.env.example apps/budget/.env   # then fill in values
 pnpm --filter budget dev             # http://localhost:5173
 ```
 
-| Task                  | Command                                 |
-| --------------------- | --------------------------------------- |
-| Check, lint, test all | `pnpm check`, `pnpm lint`, `pnpm test`  |
-| Only what changed     | `pnpm --filter "...[origin/main]" test` |
-| Build an app image    | `docker build --build-arg APP=budget .` |
+| Task                  | Command                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| Check, lint, test all | `pnpm check`, `pnpm lint`, `pnpm test`                                                  |
+| Only what changed     | `pnpm --filter "...[origin/main]" test`                                                 |
+| Build an app image    | `docker build --build-arg APP=budget --build-arg NODE_VERSION="$(cat .node-version)" .` |
 
-Workspace package names: `synapse`, `mealplanner`, `budget`, `@sheppakai/logger`.
+Workspace package names: `synapse`, `mealplanner`, `budget`, `invest`, `@sheppakai/logger`,
+`@sheppakai/shared`.

@@ -24,7 +24,14 @@ default in the app's `src/env.ts`.
 ```ts
 export const handle = sequence(
   Sentry.sentryHandle(),
-  createServerHandle({ auth, logger, allowedEmails, dev, building }),
+  createServerHandle({
+    auth,
+    logger,
+    allowedEmails,
+    dev,
+    building,
+    protectedRoutes: ["/(app)"],
+  }),
 );
 ```
 
@@ -39,7 +46,7 @@ per-request CSP nonce SvelteKit generates (see [CSP.md](./CSP.md)). Without it, 
 
 ## `handleError` — never wrapped with `handleErrorWithSentry()` server-side
 
-The shared logger (`packages/logger`, re-exported as each app's `$lib/server/logger`)
+The shared logger (`packages/logger`, re-exported as each app's `#lib/server/logger`)
 already forwards unhandled errors to Sentry:
 `logger.error()` calls `Sentry.captureException()` (or `captureMessage()` for non-`Error`
 values) internally whenever it's invoked outside dev. `handleError` (`createHandleError`)
@@ -47,24 +54,30 @@ calls `logger.error('Unhandled server error', ...)` on every unhandled error, so
 `handleError` itself with `Sentry.handleErrorWithSentry()` would double-report every one
 of them. `createHandleError` documents this with a comment directly above it.
 
-**Client-side is different and unaffected**: `hooks.client.ts` in all four apps uses
-`export const handleError = handleErrorWithSentry();` — there is no structured logger
-running in the browser to cause double-reporting, so this is the correct, unchanged
-pattern client-side.
+**Client-side is different**: `hooks.client.ts` in all four apps exports
+`handleError = initClientSentry({ dsn, enabled })` from
+`packages/shared/src/sentry-client.ts`, which runs `Sentry.init` and returns
+`Sentry.handleErrorWithSentry()`. No structured logger runs in the browser, so nothing is
+reported twice. All four also pass `suppressRouterWarnings: true`, which
+hides SvelteKit's `history.pushState` / `replaceState` console warnings.
 
 ## `Sentry.init` options
 
 All four apps are on SDK v11 (one version, pinned in the `pnpm-workspace.yaml` catalog) and share the same options.
 
-| option             | client                 | server                 | why                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------ | ---------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dsn`              | app's public DSN       | app's public DSN       |                                                                                                                                                                                                                                                                                                                                                                              |
-| `tracesSampleRate` | `0.2`                  | `1.0`                  | paired with `sentryHandle()` server-side (see above)                                                                                                                                                                                                                                                                                                                         |
-| `dataCollection`   | `sentryDataCollection` | `sentryDataCollection` | v11 replaced `sendDefaultPii` with this, and **leaving it unset collects everything** (cookies, bodies, user info, IPs), including the Better Auth session cookie server-side. `packages/shared/src/sentry-data-collection.ts` (re-exported by each app's `src/lib/sentry-data-collection.ts`) pins the v10-equivalent baseline; requestId is the only prod correlation key. |
-| `attachStacktrace` | default                | `false`                | `logger.warn`/`logger.error` report via `captureMessage`; v11 would otherwise attach a synthetic call-site stack trace and regroup existing issues.                                                                                                                                                                                                                          |
+| option             | client                 | server                         | why                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | ---------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dsn`              | app's public DSN       | app's public DSN               |                                                                                                                                                                                                                                                                                                                                                                              |
+| `enabled`          | `!dev`                 | `!dev`                         | Local dev shares the prod DSN, so it must not report.                                                                                                                                                                                                                                                                                                                        |
+| `tracesSampleRate` | `0.2`                  | `1.0`                          | paired with `sentryHandle()` server-side (see above)                                                                                                                                                                                                                                                                                                                         |
+| `dataCollection`   | `sentryDataCollection` | `sentryDataCollection`         | v11 replaced `sendDefaultPii` with this, and **leaving it unset collects everything** (cookies, bodies, user info, IPs), including the Better Auth session cookie server-side. `packages/shared/src/sentry-data-collection.ts` (re-exported by each app's `src/lib/sentry-data-collection.ts`) pins the v10-equivalent baseline; requestId is the only prod correlation key. |
+| `beforeSend`       | not set                | `scrubSensitivePathsFromEvent` | Masks reset-password tokens carried in URL paths.                                                                                                                                                                                                                                                                                                                            |
+| `beforeSendSpan`   | not set                | `scrubSensitivePathsFromSpan`  | The same, for tracing spans.                                                                                                                                                                                                                                                                                                                                                 |
+| `attachStacktrace` | default                | `false`                        | `logger.warn`/`logger.error` report via `captureMessage`; v11 would otherwise attach a synthetic call-site stack trace and regroup existing issues.                                                                                                                                                                                                                          |
 
-`enableLogs` is not set: nothing uses `Sentry.logger`. Each `Sentry.init({...})` call documents the
-`dataCollection` choice inline, so nobody drops it when copy-pasting config between hooks.
+`enableLogs` is not set: nothing uses `Sentry.logger`. The client options are set once, in
+`initClientSentry`; each `hooks.server.ts` has its own `Sentry.init({...})` with a comment on
+`dataCollection`, so nobody drops it when copying config.
 
 ## Cron monitors
 
@@ -84,8 +97,8 @@ through by upsert.
 - Check-ins are only sent for **authorized** runs. A 401 (e.g. `CRON_SECRET` drift) sends nothing, so it
   shows up as a missed run.
 - No check-ins when `NODE_ENV !== 'production'` (same rule as the logger's `IS_DEV`).
-- Without a `plan`, `schedule` must match the `cron:` line in the app's workflow exactly; both sides carry a
-  comment pointing at the other. With a `plan` that gives the schedule (invest), the workflow triggers
+- Without a `plan`, `schedule` must match the `cron:` line in the app's workflow exactly (no app uses a
+  static schedule today). With a `plan` that gives the schedule (invest), the workflow triggers
   more often than the monitor expects and the no-op triggers send nothing.
 - `checkinMargin` is 30 min because GitHub Actions scheduled runs are often 10–30 min late.
 
