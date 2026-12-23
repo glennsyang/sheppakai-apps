@@ -51,8 +51,8 @@ export type AiAnalysis = AiAnalysisResult & {
 };
 
 /**
- * Most AI analyses a user can have saved in one `APP_TIME_ZONE` day, as each one costs money.
- * Removing a Watchlist entry deletes its own, so those stop counting.
+ * Most AI analyses a user can have saved in one `APP_TIME_ZONE` day from one model, as each one
+ * costs money. Removing a Watchlist entry deletes its own, so those stop counting.
  */
 export const DAILY_AI_ANALYSIS_LIMIT = 5;
 

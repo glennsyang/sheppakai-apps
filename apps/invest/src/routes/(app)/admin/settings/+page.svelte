@@ -249,7 +249,7 @@
 		<SettingsSection
 			id="ai-analysis-heading"
 			title="AI analysis"
-			description="Who answers when you press Analyze on the Watchlist tab. Claude is paid and needs an API key. Off hides AI analysis and keeps the saved ones."
+			description="Who answers when you press Analyze on the Watchlist tab. Claude is paid and needs an API key; each run sends Anthropic the Watchlist entry and its note, the CAD value of every Holding, the quantity and average cost of that Security's own, and total Cash. Off hides AI analysis and keeps the saved ones."
 		>
 			<div class="flex flex-col gap-2">
 				<Label for="aiAnalysisProvider-input">AI analysis provider</Label>

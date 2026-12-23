@@ -217,9 +217,10 @@ the effective providers or limits change.
   never throwing. An `ai_analysis` row (migration 0019) already saved that `APP_TIME_ZONE` day is
   answered again without asking the analyst unless `runAgain`, and a call while one is running
   shares that run, so two presses pay once. At most `DAILY_AI_ANALYSIS_LIMIT` (5, fixed in code) a
-  user a day, counted from saved rows plus runs in progress. Failed runs don't count, nor do those
-  of an entry removed since (its rows go with it). A failure saves nothing and is `logger.error`
-  (Sentry).
+  user a day, counted from saved rows plus runs in progress. All of this is per model: after a
+  provider switch, the other's saved rows aren't shown again or counted. Failed runs don't count,
+  nor do those of an entry removed since (its rows go with it). A failure saves nothing and is
+  `logger.error` (Sentry).
 - The analyst is sent stored data only (`analystRequest`, `request.ts`): prices in today's share
   terms (not the latest close's, as the Watchlist tab shows them), price stats (`price-stats.ts`),
   the note, every Holding in CAD, this Security's own with average cost, and total Cash. The row

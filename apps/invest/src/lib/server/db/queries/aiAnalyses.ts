@@ -7,22 +7,33 @@ export const aiAnalysisQueries = {
 	insert: (values: typeof aiAnalysis.$inferInsert) =>
 		getDb().insert(aiAnalysis).values(values).returning().get(),
 
-	/** The newest AI analysis of a Watchlist entry made on `day`. */
-	latestOnDay: (watchlistEntryId: string, day: string) =>
+	/** The newest AI analysis of a Watchlist entry `model` made on `day`. */
+	latestOnDay: (watchlistEntryId: string, day: string, model: string) =>
 		getDb()
 			.select()
 			.from(aiAnalysis)
-			.where(and(eq(aiAnalysis.watchlistEntryId, watchlistEntryId), eq(aiAnalysis.day, day)))
+			.where(
+				and(
+					eq(aiAnalysis.watchlistEntryId, watchlistEntryId),
+					eq(aiAnalysis.day, day),
+					eq(aiAnalysis.model, model)
+				)
+			)
 			// `created_at` is in whole seconds; `rowid` orders two made in the same one.
 			.orderBy(desc(aiAnalysis.createdAt), sql`rowid desc`)
 			.limit(1)
 			.get(),
 
-	/** Those of a Watchlist entry removed since are gone, so not counted. */
-	countOnDay: (userId: string, day: string): number =>
+	/**
+	 * How many `model` made for the user on `day`. Those of a Watchlist entry removed since are
+	 * gone, so not counted.
+	 */
+	countOnDay: (userId: string, day: string, model: string): number =>
 		getDb()
 			.select({ made: count() })
 			.from(aiAnalysis)
-			.where(and(eq(aiAnalysis.userId, userId), eq(aiAnalysis.day, day)))
+			.where(
+				and(eq(aiAnalysis.userId, userId), eq(aiAnalysis.day, day), eq(aiAnalysis.model, model))
+			)
 			.get()?.made ?? 0
 };
