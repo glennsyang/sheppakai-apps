@@ -10,7 +10,6 @@ shared: &shared
   - 'package.json'
   - 'pnpm-lock.yaml'
   - 'pnpm-workspace.yaml'
-  - '.npmrc'
   - '.node-version'
   - '.github/actions/**'
   - '.github/filters.yml'

@@ -39,7 +39,7 @@ RUN corepack enable
 # NODE_ENV=production (set in base) would otherwise make pnpm skip the devDependencies the
 # build needs.
 WORKDIR /repo
-COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --prod=false
 
 # Copy the workspace, then install only this app and the workspace packages it uses.

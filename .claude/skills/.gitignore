@@ -1,0 +1,12 @@
+# pnpm
+/core
+/custom-features
+/fallow
+/fallow-setup
+/getting-started
+/pnpm-@tanstack+svelte-table-migrate-v8-to-v9
+/pnpm-@tanstack+svelte-table-table-state
+/pnpm-@tanstack+table-core-migrate-v8-to-v9
+/pnpm-@tanstack+table-core-table-state
+/table-features
+# pnpm end
