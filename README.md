@@ -65,7 +65,7 @@ Dependencies shared by more than one app are pinned once in the `catalog:` secti
 - **Path-filtered CI:** pull requests run format, lint, type check and tests only for the projects
   they touch. A change to a shared package re-checks every app that depends on it.
 - **Independent deploys:** each app builds its own Docker image from the workspace root
-  (`pnpm deploy` produces a pruned production install) and ships to its own Fly.io app when its
+  (a separate stage installs production dependencies from the lockfile) and ships to its own Fly.io app when its
   code changes on `main`.
 - **Operations:** encrypted on-demand SQLite backups, scheduled jobs for digests and recurring
   resets, Semgrep static analysis and Dependabot updates.
