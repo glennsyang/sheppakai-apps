@@ -75,3 +75,11 @@ allowBuilds:
 
 overrides:
   nanoid: ^3.3.18
+
+permissions:
+  '@tanstack/svelte-table':
+    skills: true
+  '@tanstack/table-core':
+    skills: true
+  fallow:
+    skills: true
