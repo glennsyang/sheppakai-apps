@@ -547,8 +547,8 @@ describe('reading saved AI analyses', () => {
 				await analyzeAs(shop, 'buy_now', TODAY);
 
 				expect(latestStances(TEST_USER.id)).toEqual({
-					[shop]: { stance: 'buy_now', day: TODAY },
-					[zea]: { stance: 'needs_more_research', day: TODAY }
+					[shop]: { stance: 'buy_now', day: TODAY, createdAt: expect.any(Date) },
+					[zea]: { stance: 'needs_more_research', day: TODAY, createdAt: expect.any(Date) }
 				});
 			} finally {
 				vi.useRealTimers();
@@ -575,7 +575,9 @@ describe('reading saved AI analyses', () => {
 			expect(latestStances(TEST_USER.id)).toEqual({});
 
 			saveProvider('fake');
-			expect(latestStances(TEST_USER.id)).toEqual({ [shop]: { stance: 'pass', day: TODAY } });
+			expect(latestStances(TEST_USER.id)).toEqual({
+				[shop]: { stance: 'pass', day: TODAY, createdAt: expect.any(Date) }
+			});
 		});
 
 		it('logs a failed read and shows none', () => {

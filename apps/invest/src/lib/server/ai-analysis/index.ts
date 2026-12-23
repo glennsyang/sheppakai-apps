@@ -164,7 +164,7 @@ export function latestStances(userId: string): Record<string, LatestStance> {
 		Object.fromEntries(
 			aiAnalysisQueries
 				.stancesOldestFirst(userId)
-				.map(({ watchlistEntryId, stance, day }) => [watchlistEntryId, { stance, day }])
+				.map(({ watchlistEntryId, ...latest }) => [watchlistEntryId, latest])
 		)
 	);
 }

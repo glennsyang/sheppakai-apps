@@ -5,7 +5,7 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { actionMessage } from '@sheppakai/shared/action-message';
 
-	import { type AiAnalysis, ANALYZE_FAILED, STANCE_LABELS } from '#lib/ai-analysis.js';
+	import { type AiAnalysis, ANALYZE_FAILED, newerStance, STANCE_LABELS } from '#lib/ai-analysis.js';
 	import BuyWithPicker from '#lib/components/BuyWithPicker.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -102,7 +102,10 @@
 			const analysis = (data as { analysis?: AiAnalysis } | undefined)?.analysis;
 			if (analysis) {
 				run.analysis = analysis;
-				latestStances = { ...latestStances, [run.entryId]: analysis };
+				latestStances = {
+					...latestStances,
+					[run.entryId]: newerStance(latestStances[run.entryId], analysis)
+				};
 			} else {
 				run.error = actionMessage(result, { success: ANALYZE_FAILED, error: ANALYZE_FAILED }).text;
 			}

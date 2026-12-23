@@ -45,13 +45,22 @@ export type AiAnalysisResult = {
 export type AiAnalysis = AiAnalysisResult & {
 	id: string;
 	day: string;
+	createdAt: Date;
 	close: string | null;
 	closeDate: string | null;
 	targetPrice: string | null;
 };
 
 /** What a Watchlist row shows of an entry's newest AI analysis. */
-export type LatestStance = Pick<AiAnalysis, 'stance' | 'day'>;
+export type LatestStance = Pick<AiAnalysis, 'stance' | 'day' | 'createdAt'>;
+
+/**
+ * What a Watchlist row shows once Analyze answers: the answer, unless it is older than the one
+ * shown. It can be, as Analyze answers the current provider's saved one and the row shows any's.
+ */
+export function newerStance(shown: LatestStance | undefined, answer: LatestStance): LatestStance {
+	return shown && shown.createdAt > answer.createdAt ? shown : answer;
+}
 
 /**
  * Most AI analyses a user can have saved in one `APP_TIME_ZONE` day from one model, as each one

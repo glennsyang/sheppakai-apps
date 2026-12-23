@@ -33,13 +33,14 @@ export const aiAnalysisQueries = {
 			.orderBy(desc(aiAnalysis.createdAt), sql`rowid desc`)
 			.all(),
 
-	/** The Stance and day of every AI analysis the user has, oldest first. */
+	/** The Stance, day and time of every AI analysis the user has, oldest first. */
 	stancesOldestFirst: (userId: string) =>
 		getDb()
 			.select({
 				watchlistEntryId: aiAnalysis.watchlistEntryId,
 				stance: aiAnalysis.stance,
-				day: aiAnalysis.day
+				day: aiAnalysis.day,
+				createdAt: aiAnalysis.createdAt
 			})
 			.from(aiAnalysis)
 			.where(eq(aiAnalysis.userId, userId))

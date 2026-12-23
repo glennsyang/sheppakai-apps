@@ -742,7 +742,7 @@ describe('analyzing a watchlist entry', () => {
 		await analyze('watch');
 
 		expect((await loadDashboard()).stances).toEqual({
-			watch: { stance: 'wait_for_target', day: '2026-12-02' }
+			watch: { stance: 'wait_for_target', day: '2026-12-02', createdAt: expect.any(Date) }
 		});
 		saveProvider('off');
 		expect((await loadDashboard()).stances).toEqual({});

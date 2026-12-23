@@ -241,7 +241,8 @@ the effective providers or limits change.
 - Saved ones are read through `latestStances` (the Watchlist rows' badges, by entry id) and
   `aiAnalysisHistory` (the Security page's list, newest first), whichever model made them. Both
   answer empty when the provider is off or the read fails (logged), so neither page fails. An
-  answered Analyze updates its row's badge in the browser, as the page isn't reloaded.
+  answered Analyze updates its row's badge in the browser (`newerStance`), as the page isn't
+  reloaded.
 
 ---
 
