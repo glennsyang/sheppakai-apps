@@ -1,4 +1,5 @@
 import { type Decimal, PRICE_DP, ZERO } from '#lib/decimal.js';
+import { daysBetween } from '#lib/utils/dates.js';
 import { rangeStart } from '#lib/value-chart.js';
 
 type AdjustedClose = { date: string; adjusted: Decimal };
@@ -23,8 +24,6 @@ export const FRACTION_DP = 4;
 
 /** A one-year Backfill can start a few days late, as a year ago may be a weekend or holiday. */
 const LATE_START_DAYS = 7;
-
-const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 
 /** `amount ÷ base − 1`, or `null` when there is no base. */
 export function changeFrom(base: Decimal, amount: Decimal): string | null {

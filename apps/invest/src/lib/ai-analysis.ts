@@ -13,7 +13,7 @@ export const AI_ANALYSIS_PROVIDER_LABELS: Record<AiAnalysisProvider, string> = {
 };
 
 export const STANCES = ['buy_now', 'wait_for_target', 'pass', 'needs_more_research'] as const;
-type Stance = (typeof STANCES)[number];
+export type Stance = (typeof STANCES)[number];
 
 export const STANCE_LABELS: Record<Stance, string> = {
 	buy_now: 'Buy now',
@@ -49,6 +49,9 @@ export type AiAnalysis = AiAnalysisResult & {
 	closeDate: string | null;
 	targetPrice: string | null;
 };
+
+/** What a Watchlist row shows of an entry's newest AI analysis. */
+export type LatestStance = Pick<AiAnalysis, 'stance' | 'day'>;
 
 /**
  * Most AI analyses a user can have saved in one `APP_TIME_ZONE` day from one model, as each one

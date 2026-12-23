@@ -23,6 +23,7 @@
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageProps } from './$types';
+	import AiAnalysisHistory from './ai-analysis-history.svelte';
 	import PriceChart from './price-chart.svelte';
 
 	let { data }: PageProps = $props();
@@ -402,6 +403,11 @@
 				</div>
 			</Card.Content>
 		</Card.Root>
+	{/if}
+
+	{#if data.aiAnalyses.length > 0}
+		<SectionHeader title="AI analyses" description="AI analysis, not advice" />
+		<AiAnalysisHistory analyses={data.aiAnalyses} currency={cur} />
 	{/if}
 </PageShell>
 

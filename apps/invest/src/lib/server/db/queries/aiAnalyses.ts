@@ -24,6 +24,28 @@ export const aiAnalysisQueries = {
 			.limit(1)
 			.get(),
 
+	/** Every AI analysis of a Watchlist entry, newest first. */
+	listForEntry: (watchlistEntryId: string) =>
+		getDb()
+			.select()
+			.from(aiAnalysis)
+			.where(eq(aiAnalysis.watchlistEntryId, watchlistEntryId))
+			.orderBy(desc(aiAnalysis.createdAt), sql`rowid desc`)
+			.all(),
+
+	/** The Stance and day of every AI analysis the user has, oldest first. */
+	stances: (userId: string) =>
+		getDb()
+			.select({
+				watchlistEntryId: aiAnalysis.watchlistEntryId,
+				stance: aiAnalysis.stance,
+				day: aiAnalysis.day
+			})
+			.from(aiAnalysis)
+			.where(eq(aiAnalysis.userId, userId))
+			.orderBy(aiAnalysis.createdAt, sql`rowid`)
+			.all(),
+
 	/**
 	 * How many `model` made for the user on `day`. Those of a Watchlist entry removed since are
 	 * gone, so not counted.

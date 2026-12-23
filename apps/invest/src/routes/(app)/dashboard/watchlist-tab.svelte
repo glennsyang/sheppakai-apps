@@ -5,31 +5,34 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { actionMessage } from '@sheppakai/shared/action-message';
 
-	import { type AiAnalysis, ANALYZE_FAILED } from '#lib/ai-analysis.js';
+	import { type AiAnalysis, ANALYZE_FAILED, STANCE_LABELS } from '#lib/ai-analysis.js';
 	import BuyWithPicker from '#lib/components/BuyWithPicker.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { formatMoney, formatPercent, formatSignedMoney } from '#lib/decimal.js';
 	import { tone } from '#lib/tone.js';
-	import { formatLocalTimestamp } from '#lib/utils/dates.js';
+	import { formatDaysAgo, formatLocalTimestamp } from '#lib/utils/dates.js';
 
 	import type { PageData } from './$types';
 	import AddWatchDialog from './add-watch-dialog.svelte';
 	import AiAnalysisDialog, { type AnalyzeRun } from './ai-analysis-dialog.svelte';
 	import EditWatchDialog from './edit-watch-dialog.svelte';
 
-	// The dashboard's Watchlist tab: Security + name + bell, Close, Change since added + date
-	// added, Target price (with its distance from the close), Could buy (the shares the picked
-	// Account's Cash buys at the close) and Note. Baseline and target are split-adjusted to the
-	// close's share terms, with a hint when a Split changed them.
+	// The dashboard's Watchlist tab: Security + name + bell + latest Stance, Close, Change since
+	// added + date added, Target price (with its distance from the close), Could buy (the shares the
+	// picked Account's Cash buys at the close) and Note. Baseline and target are split-adjusted to
+	// the close's share terms, with a hint when a Split changed them.
 
 	let {
 		watchlist,
 		couldBuy,
 		armedSecurityIds,
 		aiAnalysisOn,
+		stances,
+		today,
 		watchForm,
 		searchForm,
 		callsLeft,
@@ -40,6 +43,8 @@
 		| 'couldBuy'
 		| 'armedSecurityIds'
 		| 'aiAnalysisOn'
+		| 'stances'
+		| 'today'
 		| 'watchForm'
 		| 'searchForm'
 		| 'callsLeft'
@@ -54,6 +59,8 @@
 	let removing = $state<Row | null>(null);
 	let removeOpen = $state(false);
 
+	// Assigned when Analyze answers, as that doesn't reload the page; the next load replaces it.
+	let latestStances = $derived(stances);
 	let analyzing = $state<AnalyzeRun | null>(null);
 	let analyzeOpen = $state(false);
 
@@ -93,9 +100,12 @@
 			}
 			const data = result.type === 'success' ? result.data : undefined;
 			const analysis = (data as { analysis?: AiAnalysis } | undefined)?.analysis;
-			if (analysis) run.analysis = analysis;
-			else
+			if (analysis) {
+				run.analysis = analysis;
+				latestStances = { ...latestStances, [run.entryId]: analysis };
+			} else {
 				run.error = actionMessage(result, { success: ANALYZE_FAILED, error: ANALYZE_FAILED }).text;
+			}
 		};
 	}
 
@@ -163,6 +173,7 @@
 				</Table.Header>
 				<Table.Body>
 					{#each watchlist as row (row.id)}
+						{const latest = $derived(latestStances[row.id])}
 						<Table.Row>
 							<Table.Cell>
 								<a class="font-medium hover:underline" href="/securities/{row.securityId}">
@@ -173,6 +184,11 @@
 									<BellIcon class="text-warning ml-1 inline size-3.5" aria-label="Alert armed" />
 								{/if}
 								<div class="text-muted-foreground max-w-48 truncate text-xs">{row.name}</div>
+								{#if latest}
+									<Badge variant="outline" class="mt-1">
+										{STANCE_LABELS[latest.stance]} · {formatDaysAgo(latest.day, today)}
+									</Badge>
+								{/if}
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">
 								{#if row.latestClose === null}

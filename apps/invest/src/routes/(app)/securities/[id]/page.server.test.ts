@@ -1,4 +1,5 @@
 import { isHttpError } from '@sveltejs/kit';
+import { sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ db: undefined as unknown }));
@@ -16,8 +17,11 @@ vi.mock('#lib/utils/dates.js', async (importOriginal) => ({
 	todayInAppTimeZone: () => '2026-12-04'
 }));
 
+import { createFakeAnalyst } from '#lib/server/ai-analysis/fake.js';
+import { runAiAnalysis } from '#lib/server/ai-analysis/index.js';
+import { NOTHING_SAVED, saveAppSettings } from '#lib/server/app-settings.js';
 import { priceQueries } from '#lib/server/db/queries/index.js';
-import { investmentAccount, security } from '#lib/server/db/schema/index.js';
+import { investmentAccount, security, watchlistEntry } from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 
 import { load } from './+page.server';
@@ -30,6 +34,7 @@ type Loaded = {
 		chosen: { id: string; baseCurrency: 'CAD' | 'USD'; cash: string | null } | null;
 		shares: string | null;
 	};
+	aiAnalyses: { day: string; stance: string; close: string | null }[];
 };
 
 // `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
@@ -123,6 +128,44 @@ describe('security page load', () => {
 			expect((await runLoad('sec-shop', '?buyWith=tfsa')).couldBuy).toMatchObject({
 				chosen: { id: 'tfsa' },
 				shares: null
+			});
+		});
+	});
+
+	describe('AI analysis history', () => {
+		beforeEach(async () => {
+			saveAppSettings({ ...NOTHING_SAVED, aiAnalysisProvider: 'fake' }, TEST_USER.id);
+			priceQueries.upsertCloses('sec-shop', [{ date: '2026-12-03', close: '120' }]);
+			(state.db as ReturnType<typeof createTestDb>)
+				.insert(watchlistEntry)
+				.values({
+					id: 'watch',
+					userId: TEST_USER.id,
+					securityId: 'sec-shop',
+					addedDate: '2026-12-03'
+				})
+				.run();
+			await runAiAnalysis(TEST_USER.id, 'watch', {
+				analyst: createFakeAnalyst(),
+				today: '2026-12-03'
+			});
+		});
+
+		it('lists the past AI analyses, unless the provider is off', async () => {
+			expect((await runLoad('sec-shop')).aiAnalyses).toMatchObject([
+				{ day: '2026-12-03', stance: 'wait_for_target', close: '120' }
+			]);
+
+			saveAppSettings({ ...NOTHING_SAVED, aiAnalysisProvider: 'off' }, TEST_USER.id);
+			expect((await runLoad('sec-shop')).aiAnalyses).toEqual([]);
+		});
+
+		it('still shows the page when they can’t be read', async () => {
+			(state.db as ReturnType<typeof createTestDb>).run(sql`drop table ai_analysis`);
+
+			expect(await runLoad('sec-shop')).toMatchObject({
+				security: { ticker: 'SHOP' },
+				aiAnalyses: []
 			});
 		});
 	});

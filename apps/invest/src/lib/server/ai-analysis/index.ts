@@ -5,11 +5,13 @@ import { ANTHROPIC_API_KEY } from '$app/env/private';
 import {
 	type AiAnalysis,
 	type AiAnalysisProvider,
-	DAILY_AI_ANALYSIS_LIMIT
+	DAILY_AI_ANALYSIS_LIMIT,
+	type LatestStance
 } from '#lib/ai-analysis.js';
 
 import { aiAnalysisProvider } from '../app-settings';
-import { aiAnalysisQueries } from '../db/queries';
+import { getDb } from '../db/index';
+import { aiAnalysisQueries, watchlistQueries } from '../db/queries';
 import { logger } from '../logger';
 import { watchlistForUser, type WatchlistRow } from '../watchlist';
 import { createClaudeAnalyst } from './claude';
@@ -137,4 +139,43 @@ function failed(
 ): AiAnalysisRun {
 	logger.error('AI analysis failed', error, context);
 	return { status: 'failed' };
+}
+
+/**
+ * A read of saved AI analyses for a page: `nothing` while the feature is off, or when it fails,
+ * rather than failing the page they sit on.
+ */
+function readSaved<T>(userId: string, nothing: T, read: () => T): T {
+	try {
+		return aiAnalysisProvider() === 'off' ? nothing : read();
+	} catch (error) {
+		logger.error('Failed to read saved AI analyses', error, { userId });
+		return nothing;
+	}
+}
+
+/**
+ * The newest Stance of each of the user's Watchlist entries, by entry id; one never analyzed has
+ * none. Unlike `runAiAnalysis`, whichever analyst made it.
+ */
+export function latestStances(userId: string): Record<string, LatestStance> {
+	return readSaved(userId, {}, () =>
+		// Oldest first, so an entry's newest is the one kept.
+		Object.fromEntries(
+			aiAnalysisQueries
+				.stances(userId)
+				.map(({ watchlistEntryId, stance, day }) => [watchlistEntryId, { stance, day }])
+		)
+	);
+}
+
+/**
+ * Every AI analysis of the user's Watchlist entry for one Security, newest first, each with the
+ * prices it used then. Empty when it isn't on their Watchlist.
+ */
+export function aiAnalysisHistory(userId: string, securityId: string): AiAnalysis[] {
+	return readSaved(userId, [], () => {
+		const entry = watchlistQueries.findBySecurity(getDb(), userId, securityId);
+		return entry ? aiAnalysisQueries.listForEntry(entry.id) : [];
+	});
 }

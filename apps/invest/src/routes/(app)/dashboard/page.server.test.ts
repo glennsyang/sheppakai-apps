@@ -736,4 +736,25 @@ describe('analyzing a watchlist entry', () => {
 		expect((await loadDashboard()).aiAnalysisOn).toBe(true);
 		expect(await analyze('watch')).toEqual(before);
 	});
+
+	it('shows each entry’s newest Stance and its day, unless the provider is off', async () => {
+		expect((await loadDashboard()).stances).toEqual({});
+		await analyze('watch');
+
+		expect((await loadDashboard()).stances).toEqual({
+			watch: { stance: 'wait_for_target', day: '2026-12-02' }
+		});
+		saveProvider('off');
+		expect((await loadDashboard()).stances).toEqual({});
+	});
+
+	it('still shows the Watchlist when the AI analyses can’t be read', async () => {
+		(state.db as ReturnType<typeof createTestDb>).run(sql`drop table ai_analysis`);
+
+		const data = await loadDashboard();
+
+		expect(data.watchlistError).toBeUndefined();
+		expect(data.watchlist).toHaveLength(1);
+		expect(data.stances).toEqual({});
+	});
 });
