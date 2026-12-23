@@ -185,7 +185,7 @@
 								{/if}
 								<div class="text-muted-foreground max-w-48 truncate text-xs">{row.name}</div>
 								{#if latest}
-									<Badge variant="outline" class="mt-1">
+									<Badge variant="outline" class="mt-1 rounded-md">
 										{STANCE_LABELS[latest.stance]} · {formatDaysAgo(latest.day, today)}
 									</Badge>
 								{/if}

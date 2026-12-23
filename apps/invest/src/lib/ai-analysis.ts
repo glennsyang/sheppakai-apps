@@ -1,5 +1,5 @@
 // The glossary **AI analysis**: Claude's dated, cited view on whether to buy one Watchlist entry's
-// Security. Shared by the schema, the server module and the dialog. Analysis, not advice.
+// Security. Analysis, not advice.
 
 /** Who answers an AI analysis; `off` turns the feature off, `fake` is canned and free. */
 export const AI_ANALYSIS_PROVIDERS = ['off', 'fake', 'claude'] as const;

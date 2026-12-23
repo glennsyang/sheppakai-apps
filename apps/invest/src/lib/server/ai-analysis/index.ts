@@ -160,10 +160,10 @@ function readSaved<T>(userId: string, nothing: T, read: () => T): T {
  */
 export function latestStances(userId: string): Record<string, LatestStance> {
 	return readSaved(userId, {}, () =>
-		// Oldest first, so an entry's newest is the one kept.
+		// The last of an entry's Stances, its newest, is the one kept.
 		Object.fromEntries(
 			aiAnalysisQueries
-				.stances(userId)
+				.stancesOldestFirst(userId)
 				.map(({ watchlistEntryId, stance, day }) => [watchlistEntryId, { stance, day }])
 		)
 	);

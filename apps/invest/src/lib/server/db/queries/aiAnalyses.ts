@@ -34,7 +34,7 @@ export const aiAnalysisQueries = {
 			.all(),
 
 	/** The Stance and day of every AI analysis the user has, oldest first. */
-	stances: (userId: string) =>
+	stancesOldestFirst: (userId: string) =>
 		getDb()
 			.select({
 				watchlistEntryId: aiAnalysis.watchlistEntryId,
