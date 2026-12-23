@@ -18,11 +18,8 @@ WORKDIR /app
 ENV NODE_ENV="production"
 
 
-# Throw-away build stage to reduce size of final image
-FROM base AS build
-
-ARG APP
-RUN test -n "$APP" || (echo "APP build arg is required (e.g. --build-arg APP=budget)" >&2; exit 1)
+# Toolchain and package store shared by the two stages below. Neither ends up in the final image.
+FROM base AS deps
 
 # Install packages needed to build node modules. ca-certificates is required for the
 # bundled sentry-cli binary (used by the Sentry vite plugin) to verify TLS when uploading
@@ -42,6 +39,27 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --prod=false
 
+
+# Production node_modules for the runtime image, installed from the lockfile. It only sees
+# package.json files, so it runs alongside the build and stays cached until dependencies change.
+# The virtual store sits inside the app's node_modules so that folder can be copied on its own.
+# Its links to packages/ dangle in the final image: Vite bundles those packages into the build.
+FROM deps AS prod-deps
+
+ARG APP
+RUN test -n "$APP" || (echo "APP build arg is required (e.g. --build-arg APP=budget)" >&2; exit 1)
+
+# Not /repo: `pnpm fetch` left a node_modules there with a different virtual store.
+WORKDIR /prod
+COPY --parents package.json pnpm-lock.yaml pnpm-workspace.yaml packages/*/package.json apps/${APP}/package.json ./
+RUN pnpm install --offline --frozen-lockfile --prod --fail-if-no-match --filter "./apps/${APP}" \
+    --config.virtual-store-dir="apps/${APP}/node_modules/.pnpm"
+
+
+FROM deps AS build
+
+ARG APP
+
 # Copy the workspace, then install only this app and the workspace packages it uses.
 # The filter selects the app by path (braces are needed for `...` to also pull in its
 # workspace dependencies), so no package name is needed.
@@ -60,11 +78,6 @@ RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN \
 # Strip source maps from server bundle (adapter-node hardcodes sourcemap: true)
 RUN find build -name "*.map" -delete
 
-# Write a standalone production node_modules for the runtime image (resolves workspace:*).
-# Back to the workspace root: the filter path is relative to the current directory.
-WORKDIR /repo
-RUN pnpm --fail-if-no-match --filter "./apps/${APP}" deploy --prod --legacy /prod
-
 
 # Final stage for app image
 FROM base
@@ -76,13 +89,14 @@ RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y sqlite3 && \
     rm -rf /var/lib/apt/lists/*
 
+COPY --from=prod-deps /prod/apps/${APP}/package.json /app
+COPY --from=prod-deps /prod/apps/${APP}/node_modules /app/node_modules
+
 # Copy built application
 COPY --from=build /repo/apps/${APP}/build /app/build
-COPY --from=build /prod/node_modules /app/node_modules
-COPY --from=build /prod/package.json /app
 
 # Copy migrations and the standalone migration runner (uses drizzle-orm, not the
-# drizzle-kit CLI, so drizzle-kit stays a devDependency and is left out of /prod)
+# drizzle-kit CLI, so drizzle-kit can stay a devDependency)
 COPY --from=build /repo/apps/${APP}/src/lib/server/db/migrations /app/src/lib/server/db/migrations
 COPY --from=build /repo/scripts/migrate.js /app/scripts/migrate.js
 
