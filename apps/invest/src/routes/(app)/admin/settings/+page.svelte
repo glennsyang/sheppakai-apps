@@ -4,7 +4,12 @@
 	import { superForm } from 'sveltekit-superforms';
 
 	import {
-		type AppSettingKey,
+		AI_ANALYSIS_PROVIDER_LABELS,
+		AI_ANALYSIS_PROVIDERS,
+		type AiAnalysisProvider
+	} from '#lib/ai-analysis.js';
+	import {
+		NUMBER_SETTING_KEYS,
 		type UseDefaultField,
 		useDefaultField
 	} from '#lib/app-setting-keys.js';
@@ -66,6 +71,12 @@
 		$form.dailyUpdateHourUseDefault
 			? data.defaults.dailyUpdateHour
 			: ($form.dailyUpdateHour ?? data.defaults.dailyUpdateHour)
+	);
+
+	let aiProviderShown = $derived(
+		$form.aiAnalysisProviderUseDefault
+			? data.defaults.aiAnalysisProvider
+			: ($form.aiAnalysisProvider ?? data.defaults.aiAnalysisProvider)
 	);
 
 	const savedAt = $derived(
@@ -235,6 +246,45 @@
 			</div>
 		</SettingsSection>
 
+		<SettingsSection
+			id="ai-analysis-heading"
+			title="AI analysis"
+			description="Who answers when you press Analyze on the Watchlist tab. Claude is paid and needs an API key; each run sends Anthropic the Watchlist entry and its note, the CAD value of every Holding, the quantity and average cost of that Security's own, and total Cash. Off hides AI analysis and keeps the saved ones."
+		>
+			<div class="flex flex-col gap-2">
+				<Label for="aiAnalysisProvider-input">AI analysis provider</Label>
+				<Select.Root
+					type="single"
+					disabled={$form.aiAnalysisProviderUseDefault}
+					value={aiProviderShown}
+					onValueChange={(value) => ($form.aiAnalysisProvider = value as AiAnalysisProvider)}
+				>
+					<Select.Trigger
+						id="aiAnalysisProvider-input"
+						class="max-w-60"
+						aria-invalid={$errors.aiAnalysisProvider ? 'true' : undefined}
+					>
+						{AI_ANALYSIS_PROVIDER_LABELS[aiProviderShown]}
+					</Select.Trigger>
+					<Select.Content>
+						{#each AI_ANALYSIS_PROVIDERS as provider (provider)}
+							<Select.Item value={provider} label={AI_ANALYSIS_PROVIDER_LABELS[provider]} />
+						{/each}
+					</Select.Content>
+				</Select.Root>
+				{#if !$form.aiAnalysisProviderUseDefault}
+					<input type="hidden" name="aiAnalysisProvider" value={aiProviderShown} />
+				{/if}
+				{@render useDefaultBox(
+					'aiAnalysisProviderUseDefault',
+					`default: ${AI_ANALYSIS_PROVIDER_LABELS[data.defaults.aiAnalysisProvider]} from env`
+				)}
+				{#if $errors.aiAnalysisProvider}
+					<p class="text-destructive text-sm">{$errors.aiAnalysisProvider}</p>
+				{/if}
+			</div>
+		</SettingsSection>
+
 		{#if $message}
 			<FormMessage type={$message.type} text={$message.text} />
 		{/if}
@@ -258,11 +308,7 @@
 	</div>
 {/snippet}
 
-{#snippet numberField(
-	field: Exclude<AppSettingKey, 'marketDataProviders'>,
-	label: string,
-	fallback: number
-)}
+{#snippet numberField(field: (typeof NUMBER_SETTING_KEYS)[number], label: string, fallback: number)}
 	{const useDefault = $derived(useDefaultField(field))}
 	<div class="flex flex-col gap-2">
 		<Label for="{field}-input">{label}</Label>

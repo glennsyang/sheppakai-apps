@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AI_ANALYSIS_PROVIDERS } from '#lib/ai-analysis.js';
 import {
 	type AppSettingKey,
 	NUMBER_SETTING_KEYS,
@@ -33,11 +34,13 @@ const dailyUpdateHour = z
 	.max(LATEST_DAILY_UPDATE_HOUR, HOUR)
 	.refine((n) => Number.isInteger(n), HOUR);
 
+const AI_PROVIDER = 'Choose an AI analysis provider';
+
 /**
  * Admin → Settings (glossary **App settings**). Each setting has a "Use default" box, saved as
  * null (the env value). `marketDataProviders` is the enabled providers in the order to try them;
  * the provider rules (at least one, `alphavantage` not first, an API key for each) run on save in
- * `saveAppSettings`, which has the keys.
+ * `saveAppSettings`, which has the keys, as does Claude's need for one.
  */
 export const appSettingsSchema = z
 	.object({
@@ -52,7 +55,9 @@ export const appSettingsSchema = z
 		maxTrackedSecuritiesUseDefault: z.boolean(),
 		maxTrackedSecurities: atLeastOne.optional(),
 		dailyUpdateHourUseDefault: z.boolean(),
-		dailyUpdateHour: dailyUpdateHour.optional()
+		dailyUpdateHour: dailyUpdateHour.optional(),
+		aiAnalysisProviderUseDefault: z.boolean(),
+		aiAnalysisProvider: z.enum(AI_ANALYSIS_PROVIDERS, { error: AI_PROVIDER }).optional()
 	} satisfies Record<AppSettingKey | UseDefaultField, z.ZodType>)
 	.superRefine((data, ctx) => {
 		// The value is needed only when its "Use default" box is off.
@@ -63,5 +68,8 @@ export const appSettingsSchema = z
 		}
 		if (!data.dailyUpdateHourUseDefault && data.dailyUpdateHour === undefined) {
 			ctx.addIssue({ code: 'custom', path: ['dailyUpdateHour'], message: HOUR });
+		}
+		if (!data.aiAnalysisProviderUseDefault && data.aiAnalysisProvider === undefined) {
+			ctx.addIssue({ code: 'custom', path: ['aiAnalysisProvider'], message: AI_PROVIDER });
 		}
 	});

@@ -44,7 +44,8 @@ const NONE_SAVED = {
 	eodhdDailyCallLimit: null,
 	alphaVantageDailyCallLimit: null,
 	maxTrackedSecurities: null,
-	dailyUpdateHour: null
+	dailyUpdateHour: null,
+	aiAnalysisProvider: null
 };
 
 const ENV = {
@@ -52,11 +53,14 @@ const ENV = {
 	eodhdDailyCallLimit: 20,
 	alphaVantageDailyCallLimit: 25,
 	maxTrackedSecurities: 15,
-	dailyUpdateHour: 20
+	dailyUpdateHour: 20,
+	aiAnalysisProvider: 'fake' as const
 };
 
 beforeEach(() => {
 	logError.mockClear();
+	state.aiAnalysisProvider = 'fake';
+	state.anthropicApiKey = undefined;
 	state.db = createTestDb();
 });
 
@@ -73,7 +77,8 @@ describe('effectiveAppSettings', () => {
 					...NONE_SAVED,
 					marketDataProviders: ['eodhd', 'fake'],
 					maxTrackedSecurities: 8,
-					dailyUpdateHour: 22
+					dailyUpdateHour: 22,
+					aiAnalysisProvider: 'off'
 				},
 				ENV
 			)
@@ -82,7 +87,8 @@ describe('effectiveAppSettings', () => {
 			eodhdDailyCallLimit: 20,
 			alphaVantageDailyCallLimit: 25,
 			maxTrackedSecurities: 8,
-			dailyUpdateHour: 22
+			dailyUpdateHour: 22,
+			aiAnalysisProvider: 'off'
 		});
 	});
 });
@@ -103,6 +109,34 @@ describe('getAppSettings', () => {
 });
 
 describe('aiAnalysisProvider', () => {
+	it('is the env value with nothing saved, and a saved value overrides it', () => {
+		state.aiAnalysisProvider = 'off';
+		expect(aiAnalysisProvider()).toBe('off');
+
+		saveAppSettings({ ...NONE_SAVED, aiAnalysisProvider: 'fake' }, TEST_USER.id);
+		expect(aiAnalysisProvider()).toBe('fake');
+
+		saveAppSettings(NONE_SAVED, TEST_USER.id);
+		expect(aiAnalysisProvider()).toBe('off');
+	});
+
+	it('is off when a saved Claude has since lost its API key', () => {
+		state.anthropicApiKey = 'anthropic-key';
+		saveAppSettings({ ...NONE_SAVED, aiAnalysisProvider: 'claude' }, TEST_USER.id);
+		expect(aiAnalysisProvider()).toBe('claude');
+
+		state.anthropicApiKey = undefined;
+		expect(aiAnalysisProvider()).toBe('off');
+		expect(logError).toHaveBeenCalledOnce();
+	});
+
+	it('is off, with an error logged, when the settings can’t be read', () => {
+		state.db = undefined;
+
+		expect(aiAnalysisProvider()).toBe('off');
+		expect(logError).toHaveBeenCalledOnce();
+	});
+
 	it('is Claude only with its API key; without one it is off, logged once', () => {
 		state.aiAnalysisProvider = 'claude';
 		state.anthropicApiKey = 'anthropic-key';
@@ -126,7 +160,8 @@ describe('saveAppSettings', () => {
 				eodhdDailyCallLimit: 100,
 				alphaVantageDailyCallLimit: null,
 				maxTrackedSecurities: 12,
-				dailyUpdateHour: null
+				dailyUpdateHour: null,
+				aiAnalysisProvider: null
 			},
 			TEST_USER.id,
 			NOW
@@ -170,8 +205,41 @@ describe('saveAppSettings', () => {
 			NOW
 		);
 
-		expect(result).toEqual({ ok: false, reason: expect.stringContaining(reason) });
+		expect(result).toEqual({
+			ok: false,
+			field: 'marketDataProviders',
+			reason: expect.stringContaining(reason)
+		});
 		expect(getAppSettings().saved).toEqual(NONE_SAVED);
+	});
+
+	it('refuses Claude without its API key and saves nothing', () => {
+		const result = saveAppSettings(
+			{ ...NONE_SAVED, aiAnalysisProvider: 'claude', maxTrackedSecurities: 3 },
+			TEST_USER.id,
+			NOW
+		);
+
+		expect(result).toEqual({
+			ok: false,
+			field: 'aiAnalysisProvider',
+			reason: 'Claude needs ANTHROPIC_API_KEY, which isn’t set'
+		});
+		expect(getAppSettings().saved).toEqual(NONE_SAVED);
+	});
+
+	it.each(['off', 'fake'] as const)('saves %s with no Anthropic API key', (provider) => {
+		const values = { ...NONE_SAVED, aiAnalysisProvider: provider };
+
+		expect(saveAppSettings(values, TEST_USER.id, NOW)).toEqual({ ok: true });
+		expect(getAppSettings().saved.aiAnalysisProvider).toBe(provider);
+	});
+
+	it('still saves other settings when only the env provider is Claude without its key', () => {
+		state.aiAnalysisProvider = 'claude';
+		const values = { ...NONE_SAVED, maxTrackedSecurities: 8 };
+
+		expect(saveAppSettings(values, TEST_USER.id, NOW)).toEqual({ ok: true });
 	});
 });
 

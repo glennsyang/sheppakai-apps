@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ db: undefined as unknown, trackedFails: false }));
+const state = vi.hoisted(() => ({
+	db: undefined as unknown,
+	trackedFails: false,
+	anthropicApiKey: undefined as string | undefined
+}));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('$app/env/private', () => ({
 	ADMIN_USER_IDS: '',
@@ -9,7 +13,11 @@ vi.mock('$app/env/private', () => ({
 	ALPHA_VANTAGE_API_KEY: undefined,
 	EODHD_DAILY_CALL_LIMIT: 20,
 	ALPHA_VANTAGE_DAILY_CALL_LIMIT: 25,
-	MAX_TRACKED_SECURITIES: 15
+	MAX_TRACKED_SECURITIES: 15,
+	AI_ANALYSIS_PROVIDER: 'fake',
+	get ANTHROPIC_API_KEY() {
+		return state.anthropicApiKey;
+	}
 }));
 vi.mock('#lib/server/logger.js', () => ({
 	logger: {
@@ -51,6 +59,7 @@ function fields(overrides: Record<string, string | string[]> = {}): FormData {
 		alphaVantageDailyCallLimitUseDefault: 'on',
 		maxTrackedSecuritiesUseDefault: 'on',
 		dailyUpdateHourUseDefault: 'on',
+		aiAnalysisProviderUseDefault: 'on',
 		...overrides
 	};
 	const body = new FormData();
@@ -69,6 +78,7 @@ function save(body: FormData, user: Partial<typeof ADMIN> = ADMIN) {
 beforeEach(() => {
 	state.db = createTestDb();
 	state.trackedFails = false;
+	state.anthropicApiKey = undefined;
 });
 
 function loadPage() {
@@ -200,6 +210,63 @@ describe('Daily update time', () => {
 	});
 });
 
+describe('AI analysis provider', () => {
+	function saveProvider(provider?: string) {
+		const body = fields(provider === undefined ? {} : { aiAnalysisProvider: provider });
+		body.delete('aiAnalysisProviderUseDefault');
+		return save(body);
+	}
+
+	it('loads as the env value on "Use default", then as the saved one', async () => {
+		expect((await loadPage()).form.data).toMatchObject({
+			aiAnalysisProviderUseDefault: true,
+			aiAnalysisProvider: 'fake'
+		});
+
+		await saveProvider('off');
+
+		expect((await loadPage()).form.data).toMatchObject({
+			aiAnalysisProviderUseDefault: false,
+			aiAnalysisProvider: 'off'
+		});
+	});
+
+	it.each(['off', 'fake'])('saves %s with no Anthropic API key', async (provider) => {
+		expect(await saveProvider(provider)).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(getAppSettings().saved.aiAnalysisProvider).toBe(provider);
+	});
+
+	it('refuses Claude with no API key, with the message on its field, and saves nothing', async () => {
+		const result = await saveProvider('claude');
+
+		expect(result).toMatchObject({
+			status: 400,
+			data: {
+				form: {
+					message: { type: 'error', text: 'Claude needs ANTHROPIC_API_KEY, which isn’t set' },
+					errors: { aiAnalysisProvider: ['Claude needs ANTHROPIC_API_KEY, which isn’t set'] }
+				}
+			}
+		});
+		expect(getAppSettings().saved.aiAnalysisProvider).toBeNull();
+	});
+
+	it('saves Claude with its API key', async () => {
+		state.anthropicApiKey = 'anthropic-key';
+
+		expect(await saveProvider('claude')).toMatchObject({ form: { message: { type: 'success' } } });
+		expect(getAppSettings().saved.aiAnalysisProvider).toBe('claude');
+	});
+
+	it.each([undefined, 'gemini'])('refuses %s and saves nothing', async (provider) => {
+		const result = await saveProvider(provider);
+
+		expect(result).toMatchObject({ status: 400 });
+		expect(result.data?.form.errors.aiAnalysisProvider).toBeDefined();
+		expect(getAppSettings().updatedAt).toBeNull();
+	});
+});
+
 describe('admin settings load failure', () => {
 	it('shows the env defaults with a load error when the settings can’t be read', async () => {
 		state.db = undefined;
@@ -256,7 +323,8 @@ describe('admin settings save', () => {
 			eodhdDailyCallLimit: 100,
 			alphaVantageDailyCallLimit: null,
 			maxTrackedSecurities: 12,
-			dailyUpdateHour: null
+			dailyUpdateHour: null,
+			aiAnalysisProvider: null
 		});
 	});
 

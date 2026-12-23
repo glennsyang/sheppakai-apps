@@ -1,9 +1,9 @@
 // The glossary **App settings**: the Market data providers and their order, each provider's daily
-// call limit, the Tracked securities cap and the Daily update time. Each is read here, never from
-// `$app/env/private`: the value saved on Admin → Settings, else the env variable, else that
-// variable's built-in default (`src/env.ts`); the Daily update time has no env variable, only 8 pm.
-// Everything that needs one of them calls `getAppSettings()` or a helper below, so a save takes
-// effect on the next read without a restart.
+// call limit, the Tracked securities cap, the Daily update time and the AI analysis provider. Each
+// is read here, never from `$app/env/private`: the value saved on Admin → Settings, else the env
+// variable, else that variable's built-in default (`src/env.ts`); the Daily update time has no env
+// variable, only 8 pm. Everything that needs one of them calls `getAppSettings()` or a helper
+// below, so a save takes effect on the next read without a restart.
 
 import {
 	AI_ANALYSIS_PROVIDER,
@@ -45,7 +45,8 @@ export function effectiveAppSettings(
 		alphaVantageDailyCallLimit:
 			saved?.alphaVantageDailyCallLimit ?? defaults.alphaVantageDailyCallLimit,
 		maxTrackedSecurities: saved?.maxTrackedSecurities ?? defaults.maxTrackedSecurities,
-		dailyUpdateHour: saved?.dailyUpdateHour ?? defaults.dailyUpdateHour
+		dailyUpdateHour: saved?.dailyUpdateHour ?? defaults.dailyUpdateHour,
+		aiAnalysisProvider: saved?.aiAnalysisProvider ?? defaults.aiAnalysisProvider
 	};
 }
 
@@ -56,7 +57,8 @@ function envDefaults(): AppSettingValues {
 		eodhdDailyCallLimit: EODHD_DAILY_CALL_LIMIT,
 		alphaVantageDailyCallLimit: ALPHA_VANTAGE_DAILY_CALL_LIMIT,
 		maxTrackedSecurities: MAX_TRACKED_SECURITIES,
-		dailyUpdateHour: DEFAULT_DAILY_UPDATE_HOUR
+		dailyUpdateHour: DEFAULT_DAILY_UPDATE_HOUR,
+		aiAnalysisProvider: AI_ANALYSIS_PROVIDER
 	};
 }
 
@@ -77,7 +79,8 @@ export const NOTHING_SAVED: SavedAppSettings = {
 	eodhdDailyCallLimit: null,
 	alphaVantageDailyCallLimit: null,
 	maxTrackedSecurities: null,
-	dailyUpdateHour: null
+	dailyUpdateHour: null,
+	aiAnalysisProvider: null
 };
 
 /** What needs no database: the env values and which providers have their API key. */
@@ -120,23 +123,37 @@ export function dailyUpdateHour(): number {
 	return getAppSettings().effective.dailyUpdateHour;
 }
 
-// Every dashboard load asks for the provider, so a missing key is logged once, not each time.
-let missingKeyLogged = false;
+/** Why `provider` can't be used, or `null` when it can. */
+function aiAnalysisProviderProblem(provider: AiAnalysisProvider | null): string | null {
+	return provider === 'claude' && !ANTHROPIC_API_KEY
+		? 'Claude needs ANTHROPIC_API_KEY, which isn’t set'
+		: null;
+}
+
+// Every dashboard load asks for the provider, so each reason it is off is logged once, not each time.
+let lastAiAnalysisProblem: string | null = null;
 
 /**
- * The AI analysis provider in effect: `off`, with an error logged, when it is `claude` and
- * `ANTHROPIC_API_KEY` isn't set. Not saved on Admin → Settings yet: always the env value.
+ * The AI analysis provider in effect. `off`, with an error logged, when it is `claude` and
+ * `ANTHROPIC_API_KEY` isn't set, or when the App settings can't be read: the env value could be
+ * the paid provider an admin turned off. Never throws.
  */
 export function aiAnalysisProvider(): AiAnalysisProvider {
-	if (AI_ANALYSIS_PROVIDER !== 'claude' || ANTHROPIC_API_KEY) {
-		missingKeyLogged = false;
-		return AI_ANALYSIS_PROVIDER;
+	let provider: AiAnalysisProvider = 'off';
+	let problem: string | null;
+	let error: unknown;
+	try {
+		provider = getAppSettings().effective.aiAnalysisProvider;
+		problem = aiAnalysisProviderProblem(provider);
+	} catch (err) {
+		error = err;
+		problem = err instanceof Error ? err.message : String(err);
 	}
-	if (!missingKeyLogged) {
-		missingKeyLogged = true;
-		logger.error('AI analysis is off: the provider is claude but ANTHROPIC_API_KEY isn’t set');
+	if (problem && problem !== lastAiAnalysisProblem) {
+		logger.error(`AI analysis is off: ${problem}`, error);
 	}
-	return 'off';
+	lastAiAnalysisProblem = problem;
+	return problem ? 'off' : provider;
 }
 
 // The last reason the saved App settings weren't used, so each is logged once, not on every call.
@@ -164,11 +181,16 @@ export function marketDataProviders(): ProviderConfig[] {
 	}
 }
 
-type SaveResult = { ok: true } | { ok: false; reason: string };
+/** A refusal names the setting that broke a rule, so the form shows `reason` on its field. */
+type SaveResult =
+	| { ok: true }
+	| { ok: false; field: 'marketDataProviders' | 'aiAnalysisProvider'; reason: string };
 
 /**
- * Saves the App settings (null for "use the env value"), unless the providers they put in effect
- * break a provider rule; then nothing is saved and `reason` is the rule's message.
+ * Saves the App settings (null for "use the env value"), unless the Market data providers they put
+ * in effect break a provider rule, or the AI analysis provider is `claude` with no API key; then
+ * nothing is saved and `reason` is the rule's message. An env `claude` with no key isn't refused:
+ * it already acts as off, and must not block saving the other settings.
  */
 export function saveAppSettings(
 	values: SavedAppSettings,
@@ -178,8 +200,14 @@ export function saveAppSettings(
 	try {
 		configFor(effectiveAppSettings(values, envDefaults()));
 	} catch (err) {
-		return { ok: false, reason: err instanceof Error ? err.message : String(err) };
+		return {
+			ok: false,
+			field: 'marketDataProviders',
+			reason: err instanceof Error ? err.message : String(err)
+		};
 	}
+	const problem = aiAnalysisProviderProblem(values.aiAnalysisProvider);
+	if (problem) return { ok: false, field: 'aiAnalysisProvider', reason: problem };
 	appSettingsQueries.save(values, userId, now);
 	return { ok: true };
 }

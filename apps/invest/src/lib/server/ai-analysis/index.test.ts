@@ -213,6 +213,46 @@ describe('runAiAnalysis', () => {
 		expect(await runAgain(analyst)).toMatchObject({ status: 'ok' });
 	});
 
+	it('asks the new analyst once the provider is switched, and shows each its own saved one', async () => {
+		const id = watchShop();
+		const fake = createFakeAnalyst();
+		const claude = { ...createFakeAnalyst(), model: 'claude' };
+		const canned = await runAiAnalysis(TEST_USER.id, id, { analyst: fake, today: TODAY });
+
+		const real = await runAiAnalysis(TEST_USER.id, id, { analyst: claude, today: TODAY });
+
+		expect(claude.requests).toHaveLength(1);
+		expect(real).toMatchObject({ status: 'ok' });
+		expect(real).not.toEqual(canned);
+		expect(await runAiAnalysis(TEST_USER.id, id, { analyst: fake, today: TODAY })).toEqual(canned);
+		expect(await runAiAnalysis(TEST_USER.id, id, { analyst: claude, today: TODAY })).toEqual(real);
+	});
+
+	it('doesn’t join another analyst’s run in progress', async () => {
+		const id = watchShop();
+		const claude = { ...createFakeAnalyst(), model: 'claude' };
+
+		await Promise.all([
+			runAiAnalysis(TEST_USER.id, id, { analyst: createFakeAnalyst(), today: TODAY }),
+			runAiAnalysis(TEST_USER.id, id, { analyst: claude, today: TODAY })
+		]);
+
+		expect(claude.requests).toHaveLength(1);
+	});
+
+	it('doesn’t count fake runs toward Claude’s limit', async () => {
+		const id = watchShop();
+		const runAgain = (analyst: Analyst) =>
+			runAiAnalysis(TEST_USER.id, id, { analyst, today: TODAY, runAgain: true });
+		const fake = createFakeAnalyst();
+		const claude = { ...createFakeAnalyst(), model: 'claude' };
+		for (let i = 0; i < 5; i++) await runAgain(fake);
+
+		for (let i = 0; i < 5; i++) expect(await runAgain(claude)).toMatchObject({ status: 'ok' });
+
+		expect(await runAgain(claude)).toEqual({ status: 'limitReached' });
+	});
+
 	it('counts a run in progress toward the limit, so two at once can’t pass it', async () => {
 		const shop = watchShop();
 		db()

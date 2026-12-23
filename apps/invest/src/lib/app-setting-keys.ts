@@ -13,7 +13,8 @@ export const NUMBER_SETTING_KEYS = [
 const APP_SETTING_KEYS = [
 	'marketDataProviders',
 	...NUMBER_SETTING_KEYS,
-	'dailyUpdateHour'
+	'dailyUpdateHour',
+	'aiAnalysisProvider'
 ] as const;
 
 export type AppSettingKey = (typeof APP_SETTING_KEYS)[number];
@@ -33,6 +34,7 @@ export function useDefaultFields(
 		eodhdDailyCallLimitUseDefault: isDefault('eodhdDailyCallLimit'),
 		alphaVantageDailyCallLimitUseDefault: isDefault('alphaVantageDailyCallLimit'),
 		maxTrackedSecuritiesUseDefault: isDefault('maxTrackedSecurities'),
-		dailyUpdateHourUseDefault: isDefault('dailyUpdateHour')
+		dailyUpdateHourUseDefault: isDefault('dailyUpdateHour'),
+		aiAnalysisProviderUseDefault: isDefault('aiAnalysisProvider')
 	};
 }

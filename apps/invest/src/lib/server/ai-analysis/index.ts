@@ -38,19 +38,30 @@ export function currentAnalyst(): Analyst | null {
 	return ANALYSTS[aiAnalysisProvider()]();
 }
 
-/** Runs still waiting for the analyst, by Watchlist entry and day. */
-const inProgress = new Map<string, { userId: string; day: string; run: Promise<AiAnalysisRun> }>();
+/** Runs still waiting for the analyst, by Watchlist entry, day and model. */
+const inProgress = new Map<
+	string,
+	{ userId: string; day: string; model: string; run: Promise<AiAnalysisRun> }
+>();
 
-/** Runs in progress count too, or several at once could pass the limit; a failed one stops counting. */
-function limitReached(userId: string, day: string): boolean {
-	const running = [...inProgress.values()].filter((r) => r.userId === userId && r.day === day);
-	return aiAnalysisQueries.countOnDay(userId, day) + running.length >= DAILY_AI_ANALYSIS_LIMIT;
+/**
+ * Runs in progress count too, or several at once could pass the limit; a failed one stops counting.
+ * Per model, so free fake runs don't use up Claude's.
+ */
+function limitReached(userId: string, day: string, model: string): boolean {
+	const running = [...inProgress.values()].filter(
+		(r) => r.userId === userId && r.day === day && r.model === model
+	);
+	return (
+		aiAnalysisQueries.countOnDay(userId, day, model) + running.length >= DAILY_AI_ANALYSIS_LIMIT
+	);
 }
 
 /**
  * The AI analysis of one of the user's Watchlist entries for `today`: the one already saved that
  * day (unless `runAgain`), else a new one from the analyst (`null`: the feature is off), up to the
  * daily limit. A second call while one is running shares it, so pressing Analyze twice pays once.
+ * Another analyst's (the provider was switched that day) are neither shown, shared nor counted.
  * Never throws.
  */
 export async function runAiAnalysis(
@@ -68,19 +79,21 @@ export async function runAiAnalysis(
 		if (!entry) return { status: 'notFound' };
 
 		// Before the saved one, which a Run again in progress is about to replace.
-		const key = `${entryId} ${today}`;
+		const key = `${entryId} ${today} ${analyst.model}`;
 		const running = inProgress.get(key);
 		// Awaits only when there is one: pausing here otherwise would let two presses both start a run.
 		const shared = running && (await running.run);
 		if (shared?.status === 'ok') return shared;
 
-		const saved = runAgain ? undefined : aiAnalysisQueries.latestOnDay(entryId, today);
+		const saved = runAgain
+			? undefined
+			: aiAnalysisQueries.latestOnDay(entryId, today, analyst.model);
 		if (saved) return { status: 'ok', analysis: saved };
 		if (shared) return shared;
-		if (limitReached(userId, today)) return { status: 'limitReached' };
+		if (limitReached(userId, today, analyst.model)) return { status: 'limitReached' };
 
 		const run = askAnalyst(userId, entry, { analyst, today });
-		inProgress.set(key, { userId, day: today, run });
+		inProgress.set(key, { userId, day: today, model: analyst.model, run });
 		try {
 			return await run;
 		} finally {

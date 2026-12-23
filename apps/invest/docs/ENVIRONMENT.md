@@ -37,21 +37,22 @@ the first. Each provider has its own daily call limit (`EODHD_DAILY_CALL_LIMIT`,
 may not be first: its free plan serves only the last 100 trading days (no Backfill) and no TSX
 splits.
 
-`MARKET_DATA_PROVIDERS`, `EODHD_DAILY_CALL_LIMIT`, `ALPHA_VANTAGE_DAILY_CALL_LIMIT` and
-`MAX_TRACKED_SECURITIES` are only the defaults for the matching **App settings** (Admin → Settings,
-the `app_settings` table). A value saved there overrides the env one, without a restart; "Use
-default" saves null, which puts the env value (else the default above) back in effect. The Daily
-update time is an App setting with no env variable: "Use default" there means 8 pm `APP_TIME_ZONE`.
-When the saved providers break a rule (a saved provider whose API key has since been unset) or the
-settings can't be read, the app logs an error (Sentry) and uses the env providers and limits until
-that is fixed, on Admin → Settings or by restoring the secret.
+`MARKET_DATA_PROVIDERS`, `EODHD_DAILY_CALL_LIMIT`, `ALPHA_VANTAGE_DAILY_CALL_LIMIT`,
+`MAX_TRACKED_SECURITIES` and `AI_ANALYSIS_PROVIDER` are only the defaults for the matching **App
+settings** (Admin → Settings, the `app_settings` table). A value saved there overrides the env one,
+without a restart; "Use default" saves null, which puts the env value (else the default above) back
+in effect. The Daily update time is an App setting with no env variable: "Use default" there means 8
+pm `APP_TIME_ZONE`. When the saved providers break a rule (a saved provider whose API key has since
+been unset) or the settings can't be read, the app logs an error (Sentry) and uses the env providers
+and limits until that is fixed, on Admin → Settings or by restoring the secret.
 
 `AI_ANALYSIS_PROVIDER` is `fake` (a canned AI analysis, no network), `claude` or `off`, which hides
 Analyze on the Watchlist tab and refuses to run one. `claude` is a paid Claude call with web search
 that takes 30–90 seconds; it sends Anthropic the Watchlist entry with its note, every Holding's CAD
 value, the quantity and average cost of this Security's own, and total Cash. With `claude` and no
-`ANTHROPIC_API_KEY`, the feature acts as `off` and logs an error (Sentry). Prod sets `off` in
-`fly.toml`, so canned answers never show there.
+`ANTHROPIC_API_KEY`, the feature acts as `off` and logs an error (Sentry); Admin → Settings refuses
+to save `claude` until the key is set. It also acts as `off` when the App settings can't be read.
+Prod sets `off` in `fly.toml`, so canned answers never show there unless an admin saves `fake`.
 
 Each SvelteKit env validator sees only its own value, so the provider rules (at least one enabled;
 each enabled real provider needs its API key; `alphavantage` is never first), checked against the

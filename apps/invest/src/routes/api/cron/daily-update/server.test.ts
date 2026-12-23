@@ -18,7 +18,8 @@ vi.mock('$app/env/private', () => ({
 	ALPHA_VANTAGE_API_KEY: undefined,
 	EODHD_DAILY_CALL_LIMIT: 20,
 	ALPHA_VANTAGE_DAILY_CALL_LIMIT: 25,
-	MAX_TRACKED_SECURITIES: 15
+	MAX_TRACKED_SECURITIES: 15,
+	AI_ANALYSIS_PROVIDER: 'fake'
 }));
 vi.mock('$app/env/public', () => ({ APP_TIME_ZONE: 'America/Vancouver' }));
 vi.mock('@sentry/sveltekit', () => sentry);

@@ -114,7 +114,8 @@ export const actions = {
 				data.maxTrackedSecuritiesUseDefault,
 				data.maxTrackedSecurities
 			),
-			dailyUpdateHour: unlessDefault(data.dailyUpdateHourUseDefault, data.dailyUpdateHour)
+			dailyUpdateHour: unlessDefault(data.dailyUpdateHourUseDefault, data.dailyUpdateHour),
+			aiAnalysisProvider: unlessDefault(data.aiAnalysisProviderUseDefault, data.aiAnalysisProvider)
 		};
 
 		let hourBefore: number | undefined;
@@ -122,9 +123,11 @@ export const actions = {
 			hourBefore = getAppSettings().effective.dailyUpdateHour;
 			const result = saveAppSettings(values, user.id);
 			if (!result.ok) {
-				// The rule's message on the providers field, and as the form's banner.
+				// The rule's message on the field that broke it, and as the form's banner.
 				form.message = { type: 'error', text: result.reason };
-				return setError(form, 'marketDataProviders._errors', result.reason);
+				return result.field === 'marketDataProviders'
+					? setError(form, 'marketDataProviders._errors', result.reason)
+					: setError(form, result.field, result.reason);
 			}
 		} catch (error) {
 			logger.error('Failed to save App settings:', error, { userId: user.id });

@@ -1,10 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({
-	db: undefined as unknown,
-	aiAnalysisProvider: 'fake' as 'off' | 'fake'
-}));
+const state = vi.hoisted(() => ({ db: undefined as unknown }));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => ({}) }));
 vi.mock('#lib/server/daily-update.js', () => ({ backfillNewSecurity: vi.fn<() => void>() }));
@@ -16,16 +13,13 @@ vi.mock('#lib/server/logger.js', () => ({
 		error: vi.fn<() => void>()
 	}
 }));
-vi.mock('#lib/server/app-settings.js', async (importOriginal) => ({
-	...(await importOriginal<typeof import('#lib/server/app-settings.js')>()),
-	aiAnalysisProvider: () => state.aiAnalysisProvider
-}));
 vi.mock('#lib/utils/dates.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/utils/dates.js')>()),
 	todayInAppTimeZone: () => '2026-12-02'
 }));
 
 import { checkArmedAlerts, writeAlert } from '#lib/server/alerts.js';
+import { NOTHING_SAVED, saveAppSettings } from '#lib/server/app-settings.js';
 import { alertQueries, dailyUpdateRunQueries, priceQueries } from '#lib/server/db/queries/index.js';
 import {
 	investmentAccount,
@@ -674,8 +668,11 @@ describe('analyzing a watchlist entry', () => {
 			actionEvent('/dashboard', 'analyze', { id, runAgain }, { user: TEST_USER })
 		);
 
+	const saveProvider = (aiAnalysisProvider: 'off' | 'fake') =>
+		saveAppSettings({ ...NOTHING_SAVED, aiAnalysisProvider }, TEST_USER.id);
+
 	beforeEach(() => {
-		state.aiAnalysisProvider = 'fake';
+		saveProvider('fake');
 		(state.db as ReturnType<typeof createTestDb>)
 			.insert(watchlistEntry)
 			.values({ id: 'watch', userId: TEST_USER.id, securityId: 'xeqt', addedDate: '2026-12-01' })
@@ -722,12 +719,21 @@ describe('analyzing a watchlist entry', () => {
 	});
 
 	it('refuses while the provider is off, and tells the page to hide the button', async () => {
-		state.aiAnalysisProvider = 'off';
+		saveProvider('off');
 
 		expect((await loadDashboard()).aiAnalysisOn).toBe(false);
 		expect(await analyze('watch')).toMatchObject({
 			status: 409,
 			data: { form: { message: { type: 'error' } } }
 		});
+	});
+
+	it('shows the saved AI analysis again once the provider is switched back on', async () => {
+		const before = await analyze('watch');
+		saveProvider('off');
+		saveProvider('fake');
+
+		expect((await loadDashboard()).aiAnalysisOn).toBe(true);
+		expect(await analyze('watch')).toEqual(before);
 	});
 });

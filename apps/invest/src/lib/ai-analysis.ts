@@ -5,6 +5,13 @@
 export const AI_ANALYSIS_PROVIDERS = ['off', 'fake', 'claude'] as const;
 export type AiAnalysisProvider = (typeof AI_ANALYSIS_PROVIDERS)[number];
 
+/** How the Admin settings form names each one. */
+export const AI_ANALYSIS_PROVIDER_LABELS: Record<AiAnalysisProvider, string> = {
+	off: 'Off',
+	fake: 'Fake (canned answer)',
+	claude: 'Claude'
+};
+
 export const STANCES = ['buy_now', 'wait_for_target', 'pass', 'needs_more_research'] as const;
 type Stance = (typeof STANCES)[number];
 
@@ -44,8 +51,8 @@ export type AiAnalysis = AiAnalysisResult & {
 };
 
 /**
- * Most AI analyses a user can have saved in one `APP_TIME_ZONE` day, as each one costs money.
- * Removing a Watchlist entry deletes its own, so those stop counting.
+ * Most AI analyses a user can have saved in one `APP_TIME_ZONE` day from one model, as each one
+ * costs money. Removing a Watchlist entry deletes its own, so those stop counting.
  */
 export const DAILY_AI_ANALYSIS_LIMIT = 5;
 
