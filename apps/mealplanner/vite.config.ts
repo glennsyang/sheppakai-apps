@@ -54,6 +54,7 @@ export default defineConfig({
 		}
 	},
 	test: {
+		isolate: false,
 		setupFiles: ['@sheppakai/shared/vitest-setup'],
 		coverage: {
 			provider: 'v8',
