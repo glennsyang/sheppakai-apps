@@ -12,33 +12,20 @@ export type Db = ReturnType<typeof getDb>;
 
 export type JobContext = { db: Db; clock: JobClock };
 
-/**
- * How long a sent notification blocks another one for the same user, type and entity:
- * - `'pacific-day'`: until the next Pacific day.
- * - `{ days: n }`: until n Pacific days have passed (sent on day D → may resend on D + n).
- */
+/** `days: n` counts Pacific days: sent on day D, may resend on D + n. */
 type DedupePolicy = 'pacific-day' | { days: number };
 
 type JobRecipient = { id: string; email: string; name: string };
 
-/**
- * What to deliver for one candidate. `logSubject` is written to the notification log.
- * A message with neither `email` nor `push` is logged only, which still blocks repeats.
- */
+/** With neither `email` nor `push` it is only logged, which still blocks repeats. */
 type JobMessage = {
 	logSubject: string;
 	email?: EmailContent;
 	push?: PushMessage;
 };
 
-/**
- * One reminder or digest job. The runner owns the clock, dedupe, notification log and
- * per-recipient error isolation; the job only says who is due and what to tell them.
- */
 export type NotificationJob<Candidate> = {
-	/** `notificationType` in the notification log. */
 	type: string;
-	/** Name used in log lines. */
 	label: string;
 	dedupe: DedupePolicy;
 	candidates(ctx: JobContext): Promise<Candidate[]> | Candidate[];
@@ -54,7 +41,6 @@ function dedupeDays(policy: DedupePolicy): number {
 	return policy === 'pacific-day' ? 1 : policy.days;
 }
 
-/** Whether a notification sent at `sentAt` still blocks a resend under `policy` on `today`. */
 export function isWithinDedupeWindow(sentAt: Date, today: string, policy: DedupePolicy): boolean {
 	return getTodayString(sentAt) > addDaysToDateString(today, -dedupeDays(policy));
 }

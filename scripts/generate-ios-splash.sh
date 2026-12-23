@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
-# Generates iOS PWA launch screens (apple-touch-startup-image) for one app: the app icon centred
-# on a solid background. iOS ignores the manifest's background_color, so without these the
-# installed app launches on a white screen. Needs rsvg-convert and ImageMagick 7
-# (`brew install librsvg imagemagick`).
-#
-# Usage: scripts/generate-ios-splash.sh <app-dir> <bg-colour> <icon> [icon-width-%] [corner-radius-%]
-#   icon            SVG or PNG, relative to <app-dir>
-#   icon-width-%    icon width as a percentage of the screen width (default 40)
-#   corner-radius-% rounds a square PNG icon into an app-icon tile (default 0, no rounding)
+# iOS ignores the manifest's background_color, so without these the installed app launches on a
+# white screen.
+# Needs rsvg-convert and ImageMagick 7 (`brew install librsvg imagemagick`).
+# Usage: scripts/generate-ios-splash.sh <app-dir> <bg-colour> <icon> [icon-width-%]
+# [corner-radius-%]
 # Writes <app-dir>/static/icons/splash/*.png and prints the <link> tags for src/app.html.
 set -euo pipefail
 
@@ -31,7 +27,7 @@ render_icon() {
 	fi
 }
 
-# Portrait only (the manifests lock orientation): CSS width, height, pixel ratio.
+# CSS width, height, pixel ratio. Portrait only: the manifests lock orientation.
 devices=(
 	'440 956 3' '402 874 3' '430 932 3' '393 852 3' '428 926 3' '390 844 3' '375 812 3'
 	'414 896 3' '414 896 2' '414 736 3' '375 667 2' '320 568 2'

@@ -3,8 +3,8 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<!-- Pre-paint dark-mode class, mirroring mode-watcher's setInitialMode. <ModeWatcher>'s own
-		     head script can't carry the CSP nonce, so it's disabled and this nonced copy runs instead. -->
+		<!-- <ModeWatcher>'s own head script can't carry the CSP nonce, so it's disabled and this nonced
+		     copy runs instead. -->
 		<script nonce="%sveltekit.nonce%">
 			const mode = localStorage.getItem('color-scheme') ?? 'system';
 			const dark =
@@ -26,7 +26,8 @@
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<meta name="apple-mobile-web-app-title" content="MealPlanner" />
-		<!-- iOS launch screens; regenerate with scripts/generate-ios-splash.sh apps/mealplanner '#0b0c0e' static/icons/icon-512.png 25 22 -->
+		<!-- iOS launch screens; regenerate with scripts/generate-ios-splash.sh apps/budget '#0d111a'
+		     static/icons/icon-512.png 25 22 -->
 		<link
 			rel="apple-touch-startup-image"
 			href="%sveltekit.assets%/icons/splash/apple-splash-1320x2868.png"

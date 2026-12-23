@@ -16,7 +16,6 @@
 		Boolean(entry.location) || Boolean(entry.weather?.temp) || Boolean(entry.weather?.condition)
 	);
 
-	// The margin date, as a planner prints it: numeral, weekday, month.
 	const marginDate = $derived.by(() => {
 		const d = new Date(`${entry.date.slice(0, 10)}T12:00:00`);
 		if (Number.isNaN(d.getTime())) return null;

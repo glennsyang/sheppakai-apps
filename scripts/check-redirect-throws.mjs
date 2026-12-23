@@ -12,9 +12,6 @@ const srcDir = path.join(rootDir, 'src');
 const targetServerFileRegex = /\+(page|layout)\.server\.(ts|js)$|\+server\.(ts|js)$/;
 const ignoredDirs = new Set(['node_modules', '.git', '.svelte-kit', 'build', 'dist']);
 
-/**
- * Collect only SvelteKit server entry files where redirect() should always be thrown.
- */
 function collectServerFiles(dir, files = []) {
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
 		const fullPath = path.join(dir, entry.name);

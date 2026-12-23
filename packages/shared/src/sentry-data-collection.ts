@@ -9,10 +9,7 @@ type BeforeSendSpan = NonNullable<SentryOptions['beforeSendSpan']>;
 
 const piiHeaderDenylist = ['forwarded', '-ip', 'remote-', 'via', '-user'];
 
-// Shared by hooks.client.ts and hooks.server.ts. An unset `dataCollection` collects everything
-// (cookies, bodies, user info, IPs), so this pins the restrictive baseline explicitly: no user
-// context or IPs, no cookies (keeps the auth session cookie out), no request/response bodies,
-// and IP/forwarding headers stripped. requestId is the only prod correlation key.
+// Unset, `dataCollection` collects everything, including the auth session cookie.
 export const sentryDataCollection: DataCollection = {
 	userInfo: false,
 	cookies: false,
@@ -27,9 +24,8 @@ export const sentryDataCollection: DataCollection = {
 	graphQL: { document: false, variables: false }
 };
 
-// dataCollection filters `?token=` query params but not path segments, so reset-password
-// tokens in /api/auth/reset-password/<token> would otherwise reach Sentry in the request
-// URL, transaction names and span attributes. Server-only: set both in hooks.server.ts.
+// dataCollection filters `?token=` but not path segments, where reset-password tokens are.
+// Server-only.
 export const scrubSensitivePathsFromEvent: BeforeSend = (event) => {
 	if (event.transaction) event.transaction = redactSensitivePath(event.transaction);
 	if (event.request?.url) event.request.url = redactSensitivePath(event.request.url);

@@ -59,7 +59,6 @@
 		deleteOpen = true;
 	}
 
-	/** Toasts a pending split's accept or dismiss and reloads the page's data, staying here. */
 	function respond(id: string, success: string): ReturnType<SubmitFunction> {
 		busy = id;
 		return async ({ result, update }) => {

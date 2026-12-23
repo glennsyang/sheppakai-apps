@@ -13,8 +13,7 @@ import { logger } from '#lib/server/logger.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	// The admin layout guards this too, but layout and page loads run in parallel and this
-	// load returns every user's keys, so it checks for itself rather than relying on that.
+	// Layout and page loads run in parallel, so the layout's guard isn't enough here.
 	assertAdmin(locals);
 
 	const createForm = await superValidate(zod4(createApiKeySchema), { id: 'createApiKey' });
@@ -34,7 +33,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 	}
 };
 
-// createApiKey / revokeApiKey, shared by the apps with an /api/v1 surface.
 export const actions: Actions = createApiKeyAdminActions({
 	auth,
 	store: apiKeyStore,

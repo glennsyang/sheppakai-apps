@@ -1,5 +1,3 @@
-// Runs the Contribution write module against an in-memory SQLite database. The Archived-goal
-// guards live in the Savings Goal module and are tested there.
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

@@ -24,14 +24,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 interface PasskeyRow {
 	id: string;
-	/** The user's label, or `null` when they never named it. */
 	name: string | null;
-	/** The provider from the AAGUID (e.g. "iCloud Keychain"), when known. */
 	provider: string | null;
 	createdAt: Date | null;
 }
 
-// A passkey-list failure only hides that section; name and password still work.
 async function loadPasskeys(headers: Headers, userId: string) {
 	try {
 		const rows = await auth.api.listPasskeys({ headers });
@@ -51,8 +48,6 @@ async function loadPasskeys(headers: Headers, userId: string) {
 	}
 }
 
-// The page compares this device's subscription against these endpoints to show on or off. A
-// failure only shows an error in the Notifications section; the rest of Profile still works.
 async function loadPushEndpoints(userId: string) {
 	let pushEndpoints: string[] = [];
 	if (!vapidPublicKey) return { vapidPublicKey, pushEndpoints };
@@ -77,7 +72,6 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 	const pushData = await loadPushEndpoints(currentUser.id);
 
 	try {
-		// The full user row (for updatedAt) and the account row (for when the password last changed).
 		const [fullUserData, accountData] = await Promise.all([
 			userQueries.findById(currentUser.id),
 			accountQueries.findByUserId(currentUser.id)
@@ -98,7 +92,6 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 		};
 	} catch (error) {
 		logger.error('Failed to load profile:', error);
-		// The session user still carries the name and email the forms need.
 		const profileForm = await superValidate(
 			{ name: currentUser.name || '' },
 			zod4(updateProfileSchema)
@@ -115,7 +108,6 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 	}
 };
 
-// Change-name and change-password actions, shared by every app.
 const profileActions = createProfileActions({
 	auth,
 	sendPasswordChangedEmail,
@@ -123,7 +115,6 @@ const profileActions = createProfileActions({
 	logger
 });
 
-// Push Notifications on this device: turn on, turn off, send a test. Shared by every app.
 const pushActions = createPushActions({
 	appName: 'Invest',
 	store: pushSubscriptions,
@@ -131,8 +122,6 @@ const pushActions = createPushActions({
 	logger
 });
 
-// Adding a passkey runs in the browser (WebAuthn); renaming and removing one are plain
-// form posts. Better Auth checks the passkey belongs to the signed-in user.
 export const actions: Actions = {
 	...profileActions,
 	...pushActions,

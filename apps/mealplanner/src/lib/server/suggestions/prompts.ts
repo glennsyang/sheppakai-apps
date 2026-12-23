@@ -1,12 +1,9 @@
-// What the model is asked for each kind of Suggestion, and the output shape both providers
-// are held to. User text and history are wrapped in tags and treated as data, not instructions.
+// User text and history are wrapped in tags and treated as data, not instructions.
 import { sanitizePromptText } from '#lib/server/ai/promptSafety.js';
 
 import { buildHistoryPrompt, type SuggestionHistory } from './history';
 
-// Mirror the bounds in src/lib/schemas/pantry.ts (suggestFromPantrySchema) and
-// src/lib/schemas/mealPlan.ts (suggestVariationsSchema), enforced here too so the module
-// stays safe regardless of caller (defense-in-depth).
+// Mirrors the request schemas, enforced here too so the module stays safe regardless of caller.
 const MAX_PANTRY_ITEMS = 15;
 const MAX_PANTRY_ITEM_LENGTH = 100;
 const MAX_MEAL_NAME_LENGTH = 200;
@@ -96,7 +93,6 @@ const SUGGESTION_FIELDS = [
 	'servings'
 ];
 
-/** `{ suggestions: [...] }` in each provider's schema dialect (see ExtractJsonRequest). */
 export const outputSchemas = {
 	claude: {
 		type: 'object',

@@ -32,7 +32,6 @@ import type { Recipe, RecipeCook } from '#lib/types.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-/** How many weeks, from this one, the "Add to planner" picker offers. */
 const PLANNER_WEEKS = 4;
 
 export const load: PageServerLoad = async ({ params }) => {

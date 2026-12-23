@@ -15,9 +15,6 @@
 		rangeStart
 	} from '#lib/value-chart.js';
 
-	// The Security page's price chart: split-adjusted closes in today's share terms, a
-	// dashed line for the Watchlist target and each armed Alert, and a marker on each buy and sell.
-
 	interface Props {
 		history: PriceHistory;
 		lines: PriceLine[];
@@ -44,7 +41,7 @@
 		return markers.filter((m) => m.date >= start && m.date <= today);
 	});
 
-	// Widen the price axis so every line and marker is on the chart, not clipped off it.
+	// Widen the axis so no line or marker is clipped.
 	const yDomain = $derived.by(() => {
 		const prices = [
 			...data.map((d) => d.close),

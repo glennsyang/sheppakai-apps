@@ -53,7 +53,6 @@ export async function getPantryItem(itemId: string): Promise<PantryItem | null> 
 	return row ? rowToItem(row) : null;
 }
 
-/** Updates only the given fields. Returns `null` when the item doesn't exist. */
 export async function updatePantryItem(
 	itemId: string,
 	patch: { name?: string; quantity?: number | null; unit?: string | null }
@@ -68,7 +67,6 @@ export async function updatePantryItem(
 	return row ? rowToItem(row) : null;
 }
 
-/** Returns whether a row was deleted. */
 export async function removePantryItem(itemId: string): Promise<boolean> {
 	logger.debug('removePantryItem', { itemId });
 	const db = getDb();
@@ -83,18 +81,15 @@ export async function removePantryItem(itemId: string): Promise<boolean> {
 type Db = ReturnType<typeof getDb>;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
-/** What `restockPantry` changed, so `undoRestock` can reverse exactly that. */
 interface RestockResult {
 	pantryItemId: string;
-	/** Amount added to an existing item, in that item's unit; `null` when nothing was added. */
 	addedQuantity: number | null;
 	created: boolean;
 }
 
 /**
- * Puts a bought item into the pantry: merges into an item with the same normalized name
- * (adding the amount when both amounts are known and the units convert), otherwise creates
- * one. Must run inside the caller's transaction.
+ * Merges into an item with the same normalized name when both amounts are known and convert. Must
+ * run inside the caller's transaction.
  */
 export function restockPantry(
 	tx: Tx,
@@ -137,7 +132,7 @@ export function restockPantry(
 	return { pantryItemId: id, addedQuantity: null, created: true };
 }
 
-/** Reverses a `restockPantry`. Must run inside the caller's transaction. */
+/** Must run inside the caller's transaction. */
 export function undoRestock(tx: Tx, restock: RestockResult, now: Date): void {
 	if (restock.created) {
 		tx.delete(pantryItems).where(eq(pantryItems.id, restock.pantryItemId)).run();

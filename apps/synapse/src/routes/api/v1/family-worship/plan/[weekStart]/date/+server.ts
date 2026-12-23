@@ -15,7 +15,6 @@ import {
 
 import type { RequestHandler } from './$types';
 
-/** The week's Scheduled Day after the write, as the plan reports it. */
 function scheduledDay(
 	db: ReturnType<typeof getDb>,
 	userId: string,
@@ -25,10 +24,6 @@ function scheduledDay(
 	return { weekStart, date, rescheduled };
 }
 
-/**
- * Reschedules the week starting `weekStart` (a Monday) to `date`, another day of that week. The
- * Usual Weekday is unchanged; a `date` on the Usual Weekday removes the override.
- */
 export const PUT: RequestHandler = async ({ request, params, url }) => {
 	const auth = await requireApiKey(request, 'family-worship:write');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);
@@ -54,7 +49,6 @@ export const PUT: RequestHandler = async ({ request, params, url }) => {
 	);
 };
 
-/** Puts the week back on the Usual Weekday. */
 export const DELETE: RequestHandler = async ({ request, params, url }) => {
 	const auth = await requireApiKey(request, 'family-worship:write');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);

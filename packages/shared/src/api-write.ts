@@ -3,15 +3,10 @@ import type { ZodType } from 'zod';
 import type { ApiAuditEntry } from './api-audit-log';
 import { apiError, apiSuccess, type ApiErrorCode } from './api-response';
 
-/**
- * Thrown by `db/writes/*` functions for expected, user-facing failures (not found,
- * a duplicate title, etc.) so route handlers can map them straight to an `apiError`
- * response instead of falling through to a generic 500.
- */
+/** For expected, user-facing failures, which map to an `apiError` response instead of a 500. */
 export class ApiWriteError extends Error {
 	code: ApiErrorCode;
 	status: number;
-	/** Optional machine-readable detail returned as `error.reason`. */
 	reason?: string;
 
 	constructor(code: ApiErrorCode, message: string, status: number, reason?: string) {
@@ -23,10 +18,6 @@ export class ApiWriteError extends Error {
 	}
 }
 
-/**
- * Reads and validates a JSON request body: `invalid_json` / `validation_failed` (400) on
- * failure, the parsed data otherwise.
- */
 export async function parseJsonBody<T>(
 	request: Request,
 	schema: ZodType<T>
@@ -44,10 +35,6 @@ export async function parseJsonBody<T>(
 	return validate(body, schema);
 }
 
-/**
- * Validates a GET route's query string (`?a=1&b=2` as a flat object): `validation_failed`
- * (400) on failure, the parsed data otherwise.
- */
 export function parseQuery<T>(
 	url: URL,
 	schema: ZodType<T>
@@ -76,12 +63,7 @@ function validate<T>(
 
 type WriteContext = Omit<ApiAuditEntry, 'statusCode'>;
 
-/**
- * Returns `handleApiWrite`, the success/failure envelope for every `/api/v1/*` write route:
- * runs `perform`, records an audit-log entry for the outcome either way (per the
- * audit-trail guarantee in docs/API_CONVENTIONS.md), and maps a thrown `ApiWriteError` to
- * its typed response or anything else to a logged 500.
- */
+/** Every outcome is audited, success or failure (docs/API_CONVENTIONS.md). */
 export function createHandleApiWrite(deps: {
 	recordApiWrite: (entry: ApiAuditEntry) => Promise<void>;
 	logger: { error(message: string, error?: unknown): void };

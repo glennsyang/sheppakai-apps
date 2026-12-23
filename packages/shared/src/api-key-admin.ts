@@ -1,7 +1,3 @@
-// Admin management of every user's API keys (list, create, revoke, disable on ban/demotion),
-// shared by the apps with an /api/v1 surface. Reads and writes go through Better Auth's own
-// adapter, so it works with each app's table and column naming without app-side queries.
-
 import type { ZodValidationSchema } from 'sveltekit-superforms/adapters';
 import { message } from 'sveltekit-superforms/server';
 import { z } from 'zod';
@@ -15,7 +11,6 @@ type WhereClause = {
 	operator?: 'eq' | 'in';
 };
 
-/** The Better Auth adapter methods used here (`(await auth.$context).adapter`). */
 interface ApiKeyAdapter {
 	findMany<T>(data: {
 		model: string;
@@ -50,7 +45,6 @@ type ApiKeyRow = {
 	name: string | null;
 	start: string | null;
 	enabled: boolean;
-	// Stored by the plugin as a JSON string.
 	permissions: string | null;
 	expiresAt: Date | null;
 	createdAt: Date;
@@ -65,7 +59,7 @@ export type ApiKeyWithOwner = Omit<ApiKeyRow, 'permissions' | 'referenceId'> & {
 	ownerEmail: string;
 };
 
-// The plugin's model; the hashed `key` column is deliberately never selected.
+// Never select the model's hashed `key` column.
 const API_KEY_MODEL = 'apikey';
 const LISTED_FIELDS: (keyof ApiKeyRow)[] = [
 	'id',
@@ -80,9 +74,8 @@ const LISTED_FIELDS: (keyof ApiKeyRow)[] = [
 ];
 
 /**
- * Admin-wide key queries. `auth.api.listApiKeys` / `deleteApiKey` only ever touch the calling
- * session's own keys; an admin has to see and revoke keys that belong to other users too (a
- * banned or demoted admin can't be trusted to revoke their own).
+ * `auth.api.listApiKeys` / `deleteApiKey` only touch the calling session's own keys; an admin must
+ * reach everyone's.
  */
 export function createApiKeyStore(
 	auth: Pick<ApiKeyAuth, '$context'>,
@@ -91,7 +84,6 @@ export function createApiKeyStore(
 	const adapter = async () => (await auth.$context).adapter;
 
 	return {
-		/** Every user's keys, newest first, each with its owner. */
 		async listAllWithOwner(): Promise<ApiKeyWithOwner[]> {
 			const db = await adapter();
 			const keys = await db.findMany<ApiKeyRow>({
@@ -110,9 +102,8 @@ export function createApiKeyStore(
 					: [];
 			const ownersById = new Map(owners.map((owner) => [owner.id, owner]));
 
-			// Keys cascade with their owner, so a key without one is a dangling row: leave it out.
-			// Fields are copied one by one, not spread: not every adapter honours `select`, and
-			// the row must never carry the hashed `key` to the page.
+			// Copied field by field: not every adapter honours `select`, and the hashed `key` must never
+			// reach the page.
 			return keys.flatMap((key) => {
 				const owner = ownersById.get(key.referenceId);
 				if (!owner) return [];
@@ -138,7 +129,6 @@ export function createApiKeyStore(
 			});
 		},
 
-		/** Deletes any user's key by id. Returns whether a key was actually deleted. */
 		async deleteById(keyId: string): Promise<boolean> {
 			const db = await adapter();
 			return (
@@ -146,12 +136,7 @@ export function createApiKeyStore(
 			);
 		},
 
-		/**
-		 * Disables every enabled key a user owns (on ban or demotion). Disabled rather than
-		 * deleted so the admin page still shows what the user had; `verifyApiKey` rejects a
-		 * disabled key, and unbanning or re-promoting the user does not silently revive it.
-		 * Returns how many keys were disabled.
-		 */
+		/** Disabled rather than deleted, so the admin page still shows what the user had. */
 		async disableForUser(userId: string): Promise<number> {
 			const db = await adapter();
 			return db.updateMany({
@@ -166,32 +151,27 @@ export function createApiKeyStore(
 	};
 }
 
-/** Better Auth key ids are plain strings, not this repo's UUID table ids. */
+/** Better Auth key ids are plain strings, not UUIDs. */
 export const revokeApiKeySchema = z.object({
 	id: z.string().min(1, 'API key ID is required')
 });
 
 type CreateApiKeyInput = { name: string; scopes: string[]; expiresInDays?: number };
 
-/** Any app's create-key schema: its scopes enum differs, but every one parses to this shape. */
 type CreateApiKeySchema = ZodValidationSchema & z.ZodType<CreateApiKeyInput>;
 
 export interface ApiKeyAdminActionsDeps<S extends CreateApiKeySchema> {
 	auth: Pick<ApiKeyAuth, 'api'>;
-	/** The app's `createApiKeyStore(auth, logger)`. */
 	store: Pick<ReturnType<typeof createApiKeyStore>, 'deleteById'>;
 	isAdminUser: (user: { id: string; role?: string | null }) => boolean;
 	logger: {
 		info(message: string, meta?: Record<string, unknown>): void;
 		error(message: string, error?: unknown): void;
 	};
-	/** The app's create-key form schema; its scopes enum is app-specific. */
 	createSchema: S;
-	/** Maps the selected scopes to the plugin's `permissions` shape. */
 	toPermissions: (scopes: string[]) => Record<string, string[]>;
 }
 
-/** Returns the `createApiKey` / `revokeApiKey` admin actions. */
 export function createApiKeyAdminActions<S extends CreateApiKeySchema>(
 	deps: ApiKeyAdminActionsDeps<S>
 ) {
@@ -205,10 +185,8 @@ export function createApiKeyAdminActions<S extends CreateApiKeySchema>(
 			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- generic Infer<S>, see above
 			const data = form.data as unknown as CreateApiKeyInput;
 			try {
-				// Deliberately not passing `headers`: the plugin only accepts server-only fields like
-				// `permissions` on a "trusted server" call (no headers/request on the context), and
-				// rejects them outright on a session-based "client" call. The admin guard above is
-				// the authorization.
+				// No `headers`: the plugin rejects server-only fields like `permissions` on a session-based
+				// call. The admin guard above is the authorization.
 				const created = await auth.api.createApiKey({
 					body: {
 						name: data.name,
@@ -219,8 +197,7 @@ export function createApiKeyAdminActions<S extends CreateApiKeySchema>(
 				});
 				logger.info('API key created', { keyId: created.id, scopes: data.scopes });
 
-				// The plaintext key is only ever returned here, once. It rides alongside the usual
-				// message-bearing form, so `$message` / `form.valid` keep working as on every page.
+				// The plaintext key is only ever returned here, once.
 				form.message = {
 					type: 'success',
 					text: 'API key created. Copy it now — it will not be shown again.'

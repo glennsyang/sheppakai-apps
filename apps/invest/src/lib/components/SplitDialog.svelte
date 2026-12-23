@@ -14,17 +14,12 @@
 	import { createSplitSchema } from '#lib/formSchemas/index.js';
 	import type { Security } from '#lib/securities.js';
 
-	// One dialog for adding a Split the provider missed and correcting a wrong one. Correcting a
-	// provider Split saves it as the user's own; the Daily update never overwrites it.
-
 	type FormValues = z.infer<typeof createSplitSchema>;
 
 	interface Props {
 		open: boolean;
-		/** The Split being corrected, or `null` to add one. */
 		split: (FormValues & { id: string }) | null;
 		securities: Security[];
-		/** The Security a new Split starts on (the Security page's own). */
 		defaultSecurityId?: string;
 	}
 
@@ -44,7 +39,7 @@
 		validators,
 		resetForm: false,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type !== 'success') return;
 			toast.success(form.message.text);
 			open = false;
@@ -54,7 +49,6 @@
 		}
 	});
 
-	// Seed the form each time the dialog opens, and only then.
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {

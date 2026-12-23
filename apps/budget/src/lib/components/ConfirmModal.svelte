@@ -12,7 +12,7 @@
 		message: string;
 		confirmButtonText: string;
 		id?: string;
-		/** Name of the hidden field carrying `id`; the admin user actions post `userId`. */
+		/** The admin user actions post `userId`. */
 		idField?: string;
 		actionUrl?: string;
 	}
@@ -50,7 +50,7 @@
 
 					toast[type](text);
 
-					// Stay on this page even when the action lives on another route (SvelteKit 3 navigates by default).
+					// SvelteKit 3 navigates to the action's route by default.
 					await update({ navigate: false });
 				};
 			}}

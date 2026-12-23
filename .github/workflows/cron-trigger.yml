@@ -1,5 +1,3 @@
-# Reusable cron trigger: POSTs to an app's /api/cron/* endpoint with its CRON_SECRET.
-# APP_URL and CRON_SECRET are environment secrets, resolved by the job's `environment`.
 # Callers must pass `secrets: inherit`, or the secrets context is empty here.
 
 name: Cron Trigger
@@ -26,7 +24,6 @@ on:
         type: string
         default: ''
 
-# Only curls the app with CRON_SECRET; needs no GITHUB_TOKEN scopes.
 permissions: {}
 
 jobs:
@@ -47,8 +44,7 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
             ${BODY:+--data "$BODY"})
-          # The repo is public, so never print the response body: job results
-          # (household budget counts) would land in world-readable Actions logs.
+          # Public repo: never print the response body to the world-readable logs.
           if [ -n "$JQ_CHECK" ]; then
             jq -e "$JQ_CHECK" <<< "$response" > /dev/null \
               || { echo "Response failed jq check: $JQ_CHECK" >&2; exit 1; }

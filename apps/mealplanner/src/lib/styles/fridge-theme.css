@@ -1,12 +1,4 @@
-/*
- * "fridge" theme: a magnetic dry-erase week board.
- * Surface = board laminate (50) through to marker ink (950); in dark mode the pairings flip
- * onto a black glass board. Primary = blue marker, secondary = green marker, tertiary = red
- * marker, warning = highlighter. World-specific tokens (--board, --ink, --marker-*) live in
- * app.css; the shadcn-svelte semantic tokens below are mapped onto them.
- */
 :root {
-	/* Blue marker */
 	--color-primary-50: oklch(96% 0.02 262deg);
 	--color-primary-100: oklch(91% 0.045 262deg);
 	--color-primary-200: oklch(84% 0.08 262deg);
@@ -19,7 +11,6 @@
 	--color-primary-900: oklch(27% 0.09 266deg);
 	--color-primary-950: oklch(21% 0.06 266deg);
 
-	/* Green marker */
 	--color-secondary-50: oklch(96% 0.03 150deg);
 	--color-secondary-100: oklch(91% 0.06 150deg);
 	--color-secondary-200: oklch(85% 0.1 150deg);
@@ -32,7 +23,6 @@
 	--color-secondary-900: oklch(28% 0.06 153deg);
 	--color-secondary-950: oklch(22% 0.04 154deg);
 
-	/* Red marker */
 	--color-tertiary-50: oklch(96% 0.02 25deg);
 	--color-tertiary-100: oklch(91% 0.05 25deg);
 	--color-tertiary-200: oklch(84% 0.09 24deg);
@@ -58,7 +48,6 @@
 	--color-warning-900: oklch(37% 0.07 66deg);
 	--color-warning-950: oklch(27% 0.05 64deg);
 
-	/* Board laminate (light end) → marker ink / black glass (dark end) */
 	--color-surface-50: oklch(98.6% 0.003 250deg);
 	--color-surface-100: oklch(95.6% 0.005 250deg);
 	--color-surface-200: oklch(90.5% 0.008 250deg);
@@ -70,12 +59,10 @@
 	--color-surface-800: oklch(28% 0.01 260deg);
 	--color-surface-900: oklch(22% 0.008 260deg);
 	--color-surface-950: oklch(17.5% 0.006 260deg);
-	/* Light/dark pairings: first value on the laminate, second on black glass */
 	--color-surface-50-950: light-dark(var(--color-surface-50), var(--color-surface-950));
 	--color-surface-300-700: light-dark(var(--color-surface-300), var(--color-surface-700));
 	--color-surface-700-300: light-dark(var(--color-surface-700), var(--color-surface-300));
 
-	/* Tonal fills for alerts: pale ink wash on the light board, deep wash on the dark one */
 	--tonal-success: light-dark(var(--color-secondary-50), var(--color-secondary-950));
 	--tonal-success-foreground: light-dark(var(--color-secondary-950), var(--color-secondary-50));
 	--tonal-warning: light-dark(var(--color-warning-50), var(--color-warning-950));
@@ -85,7 +72,6 @@
 	--tonal-surface: var(--color-surface-50-950);
 	--tonal-surface-foreground: light-dark(var(--color-surface-950), var(--color-surface-50));
 
-	/* shadcn-svelte semantic tokens */
 	--radius: 0.375rem;
 	--background: var(--board);
 	--foreground: var(--ink);
@@ -146,10 +132,8 @@
 	--color-tonal-surface-foreground: var(--tonal-surface-foreground);
 }
 
-/* Type runs 6.7% larger than Tailwind's default scale, so the hyperlegible face reads
-   comfortably from across the kitchen. */
+/* 6.7% larger than Tailwind's default scale, to read from across the kitchen. */
 @theme {
-	/* Borders are drawn as 1.5px marker outlines (see DESIGN.md) */
 	--default-border-width: 1.5px;
 	--default-ring-width: 1.5px;
 	--default-outline-width: 2px;

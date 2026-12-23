@@ -1,5 +1,3 @@
-// Runs the Food Entry and Workout write modules against the app's real schema and migrations in
-// in-memory SQLite.
 import { describe, expect, it } from 'vitest';
 
 import type { Db } from '../notification-jobs/run-job';

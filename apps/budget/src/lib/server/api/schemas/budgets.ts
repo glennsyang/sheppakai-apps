@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// A `year` is required so the API can't be used to dump the entire budgets table with an
-// unqualified GET; `month` is optional so callers can ask for a full year at once.
+// `year` is required so a bare GET can't dump the whole table.
 export const apiBudgetsQuerySchema = z
 	.object({
 		month: z.coerce.number().int().min(1).max(12).optional(),

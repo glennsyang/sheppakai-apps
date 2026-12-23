@@ -9,9 +9,7 @@ const mockState = vi.hoisted(() => ({
 
 vi.mock('#lib/server/db/index.js', () => ({ getDb: mockState.getDb }));
 
-// Importing the real module boots better-auth, so fake it. The guard itself is the real
-// `assertAdmin`: what these tests pin down is that each load guards itself before touching
-// data, rather than relying on the parent layout.
+// Importing the real module boots better-auth. The guard is the real `assertAdmin`.
 vi.mock('#lib/server/auth.js', () => ({
 	auth: { api: { listApiKeys: mockState.listApiKeys, listUsers: mockState.listUsers } },
 	allowedEmails: new Set<string>()

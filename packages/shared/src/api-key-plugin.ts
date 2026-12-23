@@ -1,5 +1,4 @@
-// The better-auth API-key plugin as the apps with an /api/v1 surface run it. Separate from
-// `auth-config` so apps without API keys never import the plugin.
+// Separate from `auth-config` so apps without API keys never import the plugin.
 import { apiKey } from '@better-auth/api-key';
 
 export function createApiKeyPlugin() {
@@ -7,8 +6,7 @@ export function createApiKeyPlugin() {
 		references: 'user',
 		storage: 'database',
 		requireName: true,
-		// Only ever verified explicitly via auth.api.verifyApiKey (each app's `requireApiKey`).
-		// Never let a valid API key stand in for a session on the app's own cookie-based routes.
+		// Never let an API key stand in for a session on cookie-based routes.
 		enableSessionForAPIKeys: false,
 		keyExpiration: {
 			minExpiresIn: 1,

@@ -24,14 +24,12 @@ export const load: PageServerLoad = async ({ url }) => {
 	const form = await superValidate(zod4(incomeSchema));
 
 	try {
-		// The month is a subset of the year, so load the year once and derive the month from it.
 		const yearlyIncomes = await incomeQueries.findByDateRange(yearStartDate, yearEndDate);
 		const monthlyIncomes = filterByDateRange(yearlyIncomes, startDate, endDate);
 
 		return {
 			monthlyIncomes,
 			yearlyIncomes,
-			// Completed months only: this month's and future-dated Income don't count.
 			monthlyAverage: completedMonthsAverage(
 				yearlyIncomes,
 				year,

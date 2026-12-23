@@ -1,6 +1,4 @@
 <script lang="ts">
-	// The wordmark, set like a timetable cover: condensed caps, "Invest" a step quieter.
-	// Inherits its colour, so it sits on the paper ground or the rail-green band.
 	let { href = '/' }: { href?: string } = $props();
 </script>
 

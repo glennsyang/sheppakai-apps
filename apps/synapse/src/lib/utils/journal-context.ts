@@ -1,8 +1,7 @@
 import { z } from 'zod';
 
-// This module runs in the browser (geolocation + fetch from a client-side dialog), so it
-// cannot import the canonical logger under `#lib/server/`. Failures are rethrown with the
-// original error as `cause`, and the caller shows the message in a toast.
+// Runs in the browser, so it can't import the server logger; failures are rethrown with `cause` for
+// the caller to show.
 const weatherMap: Record<number, { label: string; icon: string }> = {
 	0: { label: 'Clear sky', icon: '☀️' },
 	1: { label: 'Mainly clear', icon: '🌤️' },

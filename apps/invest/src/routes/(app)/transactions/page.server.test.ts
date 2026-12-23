@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
 	db: undefined as unknown,
 	marketData: undefined as unknown as MarketData
 }));
-// The cap tests below count to 6, whatever MAX_TRACKED_SECURITIES the environment sets.
+// The cap tests below count to 6, whatever the environment sets.
 vi.mock('$app/env/private', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
 	MAX_TRACKED_SECURITIES: 6,
@@ -72,7 +72,7 @@ type HoldingRow = {
 
 const OTHER_USER = { id: 'user-b', name: 'Bea', email: 'bea@example.com' };
 
-// `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 function loadEvent(path: string, user = TEST_USER) {
 	return {
 		locals: { user },
@@ -100,7 +100,6 @@ function post(action: keyof typeof actions, fields: Record<string, string>, user
 	return runAction(actions[action], actionEvent('/transactions', action, fields, { user }));
 }
 
-/** A Buy of 10 VTI in the TFSA at 100 USD on 2024-01-10 at 1.35; override any field. */
 function buy(fields: Record<string, string> = {}) {
 	return post('createTransaction', {
 		type: 'buy',
@@ -120,7 +119,6 @@ function sell(fields: Record<string, string> = {}) {
 	return buy({ type: 'sell', ...fields });
 }
 
-/** A Dividend of 12.5 USD net from VTI in the TFSA on 2024-03-15 at 1.36; override any field. */
 function dividend(fields: Record<string, string> = {}) {
 	return post('createDividend', {
 		date: '2024-03-15',
@@ -156,7 +154,6 @@ async function dividendsTab(user = TEST_USER) {
 	return (await run(loadEvent('/dashboard', user))).dividends;
 }
 
-/** The id of the user's only Transaction matching `match`. */
 async function idOf(match: Partial<Row>) {
 	const found = (await listTransactions()).filter((row) =>
 		Object.entries(match).every(([k, v]) => row[k as keyof Row] === v)
@@ -276,7 +273,6 @@ describe('cash', () => {
 });
 
 describe('the below-zero guard', () => {
-	/** The error text of a 409 refusal, or `null` for any other outcome. */
 	function refusalText(result: Awaited<ReturnType<typeof buy>>) {
 		const message = result.data?.form.message;
 		return result.status === 409 && message?.type === 'error' ? message.text : null;
@@ -403,7 +399,7 @@ describe('editing and deleting', () => {
 			{ type: 'buy', realizedNative: null }
 		]);
 
-		// Correct the buy's price to 110: average 110 / 143, so the sell gains 40 / 100.
+		// At 110 the average is 110 / 143, so the sell gains 40 / 100.
 		const result = await post('updateTransaction', {
 			id: await idOf({ type: 'buy' }),
 			type: 'buy',
@@ -547,7 +543,6 @@ describe('the tracked securities cap', () => {
 
 		expect(result).toMatchObject({ status: 409 });
 		expect(result.data?.form.message?.text).toMatch(/already track 6 securities/);
-		// Buying a watched security tracks nothing new.
 		expect((await buy({ securityId: 'a' })).status).toBeUndefined();
 	});
 
@@ -560,7 +555,6 @@ describe('the tracked securities cap', () => {
 });
 
 describe('dividends', () => {
-	/** The error text of a 409 refusal, or `null` for any other outcome. */
 	function refusalText(result: Awaited<ReturnType<typeof dividend>>) {
 		const message = result.data?.form.message;
 		return result.status === 409 && message?.type === 'error' ? message.text : null;
@@ -743,7 +737,6 @@ describe('load', () => {
 });
 
 describe('Cash transactions', () => {
-	/** The TFSA gets $25 of Cash from 2026-12-15. */
 	beforeEach(() => {
 		const db = state.db as ReturnType<typeof createTestDb>;
 		db.update(investmentAccount)
@@ -767,7 +760,7 @@ describe('Cash transactions', () => {
 	) {
 		const db = state.db as ReturnType<typeof createTestDb>;
 		const order = db.select().from(investmentTransaction).all().length + 1;
-		// A Cash correction's stored amount is its difference; the tests below post the Cash it sets.
+		// The stored amount is the difference; the tests below post the Cash it sets.
 		db.insert(investmentTransaction)
 			.values({
 				userId: TEST_USER.id,

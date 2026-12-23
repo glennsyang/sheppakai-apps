@@ -6,9 +6,6 @@ import { logger } from '#lib/server/logger.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// Every Security picked so far, with the shared picker to add more, and their Splits: the user
-// adds one the provider missed, and corrects or deletes a wrong one.
-
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
 	const picker = await loadSecurityPicker();

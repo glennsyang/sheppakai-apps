@@ -10,7 +10,6 @@
 
 	let { label, value, unit, trend = 'neutral', trendLabel, gradient }: Props = $props();
 
-	// The highlighted readings name their pen in the gradient class list.
 	const penTriplet: Record<string, string> = {
 		fitness: 'green',
 		tasks: 'orange',
@@ -25,7 +24,6 @@
 	);
 </script>
 
-<!-- One reading in the fitness margin: pen numeral, plain label, one note. -->
 <div class="flex flex-col py-3 md:px-5 md:first:pl-0">
 	<span
 		class="text-4xl leading-none font-black tabular-nums"

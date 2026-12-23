@@ -8,9 +8,7 @@
 	import type { MealPlanEntryWithRecipe } from '#lib/types.js';
 
 	interface PlannerActions {
-		/** Called after the `?/remove` action succeeds. */
 		onEntryRemoved: (entryId: string) => void;
-		/** Called with the server's message (or a fallback) when `?/remove` fails. */
 		onRemoveFailed: (text: string) => void;
 		onAddCustom: (dayOfWeek: number) => void;
 		onRequestVariations: (dayOfWeek: number, mealName: string) => void;
@@ -20,12 +18,9 @@
 	interface Props {
 		weekStartDate: string;
 		entries: MealPlanEntryWithRecipe[];
-		/** Mon=0 … Sun=6 when this board is the current week, otherwise null. */
 		todayIndex: number | null;
 		onOpenRecipe: (entry: MealPlanEntryWithRecipe) => void;
-		/** The day a meal was just stuck onto; its row plays the placement motion. */
 		stuckDay?: number | null;
-		/** Editing controls; omitted for the read-only board on the Tonight screen. */
 		actions?: PlannerActions;
 	}
 
@@ -49,8 +44,6 @@
 		return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 	}
 
-	// Remove goes through a real form + use:enhance so SvelteKit sends it as an
-	// action request and hands back a typed ActionResult.
 	function removeEnhance(entryId: string): SubmitFunction {
 		return ({ cancel }) => {
 			if (removingIds.has(entryId)) return cancel();
@@ -172,7 +165,6 @@
 		padding: 0;
 	}
 
-	/* Printed planner row: day column | dish | minutes | actions */
 	.day {
 		position: relative;
 		display: grid;
@@ -261,7 +253,6 @@
 		color: var(--marker-red);
 	}
 
-	/* Empty slot: a faint invitation written on the line */
 	.ghost {
 		display: inline-flex;
 		align-items: center;

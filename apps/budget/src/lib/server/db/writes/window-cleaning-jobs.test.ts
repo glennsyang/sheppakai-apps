@@ -1,4 +1,3 @@
-// Runs the Job write module against an in-memory SQLite database.
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

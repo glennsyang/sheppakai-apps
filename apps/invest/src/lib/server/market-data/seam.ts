@@ -9,7 +9,6 @@ import type {
 	ProviderSearchResult
 } from './types';
 
-/** Where the seam keeps each provider's per-UTC-day call count. */
 type CallCounter = {
 	used(provider: string, day: string): Promise<number>;
 	reserve(provider: string, day: string, limit: number): Promise<boolean>;
@@ -18,18 +17,16 @@ type CallCounter = {
 type Provider = {
 	name: string;
 	adapter: MarketDataAdapter;
-	/** Calls the app allows itself per UTC day with this provider. */
 	dailyLimit: number;
 };
 
 type Operation = 'search' | 'getCloses' | 'getFxRates' | 'getSplits';
 
-/** Each operation's providers, in the order to try them. Unnamed operations try every provider. */
 type Routes = Partial<Record<Operation, string[]>>;
 
 type MarketDataOptions = (
 	| { providers: Provider[]; routes?: Routes }
-	/** One provider, counted as `eodhd` (whose rows the call counter held before there were several). */
+	/** Counted as `eodhd`, whose rows the call counter held before there were several. */
 	| { adapter: MarketDataAdapter; dailyLimit: number }
 ) & {
 	counter: CallCounter;
@@ -37,8 +34,8 @@ type MarketDataOptions = (
 };
 
 /**
- * Failures after which an operation asks its next provider. `notSupported` moves on only where
- * another provider may know the Security (search, closes); every provider serves USD/CAD alike.
+ * `notSupported` moves on only where another provider may know the Security; every provider serves
+ * USD/CAD alike.
  */
 const MOVES_ON: Record<Operation, readonly ProviderAttempt['kind'][]> = {
 	search: ['rateLimited', 'unavailable', 'authFailed', 'notSupported'],
@@ -47,7 +44,6 @@ const MOVES_ON: Record<Operation, readonly ProviderAttempt['kind'][]> = {
 	getSplits: []
 };
 
-/** Failures about the provider rather than the series: it can't serve anything just now. */
 const PROVIDER_TROUBLE: readonly ProviderAttempt['kind'][] = ['rateLimited', 'authFailed'];
 
 function errorDetail(error: unknown): string {
@@ -63,12 +59,9 @@ function canValue(hit: ProviderSearchResult): hit is ProviderSearchResult & Secu
 }
 
 /**
- * The Market data provider seam. Routes each operation across its ordered providers: the first
- * `ok` wins; a failure in `MOVES_ON` asks the next provider. Splits and a Backfill (a series with
- * nothing stored) only ever ask the first provider. Each provider has its own local call budget
- * (every call, search included, takes one from its UTC day's count; at its `dailyLimit` it answers
- * `rateLimited` without calling out). A provider that answers `authFailed` is not asked again
- * until the next UTC day. No operation throws.
+ * The first `ok` wins; a failure in `MOVES_ON` asks the next provider. Splits and a Backfill only
+ * ask the first. A provider answering `authFailed` isn't asked again until the next UTC day. No
+ * operation throws.
  */
 export function createMarketData(options: MarketDataOptions): MarketData {
 	const { counter, now = () => new Date() } = options;
@@ -79,11 +72,6 @@ export function createMarketData(options: MarketDataOptions): MarketData {
 	const routes = 'routes' in options ? (options.routes ?? {}) : {};
 	const today = () => now().toISOString().slice(0, 10);
 
-	/**
-	 * Providers that refused our key today. The seam lives as long as the server, so "the rest of
-	 * the run" is the rest of the UTC day: the next Daily update asks again, and fixing the key (a
-	 * Fly secret) restarts the server anyway.
-	 */
 	let refused = { day: '', providers: new Set<string>() };
 	function refusedToday() {
 		if (refused.day !== today()) refused = { day: today(), providers: new Set() };
@@ -149,7 +137,6 @@ export function createMarketData(options: MarketDataOptions): MarketData {
 				...result,
 				value: result.value
 					.filter(canValue)
-					// One hit per `{ticker, market}`, the Security's identity (ADR 0002).
 					.filter((hit) => {
 						const key = `${hit.ticker}.${hit.market}`;
 						if (seen.has(key)) return false;
@@ -192,11 +179,7 @@ export function createMarketData(options: MarketDataOptions): MarketData {
 	}
 }
 
-/**
- * The seam's answer when no provider served: the last attempt that was about the series itself
- * (`notSupported` / `unavailable`), else `rateLimited`, or `authFailed` if every provider refused;
- * `unavailable` when the operation has no provider at all.
- */
+/** Prefers the last failure about the series itself over ones about the provider. */
 function failure(attempts: ProviderAttempt[]): MarketDataAnswer<never> {
 	const seriesTrouble = attempts.findLast((attempt) => !PROVIDER_TROUBLE.includes(attempt.kind));
 	if (seriesTrouble) return { kind: seriesTrouble.kind, detail: seriesTrouble.detail, attempts };

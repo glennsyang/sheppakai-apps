@@ -27,7 +27,6 @@ vi.mock('#lib/server/db/queries/index.js', () => ({
 	categoryQueries: { findAll: findAllCategoriesMock }
 }));
 
-// The providers are tested in src/lib/server/receipt-scan; this covers the action around them.
 vi.mock('#lib/server/receipt-scan/index.js', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('#lib/server/receipt-scan/index.js')>();
 	return { ...actual, isReceiptScanEnabled: isEnabledMock, scanReceipt: scanReceiptMock };
@@ -126,8 +125,7 @@ describe('expenses scanReceipt action', () => {
 	});
 });
 
-// adapter-node rejects bodies over BODY_SIZE_LIMIT (default 512K) before the action reads them,
-// and `vite dev` doesn't enforce it, so a drift here only shows up in production.
+// `vite dev` doesn't enforce BODY_SIZE_LIMIT, so drift only shows up in production.
 describe('fly.toml BODY_SIZE_LIMIT', () => {
 	it('leaves room for a MAX_AI_IMAGE_BYTES photo plus multipart overhead', () => {
 		const flyToml = readFileSync(new URL('../../../../fly.toml', import.meta.url), 'utf8');

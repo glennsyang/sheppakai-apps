@@ -44,9 +44,6 @@
 		onSaved
 	}: Props = $props();
 
-	// These cards render no form fields of their own (everything is hidden inputs), so they submit
-	// with plain enhance and read the server's banner out of the result rather than holding a
-	// superForm instance. Shapes come from docs/ERROR_HANDLING_POLICY.md.
 	const enhanceBudget: SubmitFunction =
 		() =>
 		async ({ result, update }) => {

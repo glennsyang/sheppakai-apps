@@ -32,8 +32,7 @@
 
 	let { data }: { data: PageData } = $props();
 
-	// Writable derived: tracks data.entries, but handleEntryRemoved can optimistically
-	// drop a row until the next load replaces it.
+	// Writable so a removed row can drop optimistically until the next load.
 	let entries = $derived<MealPlanEntryWithRecipe[]>(data.entries);
 	let pendingSuggestion = $state<Suggestion | null>(null);
 	let showDayPicker = $state(false);
@@ -46,8 +45,7 @@
 	let variationsMealName = $state('');
 	let variationsLoading = $state(false);
 	let drawerSuggestion = $state<Suggestion | null>(null);
-	// A planned meal opened from the board is already on it, so its drawer has no save action,
-	// but it can be edited. Tracked by id so the drawer picks up the saved recipe after a reload.
+	// Tracked by id so the drawer picks up the saved recipe after a reload.
 	let plannedEntryId = $state<string | null>(null);
 	const plannedEntry = $derived(entries.find((e) => e.entry.id === plannedEntryId) ?? null);
 	const plannedRecipe = $derived(plannedEntry ? recipeAsSuggestion(plannedEntry.recipe) : null);
@@ -57,7 +55,6 @@
 	const isCurrentWeek = $derived(data.weekStartDate === getMondayOf(new Date()));
 	const takenDays = $derived(new Map(entries.map((e) => [e.entry.dayOfWeek, e.recipe.name])));
 
-	// Single page-level banner for failed planner actions.
 	let actionError = $state<string | null>(null);
 
 	$effect(() => {
@@ -78,7 +75,7 @@
 
 	const PLAN_FAILED = 'Could not add that dinner to the week plan. Please try again.';
 
-	// The client adapter can't derive defaults from the schema, so start from an empty plan.
+	// The client adapter can't derive defaults from the schema.
 	const EMPTY_PLAN = {
 		weekStartDate: '',
 		dayOfWeek: 0,
@@ -90,8 +87,7 @@
 		servings: 1
 	};
 
-	// One "Plan Dinner" form for both a Suggestion (via "Which night?") and a Variation.
-	// Created once at init; its <form> is always rendered so submit() has a real form.
+	// Always rendered, so submit() has a real form.
 	const {
 		form: planForm,
 		enhance: planEnhance,
@@ -102,7 +98,7 @@
 		validators: zod4Client(saveAndAddSchema),
 		resetForm: false,
 		onResult({ result, cancel }) {
-			// A redirect (expired session) is applied by superforms: it goes to sign-in.
+			// superforms applies a redirect (expired session) itself.
 			if (result.type === 'redirect') return;
 			if (result.type !== 'success') {
 				actionError = actionFailureText(result, PLAN_FAILED);
@@ -123,7 +119,6 @@
 		}
 	});
 
-	/** Put a Suggestion or Variation on `day` of the week being viewed. */
 	async function planDinner(suggestion: Suggestion, day: number): Promise<void> {
 		$planForm = {
 			weekStartDate: data.weekStartDate,
@@ -230,7 +225,6 @@
 	<title>The Week — Meal Planner</title>
 </svelte:head>
 
-<!-- Day picker for a suggestion brought over from Suggest -->
 <Modal
 	open={showDayPicker && pendingSuggestion !== null}
 	onClose={closeDayPicker}
@@ -282,7 +276,6 @@
 	{/if}
 </Modal>
 
-<!-- The one Plan Dinner form: the day picker and the variations panel / drawer submit it. -->
 <form method="POST" action="?/saveAndAdd" use:planEnhance hidden>
 	<input type="hidden" name="weekStartDate" value={$planForm.weekStartDate} />
 	<input type="hidden" name="dayOfWeek" value={$planForm.dayOfWeek} />
@@ -293,8 +286,6 @@
 	<input type="hidden" name="prepTimeMinutes" value={$planForm.prepTimeMinutes} />
 	<input type="hidden" name="servings" value={$planForm.servings} />
 </form>
-
-<!-- Write in a dinner by hand -->
 
 <Modal
 	open={showCustomModal}
@@ -368,14 +359,12 @@
 	onAddToPlanner={handleVariationAddToPlanner}
 />
 
-<!-- Recipe for a variation (can be put on the week) -->
 <RecipeDrawer
 	suggestion={drawerSuggestion}
 	onClose={() => (drawerSuggestion = null)}
 	onSaveToPlanner={handleVariationAddToPlanner}
 />
 
-<!-- Recipe for a planned dinner already on the board -->
 <RecipeDrawer
 	suggestion={plannedRecipe}
 	onClose={() => (plannedEntryId = null)}

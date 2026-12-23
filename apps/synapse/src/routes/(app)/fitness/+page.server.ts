@@ -62,7 +62,6 @@ const estimateLimiter = createUserRateLimiter([30, 'h']);
 
 const INVALID_EXERCISES_MESSAGE = `Exercises are invalid. Each needs a name (max 100 characters) and positive whole numbers, up to ${MAX_WORKOUT_EXERCISES} exercises.`;
 
-// Form values → domain fields, shared by the log and update actions for each entry type.
 const toFoodEntryFields = (data: z.infer<typeof logMealSchema>): FoodEntryFields => ({
 	date: data.date,
 	timeOfDay: data.timeOfDay,
@@ -88,12 +87,7 @@ const toWorkoutFields = (
 	}))
 });
 
-/**
- * How far back Fitness Insights and the frequent-meal re-log look at Food Entries. A separate,
- * date-bounded query on purpose: the 50 most recent entries (the list) can cover under two weeks
- * for someone logging every meal, which would hide most re-log candidates and part of the
- * 14-day momentum strip.
- */
+/** Date-bounded: the 50-entry list can cover under two weeks for someone logging every meal. */
 const INSIGHT_FOOD_DAYS = 90;
 
 const toReminderRow = (data: z.infer<typeof workoutReminderSchema>) => ({
@@ -149,7 +143,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			limit: 50
 		});
 
-		// Food Entries in the insight window, for Fitness Insights and the frequent-meal re-log
 		const insightFoodEntries = await db
 			.select({
 				date: mealLogs.date,
@@ -277,10 +270,6 @@ export const actions = {
 		write: (data, { userId }) => createFoodEntry(getDb(), userId, toFoodEntryFields(data)).id
 	}),
 
-	/**
-	 * Estimates a meal from a photo and/or note with the configured AI provider and returns it as
-	 * the form's data. Nothing is saved: Log Food prefills its fields for review.
-	 */
 	estimateMeal: requireAuth(async (event, user) => {
 		const emptyForm = await superValidate(zod4(mealEstimateResultSchema));
 		const fail = (text: string, status: 400 | 413 | 422 | 429 | 502 | 503) =>

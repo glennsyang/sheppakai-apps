@@ -8,14 +8,12 @@ import searchXeqt from './fixtures/eodhd/search_xeqt.json';
 import splitsAapl from './fixtures/eodhd/splits_aapl.json';
 import { createMarketData } from './seam';
 
-// Payloads in fixtures/eodhd were recorded from EODHD on 2026-11-30 (research branch
-// `research/eodhd-sample-payloads`). Nothing here reaches the network.
+// Payloads in fixtures/eodhd were recorded from EODHD on 2026-11-30.
 
 const API_KEY = 'test-key-1234';
 
 type Reply = { status?: number; body?: unknown } | Error;
 
-/** A fetch that answers every request with `reply` and remembers the URLs it was asked for. */
 function fakeFetch(reply: Reply) {
 	const urls: URL[] = [];
 	const fetch = async (input: string | URL | Request) => {
@@ -70,7 +68,7 @@ describe('EODHD adapter', () => {
 			expect(urls[0].pathname).toBe('/api/eod/VTI.US');
 			expect(result.kind).toBe('ok');
 			if (result.kind !== 'ok') return;
-			// 2026-11-26 is US Thanksgiving.
+			// US Thanksgiving.
 			expect(result.value.map((row) => row.date)).not.toContain('2026-11-26');
 			expect(result.value).toContainEqual({ date: '2026-11-20', close: '340.02' });
 		});
@@ -218,7 +216,6 @@ describe('EODHD adapter', () => {
 			if (result.kind !== 'ok') return;
 			expect(result.value).toHaveLength(11);
 			expect(result.value[0]).toEqual({ date: '2026-11-16', rate: '1.42985' });
-			// Sunday.
 			expect(result.value).toContainEqual({ date: '2026-11-22', rate: '1.4343' });
 		});
 	});
@@ -231,7 +228,7 @@ describe('EODHD adapter', () => {
 			[402, 'rateLimited'],
 			[429, 'rateLimited'],
 			[403, 'notSupported'],
-			// EODHD answers 404 "Ticker Not Found." for an unknown symbol: retrying won't help.
+			// An unknown symbol: retrying won't help.
 			[404, 'notSupported'],
 			[500, 'unavailable'],
 			[503, 'unavailable']
@@ -286,7 +283,6 @@ describe('EODHD adapter', () => {
 	});
 
 	describe('behind the seam', () => {
-		/** An in-memory per-provider, per-day counter, standing in for `provider_call_count`. */
 		function memoryCounter() {
 			const counts = new Map<string, number>();
 			return {

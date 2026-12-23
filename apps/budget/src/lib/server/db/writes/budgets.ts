@@ -11,10 +11,8 @@ type SaveBudgetInput = {
 };
 
 /**
- * Sets the Household's Budget for a category and month. Budgets are one per category per month
- * whoever set them, so saving where one already exists updates it instead of adding a
- * second row — e.g. when both members save from a page loaded before either Budget existed.
- * `userId` records who first set it and is left alone on update.
+ * One Budget per category per month, whoever set it: saving over an existing one updates it and
+ * keeps its `userId`.
  */
 export function saveBudget(input: SaveBudgetInput, userId: string, now = new Date()) {
 	const values = {

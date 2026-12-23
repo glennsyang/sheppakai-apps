@@ -30,7 +30,6 @@
 
 	let preview = $state<ImportPlan | null>(null);
 
-	/** The choices a preview was planned with: what the form starts from after each preview. */
 	function choicesFrom(plan: ImportPlan) {
 		return {
 			links: plan.accounts.map((a) => ({
@@ -111,19 +110,17 @@
 		skipped: count('skipped')
 	});
 
-	/** The choices as a comparable key: order doesn't matter. */
 	const choicesKey = ({ links, securities, decisions }: ReturnType<typeof choicesFrom>) =>
 		JSON.stringify([
 			links.map((l) => `${l.externalAccountId}=${l.accountId}`).toSorted(),
 			securities.map((p) => `${p.symbol}=${p.securityId}`).toSorted(),
 			decisions.map((d) => `${d.line}=${d.status}:${d.keep}`).toSorted()
 		]);
-	// A choice made here but not yet in the preview: duplicates and rule flags aren't checked yet.
+	// Not in the preview yet, so duplicates and rule flags aren't checked.
 	let choicesChanged = $derived(
 		preview !== null && choicesKey($confirmForm) !== choicesKey(choicesFrom(preview))
 	);
 	let unlinked = $derived($confirmForm.links.some((l) => l.accountId === ''));
-	// A kept row that breaks a rule: skip it (or what it depends on) before importing.
 	let flagged = $derived(
 		preview?.rows.filter((r) => isAddedRow(r) && r.keep && r.flag).length ?? 0
 	);
@@ -137,7 +134,6 @@
 		);
 	}
 
-	// The picker dialog, for the export symbol being picked; picked labels by symbol.
 	let pickingSymbol = $state<string | null>(null);
 	let pickedLabels = $state<Record<string, string>>({});
 
@@ -155,7 +151,7 @@
 		pickingSymbol = null;
 	}
 
-	// `plan.ts` is server-only, so its `isAddedRow` can't be imported here: the same test.
+	// `plan.ts` is server-only, so its `isAddedRow` can't be imported here.
 	function isAddedRow(row: PlanRow): row is Extract<PlanRow, { status: 'new' | 'near' }> {
 		return row.status === 'new' || row.status === 'near';
 	}
@@ -260,7 +256,6 @@
 										Wealthsimple {exported?.name ?? ''}
 									</Label>
 									{#if exported?.linked && exported.accountId}
-										<!-- Linked by an earlier import: the link is kept as it is. -->
 										<p id="import-link-{i}" class="text-sm">
 											{accountName(exported.accountId) ?? 'Linked'}
 										</p>

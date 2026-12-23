@@ -35,7 +35,6 @@
 		Record<string, 'lastMonth' | 'lastMonthBudget' | 'average' | 'custom' | null>
 	>({});
 
-	// Recurring total for the selected month (Yearly bills spread as amount / 12)
 	let totalRecurringBills = $derived(data.recurringBillsTotal || 0);
 
 	const monthYear = useMonthYearParams('/budget');
@@ -44,8 +43,6 @@
 
 	const categories = getCategoriesContext();
 
-	// A month switch is a same-route navigation. Column 1 (the category list)
-	// stays clickable; only the month-dependent columns skeleton.
 	const reloading = usePendingReload();
 
 	let sortedCategories = $derived([...categories()].sort((a, b) => a.name.localeCompare(b.name)));
@@ -98,20 +95,17 @@
 		});
 	});
 
-	// `?category=<id>` (a Budget threshold alert's tap URL) selects that Category, also when the
-	// page is already open. Reads only the param, so it never overrides a later manual pick.
+	// Reads only the param, so it never overrides a later manual pick.
 	let categoryParam = $derived(page.url.searchParams.get('category'));
 	$effect(() => {
 		const id = categoryParam;
 		if (id && untrack(() => categories().some((c) => c.id === id))) pickedCategoryId = id;
 	});
 
-	// Preset amounts for the selected category, computed on the server (Category History)
 	let presetAmounts = $derived(
 		(selectedCategoryId ? data.presets[selectedCategoryId] : undefined) ?? NO_PRESETS
 	);
 
-	// The user's pick, else the server's suggestion. Nothing is highlighted until a budget exists.
 	let selectedPresetAmount = $derived(
 		selectedCategoryId && selectedBudget
 			? (categoryPresetSelections[selectedCategoryId] ?? presetAmounts.suggested)
@@ -196,7 +190,6 @@
 		{/if}
 
 		<div class="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-			<!-- Category list: a sticky rail at desk width, a picker on phones -->
 			<nav
 				aria-label="Categories"
 				class="bg-card hidden overflow-hidden rounded-xl border shadow-sm lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:flex lg:max-h-[calc(100dvh-var(--header-height)-2rem)] lg:flex-col"

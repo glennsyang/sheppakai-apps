@@ -6,10 +6,8 @@
 
 	import WeekActionForm from './WeekActionForm.svelte';
 
-	/** Marks a week as skipped, with an optional reason (assembly, illness, travel). */
 	interface Props {
 		open: boolean;
-		/** The week to skip, or null while closed. */
 		week: { weekStart: string; dateLabel: string } | null;
 		onClose: () => void;
 	}

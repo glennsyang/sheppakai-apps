@@ -28,7 +28,6 @@
 	let open = $state(false);
 
 	function toggleDuration(duration: number) {
-		// Single-select: clicking same value deselects
 		const newValue = selectedDuration === duration ? null : duration;
 		updateUrl(newValue);
 		open = false;

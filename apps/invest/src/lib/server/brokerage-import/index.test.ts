@@ -17,7 +17,6 @@ type TestDb = ReturnType<typeof createTestDb>;
 const db = () => state.db as TestDb;
 
 const DRIP = readFileSync(new URL('./fixtures/wealthsimple-drip.csv', import.meta.url), 'utf8');
-// Deposit 100, Buy 2 POW, Withdrawal 25.91, Sells of 1 POW and 2 MFC, and a name change.
 const SELLS_CASH = readFileSync(
 	new URL('./fixtures/wealthsimple-sells-cash.csv', import.meta.url),
 	'utf8'
@@ -54,7 +53,6 @@ function seed() {
 	}
 }
 
-/** A Buy typed by hand before the export's first row, so each Dividend has a prior Buy. */
 function buyBefore(ticker: string, date = '2025-01-02') {
 	db()
 		.insert(investmentTransaction)
@@ -96,7 +94,7 @@ describe('confirmImport', () => {
 		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
 		confirmImport(TEST_USER.id, DRIP, LINKED, OPTIONS);
 
-		// The second time, the stored link is used: no link is chosen.
+		// No link is chosen: the stored one is used.
 		const second = confirmImport(TEST_USER.id, DRIP, NONE, OPTIONS);
 
 		expect(second).toEqual({ ok: true, added: 0, recorded: 24, skipped: 0 });
@@ -104,7 +102,6 @@ describe('confirmImport', () => {
 	});
 
 	it('saves nothing when one row breaks a guard', () => {
-		// No POW Buy before its first Dividend (2026-01-29): that Dividend has no prior Buy.
 		buyBefore('MFC');
 		buyBefore('XEQT');
 
@@ -117,7 +114,6 @@ describe('confirmImport', () => {
 
 	it('saves nothing when it would start tracking one Security too many', () => {
 		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
-		// Sold out of XEQT before the export, so its reinvestment Buys track it again.
 		db()
 			.insert(investmentTransaction)
 			.values({
@@ -153,7 +149,6 @@ describe('confirmImport', () => {
 	});
 
 	it('imports once the row breaking a rule is skipped', () => {
-		// POW's first Dividend (line 6) has no prior Buy; the user skips it.
 		buyBefore('MFC');
 		buyBefore('XEQT');
 
@@ -170,7 +165,6 @@ describe('confirmImport', () => {
 
 	it('skips a near match unless the user keeps it', () => {
 		['MFC', 'XEQT', 'POW'].forEach((t) => buyBefore(t));
-		// MFC's 1.78 Dividend typed by hand two days before the export's.
 		db()
 			.insert(investmentTransaction)
 			.values({
@@ -301,7 +295,6 @@ describe('confirmImport: Sells, Deposits and Withdrawals', () => {
 	});
 
 	it('saves nothing when a Sell takes a Holding below zero', () => {
-		// No MFC held before the export: its Sell of 2 has nothing to sell.
 		const result = confirmImport(TEST_USER.id, SELLS_CASH, LINKED, OPTIONS);
 
 		expect(result).toMatchObject({ ok: false, status: 409, text: expect.stringMatching(/MFC/) });
@@ -324,7 +317,6 @@ describe('confirmImport: Sells, Deposits and Withdrawals', () => {
 
 		confirmImport(TEST_USER.id, SELLS_CASH, LINKED, OPTIONS);
 
-		// 100 − 65 − 25.91 + 40.32 + 90.20
 		expect(cashByAccountForUser(TEST_USER.id)[0].cash).toBe('139.61');
 	});
 
@@ -345,7 +337,6 @@ describe('confirmImport: Sells, Deposits and Withdrawals', () => {
 			OPTIONS
 		);
 		expect(handAdded).toMatchObject({ ok: true });
-		// Recorded already, so imported under another Wealthsimple account into a second Account.
 		db()
 			.insert(investmentAccount)
 			.values({

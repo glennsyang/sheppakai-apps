@@ -8,22 +8,19 @@
 		open: boolean;
 		onClose: () => void;
 		ariaLabel: string;
-		/** `dialog`: centered card. `drawer`: full-height panel sliding in from the right. */
 		variant?: 'dialog' | 'drawer';
 		children: Snippet;
 	}
 
 	let { open, onClose, ariaLabel, variant = 'dialog', children }: Props = $props();
 
-	// bits-ui owns focus trapping, focus restore, scroll lock and Escape. Escape only closes
-	// the topmost layer, so a recipe drawer opened from the variations panel doesn't take
-	// the panel down with it. Callers render their own close button.
+	// bits-ui's Escape only closes the topmost layer, so a recipe drawer opened from the variations
+	// panel doesn't take the panel down with it.
 	function handleOpenChange(next: boolean) {
 		if (!next) onClose();
 	}
 
-	// Focus the panel itself on open (not its first field), so screen readers announce the
-	// dialog by its label and no focus ring lands on an input the user hasn't reached yet.
+	// Focus the panel, not its first field, so screen readers announce the dialog by its label.
 	let panel = $state<HTMLElement | null>(null);
 
 	function focusPanel(e: Event) {
@@ -34,7 +31,6 @@
 
 {#if variant === 'drawer'}
 	<Sheet.Root {open} onOpenChange={handleOpenChange}>
-		<!-- A recipe card pulled off the board, held open at the edge of the screen -->
 		<Sheet.Content
 			side="right"
 			bind:ref={panel}

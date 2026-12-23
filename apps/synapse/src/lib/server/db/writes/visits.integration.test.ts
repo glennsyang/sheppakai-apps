@@ -1,6 +1,3 @@
-// Runs the Next Visit backfill, the follow-up column drop and the visit write paths against this
-// app's real schema and migrations, so the "Next Visit lives on the group member" rule is checked
-// against SQL.
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -33,10 +30,7 @@ const TODAY = '2026-11-21';
 
 type Journal = { entries: { idx: number; tag: string }[] };
 
-/**
- * A copy of the migrations folder that stops before `stopBeforeIdx`, so a test can build the
- * schema as it was before a migration, add rows, then run the rest with the real folder.
- */
+/** Stops before `stopBeforeIdx`, so a test can add rows under the old schema, then migrate. */
 function migrationsBefore(stopBeforeIdx: number): string {
 	const journal = JSON.parse(
 		readFileSync(join(migrationsFolder, 'meta/_journal.json'), 'utf8')
@@ -78,7 +72,7 @@ function addPerson(db: TestDb, id: string, scheduledVisitDate: string | null = n
 		.run();
 }
 
-/** Inserts a visit with a `follow_up_date`, which only exists before migration 0036. */
+/** `follow_up_date` only exists before migration 0036. */
 function addOldVisit(
 	sqlite: TestSqlite,
 	id: string,
@@ -136,7 +130,7 @@ describe('0035 Next Visit backfill and 0036 follow-up column drop', () => {
 	it("copies each member's latest visit follow-up onto the member, then drops the column without losing visits", () => {
 		const { sqlite, db } = buildDb(migrationsBefore(35));
 
-		// Latest visit sets an upcoming follow-up; an older visit's follow-up is ignored.
+		// An older visit's follow-up is ignored.
 		addPerson(db, 'upcoming', '2026-01-01');
 		addOldVisit(sqlite, 'u1', 'upcoming', '2026-10-01', '2026-12-05');
 		addOldVisit(sqlite, 'u2', 'upcoming', '2025-06-01', '2026-11-30');

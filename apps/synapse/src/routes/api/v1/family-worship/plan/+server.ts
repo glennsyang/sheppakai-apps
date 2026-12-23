@@ -10,10 +10,6 @@ import { getTodayString } from '#lib/utils/date.js';
 
 import type { RequestHandler } from './$types';
 
-/**
- * This week and the upcoming weeks, plus recent unlogged past weeks. Each row carries its
- * plannedTopic, session, skip and (for an empty current or upcoming week) suggestion.
- */
 export const GET: RequestHandler = async ({ request, url }) => {
 	const auth = await requireApiKey(request, 'family-worship:read');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);

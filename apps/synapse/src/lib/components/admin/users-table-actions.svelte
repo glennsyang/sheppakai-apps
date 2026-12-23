@@ -81,7 +81,6 @@
 	const dialog = $derived(activeAction ? dialogs[activeAction] : null);
 	const isDestructive = $derived(activeAction === 'banUser' || activeAction === 'removeUser');
 
-	// The ban form has a typed field, so it runs through superForm; the rest are button-only forms.
 	const banValidators = zod4Client(banUserSchema);
 	const banInitialData = () => ({ userId: user.id, banReason: '' });
 
@@ -96,10 +95,10 @@
 		id: `banUser-${user.id}`,
 		validators: banValidators,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message) toast[form.message.type](form.message.text);
-			// Like the other row actions, close once the server has answered a valid form, success
-			// or not; stay open only to show field errors (e.g. a reason over 500 characters).
+			// Close once the server has answered a valid form, success or not; stay open only to show
+			// field errors.
 			if (form.valid) openDialog = false;
 		},
 		onError: ({ result }) => {
@@ -109,7 +108,7 @@
 	});
 
 	function open(action: RowAction) {
-		// Each opening starts empty, dropping a cancelled reason and its error.
+		// Drop a cancelled reason and its error.
 		if (action === 'banUser') resetBanForm({ data: banInitialData(), newState: banInitialData() });
 		activeAction = action;
 		openDialog = true;
@@ -149,7 +148,7 @@
 				Send welcome email
 			</DropdownMenu.Item>
 			{#if user.envAdmin}
-				<!-- Their access comes from ADMIN_USER_IDS, not `role`, so there's nothing to change. -->
+				<!-- An ADMIN_USER_IDS admin's access doesn't come from `role`, so there's nothing to set. -->
 				<DropdownMenu.Item disabled title="Admin via ADMIN_USER_IDS">
 					<ShieldIcon class="size-4" />
 					Admin via ADMIN_USER_IDS

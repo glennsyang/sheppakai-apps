@@ -6,10 +6,6 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 export const generateId = () => randomUUID();
 
-/**
- * Stamp updatedAt on updated records (createdAt/updatedAt on inserts come from column defaults).
- * Pass the same `now` to every row in a multi-row write.
- */
 export function withUpdatedAt<T extends Record<string, unknown>>(
 	data: T,
 	now: Date = new Date()
@@ -18,9 +14,8 @@ export function withUpdatedAt<T extends Record<string, unknown>>(
 }
 
 /**
- * Inclusive calendar-day range on a text date column, written so SQLite can use an index
- * on `column`. Stored values mix `YYYY-MM-DD` and `YYYY-MM-DD HH:MM:SS`, so the upper bound
- * is the start of the day after `endDate` rather than `<= endDate`. Spread into `and(...)`.
+ * Stored values mix `YYYY-MM-DD` and `YYYY-MM-DD HH:MM:SS`, so the upper bound is the start of the
+ * next day.
  */
 export function dateInRange(column: SQLiteColumn, startDate: string, endDate: string): SQL[] {
 	return [sql`${column} >= date(${startDate})`, sql`${column} < date(${endDate}, '+1 day')`];

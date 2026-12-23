@@ -10,11 +10,10 @@ import { logger } from '#lib/server/logger.js';
 
 import { selectBillsDueThisWeek, type DigestBill } from './morning-digest';
 
-// Budget and mealplanner run on Fly with min_machines_running = 0, so the cron usually hits a
-// stopped machine; a cold start routinely takes longer than 5s.
+// Budget and mealplanner scale to zero on Fly; a cold start routinely takes longer than 5s.
 const REMOTE_TIMEOUT_MS = 20_000;
 
-/** `ok: false` means the section is skipped: the app is unconfigured, unreachable or answered badly. */
+/** `ok: false`: the app is unconfigured, unreachable or answered badly. */
 type RemoteSection<T> = { ok: true; value: T } | { ok: false };
 
 const planWeekSchema = z.object({
@@ -42,7 +41,6 @@ const recurringListSchema = z.object({
 	)
 });
 
-/** GETs another app's /api/v1 endpoint with its API key and parses the JSON envelope. */
 async function fetchFromApp<T>(
 	app: string,
 	baseUrl: string | undefined,
@@ -80,7 +78,6 @@ async function fetchFromApp<T>(
 	}
 }
 
-/** Tonight's planned recipe name from mealplanner, or null when nothing is planned. */
 export async function fetchTonightsDinner(today: string): Promise<RemoteSection<string | null>> {
 	const result = await fetchFromApp(
 		'mealplanner',
@@ -95,7 +92,6 @@ export async function fetchTonightsDinner(today: string): Promise<RemoteSection<
 	return { ok: true, value: tonight?.recipe?.name ?? null };
 }
 
-/** Unpaid budget bills due from today through the next six days. */
 export async function fetchBillsDueThisWeek(today: string): Promise<RemoteSection<DigestBill[]>> {
 	const result = await fetchFromApp(
 		'budget',

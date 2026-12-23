@@ -247,13 +247,13 @@ describe('marketDataProviders', () => {
 	const ENV_PROVIDERS = [{ name: 'fake', dailyLimit: 20 }];
 
 	beforeEach(() => {
-		// A good read clears the failure an earlier test logged, so each test's is logged afresh.
+		// A good read clears the failure an earlier test logged.
 		marketDataProviders();
 		logError.mockClear();
 	});
 
 	it('logs and falls back to the env providers when a saved provider has lost its API key', () => {
-		// Saved while ALPHA_VANTAGE_API_KEY was set; it has since been unset.
+		// Saved while ALPHA_VANTAGE_API_KEY was set.
 		appSettingsQueries.save(
 			{ ...NONE_SAVED, marketDataProviders: ['eodhd', 'alphavantage'], eodhdDailyCallLimit: 9 },
 			TEST_USER.id,

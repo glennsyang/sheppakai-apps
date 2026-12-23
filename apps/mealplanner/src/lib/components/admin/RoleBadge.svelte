@@ -1,5 +1,4 @@
 <script lang="ts">
-	// `envAdmin`: listed in ADMIN_USER_IDS, so an admin whatever `role` says.
 	let { role, envAdmin = false }: { role: string; envAdmin?: boolean } = $props();
 
 	const admin = $derived(envAdmin || role === 'admin');

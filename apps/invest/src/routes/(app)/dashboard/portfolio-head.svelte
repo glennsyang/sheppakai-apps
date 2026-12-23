@@ -6,9 +6,6 @@
 
 	import type { PageData } from './$types';
 
-	// The top of the dashboard, read first on a phone: the portfolio's CAD value at full scale and
-	// today's change, then total return, dividends and realized gains this year. All in CAD.
-
 	let {
 		valuation,
 		cash,
@@ -17,15 +14,12 @@
 		today
 	}: {
 		valuation: NonNullable<PageData['valuation']>;
-		/** Every Account's Cash in CAD; `null` while no Account has a cash start (shows nothing). */
 		cash: PageData['cash'];
 		dividendsThisYear: string;
-		/** The last three months of it draw the trend line under the figures. */
 		history: ValueHistory | null;
 		today: string;
 	} = $props();
 
-	// Value over the last three months as an SVG polyline in a 300 × 40 box, low at the bottom.
 	let trend = $derived.by(() => {
 		const values = history ? pointsForRange(history, '3M', today).map((p) => p.value) : [];
 		if (values.length < 2) return null;
@@ -43,7 +37,6 @@
 
 	let cashFigure = $derived(cash === null ? null : formatCash(cash.totalCad));
 
-	// "412,836.20" → dollars and cents, so the cents can sit a step smaller.
 	let value = $derived.by(() => {
 		if (portfolio.valueCad === null) return null;
 		const [dollars, cents] = formatMoney(portfolio.valueCad).split('.');

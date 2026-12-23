@@ -12,8 +12,7 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { updateWatchSchema, WATCH_NOTE_MAX } from '#lib/formSchemas/index.js';
 
-	// Edits a Watchlist entry's target price and note. The target is shown split-adjusted; saving
-	// it unchanged keeps the stored one, a new value is set in today's share terms.
+	// Saving the target unchanged keeps the stored one; a new value is in today's share terms.
 
 	interface Props {
 		open: boolean;
@@ -37,8 +36,7 @@
 			validators,
 			resetForm: false,
 			onUpdate: ({ form }) => {
-				// Read form.message, not $message: the store is only repopulated after onUpdate.
-				// A warning (the moved alert is already met) still saved.
+				// `$message` is still cleared at this point; read form.message. A warning still saved.
 				if (!form.message || form.message.type === 'error') return;
 				toast[form.message.type](form.message.text);
 				open = false;
@@ -49,7 +47,6 @@
 		}
 	);
 
-	// Seed the form each time the dialog opens, and only then.
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {

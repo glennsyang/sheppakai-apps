@@ -7,12 +7,10 @@
 
 	import type { RecurringBill } from '#lib';
 
-	// `readonly` shows the paid state of a past or future month without a toggle.
 	let { recurringBill, readonly = false }: { recurringBill: RecurringBill; readonly?: boolean } =
 		$props();
 
 	let pending = $state(false);
-	// Optimistic: flip straight away, settle to the server's value once it answers.
 	let optimisticPaid = $state<boolean | null>(null);
 	let paid = $derived(optimisticPaid ?? recurringBill.paid);
 </script>
@@ -49,7 +47,7 @@
 			optimisticPaid = !recurringBill.paid;
 			return async ({ result, update }) => {
 				if (result.type === 'success') {
-					// Silent on success — a toast on every tick would be noise.
+					// Silent on success: a toast on every tick would be noise.
 					await refreshAll();
 				} else {
 					const { text } = actionMessage(result, {

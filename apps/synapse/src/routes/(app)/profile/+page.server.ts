@@ -47,14 +47,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 interface PasskeyRow {
 	id: string;
-	/** The user's label, or `null` when they never named it. */
 	name: string | null;
-	/** The provider from the AAGUID (e.g. "iCloud Keychain"), when known. */
 	provider: string | null;
 	createdAt: Date | null;
 }
 
-// A passkey-list failure only hides that section; the rest of Profile still works.
 async function loadPasskeys(
 	headers: Headers,
 	userId: string
@@ -128,7 +125,6 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 			morningDigest,
 			passwordUpdatedAt: accountData?.updatedAt || null,
 			vapidPublicKey,
-			// The page compares this device's subscription against these to show on or off.
 			pushEndpoints: pushDevices.map((device) => device.endpoint),
 			...passkeyData
 		};
@@ -154,7 +150,6 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 	}
 };
 
-// Change-name and change-password actions, shared by every app.
 const profileActions = createProfileActions({
 	auth,
 	sendPasswordChangedEmail,
@@ -162,7 +157,6 @@ const profileActions = createProfileActions({
 	logger
 });
 
-// Push Notifications on this device: turn on, turn off, send a test. Shared by every app.
 const pushActions = createPushActions({
 	appName: 'Synapse',
 	store: pushSubscriptions,
@@ -170,8 +164,6 @@ const pushActions = createPushActions({
 	logger
 });
 
-// Adding a passkey runs in the browser (WebAuthn); renaming and removing one are plain
-// form posts. Better Auth checks the passkey belongs to the signed-in user.
 export const actions = {
 	...profileActions,
 	...pushActions,

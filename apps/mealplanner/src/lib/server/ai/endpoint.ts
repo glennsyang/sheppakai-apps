@@ -1,9 +1,3 @@
-// Shared POST handler for the AI routes: an authenticated caller, a per-caller rate limit,
-// a validated JSON body, and the `{ data }` / `{ error }` envelope from docs/API_CONVENTIONS.md.
-// The caller adapter decides who may call and how the outcome is recorded:
-// - `sessionCaller` — the signed-in user (`/api/suggest`, `/api/variations`).
-// - `apiKeyCaller(scope)` — an API key with that scope, audited like any /api/v1 write.
-
 import { apiError, apiSuccess } from '@sheppakai/shared/api-response';
 import { parseJsonBody } from '@sheppakai/shared/api-write';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
@@ -73,9 +67,7 @@ interface AiEndpointOptions<T, R> {
 	caller: AiCaller;
 	schema: ZodType<T>;
 	run: (input: T) => Promise<R>;
-	/** Log prefix, e.g. 'Suggest API'. */
 	label: string;
-	/** User-facing 500 message. */
 	failMessage: string;
 }
 
@@ -86,7 +78,7 @@ export function createAiEndpoint<T, R>({
 	label,
 	failMessage
 }: AiEndpointOptions<T, R>): RequestHandler {
-	// One limiter per route, at module scope. Each call spends model tokens: 10/min per caller.
+	// Each call spends model tokens.
 	const limiter = createUserRateLimiter([10, 'm']);
 
 	return async (event) => {

@@ -44,10 +44,6 @@ type ColumnMode =
 	| { kind: 'past'; monthKey: string; periodLabel: string }
 	| { kind: 'future' };
 
-/**
- * Columns for the recurring table. Only the current month toggles paid state and edits or
- * deletes bills. A past month offers a one-month amount correction; a future month is view-only.
- */
 export function getColumns(mode: ColumnMode): ColumnDef<Features, RecurringBill>[] {
 	const editable = mode.kind === 'current';
 	const columns: ColumnDef<Features, RecurringBill>[] = [

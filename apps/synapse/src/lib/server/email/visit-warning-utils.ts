@@ -9,7 +9,6 @@ const visitWarningDateFormatter = new Intl.DateTimeFormat('en-US', {
 	year: 'numeric'
 });
 
-/** The Visit Warning a status earns: Overdue → yellow, Critical → critical, otherwise none. */
 export function toVisitWarningStatus(status: VisitStatus): VisitWarningStatus | null {
 	if (status === 'yellow') return 'yellow';
 	if (status === 'red') return 'critical';

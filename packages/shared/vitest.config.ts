@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-	// sveltekit-rate-limiter only exports under the `svelte` condition, which the apps'
-	// sveltekit() plugin adds for them.
+	// sveltekit-rate-limiter only exports under the `svelte` condition, which the apps' sveltekit()
+	// plugin adds.
 	ssr: { resolve: { conditions: ['svelte'] } },
 	resolve: {
 		alias: {
@@ -13,8 +13,7 @@ export default defineConfig({
 		}
 	},
 	test: {
-		// Inline both so vite (not Node) resolves them: the alias above then applies to
-		// superforms' `import '$app/server'`, and the `svelte` condition to the limiter.
+		// Inlined so vite, not Node, resolves them and the alias and condition above apply.
 		server: { deps: { inline: ['sveltekit-superforms', 'sveltekit-rate-limiter'] } }
 	}
 });

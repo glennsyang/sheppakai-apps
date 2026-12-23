@@ -353,7 +353,6 @@ export const actions = {
 		schema: noFieldsSchema,
 		table: people,
 		entityName: 'Group member',
-		// Visits cascade with the person.
 		getId: (_form, { params }) => params.id ?? '',
 		onSuccess: () => {
 			throw redirect(303, '/visits');

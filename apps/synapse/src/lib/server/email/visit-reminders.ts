@@ -19,7 +19,6 @@ type NextVisitCandidate = {
 	user: GroupMemberStatus['owner'];
 };
 
-/** Group members whose Next Visit is on `date`; Exempt members get no reminders. */
 async function loadNextVisitsOn(
 	db: Db,
 	today: string,
@@ -31,7 +30,6 @@ async function loadNextVisitsOn(
 		.map(({ person, owner }) => ({ person, user: owner }));
 }
 
-/** Email + push on the day of a group member's Next Visit. */
 export const visitTodayReminderJob: NotificationJob<NextVisitCandidate> = {
 	type: VISIT_TODAY_REMINDER_NOTIFICATION_TYPE,
 	label: 'visit-today reminders',
@@ -59,7 +57,6 @@ function oneWeekAhead(today: string): string {
 	return addDaysToDateString(today, SCHEDULED_VISIT_REMINDER_DAYS_AHEAD);
 }
 
-/** Email + push one week (Pacific days) before a group member's Next Visit. */
 export const scheduledVisitReminderJob: NotificationJob<NextVisitCandidate> = {
 	type: SCHEDULED_VISIT_REMINDER_NOTIFICATION_TYPE,
 	label: 'scheduled visit reminders',

@@ -1,14 +1,7 @@
-// The Task module: the one place that owns Task Number allocation, Task State transitions,
-// `completedAt` and kanban sort order. Form actions, the kanban board and `/api/v1` are thin
-// adapters over `createTask`, `updateTask` and `moveTask`.
-//
-// The better-sqlite3 driver runs transaction callbacks synchronously, so every query inside a
-// transaction uses its sync execution method (`.all()` / `.get()` / `.run()`) rather than `await`.
-//
-// Every write runs as an IMMEDIATE transaction: it takes SQLite's write lock before its first
-// read, so a second connection waits rather than reading the same max Task Number or sort order.
-// A deferred transaction would only lock at its first write, and in WAL mode a connection that
-// lost that race fails with SQLITE_BUSY_SNAPSHOT instead of retrying.
+// Every write is an IMMEDIATE transaction: it locks before its first read, so two connections can't
+// read the same max Task Number. A deferred one that lost that race in WAL mode would fail with
+// SQLITE_BUSY_SNAPSHOT. better-sqlite3 transaction callbacks are synchronous: use `.all()` /
+// `.get()` / `.run()` inside them.
 import { and, asc, eq, ne, sql } from 'drizzle-orm';
 
 import type { TaskState } from '#lib/schemas/task.js';
@@ -46,7 +39,6 @@ const IMMEDIATE = { behavior: 'immediate' } as const;
 const MAX_TASK_NUMBER_ATTEMPTS = 3;
 const TASK_NUMBER_CONSTRAINT_TEXT = 'UNIQUE constraint failed: tasks.task_number';
 
-/** Index that puts a task at the bottom of its target column. */
 const END_OF_COLUMN = Number.MAX_SAFE_INTEGER;
 
 function isTaskNumberConflict(error: unknown): boolean {
@@ -58,10 +50,6 @@ function tagsToJson(tags: string[] | null | undefined): string | null {
 	return JSON.stringify(tags);
 }
 
-/**
- * `completedAt` follows the Task State: set when a task enters `done`, cleared when it leaves,
- * untouched (undefined) otherwise.
- */
 function completedAtForStateChange(
 	fromState: TaskState,
 	toState: TaskState,
@@ -123,7 +111,6 @@ function insertAt(taskIds: string[], taskId: string, index: number): string[] {
 	return next;
 }
 
-/** Moves a task within or across columns inside an open transaction. */
 function moveWithin(
 	tx: DbClient,
 	userId: string,
@@ -162,11 +149,7 @@ function moveWithin(
 	return { ok: true, fromState, toState };
 }
 
-/**
- * Creates a task with the next global Task Number at the bottom of its column. Task Numbers are
- * unique across all users. The immediate transaction stops two connections reading the same
- * number; if a unique conflict still occurs, the insert is retried with a freshly read number.
- */
+/** Task Numbers are unique across all users. */
 export function createTask(
 	db: Db,
 	userId: string,
@@ -221,10 +204,6 @@ export function createTask(
 	throw new Error('Failed to allocate a task number');
 }
 
-/**
- * Applies a partial update. A Task State change moves the task to the bottom of its new column,
- * closes the gap in the old one and sets or clears `completedAt`.
- */
 export function updateTask(
 	db: Db,
 	userId: string,
@@ -261,10 +240,6 @@ export function updateTask(
 	}, IMMEDIATE);
 }
 
-/**
- * Moves a task to `toIndex` in the `toState` column (clamped to the column's bounds) and
- * renumbers the affected columns.
- */
 export function moveTask(
 	db: Db,
 	userId: string,

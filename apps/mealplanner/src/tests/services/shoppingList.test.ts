@@ -1,4 +1,3 @@
-// Shopping list sync and tick → pantry restock against the real migrations in memory.
 import { fileURLToPath } from 'node:url';
 
 import Database from 'better-sqlite3';

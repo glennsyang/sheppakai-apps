@@ -84,7 +84,6 @@
 		}
 	});
 
-	// Populate form fields when editing
 	$effect(() => {
 		if (editEntry) {
 			$form.date = editEntry.date;
@@ -103,7 +102,6 @@
 		}
 	});
 
-	// Default the date to today when opening for new entry
 	$effect(() => {
 		if (dialogOpen && !isEditing && !$form.date) {
 			$form.date = getTodayString();

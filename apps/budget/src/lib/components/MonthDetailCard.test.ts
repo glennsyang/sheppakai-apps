@@ -36,7 +36,6 @@ describe('MonthDetailCard', () => {
 			}
 		}).body;
 
-		// Net balance = 3000 - 800 = +2200
 		expect(html).toContain('$2,200.00');
 		expect(html).toContain('On track this month');
 		expect(html).not.toContain('Overspent this month');
@@ -52,7 +51,6 @@ describe('MonthDetailCard', () => {
 			}
 		}).body;
 
-		// Net balance = 3000 - 3500 = -500
 		expect(html).toContain('$500.00');
 		expect(html).toContain('Overspent this month');
 		expect(html).not.toContain('On track this month');
@@ -70,7 +68,6 @@ describe('MonthDetailCard', () => {
 		}).body;
 
 		expect(html).toContain('animate-pulse');
-		// The pace status only renders once loaded
 		expect(html).not.toContain('On track this month');
 		expect(html).not.toContain('Overspent this month');
 	});
@@ -93,8 +90,8 @@ describe('MonthDetailCard', () => {
 			props: { actualSpent: 800, plannedBudget: 1200, totalIncome: 3000, cashFlow }
 		}).body;
 
-		expect(html).toContain('$2,400.00'); // month-end
-		expect(html).toContain('$600.00'); // month-end net
+		expect(html).toContain('$2,400.00');
+		expect(html).toContain('$600.00');
 		expect(html).toContain('$40.00'); // spending /day
 		expect(html).toContain('$20.00'); // budget left /day
 	});

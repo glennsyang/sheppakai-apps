@@ -6,7 +6,6 @@
 
 	interface Props {
 		topic: TopicEntry;
-		/** 1-based place in the Topic Queue; omitted for an Archived Topic. */
 		position?: number;
 		handle?: Snippet;
 		actions: Snippet;

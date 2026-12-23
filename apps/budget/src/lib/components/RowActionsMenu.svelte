@@ -15,9 +15,7 @@
 		onEdit?: () => void;
 		onDelete?: () => void;
 		deleteLabel?: string;
-		/** Keep the trigger click from reaching a clickable row underneath. */
 		stopTriggerPropagation?: boolean;
-		/** Extra `DropdownMenu.Item`s, rendered between Edit and Delete. */
 		children?: Snippet;
 	} = $props();
 </script>

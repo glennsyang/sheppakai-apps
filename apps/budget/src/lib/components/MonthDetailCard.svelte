@@ -5,7 +5,6 @@
 	import { formatCurrency } from '#lib/utils.js';
 
 	interface Props {
-		/** Total spent including recurring. */
 		actualSpent: number;
 		plannedBudget: number;
 		totalIncome: number;
@@ -14,7 +13,6 @@
 		excludedSpendBreakdown?: ExcludedSpendCategory[];
 		netTrendLabel?: string;
 		showProjection?: boolean;
-		/** Server cash flow for the month; the projection shows when it has a forecast. */
 		cashFlow: CashFlow;
 		loading?: boolean;
 	}

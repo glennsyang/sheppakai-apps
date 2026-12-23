@@ -17,12 +17,9 @@
 		title: string;
 		description: string;
 		chartData: ChartData[];
-		/** `YYYY-MM`: this month and later ones are not finished, so the footer leaves them out. */
 		currentMonthKey: string;
 		compareTo: AverageComparison;
-		/** Shown before "avg spend", e.g. "Last 6 months". */
 		averageLabel: string;
-		/** Controls beside the title, such as a range picker. */
 		actions?: Snippet;
 	}
 
@@ -105,7 +102,6 @@
 					}}
 				>
 					{#snippet marks()}
-						<!-- Spent is a solid ink line; budgeted is a dotted muted line (Neutral Ink Rule). -->
 						<Spline
 							seriesKey="actual"
 							curve={curveMonotoneX}

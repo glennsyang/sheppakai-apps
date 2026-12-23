@@ -8,9 +8,6 @@
 
 	import type { PageData } from './$types';
 
-	// Dividend income in CAD: the last 6 months as bars, this year's and the last 12 months'
-	// totals, and every Dividend with its own FX rate's CAD amount.
-
 	let { dividends }: { dividends: NonNullable<PageData['dividends']> } = $props();
 
 	const monthLabel = new Intl.DateTimeFormat('en-CA', {
@@ -23,7 +20,6 @@
 	let max = $derived(
 		dividends.months.reduce((top, m) => (dec(m.cad).gt(top) ? dec(m.cad) : top), dec(0))
 	);
-	/** A bar's height as a percentage of the tallest; display only, so a number is fine here. */
 	const heightOf = (cad: string) =>
 		max.gt(0) ? Number(dec(cad).div(max).times(100).toFixed(1)) : 0;
 </script>

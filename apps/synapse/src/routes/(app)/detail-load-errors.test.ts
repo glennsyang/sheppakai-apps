@@ -1,12 +1,6 @@
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/**
- * Detail-page loads follow the "Detail-page loads throw `error()`" exception in
- * docs/ERROR_HANDLING_POLICY.md: a missing entity is a 404 (or a redirect), and a failed
- * query is logged and thrown as `error(500)` rather than escaping as a raw Error.
- */
-
 const mockState = vi.hoisted(() => ({
 	mode: 'throw' as 'throw' | 'missing',
 	dbError: new Error('database is locked'),
@@ -16,7 +10,6 @@ const mockState = vi.hoisted(() => ({
 vi.mock('#lib/server/db/index.js', () => ({
 	getDb: () => {
 		if (mockState.mode === 'throw') throw mockState.dbError;
-		// Every `db.query.<table>.findFirst` finds nothing.
 		const findFirst = async () => undefined;
 		return { query: new Proxy({}, { get: () => ({ findFirst }) }) };
 	}
@@ -59,7 +52,6 @@ async function thrownBy(load: (event: never) => unknown): Promise<unknown> {
 	throw new Error('Expected the load to throw');
 }
 
-/** What a load threw, reduced to the part these tests compare. */
 function outcome(err: unknown) {
 	if (isHttpError(err)) return { status: err.status };
 	if (isRedirect(err)) return { redirect: err.location };

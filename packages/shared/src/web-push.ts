@@ -1,19 +1,13 @@
-// The Push Sender (ADR 0001): sends a Push Notification to every device where a user turned
-// notifications on. Each app binds the store to its own push subscription table and one sender
-// to its VAPID keys with `createPushSetup()`; production uses `createWebPushTransport()`.
-
 import { and, eq } from 'drizzle-orm';
 import type { ColumnBaseConfig, ColumnDataType } from 'drizzle-orm';
 import type { BaseSQLiteDatabase, SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { sendNotification, WebPushError } from 'web-push';
 
-/** A device's push subscription, as the browser's `PushSubscription.toJSON()` gives it. */
 export interface NewPushSubscription {
 	userId: string;
 	endpoint: string;
 	p256dh: string;
 	auth: string;
-	/** A short label for the device (from the User-Agent), or `null`. */
 	userAgent: string | null;
 }
 
@@ -21,19 +15,14 @@ export interface StoredPushSubscription extends NewPushSubscription {
 	createdAt: Date;
 }
 
-/** Each app binds this to its own push subscription table (`createDrizzlePushSubscriptionStore`). */
 export interface PushSubscriptionStore {
 	listByUser(userId: string): Promise<StoredPushSubscription[]>;
-	/** Insert, or replace the row with the same endpoint (a device moves to the new user). */
+	/** Replaces a row with the same endpoint: the device moves to the new user. */
 	upsert(subscription: NewPushSubscription): Promise<void>;
-	/** Delete the row with this endpoint; with `userId`, only when it belongs to that user. */
+	/** With `userId`, only when it belongs to that user. */
 	deleteByEndpoint(endpoint: string, userId?: string): Promise<void>;
 }
 
-/**
- * An app's push subscription table. The TypeScript field names are the same in every app; the
- * DB column names differ (camelCase in Synapse, snake_case elsewhere), which Drizzle maps.
- */
 export type PushSubscriptionTable = SQLiteTable & {
 	userId: Column<string, true>;
 	endpoint: Column<string, true>;
@@ -47,14 +36,10 @@ type Column<TData, TNotNull extends boolean> = SQLiteColumn<
 	ColumnBaseConfig<ColumnDataType, string> & { data: TData; notNull: TNotNull }
 >;
 
-/** Any app's synchronous (better-sqlite3) Drizzle database. */
 // oxlint-disable-next-line typescript/no-explicit-any -- each app's schema type differs
 type SyncSqliteDb = BaseSQLiteDatabase<'sync', unknown, any>;
 
-/**
- * The Push Subscription store over an app's table. Takes `getDb` so it can be bound once at
- * module scope; the connection opens on first use.
- */
+/** Takes `getDb` so it can be bound at module scope; the connection opens on first use. */
 export function createDrizzlePushSubscriptionStore(
 	getDb: () => SyncSqliteDb,
 	table: PushSubscriptionTable
@@ -76,8 +61,8 @@ export function createDrizzlePushSubscriptionStore(
 		},
 
 		async upsert({ userId, endpoint, p256dh, auth, userAgent }) {
-			// The endpoint is the device: re-subscribing (rotated keys, or another user signed in
-			// on it) replaces the row rather than adding a second one.
+			// The endpoint is the device: re-subscribing replaces its row rather than adding a second
+			// one.
 			const createdAt = new Date();
 			getDb()
 				.insert(table)
@@ -107,14 +92,10 @@ export type PushUrgency = 'very-low' | 'low' | 'normal' | 'high';
 export interface PushTransportOptions {
 	vapid: VapidDetails;
 	urgency?: PushUrgency;
-	/** Seconds the push service keeps an undelivered message. */
 	ttl: number;
 }
 
-/**
- * Sends one encrypted payload to one subscription and returns the push service's HTTP status
- * (2xx or not). Throws only when no answer came back (network error, timeout).
- */
+/** Throws only when no answer came back (network error, timeout). */
 export interface PushTransport {
 	send(
 		subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
@@ -126,14 +107,12 @@ export interface PushTransport {
 export interface VapidDetails {
 	publicKey: string;
 	privateKey: string;
-	/** `mailto:` contact the push services can reach the operator at. */
 	subject: string;
 }
 
 export interface PushNotification {
 	title: string;
 	body: string;
-	/** Path (or same-origin URL) the notification opens when tapped. */
 	url: string;
 	/** Notifications with the same tag replace each other on the device. */
 	tag?: string;
@@ -142,7 +121,6 @@ export interface PushNotification {
 
 export interface PushSendResult {
 	delivered: number;
-	/** Subscriptions deleted because the push service said they are gone (404/410). */
 	removed: number;
 	failed: number;
 }
@@ -162,8 +140,8 @@ export interface PushSenderDeps {
 }
 
 /**
- * Push services reject records over 4096 bytes; aes128gcm encryption adds 103. This leaves
- * headroom for the JSON wrapping.
+ * Push services reject records over 4096 bytes; encryption adds 103. The rest is headroom for the
+ * JSON.
  */
 const MAX_PAYLOAD_BYTES = 3800;
 
@@ -175,17 +153,12 @@ function byteLength(text: string): number {
 	return encoder.encode(text).length;
 }
 
-/**
- * The JSON the service worker reads (see ./push-service-worker). A body too long for one push
- * is cut at a character boundary and ends with TRUNCATION_SUFFIX.
- */
 function buildPayload({ title, body, url, tag }: PushNotification): string {
 	const serialize = (text: string) => JSON.stringify({ title, body: text, url, tag });
 	const full = serialize(body);
 	if (byteLength(full) <= MAX_PAYLOAD_BYTES) return full;
 
-	// Code points, so a cut never splits a surrogate pair. Binary search for the longest
-	// prefix that still fits with the suffix.
+	// Code points, so a cut never splits a surrogate pair.
 	const chars = Array.from(body);
 	let low = 0;
 	let high = chars.length;
@@ -198,19 +171,14 @@ function buildPayload({ title, body, url, tag }: PushNotification): string {
 	return serialize(chars.slice(0, low).join('').trimEnd() + TRUNCATION_SUFFIX);
 }
 
-/** Four weeks, the `web-push` default: a phone that is off for a while still gets it. */
+/** Four weeks, so a phone that is off for a while still gets it. */
 const DEFAULT_TTL_SECONDS = 2_419_200;
 
-/** Whether VAPID keys are configured, i.e. whether push is on for this app. */
 export function isPushConfigured(vapid: VapidDetails | null): vapid is VapidDetails {
 	return Boolean(vapid?.publicKey && vapid.privateKey && vapid.subject);
 }
 
-/**
- * Never throws for a delivery failure: callers (reminder jobs, threshold alerts, the Profile
- * test button) carry on whatever happened. Fails closed like `sendNtfy`: without VAPID keys
- * nothing is sent.
- */
+/** Never throws for a delivery failure. Without VAPID keys nothing is sent. */
 export function createPushSender({ vapid, store, transport, logger }: PushSenderDeps) {
 	return {
 		async sendToUser(userId: string, notification: PushNotification): Promise<PushSendResult> {
@@ -281,23 +249,14 @@ export function createPushSender({ vapid, store, transport, logger }: PushSender
 export type PushSender = ReturnType<typeof createPushSender>;
 
 export interface PushSetupOptions {
-	/** `VAPID_PUBLIC_KEY`; unset or blank turns push off. */
 	publicKey: string | undefined;
-	/** `VAPID_PRIVATE_KEY`; unset or blank turns push off. */
 	privateKey: string | undefined;
-	/** The address push services can reach the operator at (sent as `mailto:`). */
 	contactEmail: string | undefined;
 	store: PushSubscriptionStore;
 	logger: PushSenderLogger;
-	/** Defaults to `createWebPushTransport()`. */
 	transport?: PushTransport;
 }
 
-/**
- * An app's push wiring from its env: the key the Profile page subscribes with (`null` when
- * push is off, so the section is hidden), the subscription store, and the Push Sender (a
- * logged no-op when push is off).
- */
 export function createPushSetup({
 	publicKey,
 	privateKey,
@@ -318,10 +277,8 @@ export function createPushSetup({
 	};
 }
 
-/** A push service that has not answered in this long is treated as a failed send. */
 const SEND_TIMEOUT_MS = 10_000;
 
-/** The production transport: encrypts and signs with the `web-push` library. */
 export function createWebPushTransport(): PushTransport {
 	return {
 		async send(subscription, payload, { vapid, urgency, ttl }) {

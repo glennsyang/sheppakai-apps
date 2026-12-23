@@ -3,19 +3,13 @@ import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqli
 
 import { generateId } from '../utils';
 
-// Better-Auth tables (managed by better-auth).
-// Reference: https://www.better-auth.com/docs/adapters/drizzle
-
 export const user = sqliteTable('user', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	name: text('name').notNull(),
 	email: text('email').notNull().unique(),
 	emailVerified: integer('emailVerified', { mode: 'boolean' }).notNull().default(false),
 	image: text('image'),
-	// Fields for the better-auth `admin` plugin (wired up in src/lib/server/auth.ts).
-	// `role` / `banned` carry NOT NULL defaults so existing rows backfill cleanly;
-	// `banReason` / `banExpires` are written by `auth.api.banUser` and NULL otherwise.
-	// Keep names/types in sync with node_modules/better-auth/dist/plugins/admin/schema.mjs.
+	// Names and types must match better-auth's admin plugin schema.
 	role: text('role').notNull().default('user'),
 	banned: integer('banned', { mode: 'boolean' }).notNull().default(false),
 	banReason: text('banReason'),
@@ -37,7 +31,6 @@ export const session = sqliteTable('session', {
 	expiresAt: integer('expiresAt', { mode: 'timestamp' }).notNull(),
 	ipAddress: text('ipAddress'),
 	userAgent: text('userAgent'),
-	// Set by better-auth's admin plugin while an admin is impersonating this session.
 	impersonatedBy: text('impersonatedBy'),
 	createdAt: integer('createdAt', { mode: 'timestamp' })
 		.notNull()
@@ -63,9 +56,7 @@ export const account = sqliteTable(
 			.references(() => user.id, { onDelete: 'cascade' }),
 		accountId: text('accountId').notNull(),
 		providerId: text('providerId').notNull(),
-		// Scopes account identity by issuer (e.g. "local:credential"), required by
-		// better-auth 1.7+. All accounts here are credential accounts, so the
-		// default backfills existing rows correctly with no data migration needed.
+		// Required by better-auth 1.7+; every account here is a credential account.
 		issuer: text('issuer').notNull().default('local:credential'),
 		accessToken: text('accessToken'),
 		refreshToken: text('refreshToken'),
@@ -92,15 +83,11 @@ export const accountRelations = relations(account, ({ one }) => ({
 	})
 }));
 
-// Mirrors the `@better-auth/passkey` plugin's `passkey` model (see
-// node_modules/@better-auth/passkey/dist/index.mjs, `const schema`). The plugin queries
-// it by these TypeScript field names through the drizzle adapter's schema map in
-// auth.ts, so keep them exact. Registering it there is what turns passkeys on.
+// Field names must match the `@better-auth/passkey` plugin's `passkey` model exactly.
 export const passkey = sqliteTable(
 	'passkey',
 	{
 		id: text('id').primaryKey(),
-		// Label shown on Profile; the user can rename it.
 		name: text('name'),
 		publicKey: text('publicKey').notNull(),
 		userId: text('userId')
@@ -111,7 +98,6 @@ export const passkey = sqliteTable(
 		deviceType: text('deviceType').notNull(),
 		backedUp: integer('backedUp', { mode: 'boolean' }).notNull(),
 		transports: text('transports'),
-		// Identifies the provider (iCloud Keychain, Google Password Manager, …).
 		aaguid: text('aaguid'),
 		createdAt: integer('createdAt', { mode: 'timestamp' })
 	},

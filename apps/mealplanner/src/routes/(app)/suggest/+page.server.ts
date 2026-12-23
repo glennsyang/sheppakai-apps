@@ -3,7 +3,6 @@ import { listPantryItems } from '#lib/server/services/pantry.js';
 
 import type { PageServerLoad } from './$types';
 
-// No form actions: the page calls POST /api/suggest directly.
 export const load: PageServerLoad = async () => {
 	try {
 		const pantryItems = await listPantryItems();

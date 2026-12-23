@@ -1,18 +1,14 @@
-// Test-only helpers for calling a route's form actions directly in Vitest.
-
 const ORIGIN = 'https://budget.example.com';
 
 type FieldValue = string | File;
 
 type ActionEventOptions = {
-	/** Shortcut for `locals: { user }`. Ignored when `locals` is given. */
 	user?: Partial<NonNullable<App.Locals['user']>> | null;
 	locals?: Partial<App.Locals>;
 	getClientAddress?: () => string;
 	cookies?: { get: (name: string) => string | undefined; set: (...args: unknown[]) => void };
 };
 
-/** The `RequestEvent` fields our actions read. Mutable so a test can swap one out. */
 export type ActionEvent = {
 	request: Request;
 	url: URL;
@@ -21,7 +17,6 @@ export type ActionEvent = {
 	cookies: NonNullable<ActionEventOptions['cookies']>;
 };
 
-/** A superforms form as an action returns it (`form` on success, `data.form` on failure). */
 type ActionForm<T> = {
 	data: T;
 	valid: boolean;
@@ -35,10 +30,6 @@ type ActionOutcome<T = unknown> = {
 	form?: ActionForm<T>;
 };
 
-/**
- * Build the event for a POST of `fields` to `path?/action`. Fields go in a `FormData`
- * body, so a `File` value is uploaded as a file.
- */
 export function actionEvent(
 	path: string,
 	action: string,
@@ -59,7 +50,6 @@ export function actionEvent(
 	};
 }
 
-/** Run a SvelteKit action with an `actionEvent` and read its result as a superforms outcome. */
 export async function runAction<T = unknown>(
 	action: (event: never) => unknown,
 	event: ActionEvent

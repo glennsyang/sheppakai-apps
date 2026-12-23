@@ -14,12 +14,10 @@ import { deriveStoredHoldings, type HoldingSplit } from './derive';
 import { valueHoldings } from './valuation';
 import { buildValueHistory } from './value-history';
 
-/** A sell's realized gain as a page shows it, by Transaction id. */
 type RealizedRow = { native: string; cad: string };
 
 const appliedSplits = () => splitQueries.applied(getDb());
 
-/** The Splits with an ex-date on or before `date`. */
 const splitsUpTo = (splits: HoldingSplit[], date: string) => splits.filter((s) => s.exDate <= date);
 
 const deriveForUser = (userId: string) =>
@@ -27,11 +25,6 @@ const deriveForUser = (userId: string) =>
 
 const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
-/**
- * The dashboard's figures for the user as of `today` (`YYYY-MM-DD`): one row per Holding with
- * anything held (by account name then ticker), each Account's CAD value, the portfolio roll-up,
- * and this calendar year's realized gains in CAD. See `valuation.ts` for the rules.
- */
 export async function valuationForUser(userId: string, today: string) {
 	const transactions = transactionQueries.forDerivationByUserId(userId);
 	const splits = appliedSplits();
@@ -41,7 +34,6 @@ export async function valuationForUser(userId: string, today: string) {
 	const accountNames = new Map(accounts.map((a) => [a.id, a.name]));
 	const securities = new Map((await securityQueries.list()).map((s) => [s.id, s]));
 
-	// The Daily change values each position as it stood on the two newest close dates, Splits included.
 	const tradingDates = priceQueries.tradingDates();
 	const holdingsOn = (date: string | undefined) =>
 		date === undefined
@@ -114,7 +106,6 @@ export async function valuationForUser(userId: string, today: string) {
 	return { rows, accounts: accountValues, portfolio, realizedCadThisYear };
 }
 
-/** The Portfolio value chart's points for the user as of `today`; see `value-history.ts`. */
 export function valueHistoryForUser(userId: string, today: string) {
 	const transactions = transactionQueries.forDerivationByUserId(userId);
 	const securityIds = [...new Set(transactions.map((t) => t.securityId))];
@@ -128,7 +119,6 @@ export function valueHistoryForUser(userId: string, today: string) {
 	});
 }
 
-/** The realized gain of each of the user's sells. */
 export function realizedGainsForUser(userId: string): Map<string, RealizedRow> {
 	const { realized } = deriveForUser(userId);
 	return new Map(
@@ -139,22 +129,14 @@ export function realizedGainsForUser(userId: string): Map<string, RealizedRow> {
 	);
 }
 
-/** The latest stored USD/CAD (CAD per USD), or `null` with none stored. */
 const latestUsdCad = () => priceQueries.fxRates('USD').at(-1)?.rate ?? null;
 
-/** The user's Accounts with each one's Cash as a Decimal (`null` = no Cash shown, never $0). */
 function accountsWithCash(userId: string) {
 	const accounts = investmentAccountQueries.listByUserId(userId);
-	// Grouped once, so each Account's derivation sees only its own Transactions.
 	const byAccount = Map.groupBy(transactionQueries.forCashByUserId(userId), (t) => t.accountId);
 	return accounts.map((a) => ({ ...a, cash: deriveCash(a, byAccount.get(a.id) ?? []) }));
 }
 
-/**
- * The Cash each of the user's Cash corrections set, by Transaction id: the Cash just before it
- * plus the difference it recorded. Missing when it doesn't count (no cash start, or dated before
- * it) or its Account's Cash can't be counted then.
- */
 export function cashCorrectionTargetsForUser(userId: string): Map<string, string> {
 	const accounts = new Map(investmentAccountQueries.listByUserId(userId).map((a) => [a.id, a]));
 	const transactions = transactionQueries.forCashByUserId(userId);
@@ -162,7 +144,7 @@ export function cashCorrectionTargetsForUser(userId: string): Map<string, string
 	const targets = new Map<string, string>();
 	for (const t of transactions) {
 		const account = accounts.get(t.accountId);
-		// One dated before the cash start (moved later since) no longer counts, so set nothing.
+		// One dated before the cash start (moved later since) no longer counts.
 		const start = account?.cashStart;
 		if (t.type !== 'cash_correction' || !account || !start || t.date < start.date) continue;
 		const before = cashBefore(account, byAccount.get(t.accountId) ?? [], t);
@@ -171,15 +153,10 @@ export function cashCorrectionTargetsForUser(userId: string): Map<string, string
 	return targets;
 }
 
-/** The user's Accounts (by name), each with its Cash in its base currency. See `cash.ts`. */
 export function cashByAccountForUser(userId: string) {
 	return accountsWithCash(userId).map((a) => ({ ...a, cash: a.cash?.toString() ?? null }));
 }
 
-/**
- * The dashboard's Cash total in CAD, a USD Account at the latest stored USD/CAD; `null` when no
- * Account has Cash. See `totalCashCad`.
- */
 export function cashTotalForUser(userId: string) {
 	const accounts = accountsWithCash(userId);
 	const usdCad = accounts.some((a) => a.baseCurrency === 'USD' && a.cash !== null)
@@ -189,10 +166,8 @@ export function cashTotalForUser(userId: string) {
 }
 
 /**
- * What could I buy, for the user: the Accounts to choose from (those with a cash start), the
- * chosen one, and `sharesFor`, the shares its Cash buys of a Security at a close (see
- * `sharesCashBuys`). `chosenId` is the Account the user picked; when it names none of theirs with
- * a cash start, the only Account with Cash above zero is chosen, or none when several have some.
+ * Without a valid `chosenId`, picks the only Account with Cash above zero, or none when several
+ * have some.
  */
 export function couldBuyForUser(userId: string, chosenId: string | null) {
 	const accounts = accountsWithCash(userId).filter((a) => a.cashStart !== null);

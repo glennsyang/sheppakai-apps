@@ -4,10 +4,6 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * Email Notifications
- * Tracks sent email notifications to prevent duplicates and enable audit trail
- */
 export const emailNotifications = sqliteTable(
 	'email_notifications',
 	{
@@ -15,8 +11,8 @@ export const emailNotifications = sqliteTable(
 		userId: text('userId')
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
-		notificationType: text('notification_type').notNull(), // 'workout_reminder' | 'meditation_reminder' | 'visit_warning' | 'daily_agenda_digest'
-		entityId: text('entity_id'), // ID of related entity (workout_reminder, meditation_schedule, or person)
+		notificationType: text('notification_type').notNull(),
+		entityId: text('entity_id'),
 		sentAt: integer('sent_at', { mode: 'timestamp' }).notNull(),
 		emailSubject: text('email_subject').notNull(),
 		createdAt: integer('created_at', { mode: 'timestamp' })

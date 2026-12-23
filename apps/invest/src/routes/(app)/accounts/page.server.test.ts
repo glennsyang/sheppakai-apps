@@ -35,7 +35,7 @@ type LoadResult = {
 	loadError?: string;
 };
 
-// `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 function runLoad(user = TEST_USER) {
 	const event = {
 		locals: { user },
@@ -318,7 +318,6 @@ describe('setCashStart', () => {
 	});
 });
 
-/** A TFSA (CAD) with $25 of Cash from 2026-12-15. */
 async function tfsaWith25() {
 	const account = await tfsaCad();
 	await post('setCashStart', { id: account.id, date: '2026-12-15', amount: '25' });
@@ -330,7 +329,6 @@ async function cashOf() {
 	return account?.cash;
 }
 
-/** Add cash, Remove cash or Set cash to, on the TFSA on `date`. */
 function moveCash(
 	accountId: string,
 	type: 'deposit' | 'withdrawal' | 'cash_correction',
@@ -504,7 +502,7 @@ describe('updateAccount and the cash start', () => {
 
 	it('refuses a base currency change while either cash start column is still set', async () => {
 		const account = await tfsaCad();
-		// A half-cleared cash start (by hand, or older data): the amount is still in CAD.
+		// A half-cleared cash start: the amount is still in CAD.
 		(state.db as ReturnType<typeof createTestDb>)
 			.update(investmentAccount)
 			.set({ cashStartAmount: '25' })

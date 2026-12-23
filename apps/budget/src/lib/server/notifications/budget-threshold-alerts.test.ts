@@ -23,7 +23,6 @@ vi.mock('#lib/server/budgets/category-status.js', async (importOriginal) => ({
 	getCategoryStatus: mockState.getCategoryStatus
 }));
 
-/** What getCategoryStatus returns for a Category with a Budget and that much counted spend. */
 function statusOf(categoryName: string, budgeted: number, spent: number) {
 	return { categoryId: 'category-1', categoryName, budgeted, spent };
 }

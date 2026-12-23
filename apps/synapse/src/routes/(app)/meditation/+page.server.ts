@@ -60,7 +60,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			);
 		}
 
-		// Add mood filter (multi-select OR)
 		if (moods && moods.length > 0) {
 			const moodConditions = moods.map((mood) => like(meditationRoutines.moodTags, `%"${mood}"%`));
 			routineConditions.push(or(...moodConditions));

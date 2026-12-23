@@ -27,14 +27,13 @@
 
 	let editing = $state(false);
 	let confirmingDelete = $state(false);
-	/** Feedback from the small one-click forms (rating, planner, cook log rows, delete). */
 	let notice = $state<App.Superforms.Message | undefined>();
 
 	// svelte-ignore state_referenced_locally — superForm is intentionally initialized once from props
 	const editForm = superForm(data.form, {
 		validators: zod4Client(recipeFormSchema),
-		// Keep the saved values: the default reset would return to the first load's data, so a
-		// second edit would quietly re-submit the original recipe.
+		// The default reset returns to the first load's data, so a second edit would quietly re-submit
+		// the original recipe.
 		resetForm: false,
 		onUpdated({ form }) {
 			if (form.valid && form.message?.type === 'success') editing = false;
@@ -44,9 +43,8 @@
 	const today = new Date();
 	const todayIso = toLocalIsoDate(today);
 
-	// The cook date lives outside the superForm: its default is the viewer's own today, which
-	// the server can't know, and superforms re-syncs the form from page data on every reload.
-	// The server validates it (logCookSchema), so there's no client validator to trip on.
+	// Outside the superForm: its default is the viewer's own today, which the server can't know, and
+	// a reload would re-sync it from page data.
 	let cookDate = $state(todayIso);
 
 	// svelte-ignore state_referenced_locally — superForm is intentionally initialized once from props
@@ -63,10 +61,7 @@
 		return `Week of ${formatCookedOn(isoDate).replace(/, \d{4}$/, '')}`;
 	}
 
-	/**
-	 * A plain `use:enhance` that reports the action's message and reloads the page data. No
-	 * reset, so the planner pickers keep their choice.
-	 */
+	/** No reset, so the planner pickers keep their choice. */
 	function noticeEnhance(fallbacks: { success: string; error: string }): SubmitFunction {
 		return () =>
 			async ({ result, update }) => {

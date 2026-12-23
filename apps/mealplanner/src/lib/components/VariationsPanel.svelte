@@ -47,7 +47,6 @@
 	.head {
 		border-bottom: 1.5px solid var(--marker-red);
 	}
-	/* The cards sit on a patch of board inside the sheet */
 	.board-well {
 		background: var(--board);
 	}

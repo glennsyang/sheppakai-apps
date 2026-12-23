@@ -4,14 +4,12 @@ primary_region = 'iad'
 [build]
 
 [env]
-  # Fly's proxy terminates TCP, so the socket address is the proxy's, not the
-  # client's. Make getClientAddress() (used by the auth rate limiter) read the
-  # real client IP from the header Fly sets on every proxied request.
+  # Behind Fly's proxy the socket address is the proxy's; the auth rate limiter needs the client
+  # IP.
   ADDRESS_HEADER = 'Fly-Client-IP'
-  # Real prices from EODHD, then Alpha Vantage when EODHD is out of calls or down (the default,
-  # fake, serves canned data). EODHD_API_KEY and ALPHA_VANTAGE_API_KEY are Fly secrets.
+  # The default, `fake`, serves canned data.
   MARKET_DATA_PROVIDERS = 'eodhd,alphavantage'
-  # The default, fake, would show canned AI analyses.
+  # The default, `fake`, would show canned AI analyses.
   AI_ANALYSIS_PROVIDER = 'off'
 
 [[mounts]]
@@ -25,8 +23,7 @@ primary_region = 'iad'
   auto_start_machines = true
   min_machines_running = 0
 
-  # An AI analysis sends no bytes until Claude answers (up to 120 s), so the proxy must not close
-  # the connection as idle before then.
+  # An AI analysis sends no bytes for up to 120 s; don't let the proxy close it as idle.
   [http_service.http_options]
     idle_timeout = 180
 

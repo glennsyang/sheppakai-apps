@@ -1,6 +1,3 @@
-// The receipt-specific half of a scan: the instruction text and the output shape in each
-// provider's schema dialect. The provider calls live in @sheppakai/shared/ai-vision.
-
 export type ScanCategory = { id: string; name: string };
 
 const FIELDS = ['payee', 'date', 'total', 'gstAmount', 'notes', 'categoryId'];
@@ -33,7 +30,7 @@ export const receiptOutputSchemas = {
 	}
 };
 
-/** Category names are user-entered; keep them to one plain line inside the tags. */
+/** Names are user-entered: keep them to one plain line inside the prompt's tags. */
 function sanitizeCategoryName(name: string): string {
 	return name
 		.replace(/[\r\n<>]/g, ' ')

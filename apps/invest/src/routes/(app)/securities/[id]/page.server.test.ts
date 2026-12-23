@@ -37,7 +37,7 @@ type Loaded = {
 	aiAnalyses: { day: string; stance: string; close: string | null }[];
 };
 
-// `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 function runLoad(id: string, search = '') {
 	const event = {
 		locals: { user: TEST_USER },

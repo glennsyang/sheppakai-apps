@@ -4,10 +4,6 @@ import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqli
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * Mood Logs
- * One mood record per user per Pacific day for analytics and lightweight reflection.
- */
 export const moodLogs = sqliteTable(
 	'mood_logs',
 	{

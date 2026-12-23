@@ -42,8 +42,6 @@ import { SQLiteSyncDialect } from 'drizzle-orm/sqlite-core';
 
 import { runWeeklySummaryEmail } from './weeklySummaryEmail';
 
-// A query-builder stub matching the job's shapes:
-// .from().where() and .from().innerJoin().where() — `where()` is always last.
 function queryResult(rows: unknown[]) {
 	const resolved = Promise.resolve(rows);
 	return {
@@ -54,7 +52,6 @@ function queryResult(rows: unknown[]) {
 	};
 }
 
-// Like queryResult, but records the `where` condition so the filter itself can be asserted.
 function capturingQueryResult(rows: unknown[], captured: { where?: SQL }) {
 	return {
 		from: () => ({
@@ -238,7 +235,7 @@ describe('runWeeklySummaryEmail', () => {
 	});
 
 	describe('in the configured APP_TIME_ZONE', () => {
-		// 00:30 Monday Dec 7 in BC (UTC-7); still 23:30 Sunday Dec 6 in Los Angeles.
+		// 00:30 Monday in BC; still Sunday in Los Angeles.
 		const mondayInBc = new Date('2026-12-07T07:30:00Z');
 
 		it('uses America/Vancouver by default for the day and month-to-date range', async () => {
@@ -269,7 +266,7 @@ describe('runWeeklySummaryEmail', () => {
 			mockState.timeZone = 'America/Los_Angeles';
 			mockState.select.mockReturnValueOnce(queryResult([]));
 
-			// 23:30 Monday Nov 30 in Los Angeles; already Tuesday Dec 1 in BC.
+			// Still Monday in Los Angeles; already Tuesday in BC.
 			await runWeeklySummaryEmail(new Date('2026-12-01T07:30:00Z'));
 
 			expect(mockState.getCategoryStatuses).toHaveBeenCalledWith({

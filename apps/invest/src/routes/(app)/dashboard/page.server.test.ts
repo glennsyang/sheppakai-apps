@@ -35,7 +35,7 @@ import { actions, load } from './+page.server';
 
 type Loaded = Exclude<Awaited<ReturnType<typeof load>>, void>;
 
-// `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 async function loadDashboard(search = '') {
 	const run = load as unknown as (e: unknown) => Promise<Loaded>;
 	return run({
@@ -80,7 +80,6 @@ beforeEach(() => {
 		])
 		.run();
 
-	// TFSA: XEQT with a dividend this year; VFV, never priced, with a sell last year.
 	transaction({
 		accountId: 'tfsa',
 		securityId: 'xeqt',
@@ -112,7 +111,7 @@ beforeEach(() => {
 		quantity: '1',
 		price: '110'
 	});
-	// RRSP: VTI, part sold this year (realized 60 USD, 560 × 1.4 − 680 = 104 CAD).
+	// 60 USD realized: 560 × 1.4 − 680 = 104 CAD.
 	transaction({
 		accountId: 'rrsp',
 		securityId: 'vti',
@@ -201,9 +200,8 @@ describe('dashboard load', () => {
 	it('charts Value and Cost on each close date from the Transactions, closes and USD/CAD', async () => {
 		const data = await loadDashboard();
 
-		// 11-30: VTI has no USD/CAD that old and XEQT no close, so nothing is valued and no point.
-		// Cost is VTI's 2720 left after the March sell, XEQT's 300 and VFV's 400, though VFV never
-		// has a close.
+		// VTI has no USD/CAD that old and XEQT no close, so nothing is valued and there's no point.
+		// Cost is VTI's 2720 left after the March sell, XEQT's 300 and VFV's 400.
 		expect(data.valueHistory).toEqual({
 			daily: [
 				// 8 × 300 × 1.4 + 10 × 32; VFV, never priced, makes every point partial.
@@ -226,7 +224,7 @@ describe('dashboard load', () => {
 	});
 
 	it('counts shares bought on the latest close date from their price in Today', async () => {
-		// 10 more XEQT at 32.50 on the 2nd: the first 10 move 32 → 33, the new 10 move 32.50 → 33.
+		// The first 10 move 32 → 33, the new 10 move 32.50 → 33.
 		transaction({
 			accountId: 'tfsa',
 			securityId: 'xeqt',
@@ -284,7 +282,6 @@ describe('dashboard load', () => {
 				id,
 				days.map((date, i) => ({ date, close: String(100 + (i % 17)) }))
 			);
-			// A Buy every week of the year, in the TFSA.
 			for (let i = 0; i < days.length; i += 7) {
 				const date = days[i];
 				if (date)
@@ -339,7 +336,7 @@ describe('cash on the dashboard', () => {
 	it('counts, never silently drops, a USD Account whose Cash can’t be worked out', async () => {
 		setCashStart('tfsa', '2026-06-01', '25'); // 30 CAD
 		setCashStart('rrsp', '2026-03-01', '0');
-		// A CAD Security bought in the USD RRSP: no USD rate to convert its cost at.
+		// No USD rate to convert its cost at.
 		transaction({
 			accountId: 'rrsp',
 			securityId: 'xeqt',
@@ -367,7 +364,6 @@ describe('cash on the dashboard', () => {
 });
 
 describe('pending split cards', () => {
-	/** A provider split of XEQT, pending unless `status` says otherwise. */
 	function providerSplit(
 		id: string,
 		exDate: string,
@@ -438,7 +434,7 @@ describe('pending split cards', () => {
 	});
 
 	it('refuses to accept a split that would take a Holding below zero', async () => {
-		// 10 XEQT bought in January, 1-for-10 in June (1 held), then a sell of 5 in July.
+		// 1-for-10 in June leaves 1 held, then a sell of 5 in July.
 		transaction({
 			accountId: 'tfsa',
 			securityId: 'xeqt',
@@ -460,7 +456,7 @@ describe('pending split cards', () => {
 	});
 
 	it('values a held Security across an applied split', async () => {
-		// XEQT 2-for-1 on the latest close date: 20 shares × 33, against 10 × 32 the day before.
+		// 2-for-1 on the latest close date: 20 shares × 33, against 10 × 32 the day before.
 		providerSplit('two', '2026-12-02', '2', '1', 'applied');
 
 		const data = await loadDashboard();
@@ -480,7 +476,6 @@ describe('alerts on the dashboard', () => {
 			)
 		).toMatchObject({ ok: true });
 
-	/** A Daily update that started at `startedAt` and checked the stored closes. */
 	function dailyUpdate(startedAt: Date) {
 		checkArmedAlerts(startedAt);
 		dailyUpdateRunQueries.insert({

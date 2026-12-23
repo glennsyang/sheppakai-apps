@@ -78,10 +78,6 @@ export function convertVisitThresholdFromDays(days: number, unit: 'days' | 'mont
 	return days;
 }
 
-/**
- * Visit status from the days since the last visit: 'none' with no visits, then 'green',
- * 'yellow' and 'red' at `thresholds` (default 273 and 365 days).
- */
 export function calculateVisitStatus(
 	lastVisitDate: string | null,
 	today: string = getTodayString(),

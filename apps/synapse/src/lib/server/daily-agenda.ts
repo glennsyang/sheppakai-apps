@@ -1,15 +1,6 @@
-// The Daily Agenda module: Standing Items (versioned templates), the Agenda Items expanded from
-// them for each day, and custom Agenda Items. The /tasks page, `/api/v1/agenda`, the Morning
-// Digest and the dashboard stats all read through it.
-//
-// Standing Item expansion is an explicit step: `expandStandingItems` decides (purely) which
-// Agenda Items a set of days is missing, and `ensureStandingItemEntries` writes them. Every
-// reader calls `ensureStandingItemEntries` for the days it reads before it reads entries, so a
-// day nobody opened still has its Standing Item entries.
-//
-// Every function takes an `AgendaContext` (`db`, `userId`, `today`) so tests can run it against an
-// in-memory SQLite with a fixed date. The better-sqlite3 driver runs transaction callbacks
-// synchronously, so queries inside a transaction use `.all()` / `.get()` / `.run()`.
+// Every reader must call `ensureStandingItemEntries` for the days it reads first, so a day nobody
+// opened still has its entries. better-sqlite3 transaction callbacks are synchronous: use `.all()`
+// / `.get()` / `.run()` inside them.
 import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 
 import type { getDb } from '#lib/server/db/index.js';
@@ -33,7 +24,7 @@ import {
 const DEFAULT_SOURCE = 'default' as const;
 const CUSTOM_SOURCE = 'custom' as const;
 const EVERY_DAY_TEMPLATE_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
-/** Rows per insert, to stay well under SQLite's bound-variable limit. */
+/** Stays well under SQLite's bound-variable limit. */
 const INSERT_CHUNK_SIZE = 500;
 
 type Db = ReturnType<typeof getDb>;
@@ -44,16 +35,13 @@ type DailyAgendaTemplateRecord = typeof dailyAgendaTemplates.$inferSelect;
 type DailyAgendaEntryRecord = typeof dailyAgendaEntries.$inferSelect;
 type DailyAgendaEntryInsert = typeof dailyAgendaEntries.$inferInsert;
 
-/** Who is reading or writing, and which day counts as today (YYYY-MM-DD). */
 export type AgendaContext = { db: Db; userId: string; today: string };
 
-/** The Standing Item version fields expansion needs. */
 export type StandingItemVersion = Pick<
 	DailyAgendaTemplateRecord,
 	'id' | 'templateGroupId' | 'title' | 'sortOrder' | 'daysOfWeek' | 'startsOn' | 'endsOn'
 >;
 
-/** A Standing Item entry a day is missing, before it gets an id, user and timestamps. */
 type ExpandedStandingItemEntry = {
 	templateId: string;
 	templateGroupId: string;
@@ -71,7 +59,7 @@ export class DailyAgendaMutationError extends Error {
 	}
 }
 
-/** The past-day rule: Agenda Items dated before today are read only. */
+/** Agenda Items dated before today are read only. */
 export function assertDateIsEditable(date: string, today: string): void {
 	if (date < today) {
 		throw new DailyAgendaMutationError('Historical items are read only', 'read_only');
@@ -194,7 +182,6 @@ function sortAgendaEntriesForDisplay(entries: DailyAgendaEntry[]): DailyAgendaEn
 		.map(({ entry }) => entry);
 }
 
-/** Standing Item versions in effect on any day between `rangeStart` and `rangeEnd`. */
 function selectStandingItemVersions(
 	db: DbClient,
 	userId: string,
@@ -216,9 +203,8 @@ function selectStandingItemVersions(
 }
 
 /**
- * Which Standing Item entries `dates` are missing. A version contributes an entry on each date
- * inside its `startsOn`..`endsOn` range that falls on one of its weekdays, unless that Standing
- * Item (its `templateGroupId`) already has an entry on that date.
+ * A version adds an entry on each of its weekdays inside `startsOn`..`endsOn`, unless its
+ * `templateGroupId` already has one that day.
  */
 export function expandStandingItems(
 	standingItems: StandingItemVersion[],
@@ -258,10 +244,6 @@ export function expandStandingItems(
 	return expanded;
 }
 
-/**
- * Writes the Standing Item entries `dates` are missing. Every agenda reader calls this for the
- * days it reads, before reading their entries.
- */
 export function ensureStandingItemEntries(
 	{ db, userId }: Pick<AgendaContext, 'db' | 'userId'>,
 	dates: string[]
@@ -325,7 +307,6 @@ export function ensureStandingItemEntries(
 	});
 }
 
-/** The current version of a Standing Item, or `not_found`. */
 function selectCurrentStandingItem(
 	tx: DbClient,
 	{ userId, today }: Pick<AgendaContext, 'userId' | 'today'>,
@@ -350,7 +331,6 @@ function selectCurrentStandingItem(
 	return existing;
 }
 
-/** A Standing Item's entries dated today or later. Past days are never rewritten. */
 function futureStandingItemEntries(
 	{ userId, today }: Pick<AgendaContext, 'userId' | 'today'>,
 	templateGroupId: string
@@ -514,10 +494,8 @@ export async function createDailyAgendaTemplate(
 }
 
 /**
- * Edits a Standing Item from today on. A version that started today is edited in place; an older
- * version is closed off yesterday and a new version starts today, so past days keep the old title
- * and weekdays. Either way, entries from today on move to the current version: dropped weekdays
- * lose their entry, the rest take the new title.
+ * A version that started today is edited in place; an older one is closed off yesterday and a new
+ * one starts, so past days keep the old title and weekdays.
  */
 export async function updateDailyAgendaTemplate(
 	ctx: AgendaContext,
@@ -585,10 +563,7 @@ export async function updateDailyAgendaTemplate(
 	});
 }
 
-/**
- * Removes a Standing Item from today on. Its entries from today on are deleted; past entries stay.
- * A version that started today is deleted outright, an older one is closed off yesterday.
- */
+/** Past entries stay: only a version that started today is deleted outright. */
 export async function deleteDailyAgendaTemplate(
 	ctx: AgendaContext,
 	templateId: string
@@ -648,7 +623,6 @@ export async function createDailyAgendaCustomEntry(
 	});
 }
 
-/** An entry the user may change: it exists, belongs to them and is not on a past day. */
 async function findEditableEntry(
 	{ db, userId, today }: AgendaContext,
 	entryId: string

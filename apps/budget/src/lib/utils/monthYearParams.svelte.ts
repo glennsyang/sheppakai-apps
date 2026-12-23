@@ -3,14 +3,7 @@ import { page } from '$app/state';
 
 import { getCurrentAppMonthYear, parseMonthParam, parseYearParam } from './dates';
 
-/**
- * Reads the selected month/year from the `month` and `year` search params
- * (falling back to the current app-time-zone month/year) and provides the
- * navigation handlers used by the month switcher and "Jump to Month" select.
- *
- * Must be called during component initialisation, since it creates `$derived`
- * state that tracks `page.url`.
- */
+/** Call during component initialisation: it creates `$derived` state. */
 export function useMonthYearParams(basePath: string) {
 	const { month: defaultMonth, year: defaultYear } = getCurrentAppMonthYear();
 

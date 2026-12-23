@@ -25,18 +25,14 @@
 		type TransactionValues
 	} from '#lib/transactions.js';
 
-	// One dialog for adding and editing a Buy or Sell, so the page holds a single security
-	// picker. The picker's forms sit outside the transaction form (forms can't nest); picking a
-	// Security selects it here.
+	// The picker's forms sit outside the transaction form: forms can't nest.
 
 	type FormValues = z.infer<typeof createTransactionSchema>;
 
 	interface Props {
 		open: boolean;
-		/** The Buy or Sell being edited, or `null` to add one. */
 		transaction: (TransactionValues & { id: string; type: TradeType; securityId: string }) | null;
 		accounts: Account[];
-		/** Stored USD/CAD, oldest first, for the FX rate pre-fill. */
 		usdCadRates: StoredFxRate[];
 		securities: Security[];
 		searchForm: SuperValidated<z.infer<typeof searchSecuritiesSchema>>;
@@ -58,7 +54,6 @@
 	function blank(): FormValues {
 		return {
 			type: 'buy',
-			// Today in the viewer's time zone, as YYYY-MM-DD.
 			date: new Date().toLocaleDateString('en-CA'),
 			accountId: accounts[0]?.id ?? '',
 			securityId: '',
@@ -70,14 +65,14 @@
 		};
 	}
 
-	// Not seeded from page data: picking a Security reloads the page's data, which would
-	// otherwise reset what has been typed so far.
+	// Not seeded from page data: picking a Security reloads it, which would reset what has been
+	// typed.
 	const { form, errors, message, enhance, submitting } = superForm(defaults(blank(), validators), {
 		id: 'transaction',
 		validators,
 		resetForm: false,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type !== 'success') return;
 			toast.success(form.message.text);
 			open = false;
@@ -87,7 +82,7 @@
 		}
 	});
 
-	// Picked Securities not yet in `securities` (the page's data reloads just after a pick).
+	// Picked Securities not yet in `securities`, which reloads just after a pick.
 	let picked = $state<Security[]>([]);
 	let choices = $derived([
 		...securities,
@@ -96,7 +91,6 @@
 	let chosen = $derived(choices.find((s) => s.id === $form.securityId));
 	let isCad = $derived(chosen?.currency === 'CAD');
 
-	// Pre-fills the FX rate from stored USD/CAD (1 for a CAD Security); a typed rate is kept.
 	const fxPrefill = createFxPrefill(() => usdCadRates);
 
 	function chooseSecurity(id: string) {
@@ -110,8 +104,7 @@
 		chooseSecurity(security.id);
 	}
 
-	// Seed the form each time the dialog opens, and only then: `untrack` keeps a reload of the
-	// page's data (after a pick, say) from wiping what has been typed.
+	// `untrack` keeps a reload of the page's data from wiping what has been typed.
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {

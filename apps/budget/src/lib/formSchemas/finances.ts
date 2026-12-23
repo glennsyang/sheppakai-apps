@@ -17,10 +17,6 @@ export const expenseSchema = z.object({
 	categoryId: z.string().min(1, 'Category is required')
 });
 
-/**
- * What a receipt scan returns: the AI provider's extraction, used to prefill the expense
- * form. Both providers (src/lib/server/receipt-scan) must produce this shape.
- */
 export const receiptScanResultSchema = z.object({
 	payee: z.string().trim().min(1).max(100),
 	date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -70,11 +66,10 @@ export const recurringBillSchema = z
 		}
 	});
 
-/** Change one past month's amount for a recurring bill; that month only. */
 export const pastAmountSchema = z.object({
 	id: z.string().min(1, 'Recurring bill ID is required'),
 	month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Month must be YYYY-MM'),
-	// An emptied number input binds to null; name the problem instead of Zod's type message.
+	// An emptied number input binds to null.
 	amount: z.number({ error: 'Amount is required' }).positive('Amount must be positive')
 });
 
@@ -96,7 +91,6 @@ export function toExpenseFormData(t: Expense): z.input<typeof expenseSchema> {
 	};
 }
 
-/** A fresh, unsaved copy of `t` for the Duplicate action: no id, dated today. */
 export function toDuplicateExpenseFormData(t: Expense): z.input<typeof expenseSchema> {
 	return { ...toExpenseFormData(t), id: '', date: getAppTodayDate() };
 }

@@ -8,9 +8,6 @@
 	import { formatRatio } from '#lib/splits.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
-	// The glossary **Pending split**: one line each, with accept and dismiss. Lines for Alerts the
-	// latest Daily update fired sit above these (`fired-alerts.svelte`).
-
 	type PendingSplit = {
 		id: string;
 		ticker: string;
@@ -24,7 +21,6 @@
 
 	let busy = $state<string | null>(null);
 
-	/** Toasts the answer and reloads the lines, staying on the dashboard. */
 	function respond(id: string, success: string): ReturnType<SubmitFunction> {
 		busy = id;
 		return async ({ result, update }) => {

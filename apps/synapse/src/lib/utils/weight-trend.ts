@@ -10,17 +10,12 @@ interface WeightPoint {
 	trend: number;
 }
 
-/** How close (lbs) the goal must be to the data range to be pulled into the y-axis. */
 const GOAL_PROXIMITY_LBS = 10;
 
 function roundTenth(value: number): number {
 	return Math.round(value * 10) / 10;
 }
 
-/**
- * Converts weight entries (any order) into chronological chart points, each with a
- * trailing moving average (`trend`) over up to `window` entries.
- */
 export function toWeightTrendSeries(entries: WeightEntryLike[], window = 7): WeightPoint[] {
 	const sorted = entries
 		.map((entry) => ({
@@ -37,8 +32,7 @@ export function toWeightTrendSeries(entries: WeightEntryLike[], window = 7): Wei
 }
 
 /**
- * Y-axis domain fitted to the data with padding, so small day-to-day changes stay visible.
- * The goal weight is included only when it sits near the data.
+ * Fitted to the data so small changes stay visible; the goal is included only when it sits near.
  */
 export function weightYDomain(weights: number[], goal: number | null): [number, number] {
 	if (weights.length === 0) return [0, 1];

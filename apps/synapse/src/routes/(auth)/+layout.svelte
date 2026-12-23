@@ -4,7 +4,6 @@
 	let { children } = $props();
 </script>
 
-<!-- The closed planner: indigo cloth cover, one sheet of paper to sign in on. -->
 <div
 	class="flex min-h-dvh flex-col items-center justify-center bg-cover px-4 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-10"
 >

@@ -20,7 +20,7 @@
 		id: 'createAccount',
 		resetForm: true,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type !== 'success') return;
 			toast.success(form.message.text);
 			open = false;

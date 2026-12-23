@@ -2,16 +2,10 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 
 	interface Props {
-		/** Number of card placeholders to render. */
 		cards?: number;
-		/** Grid/flex classes for the container, supplied by the caller so the
-		 * placeholder occupies the same footprint as the content it replaces. */
 		class?: string;
-		/** Body lines inside each card, below the title bar. */
 		linesPerCard?: number;
-		/** Height of each card's body lines, e.g. `h-4` for text, `h-40` for a chart. */
 		lineClass?: string;
-		/** Accessible description of what is loading. */
 		label?: string;
 	}
 

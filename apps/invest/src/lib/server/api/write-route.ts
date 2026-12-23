@@ -14,21 +14,13 @@ const handleApiWrite = createHandleApiWrite({ recordApiWrite, logger });
 type WriteEvent = { request: Request; url: URL; params: { id?: string } };
 
 /**
- * A write handler for `/api/v1/*`, the partner of `readRoute`: checks the key for `scope`,
- * validates the JSON body when the route takes one, then runs `write`. A refusal, or a thrown
- * `ApiWriteError`, answers as itself; anything else thrown is logged and answers `failure` with a
- * 500. The outcome goes in the audit log either way.
- *
- * Once `write` is done the record is saved, so `record`, which reads it back for the answer, can't
- * fail the request: the caller would send the write again. If it throws, or is left out (a delete),
- * the answer is only the `id`.
+ * Once `write` is done the record is saved, so a failing `record` must not fail the request: the
+ * caller would send the write again.
  */
 export function writeRoute<Saved extends { ok: true; id: string }, Body = undefined>(options: {
 	scope: ApiScope;
 	body?: z.ZodType<Body>;
-	/** 200 when left out. */
 	status?: number;
-	/** Shown to the caller and logged; a sentence without its full stop. */
 	failure: string;
 	write: (context: {
 		userId: string;
@@ -77,7 +69,6 @@ export function writeRoute<Saved extends { ok: true; id: string }, Body = undefi
 	};
 }
 
-/** A write's answer once it went through; a refusal is thrown as the API error it answers. */
 function accepted<T extends { ok: true }>(result: T | Refusal): T {
 	if (result.ok) return result;
 	const code = result.status === 404 ? 'not_found' : 'conflict';

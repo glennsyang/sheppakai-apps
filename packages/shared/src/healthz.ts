@@ -1,7 +1,3 @@
-/**
- * `GET /api/healthz` for Fly.io's health checks. A 200 means the volume is mounted and the
- * SQLite file is readable; a 503 marks the instance unhealthy.
- */
 export function createHealthzHandler(options: {
 	getDb: () => { run(query: string): unknown };
 	logger: { error(message: string, error?: unknown): void };

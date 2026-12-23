@@ -25,14 +25,13 @@
 	let passkeySupported = $state(false);
 	let passkeyPending = $state(false);
 	let passkeyError = $state<string | null>(null);
-	// Set when the page unmounts. A client-side navigation doesn't cancel the pending
-	// conditional request, so the autofill flow must not start or redirect after this.
+	// A client-side navigation doesn't cancel the pending conditional request, so autofill must not
+	// start or redirect after unmount.
 	let unmounted = false;
 
 	/**
-	 * `autoFill` is the conditional request behind the email field's autofill list. It stays
-	 * silent on failure: it is cancelled whenever the button starts a new request, and the
-	 * user never asked for it.
+	 * `autoFill` stays silent on failure: it is cancelled by the button or a navigation, and the user
+	 * never asked for it.
 	 */
 	async function signInWithPasskey(autoFill: boolean) {
 		if (!autoFill) {
@@ -54,7 +53,6 @@
 		}
 	}
 
-	// Browser-only WebAuthn setup, once: show the button and start autofill sign-in.
 	$effect(() => {
 		const supported = isPasskeySupported();
 		passkeySupported = supported;

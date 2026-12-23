@@ -1,4 +1,3 @@
-// shadcn-svelte's generated components import `cn` and its prop types from `#lib/utils.js`.
 export {
 	cn,
 	type WithElementRef,
@@ -37,7 +36,6 @@ export const monthNames = [
 	'December'
 ];
 
-/** `$1,234.56` (en-US, USD symbol). */
 export function formatCurrency(amount: number): string {
 	const formatter = new Intl.NumberFormat('en-US', {
 		style: 'currency',

@@ -21,7 +21,6 @@
 	{#if data.user}
 		<div class="flex min-h-dvh pt-[env(safe-area-inset-top)]">
 			<IndexTabs items={filteredNavItems} />
-			<!-- The sheet: one page of grid paper bound into the cover. -->
 			<div
 				class="grid-paper flex min-w-0 flex-1 flex-col pb-20 md:my-2.5 md:mr-2.5 md:rounded-[3px] md:pb-0"
 			>

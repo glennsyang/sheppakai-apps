@@ -1,6 +1,3 @@
-// A Suggestion: dinner ideas from the pantry, or variations on a named dish. The module owns
-// the rules: load the household's history, ask Gemini (falling back to Claude), keep only
-// valid suggestions, and drop what was just cooked.
 import { isRecord } from '@sheppakai/shared/guards';
 
 import { pickValidSuggestions } from '#lib/schemas/mealPlan.js';
@@ -14,7 +11,6 @@ export type SuggestionRequest =
 	| { kind: 'pantry'; items: string[] }
 	| { kind: 'variation'; of: string };
 
-/** Sends one prompt to a provider and returns its parsed, unvalidated JSON. */
 export type SuggestionModel = (request: SuggestionPrompt) => Promise<unknown>;
 
 export interface SuggestionModels {

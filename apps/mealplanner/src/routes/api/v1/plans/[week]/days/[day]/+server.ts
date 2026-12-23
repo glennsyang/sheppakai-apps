@@ -21,8 +21,6 @@ function parseParams(params: { week: string; day: string }) {
 	return { ok: false as const, response: apiError('validation_failed', message, 400) };
 }
 
-// Both writes answer with the whole updated week, the same shape GET /api/v1/plans returns.
-
 export const PUT: RequestHandler = async ({ request, params, url }) => {
 	const auth = await requireApiKey(request, 'plans:write');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);

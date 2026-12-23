@@ -51,7 +51,6 @@ type TestDb = ReturnType<typeof createTestDb>;
 
 const ADMIN = { ...TEST_USER, role: 'admin' };
 
-/** Every setting on "Use default", with `overrides` on top. */
 function fields(overrides: Record<string, string | string[]> = {}): FormData {
 	const values: Record<string, string | string[]> = {
 		marketDataProvidersUseDefault: 'on',
@@ -155,7 +154,6 @@ describe('admin settings load', () => {
 	});
 });
 
-/** A Daily update that started just now, so today has had its run. */
 function recordRunNow() {
 	const now = new Date();
 	const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(now);

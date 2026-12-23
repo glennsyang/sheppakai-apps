@@ -1,6 +1,4 @@
-// Shape of a row in the admin users table, as returned by `auth.api.listUsers`
-// (better-auth's `UserWithRole`). Declared explicitly so the table components
-// don't depend on better-auth's internal generic plumbing.
+// Declared here so the table components don't depend on better-auth's internal generics.
 export interface AdminUser {
 	id: string;
 	name: string;
@@ -8,7 +6,6 @@ export interface AdminUser {
 	emailVerified: boolean;
 	image?: string | null;
 	role?: string | null;
-	/** Listed in ADMIN_USER_IDS: an admin whatever `role` says. Set by the admin load. */
 	envAdmin?: boolean;
 	banned?: boolean | null;
 	banReason?: string | null;

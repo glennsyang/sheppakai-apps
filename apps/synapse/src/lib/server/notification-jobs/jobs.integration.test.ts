@@ -1,5 +1,3 @@
-// Each notification job against the real schema (in-memory SQLite), a fixed clock and a fake
-// Notifier: what it sends, what it logs, and that a second run the same day sends nothing.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addDaysToDateString } from '#lib/utils/date.js';
@@ -541,7 +539,7 @@ describe('morningDigestJob', () => {
 	});
 });
 
-// Family Worship: week of Monday 2026-01-12; the default Usual Weekday is Wednesday 2026-01-14.
+// The week of Monday 2026-01-12; the default Usual Weekday is Wednesday 2026-01-14.
 const FW_WEEK = '2026-01-12';
 const MONDAY_BEFORE_FIVE = '2026-01-13T00:55:00Z'; // Mon 4:55 PM PST
 const MONDAY_AFTER_FIVE = '2026-01-13T01:05:00Z'; // Mon 5:05 PM PST
@@ -617,7 +615,7 @@ describe('planningReminderJob', () => {
 
 	it('does not send when a session is already logged this week', async () => {
 		const topic = addTopic('Kindness');
-		// Monday 2026-01-12, 10:00 AM PST: logged earlier the same day.
+		// Monday 2026-01-12, 10:00 AM PST
 		logSession(
 			db,
 			TEST_USER.id,
@@ -697,7 +695,7 @@ describe('loggingReminderJob', () => {
 		await runNotificationJob(loggingReminderJob, contextAt(db, THURSDAY_AFTER_NINE), notifier);
 		expect(notifier.pushes).toHaveLength(0);
 
-		// Monday 2026-01-19 9:05 AM PST: the Sunday (18th) belongs to the week of the 12th.
+		// Monday 9:05 AM PST: the Sunday (18th) belongs to the week of the 12th.
 		await runNotificationJob(loggingReminderJob, contextAt(db, '2026-01-19T17:05:00Z'), notifier);
 		expect(notifier.pushes).toHaveLength(1);
 		expect(notifier.pushes[0].body).toContain('Psalm 23');
@@ -796,7 +794,7 @@ describe('morningDigestJob Family Worship line', () => {
 		expect(notifier.pushes[0].body).not.toContain('Family Worship');
 
 		notifier.reset();
-		// Thursday 2026-01-15, 7:00 AM PST.
+		// Thursday 7:00 AM PST
 		await runNotificationJob(morningDigestJob, contextAt(db, '2026-01-15T15:00:00Z'), notifier);
 		expect(notifier.pushes[0].body).toContain('📖 Family Worship tonight: Psalm 23');
 	});
@@ -814,7 +812,7 @@ describe('morningDigestJob Family Worship line', () => {
 });
 
 describe('morningDigestJob overdue Family Worship line', () => {
-	// Thursday 2026-01-15, 7:00 AM PST: the day after the Usual Weekday.
+	// The day after the Usual Weekday.
 	const THURSDAY_MORNING = '2026-01-15T15:00:00Z';
 	const OVERDUE_LINE = '📖 Family Worship not logged (missed Wed, Jan 14)';
 	let topicId: string;

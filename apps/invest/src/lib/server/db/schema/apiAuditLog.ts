@@ -8,8 +8,7 @@ const apiAuditLog = sqliteTable(
 	'api_audit_log',
 	{
 		id: text('id').primaryKey().$defaultFn(generateId),
-		// Deliberately no FK to apiKey.id: the audit trail must survive a key being revoked
-		// (deleted), which is exactly the moment someone is most likely to want to review it.
+		// No FK to apiKey.id: the audit trail must survive a key being revoked.
 		apiKeyId: text('api_key_id').notNull(),
 		userId: text('user_id')
 			.notNull()

@@ -11,7 +11,7 @@ setup('sign in once and save the session', async ({ page }) => {
 		'Set E2E_USER_EMAIL and E2E_USER_PASSWORD in .env.test to run the e2e specs.'
 	);
 
-	// Wait for hydration so the click goes through use:enhance, not a pre-hydration native submit.
+	// Wait for hydration so the click goes through use:enhance, not a native submit.
 	await page.goto('/sign-in', { waitUntil: 'networkidle' });
 	await page.getByLabel('Email').fill(testUserEmail ?? '');
 	await page.getByLabel('Password').fill(testUserPassword ?? '');

@@ -47,7 +47,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			limit
 		});
 
-		// Send only a preview to the list, not the full entry text.
+		// A preview only, not the full entry text.
 		const parsedEntries: JournalListEntry[] = entries.map(
 			(entry: typeof journalEntries.$inferSelect) => {
 				const { excerpt, truncated } = createMatchExcerpt(entry.content, content, EXCERPT_LENGTH);

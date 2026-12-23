@@ -8,25 +8,18 @@ import { closeInTermsOf, type HoldingSplit } from './holdings/derive';
 import { refuseOverTrackedCap } from './tracked-securities';
 import { refuse } from './write-result';
 
-// The glossary **Watchlist**: Securities the user is considering buying, one entry per Security,
-// with an optional **Target price** and note. Each entry keeps the close when it was added (its
-// baseline, for "change since added"). The target price is in the share terms of the day it was
-// set and the baseline in those of its own date; both are split-adjusted to the latest close's
-// terms when shown (`closeInTermsOf`), never rewritten. An entry counts toward the Tracked
-// securities cap.
+// Target and baseline keep the share terms of their own dates; they are adjusted when shown
+// (`closeInTermsOf`), never rewritten.
 
 type Close = { date: string; close: string };
 
-/** A stored price with the day whose share terms it is in, or `null` when either is missing. */
 const datedPrice = (close: string | null, date: string | null): Close | null =>
 	close === null || date === null ? null : { date, close };
 
-/** What the add and edit forms send; `targetPrice` and `note` are `''` when left blank. */
 export type WatchValues = {
 	securityId: string;
 	targetPrice: string;
 	note: string;
-	/** Also arm a *close at or below* Alert at the target price. */
 	alsoAlert: boolean;
 };
 
@@ -36,10 +29,7 @@ export type WatchChange =
 	| { kind: 'update'; id: string; values: Partial<Pick<WatchValues, 'targetPrice' | 'note'>> }
 	| { kind: 'delete'; id: string };
 
-/**
- * The close when added: the newest close on or before `addedDate`, or, when the Security's
- * history starts later, its first close. `null` with no close stored.
- */
+/** Falls back to the first close when the Security's history starts after `addedDate`. */
 function baselineFrom(closes: Close[], addedDate: string): Close | null {
 	const onOrBefore = closes.filter((c) => c.date <= addedDate);
 	return onOrBefore.at(-1) ?? closes[0] ?? null;
@@ -55,10 +45,6 @@ function parsePrice(value: string): string | null {
 	return price;
 }
 
-/**
- * The share terms prices are shown and typed in: those of the Security's latest close (today's
- * with none), like the closes the Watchlist tab shows beside them.
- */
 const termsDate = (securityId: string, today: string) =>
 	priceQueries.lastCloseDate(securityId) ?? today;
 
@@ -66,10 +52,7 @@ const splitsOf = (db: SyncDb, securityId: string) =>
 	splitQueries.applied(db).filter((s) => s.securityId === securityId);
 
 /**
- * Adds, edits or removes one of the user's Watchlist entries. Adding is refused when the Security
- * is already watched or when it would start tracking one Security too many; with "also alert me"
- * it arms the matching Alert in the same transaction. A target price typed in is in the share terms
- * of the latest close (`termsDate`); editing one but leaving it as shown keeps the stored one.
+ * A typed target is in the share terms of the latest close; one left as shown keeps the stored one.
  */
 export function writeWatch(
 	userId: string,
@@ -98,8 +81,7 @@ export function writeWatch(
 				targetPriceDate: unchanged ? existing.targetPriceDate : target === null ? null : asOf,
 				note: note === undefined ? existing.note : blankToNull(note)
 			});
-			// The "also alert me" Alert follows a new target while armed; a cleared target leaves
-			// it where it is.
+			// The Alert follows a new target while armed; a cleared target leaves it where it is.
 			if (unchanged || target === null || existing.alertId === null) {
 				return { ok: true, id: existing.id, met: null };
 			}
@@ -123,9 +105,8 @@ export function writeWatch(
 		const targetPrice = parsePrice(change.values.targetPrice);
 		const targetPriceDate = targetPrice === null ? null : termsDate(securityId, today);
 		const baseline = baselineFrom(priceQueries.closes(securityId), today);
-		// The Alert first, so the entry can keep its id. The cap check just passed for this same
-		// Security, so the Alert's own checks can't refuse; if one ever does, throwing rolls the
-		// whole write back.
+		// The Alert first, so the entry can keep its id. Its checks can't refuse here; if one ever
+		// does, throwing rolls the whole write back.
 		const alert =
 			alsoAlert && targetPrice !== null && targetPriceDate !== null
 				? applyAlertChange(
@@ -133,7 +114,6 @@ export function writeWatch(
 						userId,
 						{
 							kind: 'create',
-							// The target's own share terms, so the Alert and the target are the same price.
 							values: {
 								securityId,
 								direction: 'at_or_below',
@@ -161,10 +141,6 @@ export function writeWatch(
 	});
 }
 
-/**
- * Fills the baseline of every entry added before its Security had a close. Run after closes
- * arrive: by the Backfill on pick and by the Daily update.
- */
 export function fillWatchBaselines(): void {
 	getDb().transaction((db) => {
 		const waiting = watchlistQueries.withoutBaseline(db);
@@ -181,20 +157,12 @@ export function fillWatchBaselines(): void {
 	});
 }
 
-// --- Shown on the dashboard's Watchlist tab ---
-
-/** A stored price put in the share terms of `asOf`, and whether a Split since changed it. */
 function adjusted(price: Close | null, asOf: string, splits: HoldingSplit[]) {
 	if (price === null) return { shown: null, splitAdjusted: false };
 	const shown = closeInTermsOf(price, asOf, splits);
 	return { shown: shown.toString(), splitAdjusted: !shown.eq(dec(price.close)) };
 }
 
-/**
- * The user's Watchlist for the dashboard's tab. Each row adds its latest close (`null`: awaiting
- * price) and, in that close's share terms (today's with none), its baseline and target price,
- * the change since added (amount and fraction) and the target's distance from the close.
- */
 export function watchlistForUser(userId: string, today: string) {
 	const entries = watchlistQueries.listForUser(userId);
 	if (entries.length === 0) return [];

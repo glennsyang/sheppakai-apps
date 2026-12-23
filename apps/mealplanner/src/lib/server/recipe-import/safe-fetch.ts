@@ -1,7 +1,5 @@
-// Fetch a user-supplied recipe page without letting the URL reach the server's own network
-// (SSRF). The address check runs inside the socket's DNS lookup, so the address that is
-// checked is the one connected to: a hostname can't pass the check and then rebind to a
-// private address. IP-literal hosts skip DNS, so they're checked before connecting.
+// SSRF guard. The address check runs inside the socket's DNS lookup, so a hostname can't pass and
+// then rebind to a private address. IP literals skip DNS, so they're checked before connecting.
 import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
@@ -13,7 +11,7 @@ const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 
-/** A fetch failure whose message is safe to show the user. */
+/** The message is safe to show the user. */
 export class RecipeFetchError extends Error {}
 
 const blocked = new BlockList();
@@ -48,7 +46,7 @@ for (const [network, prefix] of [
 	blocked.addSubnet(network, prefix, 'ipv6');
 }
 
-/** True for any address that isn't public unicast. Unparseable input counts as blocked. */
+/** Unparseable input counts as blocked. */
 export function isBlockedAddress(address: string): boolean {
 	const bare = address.replace(/^\[|\]$/g, '');
 	const family = isIP(bare);
@@ -61,7 +59,6 @@ export function isBlockedAddress(address: string): boolean {
 	return blocked.check(bare, 'ipv6');
 }
 
-/** Parse and vet a URL before any network access. Throws `RecipeFetchError`. */
 export function assertFetchableUrl(raw: string): URL {
 	let url: URL;
 	try {
@@ -93,7 +90,6 @@ type LookupCallback = (
 	family?: number
 ) => void;
 
-/** `dns.lookup` that refuses to hand the socket a non-public address. */
 function guardedLookup(hostname: string, options: LookupOptions, callback: LookupCallback): void {
 	dnsLookup(hostname, { ...options, all: true }, (err, addresses) => {
 		if (err) return callback(err, '');
@@ -178,11 +174,6 @@ function requestOnce(url: URL, signal: AbortSignal): Promise<Hop> {
 	});
 }
 
-/**
- * GET a public web page's HTML: http(s) on default ports, no private addresses at any
- * redirect hop, 10 s overall, 2 MB decoded. Every refusal is a `RecipeFetchError`; network
- * failures are rethrown as one with a generic message.
- */
 export async function fetchRecipePage(rawUrl: string): Promise<string> {
 	const signal = AbortSignal.timeout(TIMEOUT_MS);
 	let url = assertFetchableUrl(rawUrl);

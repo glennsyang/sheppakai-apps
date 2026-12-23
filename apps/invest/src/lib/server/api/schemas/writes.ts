@@ -11,25 +11,22 @@ import {
 } from '#lib/formSchemas/index.js';
 import { CASH_TRANSACTION_TYPES, TRADE_TYPES, TRANSACTION_TYPES } from '#lib/transactions.js';
 
-// Bodies of the `/api/v1` writes. Each says which fields a route takes and how JSON spells them,
-// then hands over to the form schema, so the rules on a value are the web forms' own. Unknown
-// fields are refused: a misspelt one in a PATCH would otherwise change nothing and answer 200.
+// Values are checked by the web forms' own schemas. Unknown fields are refused: a misspelt one in a
+// PATCH would otherwise answer 200.
 
 const text = (field: string) => z.string(`${field} must be a string`);
 
-/** A decimal as a string or a plain JSON number; the form schemas take strings. */
 const decimal = (field: string) =>
 	z
 		.union([z.string(), z.number()], `${field} must be a number or a decimal string`)
 		.transform(String);
 
-/** `null` clears the value, which a form sends as an empty string. */
+/** A form sends a cleared value as an empty string. */
 const clearable = <T extends z.ZodType<string>>(field: T) =>
 	field.nullable().transform((value) => value ?? '');
 
 const note = clearable(text('note'));
 
-/** A PATCH body: any of `shape`'s fields, at least one. */
 const patch = <T extends z.ZodRawShape>(shape: T) =>
 	z
 		.strictObject(shape)
@@ -60,10 +57,6 @@ const securityTransactionBase = {
 	fxRate: decimal('fxRate').optional()
 };
 
-/**
- * A Transaction of any type. Its values are checked by the form schema of its type in
- * `transaction-writes.ts`, once a PATCH is merged and a missing FX rate looked up.
- */
 export const apiTransaction = z.discriminatedUnion(
 	'type',
 	[
@@ -89,7 +82,6 @@ export const apiTransaction = z.discriminatedUnion(
 	`type must be one of ${TRANSACTION_TYPES.join(', ')}`
 );
 
-/** `allowDuplicate` sits beside the Transaction's own fields, so it is taken off first. */
 export const apiCreateTransaction = z
 	.looseObject({ allowDuplicate: z.boolean('allowDuplicate must be true or false').default(false) })
 	.transform(({ allowDuplicate, ...transaction }) => ({ allowDuplicate, transaction }))
@@ -109,7 +101,6 @@ export const apiUpdateTransaction = patch({
 	note
 });
 
-/** The fields search answers, so a result can be posted back as it is. */
 export const apiCreateSecurity = z
 	.strictObject({
 		ticker: text('ticker'),

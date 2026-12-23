@@ -35,9 +35,8 @@ export async function loadTasksDueToday(
 type TasksDueTodayCandidate = { id: string; email: string; name: string };
 
 /**
- * Email each user the tasks due today, from 6:00 AM PT. The phone push for these tasks is
- * part of the morning digest (see #lib/server/digest). Users with nothing due are skipped
- * without logging, so tasks added later today still get an email.
+ * Users with nothing due are skipped without logging, so tasks added later today still get an
+ * email.
  */
 export const tasksDueTodayDigestJob: NotificationJob<TasksDueTodayCandidate> = {
 	type: TASKS_DUE_TODAY_NOTIFICATION_TYPE,

@@ -170,7 +170,6 @@
 	}
 }
 
-/* Smooth scrolling for iOS devices */
 .table-scroll-container {
 	-webkit-overflow-scrolling: touch;
 }

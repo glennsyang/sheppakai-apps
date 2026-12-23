@@ -13,7 +13,6 @@
 
 	interface Props {
 		superform: SuperForm<z.infer<typeof recipeFormSchema>>;
-		/** Form action, e.g. `?/create`. */
 		action: string;
 		submitLabel: string;
 		onCancel?: () => void;
@@ -39,8 +38,7 @@
 
 	const blankIngredient = (): Ingredient => ({ quantity: '', unit: '', name: '' });
 
-	// Row editors, seeded once from the form. A parent that replaces the form data (an import)
-	// remounts this component with {#key} so the rows reseed.
+	// Seeded once: a parent that replaces the form data must remount this with {#key}.
 	const initialIngredients = parseList($form.ingredientsJson, isIngredient);
 	const initialSteps = parseList($form.instructionsJson, isStep);
 	let ingredients = $state<Ingredient[]>(
@@ -48,7 +46,6 @@
 	);
 	let steps = $state<string[]>(initialSteps.length ? initialSteps : ['']);
 
-	/** Write the filled rows into the form's JSON fields. Runs after every row edit. */
 	function syncLists() {
 		$form.ingredientsJson = JSON.stringify(
 			ingredients

@@ -26,8 +26,7 @@
 	const { form, errors, enhance, submitting } = superForm(recurringBillForm, {
 		resetForm: true,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: superforms clears the store on submit and only
-			// repopulates it after onUpdate has run, so the store is always undefined here.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type === 'success') {
 				open = false;
 				toast.success(form.message.text);
@@ -59,7 +58,6 @@
 
 	const dueMonthLabel = $derived(months.find((m) => m.value === String($form.dueMonth))?.label);
 
-	// Fill or reset the form each time the modal opens
 	$effect(() => {
 		if (open) {
 			if (initialData) {

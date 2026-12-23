@@ -1,9 +1,5 @@
-// Seeds the Playwright e2e test user (tests/e2e/auth.setup.ts) into DATABASE_URL.
-// Used by the `e2e` job in .github/workflows/pr-check.yml against a throwaway database.
-//
-// Public sign-up is disabled (packages/shared/src/auth-config.ts), so the user is inserted
-// directly. The password goes through better-auth's own hashPassword, the hasher its sign-in
-// verifies against. The user is pre-verified so sign-in doesn't send a verification email.
+// Public sign-up is disabled, so insert the user directly. Hash with better-auth's own
+// hashPassword, which sign-in verifies against; pre-verified so sign-in doesn't send an email.
 import { randomUUID } from 'node:crypto';
 
 import { hashPassword } from 'better-auth/crypto';

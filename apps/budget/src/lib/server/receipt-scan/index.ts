@@ -1,6 +1,3 @@
-// Receipt photo → expense fields. The provider is picked by RECEIPT_SCAN_PROVIDER, so
-// switching between Gemini and Claude is a config change; both are held to the same
-// `receiptScanResultSchema`.
 import {
 	ANTHROPIC_API_KEY,
 	CLAUDE_RECEIPT_MODEL,
@@ -26,10 +23,8 @@ const providers: Record<
 	claude: { model: () => CLAUDE_RECEIPT_MODEL, apiKey: () => ANTHROPIC_API_KEY }
 };
 
-/** The provider answered, but not with usable receipt fields (not a receipt, too blurry). */
 export class UnreadableReceiptError extends Error {}
 
-/** False until the selected provider's API key is set; the page hides the scan button. */
 export function isReceiptScanEnabled(): boolean {
 	return Boolean(providers[RECEIPT_SCAN_PROVIDER].apiKey());
 }

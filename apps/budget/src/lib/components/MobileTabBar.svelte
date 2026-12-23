@@ -28,8 +28,6 @@
 
 	let { sidebarData, user, isAdmin }: Props = $props();
 
-	// Four destinations used most on a phone, then More. Labels stay one short word so
-	// five tabs fit a 320px screen.
 	const tabs: { label: string; url: string; icon: Component; owns: string[] }[] = [
 		{
 			label: 'Home',

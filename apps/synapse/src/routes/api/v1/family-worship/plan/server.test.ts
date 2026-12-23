@@ -1,5 +1,3 @@
-// GET /api/v1/family-worship/plan against the real Family Worship module and migrations in
-// in-memory SQLite. Only the API-key check is stubbed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Db } from '#lib/server/notification-jobs/run-job.js';
@@ -18,7 +16,7 @@ vi.mock('#lib/server/api/require-api-key.js', () => ({
 const { GET } = await import('./+server');
 const { rescheduleWeek } = await import('#lib/server/family-worship/family-worship.js');
 
-// Tuesday 24 Nov 2026, 1:00 PM Vancouver. This week starts Monday 23 Nov.
+// Tuesday 1:00 PM in Vancouver. This week starts Monday 23 Nov.
 const NOW = new Date('2026-11-24T20:00:00Z');
 
 type Event = Parameters<typeof GET>[0];

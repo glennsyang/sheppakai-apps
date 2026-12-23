@@ -1,21 +1,6 @@
 /**
- * Email Notifications Cron Job
- *
- * Runs every 30 minutes (skipping overnight; see synapse-notifications-cron.yml) to send scheduled reminders:
- * - Morning digest push at each user's send time (default 6:00 AM app time): agenda, tasks due,
- *   tonight's dinner (mealplanner API), bills due this week (budget API) and overdue visits
- * - Tasks due-today digest emails at 6:00 AM app time (based on tasks.due_date)
- * - Workout reminders (based on workout_reminders table)
- * - Meditation reminders (based on meditation_schedules table)
- * - Visit warnings (for people in yellow/red visit status)
- * - Visit-today and one-week-ahead Next Visit reminders
- * - Family Worship Planning Reminder (Monday 5:00 PM app time, week not planned) and Logging Reminder
- *   (9:00 AM app time the morning after the Usual Weekday, no session logged); neither for a Skipped Week
- *
- * All times are in the app time zone (`APP_TIME_ZONE`, default America/Vancouver).
- *
- * Every job runs through `runNotificationJob`, which logs each send in the email_notifications
- * table to prevent duplicates.
+ * All times are in the app time zone (`APP_TIME_ZONE`). `runNotificationJob` logs each send to
+ * prevent duplicates.
  */
 
 import { APP_TIME_ZONE } from '$app/env/public';
@@ -37,9 +22,6 @@ import { workoutReminderJob } from './workout-reminders';
 
 type RunOptions = { now?: Date; db?: Db; notifier?: Notifier };
 
-/**
- * Main execution. One clock reading (`now`) is shared by every job in the run.
- */
 export async function runEmailNotifications({
 	now = new Date(),
 	db = getDb(),

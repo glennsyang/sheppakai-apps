@@ -18,7 +18,6 @@
 	let { data }: Props = $props();
 
 	let open = $state(false);
-	// The `fly secrets set` hint the server returns when the new user isn't allowlisted yet.
 	let allowlistCommand = $state<string | null>(null);
 	let copied = $state(false);
 
@@ -104,7 +103,7 @@
 
 			<Label>
 				<span class="block text-xs font-medium">Email</span>
-				<!-- Individual attrs, not {...$constraints.email}: Zod v4's email pattern breaks the browser's `pattern` check. -->
+				<!-- Not {...$constraints.email}: Zod v4's email pattern breaks the browser's `pattern` check. -->
 				<Input
 					type="email"
 					name="email"

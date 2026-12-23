@@ -1,6 +1,3 @@
-// Runs the Budget threshold alert against real schema rows in an in-memory SQLite database, so the
-// Budget lookup is exercised for real instead of through a mocked findMany. The alert goes
-// through the real Push Sender to every Household member's devices; only the transport is fake.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as schema from '../db/schema';
@@ -51,12 +48,10 @@ function subscribe(userId: string, device: string) {
 const receivedBy = () => state.pushes.map((push) => push.endpoint).sort();
 
 beforeEach(() => {
-	// createTestDb holds user A (Ada); user B (Bo) is the other Household member.
 	db = createTestDb();
 	db.insert(schema.user)
 		.values({ id: 'user-b', name: 'Bo', email: 'bo@example.com', emailVerified: true })
 		.run();
-	// User A sets the Budget.
 	db.insert(schema.budget)
 		.values({
 			userId: 'user-a',

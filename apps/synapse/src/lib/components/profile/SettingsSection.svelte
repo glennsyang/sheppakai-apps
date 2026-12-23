@@ -2,13 +2,10 @@
 	import type { Snippet } from 'svelte';
 
 	interface Props {
-		/** Heading id, so the section is labelled by its title. */
 		id: string;
 		title: string;
-		/** Pen colour token name (`--color-<pen>`) for the heading square. */
 		pen?: string;
 		description?: string;
-		/** Right-aligned control on the heading line, such as an Edit button. */
 		action?: Snippet;
 		children: Snippet;
 	}

@@ -16,10 +16,8 @@ interface MoodLogInput {
 }
 
 /**
- * Create-or-update the user's mood log for `input.date` in one atomic statement. Shared by
- * the `upsertMood` action in src/routes/(app)/tasks/+page.server.ts and `POST /api/v1/mood`.
- * Concurrent saves for the same day can't race into the unique `(userId, date)` index; on
- * conflict the existing row keeps its `id` and `createdAt`. `created` tells the two apart.
+ * One atomic statement, so concurrent saves for a day can't race into the unique index. On conflict
+ * the row keeps its `id` and `createdAt`.
  */
 export async function upsertMood(userId: string, input: MoodLogInput, db = getDb()) {
 	const values = {

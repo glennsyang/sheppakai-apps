@@ -1,5 +1,3 @@
-// Runs the Journal Entry write module against the app's real schema and migrations in in-memory
-// SQLite.
 import { describe, expect, it } from 'vitest';
 
 import { buildTestDb, TEST_USER } from '../notification-jobs/test-harness';

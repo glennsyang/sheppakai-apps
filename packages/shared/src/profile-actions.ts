@@ -1,7 +1,3 @@
-// Profile page actions (change name, change password), shared by every app. Each app binds
-// its own auth instance, password-changed email and logger once, in its profile
-// `+page.server.ts`, and spreads the result into `actions`.
-
 import type { RequestEvent } from '@sveltejs/kit';
 import { isRedirect } from '@sveltejs/kit';
 import { zod4 } from 'sveltekit-superforms/adapters';
@@ -21,7 +17,6 @@ type PasswordChangedEmailPayload = {
 	source?: string;
 };
 
-/** The better-auth endpoints these actions call. */
 interface ProfileAuthApi {
 	updateUser(ctx: { body: { name: string }; headers: Headers }): Promise<unknown>;
 	changePassword(ctx: {
@@ -33,7 +28,6 @@ interface ProfileAuthApi {
 export interface ProfileActionsDeps {
 	auth: { api: ProfileAuthApi };
 	sendPasswordChangedEmail: (payload: PasswordChangedEmailPayload) => Promise<unknown>;
-	/** Maps a Better Auth error to user-facing text, or returns `fallback`. */
 	getErrorMessage: (error: unknown, fallback: string) => string;
 	logger: {
 		info(message: string, meta?: Record<string, unknown>): void;
@@ -42,10 +36,8 @@ export interface ProfileActionsDeps {
 }
 
 /**
- * Real client IP for the security-audit log and the password-changed email. Not
- * X-Forwarded-For: its first entry is client-supplied, so a hijacked session could make the
- * alert show a familiar IP. `getClientAddress()` reads the proxy-set Fly-Client-IP
- * (`ADDRESS_HEADER` in fly.toml) and throws when it is missing; then no IP is recorded.
+ * Not X-Forwarded-For: its first entry is client-supplied, so a hijacked session could make the
+ * alert show a familiar IP. `getClientAddress()` throws when the proxy header is missing.
  */
 function getClientIp(event: RequestEvent): string | undefined {
 	try {
@@ -58,8 +50,7 @@ function getClientIp(event: RequestEvent): string | undefined {
 export function createProfileActions(deps: ProfileActionsDeps) {
 	const { auth, logger, getErrorMessage } = deps;
 
-	// Keyed by user id (not IP): this is an authenticated action, and the current-password
-	// check is the thing worth rate limiting against brute-forcing.
+	// By user, not IP: this limits brute-forcing the current-password check.
 	const changePasswordLimiter = createUserRateLimiter([5, 'm']);
 
 	return {
@@ -70,8 +61,7 @@ export function createProfileActions(deps: ProfileActionsDeps) {
 			}
 
 			try {
-				// Through better-auth, not a direct DB write, so its user-update hooks (name length
-				// guard), updatedAt stamping and session cookie refresh all apply.
+				// Not a direct DB write, so better-auth's update hooks and session cookie refresh apply.
 				await auth.api.updateUser({ body: { name: form.data.name }, headers: request.headers });
 				logger.info('Profile name updated', { actorId: user.id });
 			} catch (error) {
@@ -133,8 +123,8 @@ export function createProfileActions(deps: ProfileActionsDeps) {
 				userAgent
 			});
 
-			// Fire-and-forget: the change has already succeeded, so a failing confirmation email
-			// must not turn it into an error.
+			// Not awaited: the change has already succeeded, so a failing email must not turn it into an
+			// error.
 			void deps
 				.sendPasswordChangedEmail({
 					to: user.email,

@@ -1,13 +1,7 @@
-// Transaction types and limits, shared by the schema, the form schemas and the page.
-
-/** The types that belong to a Security and enter Holdings: a Buy, Sell or Dividend. */
 const SECURITY_TRANSACTION_TYPES = ['buy', 'sell', 'dividend'] as const;
 export type SecurityTransactionType = (typeof SECURITY_TRANSACTION_TYPES)[number];
 
-/**
- * The types that only move Cash (ADR 0003): a dated amount in the Account's base currency, with
- * no Security. They never enter Holdings or any performance figure.
- */
+/** These never enter Holdings or any performance figure (ADR 0003). */
 export const CASH_TRANSACTION_TYPES = ['deposit', 'withdrawal', 'cash_correction'] as const;
 export type CashTransactionType = (typeof CASH_TRANSACTION_TYPES)[number];
 
@@ -21,7 +15,6 @@ export function isCashTransactionType(type: TransactionType): type is CashTransa
 	return CASH_TRANSACTION_TYPES.some((t) => t === type);
 }
 
-/** The types the Buy/Sell form offers; a Dividend has its own form. */
 export const TRADE_TYPES = ['buy', 'sell'] as const;
 export type TradeType = (typeof TRADE_TYPES)[number];
 
@@ -34,14 +27,12 @@ export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
 	cash_correction: 'Cash correction'
 };
 
-/** What the Accounts page calls each Cash transaction it records. */
 export const CASH_TRANSACTION_ACTIONS: Record<CashTransactionType, string> = {
 	deposit: 'Add cash',
 	withdrawal: 'Remove cash',
 	cash_correction: 'Set cash to'
 };
 
-/** The toast after a Cash transaction is saved. */
 export const CASH_SAVED_MESSAGES: Record<CashTransactionType, string> = {
 	deposit: 'Cash added.',
 	withdrawal: 'Cash removed.',
@@ -51,16 +42,11 @@ export const CASH_SAVED_MESSAGES: Record<CashTransactionType, string> = {
 export const TRANSACTION_NOTE_MAX = 200;
 
 /**
- * A stored Transaction's values. Amounts are canonical decimal strings. A Buy or Sell keeps
- * `amount` and `withholdingTax` at zero; a Dividend keeps `quantity`, `price` and `commission` at
- * zero and records the net `amount` received (native, total) and the `withholdingTax` deducted.
- * A Cash transaction has no Security (`securityId` null), an FX rate of 1 and only an `amount` in
- * the Account's base currency: a Deposit's or Withdrawal's size (never negative), or a Cash
- * correction's signed difference.
+ * Amounts are canonical decimal strings; fields a type doesn't use are zero. A Cash transaction has
+ * no Security and an FX rate of 1; a Cash correction's `amount` is a signed difference.
  */
 export type TransactionValues = {
 	type: TransactionType;
-	/** `YYYY-MM-DD`. */
 	date: string;
 	accountId: string;
 	securityId: string | null;

@@ -1,6 +1,5 @@
-// Plain text from fetched HTML, for the JSON-LD mapper and the AI fallback. Regex-based on
-// purpose: the input is one capped page, and the output only feeds a model or a form for
-// review, so a stray tag fragment is harmless.
+// Regexes are enough: the output only feeds a model or a form for review, so a stray tag fragment
+// is harmless.
 
 const NAMED_ENTITIES: Record<string, string> = {
 	amp: '&',
@@ -38,7 +37,6 @@ export function decodeEntities(text: string): string {
 	});
 }
 
-/** Strip tags from a short HTML fragment (a JSON-LD field) and decode its entities. */
 export function stripTags(fragment: string): string {
 	return decodeEntities(fragment.replace(/<[^>]*>/g, ' '))
 		.replace(/\s+/g, ' ')
@@ -49,7 +47,6 @@ const DROPPED_BLOCKS =
 	/<(script|style|noscript|svg|template|iframe|nav|header|footer|form)\b[\s\S]*?<\/\1\s*>/gi;
 const LINE_BREAKS = /<(br|\/p|\/li|\/h[1-6]|\/div|\/tr|\/dt|\/dd)\b[^>]*>/gi;
 
-/** The readable text of a page, one line per block, capped at `maxLength` characters. */
 export function htmlToText(html: string, maxLength = 30_000): string {
 	const text = decodeEntities(
 		html

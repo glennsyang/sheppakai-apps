@@ -17,7 +17,6 @@ import type * as schema from '../schema';
 import { investmentAccount, investmentTransaction, security } from '../schema';
 import { withUpdatedAt } from '../utils';
 
-/** The database or a transaction on it: the guarded writes run their reads and write in one. */
 export type SyncDb = BaseSQLiteDatabase<'sync', unknown, typeof schema>;
 
 const derivationColumns = {
@@ -36,14 +35,12 @@ const derivationColumns = {
 
 type StoredRow = { type: TransactionType; securityId: string | null };
 
-/** Whether a stored row is a Buy, Sell or Dividend (which always has a Security). */
 function isSecurityRow<T extends StoredRow>(
 	row: T
 ): row is T & { type: SecurityTransactionType; securityId: string } {
 	return !isCashTransactionType(row.type) && row.securityId !== null;
 }
 
-/** Whether a stored row is a Deposit, Withdrawal or Cash correction (which has no Security). */
 function isCashRow<T extends StoredRow>(
 	row: T
 ): row is T & { type: CashTransactionType; securityId: null } {
@@ -67,10 +64,6 @@ type ListedBase = {
 
 type ListedSecurity = { securityId: string; ticker: string; market: Market; currency: Currency };
 
-/**
- * A Transaction as the lists show it: a Buy or Sell, a Dividend, or a Cash transaction with no
- * Security. Checking `type` tells them apart.
- */
 type ListedTransaction =
 	| (ListedBase & ListedSecurity & { type: TradeType })
 	| (ListedBase & ListedSecurity & { type: 'dividend' })
@@ -82,7 +75,6 @@ type ListedTransaction =
 			currency: null;
 	  });
 
-/** Narrows a list of Transactions; dates are inclusive. */
 export type TransactionFilters = {
 	id?: string | undefined;
 	accountId?: string | undefined;
@@ -90,15 +82,9 @@ export type TransactionFilters = {
 	type?: TransactionType | undefined;
 	startDate?: string | undefined;
 	endDate?: string | undefined;
-	/** The newest this many; every one when left out. */
 	limit?: number | undefined;
 };
 
-/**
- * Transactions matching `where`, with their Account and Security, newest first. A Cash transaction
- * has no Security, so its `securityId`, `ticker`, `market` and `currency` are null; narrowing on
- * `type` narrows those too.
- */
 const listWithDetails = async (where: SQL | undefined, limit?: number) =>
 	getDb()
 		.select({
@@ -131,7 +117,6 @@ const listWithDetails = async (where: SQL | undefined, limit?: number) =>
 			return [];
 		});
 
-/** Every Transaction matching `where`, as Cash derivation needs it. */
 const cashDerivationRows = (db: SyncDb, where: SQL | undefined) =>
 	db
 		.select({
@@ -153,7 +138,6 @@ const cashDerivationRows = (db: SyncDb, where: SQL | undefined) =>
 		.all();
 
 export const transactionQueries = {
-	/** The user's Transactions with their Account and Security, newest first. */
 	listByUserId: (userId: string, filters: TransactionFilters = {}) => {
 		const { id, accountId, securityId, type, startDate, endDate, limit } = filters;
 		return listWithDetails(
@@ -170,7 +154,6 @@ export const transactionQueries = {
 		);
 	},
 
-	/** The user's Transactions of one Security with their Account, newest first (its Security page). */
 	listForSecurity: (userId: string, securityId: string) =>
 		listWithDetails(
 			and(
@@ -179,14 +162,10 @@ export const transactionQueries = {
 			)
 		),
 
-	/**
-	 * What the derivation needs, for every user's Buys, Sells and Dividends (the tracked cap counts
-	 * them all).
-	 */
+	/** Every user's: the tracked cap counts them all. */
 	allForDerivation: (db: SyncDb): HoldingTransaction[] =>
 		db.select(derivationColumns).from(investmentTransaction).all().filter(isSecurityRow),
 
-	/** The user's Deposits and Withdrawals, as a Brokerage import matches rows against them. */
 	depositsAndWithdrawalsByUserId: (db: SyncDb, userId: string) =>
 		db
 			.select({
@@ -209,7 +188,6 @@ export const transactionQueries = {
 				return type === 'deposit' || type === 'withdrawal' ? [{ ...row, type }] : [];
 			}),
 
-	/** The user's Dividends with their Account and Security, newest first. */
 	dividendsByUserId: (userId: string) =>
 		getDb()
 			.select({
@@ -234,7 +212,6 @@ export const transactionQueries = {
 			.orderBy(desc(investmentTransaction.date), desc(investmentTransaction.entryOrder))
 			.all(),
 
-	/** What the derivation needs, for the user's Buys, Sells and Dividends. */
 	forDerivationByUserId: (userId: string): HoldingTransaction[] =>
 		getDb()
 			.select(derivationColumns)
@@ -243,21 +220,15 @@ export const transactionQueries = {
 			.all()
 			.filter(isSecurityRow),
 
-	/**
-	 * What Cash derivation needs, for the user's Transactions, with each Security's currency (`null`
-	 * for a Cash transaction, which has none).
-	 */
 	forCashByUserId: (userId: string): (CashTransaction & CashPosition & { id: string })[] =>
 		cashDerivationRows(getDb(), eq(investmentTransaction.userId, userId)),
 
-	/** `forCashByUserId` for one of the user's Accounts, inside a write's transaction. */
 	forCashInAccount: (db: SyncDb, userId: string, accountId: string) =>
 		cashDerivationRows(
 			db,
 			and(eq(investmentTransaction.userId, userId), eq(investmentTransaction.accountId, accountId))
 		),
 
-	/** The user's Transaction with this id, or `undefined`. */
 	findForUser: (db: SyncDb, userId: string, id: string) =>
 		db
 			.select({
@@ -269,7 +240,6 @@ export const transactionQueries = {
 			.where(and(eq(investmentTransaction.id, id), eq(investmentTransaction.userId, userId)))
 			.get(),
 
-	/** Whether the user's Account has any Transactions. */
 	existsForAccount: async (userId: string, accountId: string) =>
 		getDb()
 			.select({ id: investmentTransaction.id })
@@ -283,7 +253,6 @@ export const transactionQueries = {
 			.limit(1)
 			.get() !== undefined,
 
-	/** The user's Transactions with the same Account, Security, type and date as `values`. */
 	sameDay: (
 		db: SyncDb,
 		userId: string,
@@ -305,10 +274,7 @@ export const transactionQueries = {
 			)
 			.all(),
 
-	/**
-	 * Inserts after every Transaction the user has entered so far (same-date tie-break) and answers
-	 * its id.
-	 */
+	/** Goes after everything entered so far (same-date tie-break). */
 	insert: (db: SyncDb, userId: string, values: TransactionValues): string => {
 		const last = db
 			.select({ max: sql<number | null>`max(${investmentTransaction.entryOrder})` })
@@ -322,7 +288,6 @@ export const transactionQueries = {
 			.get().id;
 	},
 
-	/** Updates in place; the entry order is kept. */
 	update: (db: SyncDb, userId: string, id: string, values: TransactionValues) => {
 		db.update(investmentTransaction)
 			.set(withUpdatedAt(values))

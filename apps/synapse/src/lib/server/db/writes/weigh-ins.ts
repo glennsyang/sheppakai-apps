@@ -1,4 +1,3 @@
-// `/api/v1/weigh-ins` adapter: always inserts a new Weigh-in (several per day are allowed).
 import type { ApiCreateWeighInInput } from '#lib/server/api/schemas/weigh-ins.js';
 import { getDb } from '#lib/server/db/index.js';
 import { weightEntries } from '#lib/server/db/schema/index.js';

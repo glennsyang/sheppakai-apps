@@ -1,6 +1,3 @@
-// The Tracked securities cap as a pure rule, so the Brokerage import's plan can apply it without
-// the database. `tracked-securities.ts` works out the tracked sets for writes.
-
 import {
 	deriveStoredHoldings,
 	type HoldingSplit,
@@ -10,9 +7,8 @@ import {
 type TrackedCapResult = { ok: true } | { ok: false; reason: string };
 
 /**
- * Refuses a change that would track more than `max` securities and starts tracking one that
- * wasn't tracked before. A change that adds nothing new is never refused, so being over the cap
- * (after `max` is lowered) never blocks selling, editing or deleting.
+ * A change that adds nothing new is never refused, so being over the cap (after `max` is lowered)
+ * never blocks selling, editing or deleting.
  */
 export function checkTrackedCap({
 	before,
@@ -33,7 +29,6 @@ export function checkTrackedCap({
 	};
 }
 
-/** Securities held (above zero) in any Account. Stored Transactions never go below zero. */
 export function heldSecurityIds(
 	transactions: HoldingTransaction[],
 	splits: HoldingSplit[]

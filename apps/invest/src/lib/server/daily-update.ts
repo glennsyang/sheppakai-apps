@@ -16,34 +16,21 @@ import { storeProviderSplits } from './splits';
 import { trackedSecurities } from './tracked-securities';
 import { fillWatchBaselines } from './watchlist';
 
-// The glossary **Daily update**: once a day (at the Daily update time, `invest-daily-update.yml`)
-// it fetches USD/CAD, on Sundays (UTC) the splits of every Tracked security, and then their closes;
-// then it fills any watchlist baseline still waiting for a close, checks the armed Alerts and sends
-// one combined notification of those that fired. There is no market calendar: each series of closes
-// or rates is fetched from its newest stored date (inclusive, so provider corrections land) to
-// today, and a series with nothing stored gets a Backfill, which (like splits) only asks the first
-// provider. Splits are fetched whole each time (one call either way) and only ex-dates with no row
-// yet are stored (`storeProviderSplits`). Calls run one after another with no retries (the seam
-// moves on to the next provider); the next run catches up whatever this one missed.
+// Each series is fetched from its newest stored date (inclusive, so provider corrections land). No
+// retries: the next run catches up whatever this one missed.
 
-/**
- * The earliest date a Backfill asks for. The provider answers with whatever history its plan
- * offers (one year on EODHD's free plan); history then grows locally.
- */
+/** The provider answers with whatever history its plan offers (one year on EODHD's free plan). */
 const BACKFILL_FROM = '2000-01-01';
 
-/** Run records older than this are pruned at the end of each run. */
 const KEEP_RUNS_MS = 30 * 86_400_000;
 
 type Series = { kind: 'fx' } | { kind: 'closes' | 'splits'; security: Security };
 
-/** Why the run stopped calling providers before its last series, if it did. */
 type StoppedBy = Extract<MarketDataFailure, 'rateLimited' | 'authFailed'>;
 
 /**
- * Whether a failed series means no provider can serve anything for the rest of the run: every one
- * was asked and was out of calls or refused our key. A Backfill or splits only ask the first
- * provider, so one failing there leaves the others for the series after it.
+ * A Backfill or splits only ask the first provider, so one failing there leaves the others for the
+ * series after it.
  */
 function stopsTheRun(
 	result: { kind: MarketDataFailure; attempts: ProviderAttempt[] },
@@ -57,9 +44,7 @@ function stopsTheRun(
 
 type DailyUpdateSummary = {
 	outcome: DailyUpdateOutcome;
-	/** Series the run meant to update: USD/CAD plus one per Tracked security (two on Sundays). */
 	series: number;
-	/** Series it didn't update: skipped on an error, or never reached after a stop. */
 	failedSeries: number;
 	stoppedBy: StoppedBy | null;
 };
@@ -74,10 +59,8 @@ const seriesName = (series: Series) =>
 type SeriesResult = { kind: 'ok' } | { kind: MarketDataFailure; attempts: ProviderAttempt[] };
 
 /**
- * Fetches one series from its newest stored date (or, for a Backfill, the floor) to `today` and
- * upserts what comes back. Answers `ok`, or the seam's failure with the providers it tried; never
- * throws for a provider failure. `refused` holds the providers already reported for refusing our
- * key, so each is reported once however many series it refuses.
+ * `refused` holds the providers already reported for refusing our key, so each is reported once.
+ * Never throws for a provider failure.
  */
 async function updateSeries(
 	marketData: MarketData,
@@ -113,8 +96,8 @@ async function updateSeries(
 }
 
 /**
- * A refused key needs a person (revoked or mistyped): `error` reports it to Sentry, even when the
- * next provider served the series.
+ * A refused key needs a person: `error` reports it to Sentry, even when the next provider served
+ * the series.
  */
 function reportRefusals(series: Series, result: MarketDataAnswer<unknown>, refused: Set<string>) {
 	for (const attempt of result.attempts ?? []) {
@@ -147,7 +130,6 @@ function outcomeOf(series: number, failed: number, stoppedBy: StoppedBy | null) 
 	return failed === 0 ? 'ok' : 'partial';
 }
 
-/** Records the run and prunes records older than 30 days. */
 function recordRun(
 	startedAt: Date,
 	finishedAt: Date,
@@ -165,9 +147,8 @@ function recordRun(
 }
 
 /**
- * Runs one Daily update and records it. A run that throws (a database error, say) is still
- * recorded, as `failed` with every series it hadn't updated, so the footer doesn't go on showing
- * the last good run; then the error goes on to the cron handler (a 500 and a failed check-in).
+ * A run that throws is still recorded, as `failed`, so the band doesn't go on showing the last good
+ * run.
  */
 export async function runDailyUpdate({
 	marketData,
@@ -175,7 +156,6 @@ export async function runDailyUpdate({
 	now = () => new Date()
 }: {
 	marketData: MarketData;
-	/** Where fired Alerts are announced: `alertNotifier()` in production. */
 	notifier: AlertNotifier;
 	now?: () => Date;
 }): Promise<DailyUpdateSummary> {
@@ -184,7 +164,6 @@ export async function runDailyUpdate({
 	let series: Series[] = [{ kind: 'fx' }];
 	const updated = new Set<Series>();
 	const tried = new Map<Series, ProviderAttempt[]>();
-	/** Every series not updated, with the providers tried for it (none if never reached). */
 	const failures = () =>
 		series
 			.filter((s) => !updated.has(s))
@@ -192,8 +171,8 @@ export async function runDailyUpdate({
 	try {
 		const tracked = trackedSecurities();
 		const splitsToday = startedAt.getUTCDay() === 0;
-		// Splits ask only the first provider, so on Sundays they come before the closes: the first
-		// provider's day goes to what only it serves, and the closes can fall through to the next.
+		// Only the first provider serves splits, so spend its calls on them before the closes, which
+		// can fall through to the next.
 		series = [
 			...series,
 			...(splitsToday ? tracked.map((security) => ({ kind: 'splits' as const, security })) : []),
@@ -214,12 +193,9 @@ export async function runDailyUpdate({
 			if (stopsTheRun(result, marketData.providers)) stoppedBy = result.kind;
 		}
 
-		// A watchlist entry added before its Security had a close takes its baseline from the
-		// closes just stored.
 		fillWatchBaselines();
 
-		// Alerts read stored closes only, so a run cut short by the provider still fires what it
-		// can. Delivery never throws: a failed send is logged and the Alerts stay fired.
+		// Alerts read stored closes only, so a run cut short by the provider still fires what it can.
 		await notifyFiredAlerts(checkArmedAlerts(startedAt), notifier);
 
 		const failed = failures();
@@ -242,21 +218,14 @@ export async function runDailyUpdate({
 	}
 }
 
-/**
- * The Backfill on pick: called once when picking a result creates a Security, so its closes up to
- * the newest one stored for any Security, and its splits, arrive straight away rather than at the
- * next Daily update. Fire-and-forget: the caller doesn't await it, and it never rejects; if it fails, the
- * next Daily update finds no closes and backfills them.
- */
+/** Fire-and-forget: never rejects. If it fails, the next Daily update backfills. */
 export async function backfillNewSecurity(
 	security: Security,
 	marketData: () => MarketData = getMarketData
 ): Promise<void> {
 	try {
-		// Only up to the newest close already stored (today if none is): a close for a later day
-		// would move the dashboard's latest trading date for every Holding before the Daily update
-		// had fetched it for the rest. The next Daily update brings this Security up to date with
-		// the others.
+		// No later than the newest stored close: a later one would move the dashboard's latest trading
+		// date for every Holding.
 		const to = priceQueries.tradingDates().latest ?? utcDate(new Date());
 		const provider = marketData();
 		const { kind } = await updateSeries(provider, { kind: 'closes', security }, to);
@@ -266,7 +235,6 @@ export async function backfillNewSecurity(
 			fillWatchBaselines();
 		}
 		if (kind === 'rateLimited' || kind === 'authFailed') return;
-		// If this fails, the next Sunday's Daily update fetches them.
 		await updateSeries(provider, { kind: 'splits', security }, to);
 	} catch (error) {
 		logger.error('Backfill of new security failed', error, { securityId: security.id });

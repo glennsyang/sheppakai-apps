@@ -1,11 +1,8 @@
 <script lang="ts">
 	import { Alert } from '#lib/components/ui/alert/index.js';
 
-	// Renders a sveltekit-superforms banner from the shared `{ type, text }` payload
-	// (App.Superforms.Message). Styling is driven by `type`, never by sniffing the
-	// wording of `text`. Non-error messages on the auth pages are deliberately
-	// understated (the forgot-password / resend flows must not confirm whether an
-	// account exists), so `success` maps to the neutral surface tone rather than green.
+	// Non-error messages are deliberately neutral, not green: the forgot-password / resend flows must
+	// not confirm whether an account exists.
 
 	interface Props {
 		message: App.Superforms.Message | undefined;

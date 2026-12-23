@@ -68,7 +68,6 @@ export async function loadTaskBoardData(
 		orderBy: [tasks.state, tasks.sortOrder, tasks.priority, tasks.dueDate, tasks.taskNumber]
 	});
 
-	// Apply due date filtering after database query since we need to calculate urgency status
 	if (filters.dueDate.length > 0) {
 		const today = getTodayString();
 		taskRows = taskRows.filter((task) => {

@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('better-auth/api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('better-auth/api')>()),
-	// The real createAuthMiddleware wraps the callback in better-call's
-	// middleware machinery — not worth mocking. The callback itself is what
-	// this test exercises, so treat the wrapper as identity.
+	// Treat the middleware wrapper as identity so the callback can be called directly.
 	createAuthMiddleware: (fn: unknown) => fn
 }));
 
@@ -249,9 +247,7 @@ describe('createAuthAfterHooks', () => {
 	});
 
 	it('does not match a path that merely contains the endpoint as a substring', async () => {
-		// Regression guard for the original bug: `.includes('/register')` never
-		// matched the real `/sign-up/email` endpoint. Exact-match must not
-		// accidentally match a longer path either.
+		// Must match exactly, not a longer path.
 		await afterHook(fakeCtx({ path: '/sign-up/email/extra' }));
 
 		expect(mockState.sendNewUserEmail).not.toHaveBeenCalled();

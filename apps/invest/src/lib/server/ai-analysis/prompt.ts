@@ -1,9 +1,6 @@
 import type { AnalystRequest } from './types';
 
-/**
- * Saved with each AI analysis. Raise it whenever the prompts here or what the analyst is sent
- * (`request.ts`) changes.
- */
+/** Raise it whenever the prompts here or `request.ts` change. */
 export const PROMPT_VERSION = 2;
 
 export const SYSTEM_PROMPT = `You are an investment analyst. One investor asks whether to buy one security on their watchlist now. They buy and hold for the long term, in Canada, and report in CAD. Give a clear, balanced view they can check for themselves. This is analysis, not personal advice.

@@ -19,15 +19,10 @@
 	import type { Publication } from '#lib/daily-update.js';
 	import { matchNavUrl } from '#lib/utils/navigation.js';
 
-	// The rail-green band across the top of every app page: wordmark, the sections, the one
-	// primary action and the user menu. Phones keep the wordmark and the action; the bottom
-	// tab bar carries the sections there.
-
 	interface Props {
 		sidebarData: SidebarData;
 		user: User;
 		isAdmin: boolean;
-		/** `undefined` when it couldn't be read: the stamp is left out. */
 		publication: Publication | null | undefined;
 	}
 

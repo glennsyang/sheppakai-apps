@@ -1,12 +1,11 @@
-// `/api/v1/visits` adapter over the Visit module: maps a miss onto an `ApiWriteError`. The API
-// keeps the `followUpDate` field name for the group member's Next Visit.
+// The API's `followUpDate` is the group member's Next Visit.
 import { ApiWriteError } from '@sheppakai/shared/api-write';
 
 import type { ApiCreateVisitInput, ApiUpdateVisitInput } from '#lib/server/api/schemas/visits.js';
 import { getDb } from '#lib/server/db/index.js';
 import * as visit from '#lib/server/visits/visit.js';
 
-/** Logs a visit; leaving out `followUpDate` clears the Next Visit, exactly like the UI. */
+/** Leaving out `followUpDate` clears the Next Visit, like the UI. */
 export async function createVisitFromApi(userId: string, input: ApiCreateVisitInput) {
 	const logged = visit.logVisit(getDb(), userId, input.personId, {
 		date: input.date,
@@ -19,7 +18,7 @@ export async function createVisitFromApi(userId: string, input: ApiCreateVisitIn
 	return logged;
 }
 
-/** `followUpDate` sets the Next Visit; `null` clears it, and leaving it out keeps it. */
+/** `null` clears the Next Visit; leaving `followUpDate` out keeps it. */
 export async function updateVisitFromApi(
 	userId: string,
 	visitId: string,

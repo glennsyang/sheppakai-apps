@@ -4,8 +4,6 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 import { z } from 'zod';
 
 export const variables = defineEnvVars({
-	// DATABASE_URL, BETTER_AUTH_*, BREVO_*, ADMIN_USER_IDS, ALLOWED_EMAILS, AUTH_ALERTS_URL,
-	// NODE_ENV, LOG_LEVEL and APP_TIME_ZONE, with the build-time placeholder guards.
 	...sharedEnvVars(building),
 	...cronSecretEnvVar(building),
 	VAPID_PUBLIC_KEY: {

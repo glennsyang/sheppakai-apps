@@ -5,10 +5,8 @@
 	import type { SessionEntry } from '#lib/schemas/family-worship.js';
 	import { formatDateMedium } from '#lib/utils/date.js';
 
-	/** One Family Worship Session in a history list, with edit and delete. */
 	interface Props {
 		session: SessionEntry;
-		/** Show the topic title (a list spanning topics); a topic's own page leaves it out. */
 		showTopic?: boolean;
 		onEdit: (session: SessionEntry) => void;
 		onDelete: (session: SessionEntry) => void;

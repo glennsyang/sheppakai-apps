@@ -1,8 +1,6 @@
 /**
- * Downscale a phone photo to a JPEG no larger than `maxSide` px on its longest side. Keeps
- * uploads small (a 12 MP photo becomes ~300 KB) and converts formats the server won't take,
- * such as HEIC, wherever the browser can decode them. Returns the original file if decoding
- * fails, so the server can still accept or reject it.
+ * Also converts formats the server won't take, such as HEIC. Returns the original if decoding
+ * fails, so the server can still decide.
  */
 export async function resizeImage(file: File, maxSide = 1600, quality = 0.85): Promise<Blob> {
 	let bitmap: ImageBitmap;

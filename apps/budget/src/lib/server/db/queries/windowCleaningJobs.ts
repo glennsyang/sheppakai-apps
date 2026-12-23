@@ -16,7 +16,6 @@ const baseBuilder = createQueryBuilder({
 export const windowCleaningJobQueries = {
 	...baseBuilder,
 
-	// Find all jobs across all customers, date-sorted
 	findAll: async (): Promise<WindowCleaningJob[]> => {
 		return baseBuilder.findAll();
 	},

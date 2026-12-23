@@ -9,30 +9,24 @@ import type {
 	ProviderSplit
 } from './types';
 
-// The EODHD Market data provider (`eodhd` in `MARKET_DATA_PROVIDERS`). Symbols are derived from a
-// Security's `{ticker, market}` (ADR 0002); there is no mapping table.
-
 const BASE_URL = 'https://eodhd.com/api';
 
 const TIMEOUT_MS = 15_000;
 const SEARCH_LIMIT = 50;
 
-/** HTTP statuses with their own meaning; any other failure is `unavailable`. */
 const STATUS_KIND: Record<number, MarketDataFailure> = {
 	401: 'authFailed',
 	402: 'rateLimited',
 	429: 'rateLimited',
 	403: 'notSupported',
-	// "Ticker Not Found.": an unknown symbol, so retrying won't help.
+	// An unknown symbol: retrying won't help.
 	404: 'notSupported'
 };
 
 const MARKET_SUFFIX = { TSX: 'TO', US: 'US' } as const;
 
-/** EODHD search `Exchange` → our Market. Anything else is a listing the app can't value. */
 const EXCHANGE_MARKET: Record<string, SecurityKey['market']> = { TO: 'TSX', US: 'US' };
 
-/** EODHD search `Type` → our Security type; other types pass through for the seam to drop. */
 const SEARCH_TYPE: Record<string, string> = { 'Common Stock': 'stock', ETF: 'etf' };
 
 type SearchRow = {
@@ -47,16 +41,13 @@ type SearchRow = {
 type EodRow = { date: string; close: number };
 type SplitRow = { date: string; split: string };
 
-/** `"2.000000/1.000000"` → `{ numerator: 2, denominator: 1 }`. */
 const SPLIT_RATIO = /^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/;
 
 type EodhdOptions = {
 	apiKey: string;
-	/** Injected for tests; defaults to the global `fetch`. */
 	fetch?: typeof globalThis.fetch;
 };
 
-/** `SHOP` + `TSX` → `SHOP.TO`; `BRK.B` + `US` → `BRK-B.US`. */
 function symbol({ ticker, market }: SecurityKey): string {
 	return `${providerTicker(ticker)}.${MARKET_SUFFIX[market]}`;
 }
@@ -68,7 +59,6 @@ export function createEodhdAdapter({
 	/** Never let the key reach a `detail`: details are logged and can end up in Sentry. */
 	const redact = (text: string) => text.replaceAll(apiKey, '***');
 
-	/** One GET. Every EODHD endpoint the app uses answers with a JSON array. */
 	async function get<T>(
 		path: string,
 		params: Record<string, string> = {}
@@ -76,8 +66,8 @@ export function createEodhdAdapter({
 		const url = new URL(`${BASE_URL}/${path}`);
 		for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
 		url.searchParams.set('fmt', 'json');
-		// EODHD only takes the key as a query param. Sentry's built-in denylist (`token`) filters it
-		// out of the outgoing-request URLs it records; `redact` keeps it out of `detail`s.
+		// EODHD only takes the key as a query param. Sentry's denylist (`token`) filters it out of
+		// recorded URLs.
 		url.searchParams.set('api_token', apiKey);
 
 		let response: Response;

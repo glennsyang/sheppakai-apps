@@ -18,10 +18,6 @@ type VisitWarningCandidate = {
 	warningStatus: VisitWarningStatus;
 };
 
-/**
- * Every owner's Overdue or Critical group members. Shared by the warnings job and the morning
- * digest.
- */
 export async function loadVisitWarningCandidates(
 	db: Db,
 	today: string
@@ -35,7 +31,6 @@ export async function loadVisitWarningCandidates(
 	});
 }
 
-/** Email + push when a group member turns Overdue or Critical; repeats at most weekly. */
 export const visitWarningJob: NotificationJob<VisitWarningCandidate> = {
 	type: 'visit_warning',
 	label: 'visit warnings',

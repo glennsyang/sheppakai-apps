@@ -1,11 +1,3 @@
-/**
- * Pure stats for the window-cleaning pages: re-clean intervals, $/hour, tips and monthly
- * revenue. No DB access, so the load functions stay thin and the maths stays testable.
- *
- * Job dates are stored as local timestamps (`YYYY-MM-DD HH:MM:SS`); only the date part
- * counts here.
- */
-
 type StatsJob = {
 	jobDate: string;
 	amountCharged: number;
@@ -15,21 +7,17 @@ type StatsJob = {
 
 export type RecleanDue = {
 	intervalDays: number;
-	/** `YYYY-MM-DD` */
 	dueDate: string;
-	/** Positive when overdue, negative when the due date is still ahead. */
+	/** Negative when the due date is still ahead. */
 	overdueDays: number;
 };
 
 type CustomerRates = {
-	/** (charged + tip) per hour over the jobs that logged a duration; null when none did. */
 	hourlyRate: number | null;
-	/** Tips as a fraction of the amount charged; null when nothing was charged. */
 	tipPct: number | null;
 	hoursLogged: number;
 };
 
-/** Revenue: what one Job brought in, the amount charged plus any tip. The one definition. */
 export function revenue(job: { amountCharged: number; tip: number }): number {
 	return job.amountCharged + job.tip;
 }
@@ -44,7 +32,6 @@ function fromDayNumber(day: number): string {
 	return new Date(day * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** Median gap in days between distinct job dates; null with fewer than two dates. */
 export function medianGapDays(jobDates: string[]): number | null {
 	const days = [...new Set(jobDates.map(toDayNumber))].toSorted((a, b) => a - b);
 	if (days.length < 2) return null;
@@ -56,11 +43,6 @@ export function medianGapDays(jobDates: string[]): number | null {
 	return Math.round(median);
 }
 
-/**
- * When a customer is next due. The interval is the customer's own override when set,
- * otherwise the median gap between their jobs. Null when there is no last job or no
- * interval to go on.
- */
 export function recleanDue(
 	jobDates: string[],
 	intervalOverride: number | null | undefined,
@@ -117,7 +99,6 @@ const MONTHS = [
 	'December'
 ];
 
-/** Earned (charged + tip) per calendar month of `year`, always 12 rows. */
 export function revenueByMonth(
 	jobs: StatsJob[],
 	year: number

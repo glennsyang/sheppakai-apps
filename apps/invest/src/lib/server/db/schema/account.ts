@@ -13,9 +13,7 @@ const account = sqliteTable(
 			.references(() => user.id, { onDelete: 'cascade' }),
 		accountId: text('account_id').notNull(),
 		providerId: text('provider_id').notNull(),
-		// Scopes account identity by issuer (e.g. "local:credential"), required by
-		// better-auth 1.7+. All accounts here are credential accounts, so the
-		// default backfills existing rows correctly with no data migration needed.
+		// Required by better-auth 1.7+; every account here is a credential account.
 		issuer: text('issuer').notNull().default('local:credential'),
 		accessToken: text('access_token'),
 		refreshToken: text('refresh_token'),

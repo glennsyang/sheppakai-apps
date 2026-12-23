@@ -15,7 +15,6 @@
 	let { data }: { data: SuperValidated<z.infer<typeof createUserSchema>> } = $props();
 
 	let open = $state(false);
-	// Set when the new user's email isn't in ALLOWED_EMAILS: the dialog stays open to show it.
 	let allowlistCommand = $state<string | null>(null);
 
 	// svelte-ignore state_referenced_locally
@@ -23,8 +22,7 @@
 		id: 'createUser',
 		resetForm: true,
 		onUpdate: ({ form, result }) => {
-			// Read form.message, not $message: superforms clears the store on submit and only
-			// repopulates it after onUpdate has run, so the store is always undefined here.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type !== 'success') return;
 
 			toast.success(form.message.text);

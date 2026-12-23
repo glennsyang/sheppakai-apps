@@ -261,7 +261,6 @@
 		{#if selectedCustomer}
 			<div class="flex-1 overflow-y-auto">
 				<div class="flex flex-col gap-4 p-4">
-					<!-- Field actions: big targets for use on the doorstep -->
 					<div class="grid grid-cols-3 gap-2">
 						<Button
 							variant="outline"
@@ -299,7 +298,6 @@
 						</Button>
 					</div>
 
-					<!-- Access info: large so it reads at a glance at the door -->
 					{#if selectedCustomer.unitNumber || selectedCustomer.buzzerNumber}
 						<dl
 							class={[

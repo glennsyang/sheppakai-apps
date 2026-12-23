@@ -1,7 +1,6 @@
 <script lang="ts" module>
 	import type { AiAnalysis } from '#lib/ai-analysis.js';
 
-	/** One press of Analyze, and any Run again after it. Both `analysis` and `error` can be set. */
 	export type AnalyzeRun = {
 		entryId: string;
 		ticker: string;

@@ -9,9 +9,8 @@ import type { RecurringBill } from '#lib/types.js';
 import { currentMonthKey } from '#lib/utils/dates.js';
 
 /**
- * The single write path for recurring bills. Every change applies from the current
- * month on: past months keep the price that was in effect, so their totals never move. The
- * one exception is `setRecurringBillAmountForMonth`, an explicit one-month correction of the past.
+ * The single write path for recurring bills. Changes apply from the current month on, so past
+ * totals never move; `setRecurringBillAmountForMonth` is the one exception.
  */
 
 type RecurringBillInput = {
@@ -34,7 +33,6 @@ function toRecurringBillRow(input: RecurringBillInput) {
 	};
 }
 
-/** Insert a bill and its first price, effective from the current month. */
 export function createRecurringBill(
 	input: RecurringBillInput,
 	userId: string,
@@ -61,9 +59,8 @@ export function createRecurringBill(
 }
 
 /**
- * Update a bill. A new amount or cadence opens a new price from the current month and closes
- * the previous one at last month; if the open price already started this month it is edited
- * in place instead. Returns false when the bill doesn't exist or was deleted.
+ * A new amount or cadence opens a new price this month; one already opened this month is edited in
+ * place.
  */
 export function updateRecurringBill(
 	id: string,
@@ -111,11 +108,7 @@ export function updateRecurringBill(
 type PastAmountResult = 'updated' | 'not-found' | 'not-past';
 
 /**
- * Correct a bill's amount for one past month only. The price in effect that month is split
- * into up to three: the months before keep the old amount, `monthKey` gets `amount`, and the
- * months after keep the old amount. Cadence and every other month are untouched. Returns
- * 'not-past' for the current or a future month (use `updateRecurringBill`), and 'not-found' when
- * the bill wasn't in effect in `monthKey`.
+ * Splits the price in effect that month into up to three, so the other months keep the old amount.
  */
 export function setRecurringBillAmountForMonth(
 	id: string,
@@ -164,9 +157,8 @@ export function setRecurringBillAmountForMonth(
 }
 
 /**
- * Delete a bill from the current month on. Past months keep counting it, so the row is
- * soft-deleted and its open price closed at last month. A bill whose history starts this
- * month has no past to keep and is removed outright.
+ * Soft-deleted so past months keep counting it; a bill that started this month has no past and is
+ * removed.
  */
 export function deleteRecurringBill(id: string, now = new Date()): void {
 	const monthKey = currentMonthKey(now);
@@ -196,11 +188,8 @@ export function deleteRecurringBill(id: string, now = new Date()): void {
 }
 
 /**
- * The single write path for paid/unpaid toggling, shared by the UI's `togglePaid` action and
- * the API. The API gates it behind the narrower `recurring:markPaid` scope rather than a
- * general `recurring:write` scope, so it never gets broader update access to other fields.
- *
- * Paid state is per period: the current month for Monthly bills, the current year for Yearly.
+ * The API gates this behind the narrow `recurring:markPaid` scope, so it must not update other
+ * fields.
  */
 export async function markRecurringBillPaid(
 	id: string,

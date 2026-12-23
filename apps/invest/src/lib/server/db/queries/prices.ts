@@ -4,9 +4,6 @@ import type { Currency, Market } from '../../../securities';
 import { getDb } from '../index';
 import { fxRate, security, securityClose } from '../schema';
 
-// Stored closes and FX rates: written by the Daily update and the Backfill on pick, read by pages.
-// Pages never call the Market data provider for these.
-
 /** Rows per INSERT, well inside SQLite's bound-parameter limit. */
 const CHUNK = 500;
 
@@ -17,7 +14,6 @@ function chunks<T>(rows: T[]): T[][] {
 }
 
 export const priceQueries = {
-	/** The date of the Security's newest stored close, or `undefined` when it has none. */
 	lastCloseDate: (securityId: string): string | undefined =>
 		getDb()
 			.select({ date: max(securityClose.date) })
@@ -25,7 +21,7 @@ export const priceQueries = {
 			.where(eq(securityClose.securityId, securityId))
 			.get()?.date ?? undefined,
 
-	/** Inserts the closes, replacing any already stored for the same date (provider corrections). */
+	/** Replaces any close stored for the same date (provider corrections). */
 	upsertCloses: (securityId: string, closes: { date: string; close: string }[]): void => {
 		getDb().transaction((db) => {
 			for (const rows of chunks(closes)) {
@@ -40,7 +36,6 @@ export const priceQueries = {
 		});
 	},
 
-	/** The Security's stored closes, oldest first. */
 	closes: (securityId: string): { date: string; close: string }[] =>
 		getDb()
 			.select({ date: securityClose.date, close: securityClose.close })
@@ -49,7 +44,6 @@ export const priceQueries = {
 			.orderBy(asc(securityClose.date))
 			.all(),
 
-	/** Each Security's stored closes, oldest first, in one query; every id is in the result. */
 	closesFor: (securityIds: string[]): Map<string, { date: string; close: string }[]> => {
 		const result = new Map(securityIds.map((id) => [id, [] as { date: string; close: string }[]]));
 		if (securityIds.length === 0) return result;
@@ -67,10 +61,6 @@ export const priceQueries = {
 		return result;
 	},
 
-	/**
-	 * Each Security's two newest closes, newest first, in one query: what the dashboard's daily
-	 * change needs. Every id is in the result, with an empty list when it has no close.
-	 */
 	recentCloses: (securityIds: string[]): Map<string, { date: string; close: string }[]> => {
 		const result = new Map(securityIds.map((id) => [id, [] as { date: string; close: string }[]]));
 		if (securityIds.length === 0) return result;
@@ -97,7 +87,6 @@ export const priceQueries = {
 		return result;
 	},
 
-	/** The newest close date of any Security, and the newest one before it. */
 	tradingDates: (): { latest: string | undefined; previous: string | undefined } => {
 		const [latest, previous] = getDb()
 			.selectDistinct({ date: securityClose.date })
@@ -108,7 +97,6 @@ export const priceQueries = {
 		return { latest: latest?.date, previous: previous?.date };
 	},
 
-	/** The newest close date of any Security on each Market that has one. */
 	latestCloseDateByMarket: (): Map<Market, string> =>
 		new Map(
 			getDb()
@@ -120,7 +108,6 @@ export const priceQueries = {
 				.flatMap((row) => (row.date === null ? [] : [[row.market, row.date] as const]))
 		),
 
-	/** The date of the newest stored rate for `currency`, or `undefined` when there is none. */
 	lastFxDate: (currency: Currency): string | undefined =>
 		getDb()
 			.select({ date: max(fxRate.date) })
@@ -128,7 +115,6 @@ export const priceQueries = {
 			.where(eq(fxRate.currency, currency))
 			.get()?.date ?? undefined,
 
-	/** Inserts the rates, replacing any already stored for the same date. */
 	upsertFxRates: (currency: Currency, rates: { date: string; rate: string }[]): void => {
 		getDb().transaction((db) => {
 			for (const rows of chunks(rates)) {
@@ -143,7 +129,6 @@ export const priceQueries = {
 		});
 	},
 
-	/** Every stored rate for `currency`, oldest first. */
 	fxRates: (currency: Currency): { date: string; rate: string }[] =>
 		getDb()
 			.select({ date: fxRate.date, rate: fxRate.rate })

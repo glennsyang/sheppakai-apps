@@ -2,8 +2,7 @@ import { primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import security from './security';
 
-// A Security's raw as-traded close in its native currency on one date, as a decimal string. Filled
-// by the Daily update and the Backfill on pick; one row per trading day the provider reports.
+// Raw as-traded close in the native currency, as a decimal string.
 const securityClose = sqliteTable(
 	'security_close',
 	{

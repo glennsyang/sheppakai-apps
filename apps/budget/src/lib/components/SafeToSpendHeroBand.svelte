@@ -11,7 +11,6 @@
 		discretionaryExpenses: { date: string; amount: number }[];
 		discretionaryBudget: number;
 		month: number;
-		/** Projected month-end discretionary spend (current month only). */
 		forecast?: ForecastRange | null;
 	}
 

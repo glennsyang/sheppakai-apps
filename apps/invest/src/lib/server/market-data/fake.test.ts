@@ -30,7 +30,6 @@ describe('fake adapter', () => {
 	it('serves the same weekday closes for the same range every time', async () => {
 		const shop = { ticker: 'SHOP', market: 'TSX' } as const;
 
-		// Fri 2026-11-27 to Tue 2026-12-01: no weekend rows.
 		const closes = await value(fake.getCloses(shop, '2026-11-27', '2026-12-01'));
 
 		expect(closes.map((row) => row.date)).toEqual(['2026-11-27', '2026-11-30', '2026-12-01']);

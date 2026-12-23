@@ -37,8 +37,6 @@
 		currency: 'CAD'
 	});
 
-	// A year switch is a same-route navigation: keep the heading and switcher
-	// live, and skeleton only the stats and table.
 	const reloading = usePendingReload();
 
 	let stats = $derived.by<Stat[]>(() => {

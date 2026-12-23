@@ -9,13 +9,12 @@ type Db = ReturnType<typeof getDb>;
 type Person = typeof people.$inferSelect;
 type Visit = typeof visits.$inferSelect;
 
-/** One Group Member with their Visit Status and the inputs it was worked out from. */
 export type GroupMemberStatus = {
 	person: Person;
 	owner: { id: string; name: string; email: string };
 	status: VisitStatus;
 	lastVisit: Visit | null;
-	/** The member's Next Visit, only while it is today or later; a lapsed one reads as null. */
+	/** Null once lapsed (before today). */
 	nextVisitDate: string | null;
 	daysSinceLastVisit: number | null;
 	daysUntilStatusChange: number | null;
@@ -31,10 +30,7 @@ function memberWhere({ userId, personId, archived = false }: MemberFilter): SQL 
 	);
 }
 
-/**
- * Each matching member's latest visit: newest date, then newest createdAt, then id, so ties
- * always resolve the same way. Only visits logged by the member's owner count.
- */
+/** Newest date, then createdAt, then id, so ties always resolve the same way. */
 async function loadLatestVisits(db: Db, filter: MemberFilter): Promise<Map<string, Visit>> {
 	const ranked = db
 		.select({
@@ -57,12 +53,6 @@ async function loadLatestVisits(db: Db, filter: MemberFilter): Promise<Map<strin
 	return new Map(rows.map(({ visit }) => [visit.personId, visit]));
 }
 
-/**
- * Visit Status for every active (non-Archived) Group Member, scoped to one owner when `userId`
- * is given and to one member when `personId` is given. Each owner's thresholds, Exempt, the
- * Scheduled override and a lapsed Next Visit are all applied here, so callers only read
- * `status`.
- */
 export async function loadGroupStatuses(
 	db: Db,
 	{ userId, personId, today }: { userId?: string; personId?: string; today: string }
@@ -99,7 +89,6 @@ export async function loadGroupStatuses(
 	});
 }
 
-/** Every owner's Archived Members (newest change first), with each one's last visit date. */
 export async function loadArchivedMembers(db: Db) {
 	const filter = { archived: true };
 	const [members, latestVisits] = await Promise.all([

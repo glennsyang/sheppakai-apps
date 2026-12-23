@@ -28,7 +28,6 @@
 
 	let { data } = $props();
 
-	// Optimistic ticks: the stroke draws the moment the box is clicked.
 	let pending = $state<Record<string, boolean>>({});
 
 	function trendDelta(current: number, previous: number): number | null {
@@ -86,8 +85,6 @@
 			: 0
 	);
 
-	// Weekly meditation goal, with reminder urgency escalating as the week
-	// progresses without hitting it (dowIndex: 0 = Monday ... 6 = Sunday).
 	const meditationWeeklyGoal = $derived(data.dashboardGoals.meditationWeeklyGoal);
 
 	const meditationGoal = $derived.by(() => {
@@ -125,7 +122,6 @@
 		visit: { icon: Users, pen: 'pink' }
 	};
 
-	// The planner page header: day numeral plus a Monday-first week strip.
 	const dayNumber = $derived(Number(data.today.slice(8, 10)));
 	const weekDays = $derived(
 		['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter, i) => {
@@ -180,7 +176,6 @@
 {:else}
 	<div class="mx-auto w-full max-w-7xl space-y-12" in:fade={{ duration: 160 }}>
 		<LoadErrorAlert message={data.loadError} class="" />
-		<!-- ── Page header: the date, as a planner prints it ─────────────────── -->
 		<header class="ruled flex flex-wrap items-end gap-x-6 gap-y-4 pb-5">
 			<div class="flex items-end gap-4">
 				<span
@@ -231,7 +226,6 @@
 			{/if}
 		</header>
 
-		<!-- ── Today's agenda + the margin of readings ──────────────────────── -->
 		<div class="grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
 			<div class="min-w-0 space-y-12">
 				<section aria-labelledby="agenda-h" class="min-w-0">
@@ -323,7 +317,6 @@
 				{/if}
 			</div>
 
-			<!-- Readings: the week so far, one pen per domain -->
 			<section aria-labelledby="readings-h" class="lg:border-rule min-w-0 lg:border-l lg:pl-10">
 				<h2 id="readings-h" class="ruled mb-1 pb-2 text-2xl font-black tracking-tight">
 					This week
@@ -426,7 +419,6 @@
 			</section>
 		</div>
 
-		<!-- ── Agenda over time ───────────────────────────────────────────────── -->
 		<div class="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-2">
 			<section class="min-w-0">
 				{@render heading('Agenda completion', 'orange')}
@@ -440,7 +432,6 @@
 			</section>
 		</div>
 
-		<!-- ── Body and people ───────────────────────────────────────────────── -->
 		<div class="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-2">
 			<section class="min-w-0">
 				{@render heading('Workout breakdown', 'green', '/fitness', 'Fitness')}
@@ -461,7 +452,6 @@
 			</section>
 		</div>
 
-		<!-- ── Recent activity, as a written log ──────────────────────────────── -->
 		<section class="min-w-0">
 			{@render heading('Recent activity', 'teal')}
 			<ul class="grid grid-cols-1 gap-x-10 md:grid-cols-2">

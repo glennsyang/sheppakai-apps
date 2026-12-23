@@ -4,10 +4,6 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * Meditation Routines
- * Predefined or user-created meditation routines
- */
 export const meditationRoutines = sqliteTable(
 	'meditation_routines',
 	{
@@ -38,10 +34,6 @@ export const meditationRoutinesRelations = relations(meditationRoutines, ({ one,
 	sessions: many(meditationSessions)
 }));
 
-/**
- * Meditation Schedules
- * Recurring meditation reminder schedules
- */
 export const meditationSchedules = sqliteTable(
 	'meditation_schedules',
 	{
@@ -77,10 +69,6 @@ export const meditationSchedulesRelations = relations(meditationSchedules, ({ on
 	})
 }));
 
-/**
- * Meditation Sessions
- * Completed meditation session logs
- */
 export const meditationSessions = sqliteTable(
 	'meditation_sessions',
 	{

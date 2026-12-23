@@ -35,13 +35,11 @@ export const load: PageServerLoad = async ({ url }) => {
 
 	const { startDate: yearStartDate, endDate: yearEndDate } = getYearDateRange(year);
 
-	// Normalize on the server regardless of what the client sends: trim whitespace and cap at
-	// the notes column max length (800 chars) so a crafted URL can't trigger an oversized query.
+	// Capped so a crafted URL can't trigger an oversized query.
 	const searchQuery = (url.searchParams.get('search') ?? '').trim().slice(0, 800);
 	const form = await superValidate(zod4(expenseSchema));
 
 	try {
-		// In search mode: query across all months, skip budget data (sidebar is hidden)
 		if (searchQuery) {
 			const { expenses, limitReached } = await expenseQueries.search(searchQuery);
 			return {
@@ -57,7 +55,6 @@ export const load: PageServerLoad = async ({ url }) => {
 			};
 		}
 
-		// The month is a subset of the year, so load the year once and derive the month from it.
 		const [yearlyExpenses, budgets] = await Promise.all([
 			expenseQueries.findByDateRange(yearStartDate, yearEndDate),
 			budgetQueries.findByMonthYear(month, year)
@@ -78,7 +75,6 @@ export const load: PageServerLoad = async ({ url }) => {
 			categoryStatuses,
 			excludedFromBudgetTotal,
 			yearlyExpenses,
-			// Completed months only: this month's and future-dated Expenses don't count.
 			monthlyAverage: completedMonthsAverage(
 				yearlyExpenses,
 				year,
@@ -103,7 +99,7 @@ export const load: PageServerLoad = async ({ url }) => {
 	}
 };
 
-// Each scan is a paid-or-quota'd AI call; 20 an hour is plenty for photographing receipts.
+// Each scan is a paid AI call.
 const scanLimiter = createUserRateLimiter([20, 'h']);
 
 export const actions = {
@@ -115,10 +111,6 @@ export const actions = {
 		delete: deleteExpense
 	}),
 
-	/**
-	 * Reads a receipt photo with the configured AI provider and returns the extracted fields as
-	 * the form's data. Nothing is saved: the page prefills the expense modal for review.
-	 */
 	scanReceipt: requireAuth(async (event, user) => {
 		const emptyForm = await superValidate(zod4(receiptScanResultSchema));
 		const fail = (text: string, status: 400 | 413 | 422 | 429 | 502 | 503) =>

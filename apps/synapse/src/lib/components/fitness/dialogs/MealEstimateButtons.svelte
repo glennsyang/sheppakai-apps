@@ -15,10 +15,8 @@
 	type MealEstimate = z.infer<typeof mealEstimateResultSchema>;
 
 	interface Props {
-		/** What the user has typed as the description so far; sent along as the note. */
 		note: string;
 		onEstimated: (estimate: MealEstimate) => void;
-		/** Route that owns the estimateMeal action, when used outside it (e.g. '/fitness'). */
 		actionPath?: string;
 	}
 
@@ -43,10 +41,7 @@
 		}
 	}
 
-	/**
-	 * The estimate carried back as the action's form data. The estimateMeal action already
-	 * validated it with mealEstimateResultSchema; this only guards the shape without shipping zod.
-	 */
+	/** Shape guard only: the action already validated it, and zod shouldn't ship here. */
 	function estimateFrom(data: unknown): MealEstimate | undefined {
 		const form = isRecord(data) ? data.form : undefined;
 		const estimate = isRecord(form) ? form.data : undefined;
@@ -95,7 +90,6 @@
 		<SparklesIcon class="h-3.5 w-3.5" />
 		Snap a photo or type a description, and AI fills in the calories.
 	</p>
-	<!-- On phones `capture` opens the rear camera; desktop browsers ignore it and show a file picker. -->
 	<input
 		bind:this={cameraInput}
 		class="hidden"
@@ -124,7 +118,7 @@
 				<CameraIcon />
 				Photo
 			</Button>
-			<!-- Touch only: camera capture replaces the photo picker there, so keep a way to pick a saved photo. -->
+			<!-- `capture` replaces the photo picker on touch, so keep a way to pick a saved photo. -->
 			<Button
 				type="button"
 				variant="outline"

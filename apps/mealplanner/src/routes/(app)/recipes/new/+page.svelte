@@ -24,7 +24,7 @@
 	const recipeForm = superForm(data.form, { validators: zod4Client(recipeFormSchema) });
 	const { form } = recipeForm;
 
-	// Bumped after each import so RecipeForm remounts and reseeds its row editors.
+	// Remounts RecipeForm so it reseeds its row editors.
 	let importVersion = $state(0);
 	let importing = $state<'url' | 'photo' | null>(null);
 	let importMessage = $state<App.Superforms.Message | undefined>();
@@ -32,10 +32,7 @@
 	let photoInput = $state<HTMLInputElement>();
 	let photo: Blob | undefined;
 
-	/**
-	 * The import carried back as the action's form data. The action already validated it
-	 * against recipeFormSchema; this only guards the shape without re-running zod.
-	 */
+	/** Shape guard only: the action already validated it, and zod shouldn't ship here. */
 	function importedFrom(result: unknown): RecipeFormData | undefined {
 		const formData = isRecord(result) ? result.form : undefined;
 		const recipe = isRecord(formData) ? formData.data : undefined;
@@ -134,7 +131,7 @@
 				enctype="multipart/form-data"
 				use:enhance={importEnhance('photo')}
 			>
-				<!-- No `capture`: phones then offer both the camera and saved photos (a cookbook screenshot). -->
+				<!-- No `capture`, so phones offer both the camera and saved photos. -->
 				<input
 					bind:this={photoInput}
 					class="hidden"

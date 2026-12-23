@@ -8,8 +8,7 @@
 
 	let { items }: { items: SidebarNav['navMain'] } = $props();
 
-	// Admin lives in the account menu on phones; six tabs is the thumb limit, so the sections
-	// marked `mobileMore` share the sixth slot behind More.
+	// Six tabs is the thumb limit, so the sections marked `mobileMore` share the sixth slot.
 	const phoneItems = $derived(items.filter((i) => !i.adminOnly));
 	const tabs = $derived(phoneItems.filter((i) => !i.mobileMore));
 	const moreItems = $derived(phoneItems.filter((i) => i.mobileMore));
@@ -111,7 +110,6 @@
 			background-color 160ms ease-out,
 			color 160ms ease-out;
 	}
-	/* Active tab hangs from the sheet above it, in the sheet's own paper. */
 	.mobile-tab.is-active {
 		background: var(--paper);
 		color: var(--pen);

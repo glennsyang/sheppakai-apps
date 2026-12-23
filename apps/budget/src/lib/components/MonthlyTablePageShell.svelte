@@ -15,19 +15,13 @@
 		selectedMonth: number;
 		selectedYear: number;
 		onMonthYearChange: (month: number, year: number) => void;
-		/** The page's one primary action, beside the period picker. */
 		primaryAction?: Snippet;
-		/** The page's answer figures, shown as one stat strip above the ledger. */
 		stats?: Stat[];
 		tableContent: Snippet;
-		/** A side panel beside the ledger from `2xl`, below it on smaller screens. */
 		summaryContent?: Snippet;
-		/** Hide the stats and side panel, e.g. while showing search results. */
 		showSummary?: boolean;
 		skeletonRows?: number;
 		skeletonColumns?: number;
-		// When set, the load failed: show the error instead of an empty table and
-		// zeroed summary totals.
 		loadError?: string;
 	}
 
@@ -47,8 +41,6 @@
 		loadError
 	}: Props = $props();
 
-	// A month/year switch is a same-route navigation: keep the frame and the
-	// controls interactive, and skeleton only the regions fed by `data`.
 	const reloading = usePendingReload();
 
 	let withAside = $derived(showSummary && !!summaryContent && !loadError);

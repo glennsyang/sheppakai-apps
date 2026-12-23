@@ -32,8 +32,7 @@
 		dataType: 'json',
 		resetForm: true,
 		onUpdate: ({ form, result }) => {
-			// Read form.message, not $message: superforms clears the store on submit and only
-			// repopulates it after onUpdate has run, so the store is always undefined here.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type === 'success') {
 				toast.success(form.message.text);
 				const resultData = result.data as { apiKey?: string } | undefined;

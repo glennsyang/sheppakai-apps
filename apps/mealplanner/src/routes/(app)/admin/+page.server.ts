@@ -16,7 +16,7 @@ import { sendAuthAlerts } from '#lib/server/notifications/index.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ request, locals }) => {
-	// Server loads run in parallel with the layout's guard, so check here too.
+	// Layout and page loads run in parallel, so the layout's guard isn't enough here.
 	assertAdmin(locals);
 
 	const createForm = await superValidate(zod4(createUserSchema));
@@ -32,7 +32,6 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 			.map((u) => u.id);
 		return { users, allowlistedIds, createForm };
 	} catch (err) {
-		// listAdminUsers maps the plugin's 401/403 to a 403.
 		if (isHttpError(err)) throw err;
 		logger.error('Failed to load admin user list', err);
 		return {
@@ -44,9 +43,7 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 	}
 };
 
-// Role, ban, unban, remove, create and welcome-email actions, shared by every app. Shared
-// household rows (pantry, recipes, plans) survive a removed user: their creator `user_id`
-// FK is ON DELETE SET NULL, so only auth data goes with the user.
+// A removed user's household rows survive: their creator FK is ON DELETE SET NULL.
 export const actions: Actions = createAdminUserActions({
 	appName: 'Meal Planner',
 	auth,

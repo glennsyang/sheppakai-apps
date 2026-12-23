@@ -239,7 +239,7 @@ describe('watchlistForUser', () => {
 	it('split-adjusts the baseline and target across an ex-date', () => {
 		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '200' }]);
 		add({ targetPrice: '180' });
-		// A 2-for-1 on 12-07: 200 then is 100 now, and the close of 110 is up 10%.
+		// A 2-for-1: 200 then is 100 now, and the close of 110 is up 10%.
 		split('2026-12-07');
 		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-07', close: '110' }]);
 
@@ -257,7 +257,7 @@ describe('watchlistForUser', () => {
 	});
 
 	it('arms the also-alert in the same share terms as the target, across a split since the close', () => {
-		// The 12-03 close of 200 is the latest; a 2-for-1 goes ex on 12-04 (today), before its close.
+		// A 2-for-1 goes ex on 12-04 (today), before its close.
 		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '200' }]);
 		split('2026-12-04');
 

@@ -27,7 +27,6 @@ const ANSWER = {
 
 const fetchMock = vi.fn<typeof fetch>();
 
-/** Claude searches, finds `found`, and answers `answer`. */
 function claudeAnswers(answer: unknown, found = [NEWS]) {
 	fetchMock.mockResolvedValue(
 		Response.json({

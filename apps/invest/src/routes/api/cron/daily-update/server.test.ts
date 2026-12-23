@@ -53,7 +53,6 @@ function post(headers: Record<string, string> = {}, body?: string) {
 const authorized = (body?: string) =>
 	post({ authorization: `Bearer ${SECRET}`, 'content-type': 'application/json' }, body);
 
-/** A Daily update that started at `startedAt`: its APP_TIME_ZONE day is claimed. */
 function ranAt(startedAt: Date) {
 	const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(startedAt);
 	dailyUpdateDayQueries.claim(day, startedAt);
@@ -124,7 +123,7 @@ describe('the hourly trigger’s no-op', () => {
 
 		expect(response.status).toBe(200);
 		expect(body).toMatchObject({ success: true, result: { skipped: 'notYet' } });
-		// The workflow's jq-check, `.result.stoppedBy == null`, passes.
+		// What the workflow's jq-check reads.
 		expect(body.result.stoppedBy).toBeUndefined();
 		expect(job.runDailyUpdate).not.toHaveBeenCalled();
 	});
@@ -176,7 +175,6 @@ describe('one run per day', () => {
 		expect((await first).status).toBe(200);
 		expect(job.runDailyUpdate).toHaveBeenCalledOnce();
 
-		// Once it finishes, a forced run goes ahead again.
 		await authorized(JSON.stringify({ force: true }));
 		expect(job.runDailyUpdate).toHaveBeenCalledTimes(2);
 	});

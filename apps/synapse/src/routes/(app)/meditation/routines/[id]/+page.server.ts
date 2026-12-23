@@ -147,7 +147,7 @@ export const actions = {
 		try {
 			const db = getDb();
 
-			// Verify the routine exists and is accessible before writing a schedule for it
+			// The routine must exist and be accessible to this user.
 			const routine = await db.query.meditationRoutines.findFirst({
 				where: and(
 					eq(meditationRoutines.id, routineId),
@@ -159,7 +159,6 @@ export const actions = {
 				return message(form, { type: 'error', text: 'Routine not found' }, { status: 404 });
 			}
 
-			// Parse days_of_week if provided (stored as JSON array string e.g. "[0,1,6]")
 			const daysOfWeekJson = form.data.days_of_week
 				? JSON.stringify(
 						safeParse(form.data.days_of_week, numberListSchema, [], 'form.days_of_week')
@@ -269,7 +268,7 @@ export const actions = {
 		try {
 			const db = getDb();
 
-			// Verify the routine exists and is accessible before logging a session against it
+			// The routine must exist and be accessible to this user.
 			const routine = await db.query.meditationRoutines.findFirst({
 				where: and(
 					eq(meditationRoutines.id, routineId),

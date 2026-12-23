@@ -3,7 +3,6 @@
 	import { formatCurrencyRounded } from '#lib/utils.js';
 
 	interface Props {
-		/** From the server's Category Status module; this bar only renders it. */
 		status: CategoryStatus;
 		color?: string;
 	}

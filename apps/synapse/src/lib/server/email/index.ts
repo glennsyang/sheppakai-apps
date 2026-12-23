@@ -11,7 +11,6 @@ import { logger } from '#lib/server/logger.js';
 
 import { layout, SYNAPSE_EMAIL_FOOTER, SYNAPSE_EMAIL_THEME } from './templates';
 
-/** Brevo mailer. Notification jobs reach it through the production Notifier. */
 export const mailer = createMailer({
 	apiKey: BREVO_API_KEY,
 	from: BREVO_FROM_ADDRESS,
@@ -33,9 +32,8 @@ export const {
 });
 
 /**
- * Sent when an admin creates an account, with a 24-hour set-password link. Unlike the other
- * auth emails this one throws on failure: the admin action awaits it and tells the admin to
- * resend, since the new user has no other way to learn the account exists.
+ * Throws on failure, unlike the other auth emails: the new user has no other way to learn of the
+ * account.
  */
 export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
 	const setPasswordUrl = escapeHtml(payload.setPasswordUrl);

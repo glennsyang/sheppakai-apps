@@ -127,13 +127,12 @@ describe('serializeTemplateDays', () => {
 
 describe('getEntriesToDeleteForDays', () => {
 	it('returns ids of entries whose weekday is not in the allowed list', () => {
-		// 2026-03-02 is a Monday (day 1), 2026-03-07 is a Saturday (day 6)
+		// 2026-03-02 is a Monday (day 1), 2026-03-07 is a Saturday (day 6).
 		const entries = [
 			{ id: 'entry_mon', date: '2026-03-02' },
 			{ id: 'entry_sat', date: '2026-03-07' }
 		];
 
-		// Only allow Monday (1)
 		const toDelete = getEntriesToDeleteForDays(entries, [1]);
 		expect(toDelete).toEqual(['entry_sat']);
 	});

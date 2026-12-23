@@ -65,7 +65,7 @@ describe('preview', () => {
 		expect(result.preview?.accounts).toEqual([
 			{ externalAccountId: 'WS0000001CAD', name: 'TFSA', accountId: null, linked: false }
 		]);
-		// Only XEQT is a Security here: MFC and POW rows need one picked, not dropped.
+		// MFC and POW rows need a Security picked, not dropped.
 		expect(result.preview?.rows.filter((r) => r.status === 'needsSecurity')).toHaveLength(16);
 	});
 

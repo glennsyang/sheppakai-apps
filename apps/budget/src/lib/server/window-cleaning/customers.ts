@@ -22,13 +22,6 @@ import {
 	type WindowCleaningJobInput
 } from '../db/writes/window-cleaning-jobs';
 
-/**
- * The Customer module: the one place for the Customer rules — Revenue totals, the Reclean
- * Interval, Overdue Customer, and the Deleted Customer guard on writes. The `/window-cleaning`
- * page and `/api/v1/window-cleaning` both call it.
- */
-
-/** Customers show in the re-clean list once they are this close to their due date. */
 const RECLEAN_LOOKAHEAD_DAYS = 14;
 
 type WindowCleaningCustomerInput = {
@@ -84,10 +77,7 @@ function withStatus(
 	};
 }
 
-/**
- * Every active Customer with their Jobs, Revenue, rates and Reclean status as of `today`
- * (`YYYY-MM-DD`). `jobs` is every Job, Deleted Customers' included, for Revenue totals.
- */
+/** `jobs` includes Deleted Customers', which still count towards Revenue. */
 export async function listWithStatus(
 	today: string
 ): Promise<{ customers: WindowCleaningCustomerWithStats[]; jobs: WindowCleaningJob[] }> {
@@ -102,7 +92,6 @@ export async function listWithStatus(
 	};
 }
 
-/** Customers due for a re-clean within the lookahead window, most overdue first. */
 export function dueCustomers(
 	customers: WindowCleaningCustomerWithStats[]
 ): WindowCleaningCustomerWithStats[] {
@@ -111,7 +100,6 @@ export function dueCustomers(
 		.toSorted((a, b) => (b.reclean?.overdueDays ?? 0) - (a.reclean?.overdueDays ?? 0));
 }
 
-/** Revenue for the month and year of `today` (`YYYY-MM-DD`), and for last year. */
 export function revenueSummary(jobs: WindowCleaningJob[], today: string) {
 	const year = Number(today.slice(0, 4));
 	const monthPrefix = today.slice(0, 7);
@@ -133,10 +121,6 @@ export function revenueSummary(jobs: WindowCleaningJob[], today: string) {
 	};
 }
 
-/**
- * Refuses a write to a missing or Deleted Customer. The same `ApiWriteError` reaches the API
- * (through `handleApiWrite`) and the form banner (through `runWrite`).
- */
 async function assertActiveCustomer(id: string): Promise<void> {
 	const row = await getDb().query.windowCleaningCustomer.findFirst({
 		where: eq(windowCleaningCustomer.id, id),
@@ -191,7 +175,6 @@ export async function update(
 	return refetch(id, 'update');
 }
 
-/** Makes the Customer a Deleted Customer: kept on record, gone from the everyday list. */
 export async function softDelete(id: string, userId: string): Promise<void> {
 	await assertActiveCustomer(id);
 	const now = new Date();
@@ -201,7 +184,6 @@ export async function softDelete(id: string, userId: string): Promise<void> {
 		.where(eq(windowCleaningCustomer.id, id));
 }
 
-/** Clears the soft-delete markers on a Deleted Customer (admin use). */
 export async function restore(id: string): Promise<void> {
 	await getDb()
 		.update(windowCleaningCustomer)
@@ -209,7 +191,6 @@ export async function restore(id: string): Promise<void> {
 		.where(eq(windowCleaningCustomer.id, id));
 }
 
-/** Records a new Job for an active Customer. */
 export async function addJob(
 	input: WindowCleaningJobInput,
 	userId: string

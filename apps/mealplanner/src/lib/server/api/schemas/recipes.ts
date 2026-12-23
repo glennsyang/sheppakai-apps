@@ -3,8 +3,6 @@ import { z } from 'zod';
 
 import { ingredientListSchema, instructionListSchema } from '#lib/schemas/mealPlan.js';
 
-// Bounds match the recipe form (recipeFormSchema in #lib/schemas/recipes.ts), but take real arrays
-// instead of the form's JSON strings. Defaults match a written-in custom meal.
 export const apiCreateRecipeSchema = z.object({
 	name: z.string().trim().min(1, 'Name is required').max(200),
 	description: z.string().max(2000).default(''),
@@ -27,7 +25,7 @@ export const apiUpdateRecipeSchema = z
 	.refine((patch) => Object.keys(patch).length > 0, 'Provide at least one field to update');
 
 export const apiRecipeListQuerySchema = z.object({
-	// 'ai' is the old name for 'suggested'; still accepted so existing clients keep working.
+	// 'ai' is the old name for 'suggested', still accepted so existing clients keep working.
 	source: z
 		.enum(['suggested', 'custom', 'imported', 'ai'])
 		.transform((source) => (source === 'ai' ? 'suggested' : source))

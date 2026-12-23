@@ -1,4 +1,3 @@
-// `/api/v1/workouts` adapter over the Workout module: maps a miss onto an `ApiWriteError`.
 import { ApiWriteError } from '@sheppakai/shared/api-write';
 
 import type {

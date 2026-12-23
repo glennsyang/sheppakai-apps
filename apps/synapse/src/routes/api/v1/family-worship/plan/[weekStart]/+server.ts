@@ -10,7 +10,6 @@ import { clearWeek, planWeek } from '#lib/server/family-worship/family-worship.j
 
 import type { RequestHandler } from './$types';
 
-/** Plans a topic for the week starting `weekStart` (a Monday), replacing any planned topic. */
 export const PUT: RequestHandler = async ({ request, params, url }) => {
 	const auth = await requireApiKey(request, 'family-worship:write');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);
@@ -35,7 +34,6 @@ export const PUT: RequestHandler = async ({ request, params, url }) => {
 	);
 };
 
-/** Clears the week's plan; its topic goes back to the front of the Topic Queue. */
 export const DELETE: RequestHandler = async ({ request, params, url }) => {
 	const auth = await requireApiKey(request, 'family-worship:write');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);

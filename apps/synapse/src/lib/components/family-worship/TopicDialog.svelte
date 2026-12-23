@@ -12,7 +12,6 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import type { TopicEntry, topicSchema } from '#lib/schemas/family-worship.js';
 
-	/** Create posts the topic fields; edit also posts the topic `id`. */
 	type TopicFormData = Infer<typeof topicSchema> & { id?: string };
 
 	let {
@@ -40,8 +39,8 @@
 	const { form, errors, enhance, submitting } = superForm(formData, {
 		id: formId,
 		dataType: 'json',
-		// Only the self-open Add Topic dialog resets after a save. The parent-controlled edit
-		// dialog starts with no editEntry, so `!isEditing` would wrongly reset it too.
+		// A parent-controlled dialog starts with no editEntry, so `!isEditing` alone would reset an
+		// edit form too.
 		resetForm: !isEditing && open === undefined,
 		onUpdate: ({ form }) => {
 			if (form.valid) {
@@ -64,7 +63,6 @@
 		}
 	});
 
-	// Populate form fields when editing
 	$effect(() => {
 		if (editEntry) {
 			$form.id = editEntry.id;

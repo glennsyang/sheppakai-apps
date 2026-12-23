@@ -9,8 +9,8 @@ import { getDb } from '../db';
 import { recipeCooks, recipes } from '../db/schema';
 import { generateId, withTimestampsForCreate, withTimestampsForUpdate } from '../db/utils';
 
-// Rows saved before input validation may hold any JSON, so a malformed one degrades to an empty
-// list instead of throwing and breaking every page that lists recipes.
+// Rows saved before input validation may hold any JSON; a malformed one must not break every page
+// that lists recipes.
 function parseStoredRecipeJson(row: typeof recipes.$inferSelect): {
 	ingredientsJson: Ingredient[];
 	instructionsJson: string[];
@@ -36,7 +36,6 @@ function parseStoredList<T>(recipeId: string, raw: string, schema: z.ZodType<T[]
 	return result.data;
 }
 
-/** The single DB-row → Recipe mapping; reuse it rather than re-spelling the fields. */
 export function rowToRecipe(row: typeof recipes.$inferSelect): Recipe {
 	return {
 		id: row.id,
@@ -55,7 +54,6 @@ export function rowToRecipe(row: typeof recipes.$inferSelect): Recipe {
 }
 
 type Db = ReturnType<typeof getDb>;
-/** A transaction handle, for writes that must commit together with others (see `planDinner`). */
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 interface NewRecipe {
@@ -69,7 +67,6 @@ interface NewRecipe {
 	sourceUrl?: string | null;
 }
 
-/** Insert a Recipe inside the caller's transaction, stamped with the caller's `now`. */
 export function insertRecipe(tx: Tx, userId: string, data: NewRecipe, now: Date): Recipe {
 	const row = tx
 		.insert(recipes)
@@ -91,19 +88,12 @@ export function insertRecipe(tx: Tx, userId: string, data: NewRecipe, now: Date)
 	return rowToRecipe(row);
 }
 
-/**
- * The key two Recipe names match on: lowercase, whitespace runs collapsed to one space, trimmed.
- * The one definition of "same name" (Suggestion → Library match, Recently Cooked repeat filter).
- */
+/** The one definition of "same name". */
 export function normalizeRecipeName(name: string): string {
 	return name.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-/**
- * The Library Recipe a name refers to, or null. Searches the whole household Library, any
- * Source; with several matches (older duplicates), the oldest wins. Runs in the caller's
- * transaction. Normalizes in JS rather than SQL so the rule stays `normalizeRecipeName`'s.
- */
+/** The oldest match wins. Normalizes in JS, not SQL, so the rule stays `normalizeRecipeName`'s. */
 export function findLibraryRecipeByName(tx: Tx, name: string): Pick<Recipe, 'id'> | null {
 	const key = normalizeRecipeName(name);
 	const rows = tx
@@ -120,12 +110,7 @@ export async function saveRecipe(userId: string, data: NewRecipe): Promise<Recip
 	return getDb().transaction((tx) => insertRecipe(tx, userId, data, new Date()));
 }
 
-/**
- * Keep a Suggestion in the Library without planning it. Uses the same match rule as
- * `planDinner`: a Library Recipe with the same name (`findLibraryRecipeByName`) is returned
- * unchanged with `reused: true`; otherwise a new `suggested` Recipe is inserted. One
- * transaction, so two quick saves can't both insert.
- */
+/** One transaction, so two quick saves can't both insert. */
 export async function saveSuggestion(
 	userId: string,
 	suggestion: Suggestion
@@ -155,7 +140,7 @@ export async function saveSuggestion(
 	});
 }
 
-/** Overwrite a saved recipe's content. Keeps its source, so a written-in meal stays custom. */
+/** Keeps the source, so a written-in meal stays custom. */
 export async function updateRecipe(
 	id: string,
 	data: {
@@ -204,10 +189,6 @@ function likeContains(term: string): string {
 	return `%${term.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
 }
 
-/**
- * The recipe library: every recipe, newest first, with when it was last cooked. `q` matches
- * the name or any ingredient (case-insensitive for ASCII, SQLite's LIKE).
- */
 export async function searchRecipes(
 	options: { q?: string; limit: number } = { limit: 200 }
 ): Promise<RecipeListItem[]> {
@@ -242,7 +223,6 @@ export async function searchRecipes(
 	}));
 }
 
-/** Set or clear (null) a recipe's 1–5 rating. Returns whether the recipe exists. */
 export async function setRecipeRating(id: string, rating: number | null): Promise<boolean> {
 	logger.debug('setRecipeRating', { id, rating });
 	const updated = getDb()
@@ -259,7 +239,7 @@ export async function getRecipe(id: string): Promise<Recipe | null> {
 	return row ? rowToRecipe(row) : null;
 }
 
-/** Returns whether a row was deleted. Its meal plan entries and cook log go with it (FK cascade). */
+/** Its meal plan entries and cook log go with it (FK cascade). */
 export async function deleteRecipe(id: string): Promise<boolean> {
 	logger.debug('deleteRecipe', { id });
 	const deleted = getDb()

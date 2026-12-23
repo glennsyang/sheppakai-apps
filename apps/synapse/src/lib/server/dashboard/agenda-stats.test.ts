@@ -8,7 +8,6 @@ const TODAY = '2026-11-24';
 
 type Entry = { date: string; completed: boolean; title: string; templateGroupId: string | null };
 
-/** One entry per day for the `days` days ending yesterday; the first `done` are ticked off. */
 function standingItem(
 	group: string,
 	{ days, done, title = group }: { days: number; done: number; title?: string }

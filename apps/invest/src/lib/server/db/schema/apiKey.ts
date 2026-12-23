@@ -4,10 +4,7 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import user from './user';
 
-// Mirrors the field set required by the `@better-auth/api-key` plugin's `apikey` model
-// (see node_modules/@better-auth/api-key/dist/index.d.mts). Table name and every field
-// name below must match the plugin's expectations exactly, since it queries this table
-// by these names via the drizzle adapter's schema map in auth.ts.
+// Table and field names must match the `@better-auth/api-key` plugin's `apikey` model exactly.
 const apiKey = sqliteTable('apikey', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	configId: text('config_id').notNull().default('default'),

@@ -15,7 +15,6 @@ vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: '' }));
 
 vi.mock('#lib/server/auth.js', () => ({ auth: { api: {} } }));
 
-// The store itself (and the actions' behaviour) is tested in @sheppakai/shared/api-key-admin.
 vi.mock('#lib/server/api/api-key-store.js', () => ({
 	apiKeyStore: { listAllWithOwner: listAllWithOwnerMock, deleteById: deleteByIdMock }
 }));
@@ -28,7 +27,7 @@ import { actions, load } from './+page.server';
 
 const adminLocals = { user: { id: 'admin-1', role: 'admin' } } as App.Locals;
 
-// Sentry's Vite plugin auto-wraps `load`, and its wrapper reads `event.request`/`url`/`route`.
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 function loadEvent(locals: App.Locals) {
 	return {
 		locals,

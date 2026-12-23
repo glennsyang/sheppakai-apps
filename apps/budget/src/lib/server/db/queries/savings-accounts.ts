@@ -14,7 +14,6 @@ const baseBuilder = createQueryBuilder({
 export const savingsAccountQueries = {
 	...baseBuilder,
 
-	// Sum of all savings account balances (a running total, not date-scoped).
 	getTotal: async (): Promise<number> => {
 		const [row] = await getDb()
 			.select({ total: sum(savingsAccount.amount) })

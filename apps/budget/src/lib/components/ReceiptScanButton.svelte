@@ -39,10 +39,7 @@
 		}
 	}
 
-	/**
-	 * The scan carried back as the action's form data. The scanReceipt action already validated
-	 * it with receiptScanResultSchema; this only guards the shape without shipping zod here.
-	 */
+	/** Shape guard only: the action already validated it, and zod shouldn't ship here. */
 	function scanFrom(data: unknown): ReceiptScan | undefined {
 		const form = isRecord(data) ? data.form : undefined;
 		const scan = isRecord(form) ? form.data : undefined;
@@ -81,7 +78,6 @@
 		};
 	}}
 >
-	<!-- On phones `capture` opens the rear camera; desktop browsers ignore it and show a file picker. -->
 	<input
 		bind:this={cameraInput}
 		class="hidden"
@@ -108,7 +104,7 @@
 			<CameraIcon />
 			{scanning ? 'Scanning…' : 'Scan receipt'}
 		</Button>
-		<!-- Touch only: camera capture replaces the photo picker there, so keep a way to pick a saved photo. -->
+		<!-- `capture` replaces the photo picker on touch, so keep a way to pick a saved photo. -->
 		<Button
 			type="button"
 			variant="outline"

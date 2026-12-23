@@ -13,7 +13,6 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import type { SessionEntry, sessionSchema } from '#lib/schemas/family-worship.js';
 
-	/** Logging posts the session fields; editing also posts the session `id`. */
 	type SessionFormData = Infer<typeof sessionSchema> & { id?: string };
 	type TopicOption = { id: string; title: string };
 
@@ -33,13 +32,9 @@
 		onClose?: () => void;
 		open?: boolean;
 		instanceId?: string;
-		/** The active topics to choose from. */
 		topics: TopicOption[];
-		/** What a new session starts with: today and the week's planned (or suggested) topic. */
 		defaults?: { date: string; topicId: string | null };
-		/** Today (YYYY-MM-DD, Pacific): the latest date a session can have. */
 		today: string;
-		/** Route that owns the session actions, when the dialog is used elsewhere. */
 		actionPath?: string;
 	} = $props();
 
@@ -50,7 +45,6 @@
 
 	const formId = $derived(editEntry ? `edit-session-${editEntry.id}` : `log-session-${instanceId}`);
 
-	/** The follow-up question the server asked for, if any. */
 	let followUp = $state<'unskip' | 'conflict' | null>(null);
 	let followUpText = $state('');
 	let existingSessionText = $state('');
@@ -67,8 +61,8 @@
 	const { form, errors, enhance, submitting } = superForm(formData, {
 		id: formId,
 		dataType: 'json',
-		// Parent-controlled dialogs start with no editEntry, so `!isEditing` alone would reset an
-		// edit form too; only reset a self-opened log dialog.
+		// A parent-controlled dialog starts with no editEntry, so `!isEditing` alone would reset an
+		// edit form too.
 		resetForm: !isEditing && open === undefined,
 		onUpdate: ({ form }) => {
 			const result = form.message;
@@ -104,8 +98,7 @@
 		}
 	});
 
-	// Populate the form when editing, or start a new session from the week's defaults. Only
-	// editEntry, the open state and the defaults are tracked, so typing never re-runs this.
+	// Only editEntry, the open state and the defaults are tracked, so typing never re-runs this.
 	$effect(() => {
 		const entry = editEntry;
 		const start = dialogOpen && !entry ? defaults : undefined;
@@ -126,7 +119,7 @@
 		});
 	});
 
-	/** The topics to choose from; an edited session keeps its topic even if it's archived. */
+	/** An edited session keeps its topic even if it's archived. */
 	const topicOptions = $derived(
 		editEntry && !topics.some((t) => t.id === editEntry.topicId)
 			? [{ id: editEntry.topicId, title: editEntry.topicTitle }, ...topics]

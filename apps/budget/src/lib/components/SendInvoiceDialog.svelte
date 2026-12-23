@@ -18,7 +18,6 @@
 		jobId: string;
 		customerEmail: string | null;
 		invoiceSentAt: Date | null;
-		/** e.g. `/window-cleaning?/sendInvoice` */
 		actionUrl: string;
 	} = $props();
 
@@ -51,7 +50,7 @@
 					});
 					toast.dismiss(pending);
 					toast[type](text);
-					// Stay on this page even when the action lives on another route
+					// SvelteKit 3 navigates to the action's route by default.
 					await update({ navigate: false });
 				};
 			}}

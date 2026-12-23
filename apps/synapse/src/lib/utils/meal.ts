@@ -22,16 +22,10 @@ function isMealType(value: string): value is MealType {
 	return (MEAL_TYPES as readonly string[]).includes(value);
 }
 
-/** Whitespace and case don't make two meals different ("Oatmeal " and "oatmeal"). */
 function mealKey(description: string): string {
 	return description.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-/**
- * The meals worth offering as one-tap re-logs: grouped by description, most-logged first, ties
- * broken by most recent. Each keeps the wording and calories of its latest log and the meal type
- * it's most often logged as.
- */
 export function getFrequentMeals(meals: LoggedMeal[], limit = 5): FrequentMeal[] {
 	const groups = new Map<
 		string,
@@ -65,7 +59,6 @@ export function getFrequentMeals(meals: LoggedMeal[], limit = 5): FrequentMeal[]
 		.slice(0, limit);
 }
 
-/** The meal someone is most likely logging at this moment, by the hour in app (Pacific) time. */
 export function mealTypeForNow(now: Date = new Date()): MealType {
 	const hour = Number(toAppDatetimeLocal(now).slice(11, 13));
 	if (hour < 11) return 'breakfast';
@@ -79,16 +72,13 @@ interface DayMeal {
 	caloriesEstimate: number | null;
 }
 
-/** Total calories across meals; meals without an estimate count as 0. */
 export function sumCalories(meals: DayMeal[]): number {
 	return meals.reduce((sum, meal) => sum + (meal.caloriesEstimate ?? 0), 0);
 }
 
 interface TodayMealSlot {
 	type: MealType;
-	/** The slot's meals joined with ", ", or null when nothing is logged for it. */
 	description: string | null;
-	/** Summed estimates, or null when none of the slot's meals has one. */
 	calories: number | null;
 }
 

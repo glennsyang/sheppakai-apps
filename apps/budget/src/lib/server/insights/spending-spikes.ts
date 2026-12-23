@@ -1,11 +1,9 @@
 import { monthlyAverage, monthsWithHistory } from '#lib/server/budgets/category-history.js';
 import type { Budget, SpendingSpike, Expense } from '#lib/types.js';
 
-// Require at least this many prior months of history (counted from the category's first month
-// with spend) before flagging it, so a new category doesn't produce a noisy "spike" on day one.
+// Too little history would make every new category a "spike".
 const MIN_PRIOR_MONTHS = 3;
-// Skip categories whose trailing average is trivially small (e.g. a $5/mo category jumping
-// to $8 isn't a meaningful spike, even though it's a large percentage change).
+// Small averages turn trivial changes into large percentages.
 const MIN_BASELINE_AMOUNT = 30;
 const SPIKE_RATIO = 1.25;
 const MAX_SPIKES = 5;
@@ -69,8 +67,7 @@ export function computeSpendingSpikes(
 		if (trailingAverage < MIN_BASELINE_AMOUNT) continue;
 		if (current <= trailingAverage * SPIKE_RATIO) continue;
 
-		// Spending within (or exactly at) a budget the user set for this category isn't a
-		// surprise, even if it's a big jump over the historical average.
+		// Spending within a budget the user set isn't a surprise.
 		const budgetedAmount = budgetByCategory.get(categoryId) ?? 0;
 		if (budgetedAmount > 0 && current <= budgetedAmount) continue;
 

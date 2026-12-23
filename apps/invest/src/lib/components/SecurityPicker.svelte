@@ -13,22 +13,18 @@
 	import type { searchSecuritiesSchema } from '#lib/formSchemas/index.js';
 	import { SECURITY_TYPE_LABELS, type Security, type SecurityValues } from '#lib/securities.js';
 
-	// The one shared security picker (transaction, watchlist and alert forms). Searches the Market
-	// data provider on Enter only, never as you type, because every search spends one call of the
-	// daily budget. The page spreads `securityPickerActions` and `loadSecurityPicker()` from
-	// `#lib/server/actions/security-picker.ts` into its actions and load.
+	// Searches on Enter only: every search spends one call of the daily budget. The page must spread
+	// `securityPickerActions` and `loadSecurityPicker()` into its actions and load.
 
 	interface Props {
 		searchForm: SuperValidated<z.infer<typeof searchSecuritiesSchema>>;
-		/** Calls left in today's budget; `null` when it couldn't be read. */
 		callsLeft: number | null;
-		/** Called with the stored Security once a pick succeeds. */
 		onPick?: (security: Security) => void;
 	}
 
 	let { searchForm, callsLeft, onPick }: Props = $props();
 
-	// Writable derived: follows the page's load, overridden by each search's answer.
+	// Follows the page's load until a search answers.
 	let left = $derived(callsLeft);
 	let results = $state<SecurityValues[] | null>(null);
 	let picking = $state<string | null>(null);
@@ -45,7 +41,6 @@
 	} = superForm(searchForm, {
 		id: 'searchSecurities',
 		resetForm: false,
-		// Only the picker's own state changes; nothing on the page needs reloading.
 		invalidateAll: false,
 		onUpdate: ({ result }) => {
 			const data = result.data as SearchData;
@@ -122,7 +117,7 @@
 									if (picked) onPick?.(picked);
 									results = null;
 								}
-								// Stay on this page (SvelteKit 3 navigates to the action's route by default).
+								// SvelteKit 3 navigates to the action's route by default.
 								await update({ navigate: false, reset: false });
 							};
 						}}

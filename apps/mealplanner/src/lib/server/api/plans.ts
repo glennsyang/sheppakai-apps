@@ -3,7 +3,6 @@ import { DAY_LABELS, type MealPlanEntryWithRecipe } from '#lib/types.js';
 
 import { toApiRecipe } from './recipes';
 
-/** A week as /api/v1 returns it: always seven days, Monday first, empty days with `recipe: null`. */
 export function toApiWeek(weekStartDate: string, entries: MealPlanEntryWithRecipe[]) {
 	const monday = parseIsoDate(weekStartDate);
 	if (!monday) throw new Error(`Invalid week start date: ${weekStartDate}`);

@@ -9,9 +9,8 @@ import { logger } from '../logger';
 import { pageText } from '../write-result';
 
 /**
- * Runs a write that can arm an Alert (`writeAlert`, `writeWatch`) for a form. A refusal answers
- * its status and reason; one the newest close already meets saves with a `warning`, since it
- * fires at the next Daily update; a throw is logged and answers `failure` with a 500.
+ * An Alert the newest close already meets saves with a `warning`, since it fires at the next Daily
+ * update.
  */
 export async function handleAlertingWrite<T extends Record<string, unknown>>(
 	form: SuperValidated<T>,

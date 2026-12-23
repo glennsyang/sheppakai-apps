@@ -1,12 +1,6 @@
-// Turns a week of planned recipes into a shopping list: ingredient names and units are
-// normalized, quantities summed, pantry stock subtracted and items grouped by aisle.
-// Pure functions only — the DB side lives in src/lib/server/services/shoppingList.ts.
-
 import type { Ingredient } from '#lib/types.js';
 
-// ─── Names ───────────────────────────────────────────────────────────────────
-
-/** Singular for the common English plurals; leaves "-ss" ("swiss", "glass") alone. */
+/** Leaves "-ss" ("swiss", "glass") alone. */
 function singular(word: string): string {
 	if (word.length <= 3 || word.endsWith('ss')) return word;
 	if (word.endsWith('ies')) return `${word.slice(0, -3)}y`;
@@ -15,10 +9,7 @@ function singular(word: string): string {
 	return word;
 }
 
-/**
- * The matching key for an ingredient name: lowercase, without prep notes ("garlic, minced",
- * "onion (diced)"), single-spaced, last word singular. Returns `''` for a blank name.
- */
+/** Drops prep notes ("garlic, minced", "onion (diced)"). */
 export function normalizeIngredientName(name: string): string {
 	const base = name
 		.toLowerCase()
@@ -31,8 +22,6 @@ export function normalizeIngredientName(name: string): string {
 	words[words.length - 1] = singular(words[words.length - 1]);
 	return words.join(' ');
 }
-
-// ─── Quantities and units ────────────────────────────────────────────────────
 
 const UNICODE_FRACTIONS: Record<string, string> = {
 	'½': ' 1/2',
@@ -60,10 +49,7 @@ function parseMixed(text: string): number | null {
 	return null;
 }
 
-/**
- * A recipe quantity as a number: "2", "1.5", "1/2", "1 1/2", "1½" and ranges like "2-3" (upper
- * bound, so the list errs on buying enough). `null` for anything else ("", "a pinch").
- */
+/** A range takes its upper bound, so the list errs on buying enough; `null` for "a pinch". */
 export function parseQuantity(raw: string): number | null {
 	let text = raw.trim();
 	for (const [glyph, ascii] of Object.entries(UNICODE_FRACTIONS)) {
@@ -78,7 +64,6 @@ export function parseQuantity(raw: string): number | null {
 
 type Dimension = 'mass' | 'volume';
 
-// Factor to the dimension's base unit (grams, millilitres).
 const UNITS: Record<string, { dimension: Dimension; canonical: string; factor: number }> = {};
 
 function defineUnit(dimension: Dimension, canonical: string, factor: number, aliases: string[]) {
@@ -95,7 +80,6 @@ defineUnit('volume', 'tsp', 4.92892, ['teaspoon', 'teaspoons', 'tsps']);
 defineUnit('volume', 'tbsp', 14.7868, ['tablespoon', 'tablespoons', 'tbsps', 'tbs', 'tbl']);
 defineUnit('volume', 'cup', 236.588, ['cups', 'c']);
 
-/** How a unit sums: by mass, by volume, or as a plain count keyed by its (singular) word. */
 function unitInfo(unit: string | null | undefined) {
 	const key = (unit ?? '').toLowerCase().replace(/\./g, '').trim();
 	const known = UNITS[key];
@@ -104,15 +88,12 @@ function unitInfo(unit: string | null | undefined) {
 	return { group: `count:${word}`, canonical: word, factor: 1 };
 }
 
-/** Converts `quantity` of `from` into `to`, or `null` when the units don't share a dimension. */
 export function convertQuantity(quantity: number, from: string | null, to: string | null) {
 	const a = unitInfo(from);
 	const b = unitInfo(to);
 	if (a.group !== b.group) return null;
 	return (quantity * a.factor) / b.factor;
 }
-
-// ─── Aisles ──────────────────────────────────────────────────────────────────
 
 export const AISLES = [
 	'Produce',
@@ -125,8 +106,8 @@ export const AISLES = [
 ] as const;
 type Aisle = (typeof AISLES)[number];
 
-// First match wins, so more specific aisles come before broad ones ("frozen peas" → Frozen,
-// "coconut milk" → Pantry before "milk" → Dairy).
+// First match wins, so specific aisles come before broad ones ("coconut milk" → Pantry before
+// "milk" → Dairy).
 const AISLE_KEYWORDS: [Aisle, string[]][] = [
 	['Frozen', ['frozen', 'ice cream']],
 	[
@@ -248,7 +229,7 @@ const AISLE_KEYWORDS: [Aisle, string[]][] = [
 	]
 ];
 
-/** Aisle by whole-word keyword, so "eggplant" isn't dairy and "minced garlic" isn't meat. */
+/** Whole words only, so "eggplant" isn't dairy. */
 export function aisleFor(name: string): Aisle {
 	const words = normalizeIngredientName(name).split(' ').map(singular);
 	const key = words.join(' ');
@@ -261,9 +242,7 @@ export function aisleFor(name: string): Aisle {
 	return 'Other';
 }
 
-// ─── Building the list ───────────────────────────────────────────────────────
-
-// Always in the kitchen; matches the staples `suggestions/prompts.ts` tells the model to assume.
+// Must match the staples `suggestions/prompts.ts` tells the model to assume.
 const SKIPPED = new Set(['salt', 'black pepper', 'pepper', 'water', 'salt and pepper']);
 
 interface PantryStock {
@@ -273,7 +252,6 @@ interface PantryStock {
 }
 
 interface ShoppingNeed {
-	/** Stable per week: normalized name + unit group. */
 	key: string;
 	name: string;
 	/** `null` = an amount the recipes didn't give as a number ("as needed"). */
@@ -282,15 +260,11 @@ interface ShoppingNeed {
 	aisle: Aisle;
 }
 
-/** Rounds away float noise from unit conversion (0.30000000004 → 0.3). */
+/** Rounds away float noise from unit conversion. */
 function tidy(value: number): number {
 	return Math.round(value * 100) / 100;
 }
 
-/**
- * Sums the recipes' ingredients and subtracts pantry stock. A pantry item with the same name
- * but no quantity, or a unit that can't be compared, counts as having enough.
- */
 export function buildNeeds(ingredientLists: Ingredient[][], pantry: PantryStock[]): ShoppingNeed[] {
 	const needs = new Map<string, ShoppingNeed & { nameKey: string }>();
 
@@ -346,7 +320,6 @@ export function buildNeeds(ingredientLists: Ingredient[][], pantry: PantryStock[
 	return result;
 }
 
-/** "1.5 cup", "3", or "" for an unknown amount. */
 export function formatAmount(quantity: number | null, unit: string | null): string {
 	if (quantity === null) return '';
 	return unit ? `${quantity} ${unit}` : String(quantity);

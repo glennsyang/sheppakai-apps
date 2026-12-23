@@ -36,8 +36,8 @@ const NO_HISTORY: PresetAmounts = { lastMonthSpent: 0, lastMonthBudget: 0, avera
 export const load: PageServerLoad = async ({ url }) => {
 	const { month, year } = getMonthYearFromUrl(url);
 
-	// The chart shows the 12 months ending at the selected month; Preset amounts look at the
-	// full months before it, so the history query reaches one month further back.
+	// One month further back than the chart: Preset amounts look at the full months before the
+	// selected one.
 	const historyMonths = monthWindow(month, year, PRESET_WINDOW_MONTHS + 1);
 	const last12Months = historyMonths.slice(1);
 	const earliestMonth = historyMonths[0];
@@ -48,7 +48,6 @@ export const load: PageServerLoad = async ({ url }) => {
 	const endDateStr = `${latestMonth.year}-${latestMonth.month}-${padMonth(endDate.getDate().toString())}`;
 
 	try {
-		// Chart-window history plus the selected month's budget and bill prices.
 		const monthKey = toMonthKey(month, year);
 		const [historicalBudgets, historicalExpenses, monthBudget, billPriceHistory] =
 			await Promise.all([
@@ -115,7 +114,6 @@ const budgetActionConfig = {
 };
 
 export const actions = {
-	// Saves onto the existing Budget for that category and month if there is one.
 	create: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(budgetSchema));
 		if (!form.valid) return invalidForm(form);

@@ -1,7 +1,6 @@
 import { parseIsoDate } from '#lib/dates.js';
 import type { Suggestion, Recipe } from '#lib/types.js';
 
-/** A saved recipe in the shape the recipe drawer reads. */
 export function recipeAsSuggestion(recipe: Recipe): Suggestion {
 	return {
 		name: recipe.name,
@@ -13,7 +12,6 @@ export function recipeAsSuggestion(recipe: Recipe): Suggestion {
 	};
 }
 
-/** A `YYYY-MM-DD` cook date for display, e.g. "Oct 30, 2026". */
 export function formatCookedOn(isoDate: string): string {
 	const date = parseIsoDate(isoDate);
 	return date

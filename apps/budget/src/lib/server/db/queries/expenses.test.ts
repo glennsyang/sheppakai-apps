@@ -1,5 +1,3 @@
-// Runs the real Expense queries against an in-memory SQLite database, so each test checks which
-// rows come back rather than how the WHERE clause was assembled.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expense } from '../schema';

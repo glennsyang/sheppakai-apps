@@ -1,6 +1,3 @@
-// Route-level tests for /api/v1: auth, validation, 404s, happy paths and the audit trail.
-// requireApiKey and the services are mocked; handleApiWrite runs for real against a mocked
-// audit-log writer.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -51,7 +48,7 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
-// The current week resolves from the clock: Wed 28 Oct 2026 → Monday 2026-10-26.
+// Wed 28 Oct 2026 → Monday 2026-10-26.
 vi.useFakeTimers({ toFake: ['Date'] });
 vi.setSystemTime(new Date(2026, 9, 28, 12));
 

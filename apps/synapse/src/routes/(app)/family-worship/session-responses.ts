@@ -21,16 +21,13 @@ const WEEK_TEXT: Record<Failure<WeekResult>['reason'], { status: 400 | 404 | 409
 		}
 	};
 
-/** The response for a refused plan, clear, skip, unskip or reschedule. */
 export function weekFailure(form: Form, reason: Failure<WeekResult>['reason']) {
 	const { status, text } = WEEK_TEXT[reason];
 	return message(form, { type: 'error', text, reason }, { status });
 }
 
 /**
- * The response for a refused log or edit. `week_skipped` and `next_week_conflict` carry their
- * `reason` so the dialog can ask its follow-up question and resubmit; `week_has_session` carries
- * the existing session's id so the dialog can point at it.
+ * `reason` (and the existing session's id) lets the dialog ask its follow-up question and resubmit.
  */
 export function sessionFailure(
 	form: Form,

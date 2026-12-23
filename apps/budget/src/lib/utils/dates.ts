@@ -1,5 +1,5 @@
-// Entry dates are stored as app-time-zone timestamps (YYYY-MM-DD HH:MM:SS), not UTC; the
-// created_at / updated_at audit columns are still SQLite's current_timestamp (UTC).
+// Entry dates are app-time-zone timestamps; created_at / updated_at are UTC (SQLite's
+// current_timestamp).
 
 import { APP_TIME_ZONE } from '$app/env/public';
 
@@ -16,7 +16,6 @@ interface PeriodProgress {
 	unit: PeriodProgressUnit;
 }
 
-/** A date input's YYYY-MM-DD with the current time in the app time zone: "2026-02-01 15:45:32". */
 export function formatDateForStorage(dateString: string): string {
 	const time = new Intl.DateTimeFormat('en-US', {
 		timeZone: APP_TIME_ZONE,
@@ -28,15 +27,13 @@ export function formatDateForStorage(dateString: string): string {
 	return `${dateString} ${time}`;
 }
 
-/** "2026-02-01 15:45:32" → "2026-02-01", for date inputs. */
 export function extractDateFromTimestamp(timestamp: string): string {
 	return timestamp.split(' ')[0];
 }
 
-/** "2026-02-01 15:45:32" → "Feb 01, 2026". */
 export function formatLocalTimestamp(timestamp: string, format: string = 'MMM DD, YYYY'): string {
-	// Date-only strings (YYYY-MM-DD) are parsed as UTC midnight by JS, which shifts the date
-	// back one day in negative-offset timezones (e.g. PST). Appending T00:00:00 forces local parsing.
+	// A date-only string parses as UTC midnight, a day early west of UTC; T00:00:00 forces local
+	// parsing.
 	const normalized =
 		timestamp.length === 10 ? `${timestamp}T00:00:00` : timestamp.replace(' ', 'T');
 	const date = new Date(normalized);
@@ -51,7 +48,6 @@ export function formatLocalTimestamp(timestamp: string, format: string = 'MMM DD
 	return date.toLocaleString('en-US');
 }
 
-/** A day heading for grouped lists: "Mon, Feb 9", with the year when it isn't this year. */
 export function formatDayHeading(timestamp: string, now: Date = new Date()): string {
 	const normalized =
 		timestamp.length === 10 ? `${timestamp}T00:00:00` : timestamp.replace(' ', 'T');
@@ -64,7 +60,6 @@ export function formatDayHeading(timestamp: string, now: Date = new Date()): str
 	});
 }
 
-/** A month (1-12) as YYYY-MM-DD bounds: month=2, year=2026 → 2026-02-01 to 2026-02-28. */
 export function getMonthDateRange(month: number, year: number) {
 	const startDate = `${year}-${padMonth(String(month))}-01`;
 
@@ -83,12 +78,7 @@ export function getYearDateRange(year: number) {
 	return { startDate, endDate };
 }
 
-/**
- * Keep the rows whose `date` falls within [startDate, endDate], both inclusive.
- * Compares the YYYY-MM-DD part only, matching the `date(col) >= date(start)` /
- * `date(col) <= date(end)` bounds the queries use, so a month can be derived in
- * memory from an already-loaded year instead of a second query.
- */
+/** Compares the YYYY-MM-DD part only, to match the queries' `date(col)` bounds. */
 export function filterByDateRange<T extends { date: string }>(
 	rows: T[],
 	startDate: string,
@@ -100,7 +90,6 @@ export function filterByDateRange<T extends { date: string }>(
 	});
 }
 
-/** "14:30" or "14:30:00" → "2:30 PM"; null when missing or invalid. */
 export function formatTime12h(time: string | null | undefined): string | null {
 	if (!time) return null;
 
@@ -118,31 +107,23 @@ export function formatTime12h(time: string | null | undefined): string | null {
 	return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
 }
 
-/** Pads a number to two digits: 3 → "03". */
 export function padMonth(month: number | string): string {
 	return month.toString().padStart(2, '0');
 }
 
-/** A month as a `YYYY-MM` key. Keys sort and compare correctly as strings. */
 export function toMonthKey(month: number, year: number): string {
 	return `${year}-${padMonth(month)}`;
 }
 
-/** The first instant of a `YYYY-MM` month, in UTC (how charts place months). */
 export function monthKeyToUtcDate(monthKey: string): Date {
 	const [year, month] = monthKey.split('-').map(Number);
 	return new Date(Date.UTC(year, month - 1, 1));
 }
 
-/** A UTC month start (see `monthKeyToUtcDate`) back to its `YYYY-MM` key. */
 export function utcDateToMonthKey(date: Date): string {
 	return toMonthKey(date.getUTCMonth() + 1, date.getUTCFullYear());
 }
 
-/**
- * Year, month and day of a date in the app time zone (`APP_TIME_ZONE`), whatever the server's or
- * browser's own time zone.
- */
 function getAppDateParts(date: Date = new Date()): {
 	year: number;
 	month: number;
@@ -164,11 +145,6 @@ function getAppDateParts(date: Date = new Date()): {
 	};
 }
 
-/**
- * Get the current month/year as observed in the app time zone, so the
- * month rolls over at local midnight rather than midnight UTC or the
- * server/browser's own local timezone.
- */
 export function getCurrentAppMonthYear(date: Date = new Date()): {
 	month: number;
 	year: number;
@@ -177,40 +153,32 @@ export function getCurrentAppMonthYear(date: Date = new Date()): {
 	return { month, year };
 }
 
-/** The current month in the app time zone, as a `YYYY-MM` key. */
 export function currentMonthKey(now: Date = new Date()): string {
 	return getAppTodayDate(now).slice(0, 7);
 }
 
-/** Today's date (YYYY-MM-DD) as observed in the app time zone. */
 export function getAppTodayDate(date: Date = new Date()): string {
 	const { year, month, day } = getAppDateParts(date);
 	return `${year}-${padMonth(month)}-${padMonth(day)}`;
 }
 
-/** A `month` search param: whole numbers 1-12 only ("3abc" and "13" get `fallback`). */
 export function parseMonthParam(value: string | null, fallback: number): number {
 	if (value === null || !/^\d{1,2}$/.test(value)) return fallback;
 	const month = Number(value);
 	return month >= 1 && month <= 12 ? month : fallback;
 }
 
-/** A `year` search param: four digits, 1900 or later ("99" gets `fallback`). */
 export function parseYearParam(value: string | null, fallback: number): number {
 	if (value === null || !/^\d{4}$/.test(value)) return fallback;
 	const year = Number(value);
 	return year >= 1900 ? year : fallback;
 }
 
-/** First year the app holds data for; the year pickers start here. */
 const FIRST_DATA_YEAR = 2025;
 
 /**
- * Years for a year picker, newest first: `firstYear` through the current year (app time zone), plus
- * `selectedYear` when it falls outside that range (e.g. a hand-typed `?year=`), so the picker
- * always contains the year it is showing. Grows on its own each January.
- *
- * Example: firstYear=2025, today in 2027 → [2027, 2026, 2025]
+ * Adds `selectedYear` even when out of range (a hand-typed `?year=`), so the picker always contains
+ * the year shown.
  */
 export function getYearOptions(
 	selectedYear?: number,
@@ -224,10 +192,6 @@ export function getYearOptions(
 	return [...years].sort((a, b) => b - a);
 }
 
-/**
- * `?month=&year=` from the URL. A missing or invalid value falls back to the current month or
- * year in the app time zone.
- */
 export function getMonthYearFromUrl(url: URL): { month: number; year: number } {
 	const current = getCurrentAppMonthYear();
 
@@ -237,7 +201,6 @@ export function getMonthYearFromUrl(url: URL): { month: number; year: number } {
 	};
 }
 
-/** `getMonthYearFromUrl` plus that month's `startDate` and `endDate`. */
 export function getMonthRangeFromUrl(url: URL) {
 	const { month, year } = getMonthYearFromUrl(url);
 	const { startDate, endDate } = getMonthDateRange(month, year);
@@ -245,10 +208,6 @@ export function getMonthRangeFromUrl(url: URL) {
 	return { month, year, startDate, endDate };
 }
 
-/**
- * Date ranges for the last `count` months, oldest first, ending with the current month: on
- * Jan 30, 2026, count=6 gives Aug 2025 through Jan 2026.
- */
 export function getPreviousMonthsRange(count: number) {
 	const { year: currentYear, month: currentMonth, day: currentDay } = getAppDateParts();
 	const currentDate = new Date(currentYear, currentMonth - 1, currentDay);
@@ -269,10 +228,6 @@ export function getPreviousMonthsRange(count: number) {
 	return ranges;
 }
 
-/**
- * Date ranges for each month of `year`, stopping at the current month: all 12 for a past year,
- * none for a future one.
- */
 export function getCalendarYearMonthsRange(year: number) {
 	const { year: currentYear, month: currentMonth, day: currentDay } = getAppDateParts();
 	const currentDate = new Date(currentYear, currentMonth - 1, currentDay);
@@ -310,10 +265,6 @@ function buildPeriodProgress(
 	};
 }
 
-/**
- * How far through `month` the reference date is, in the app time zone (so it agrees with
- * `getMonthYearFromUrl`). The current month counts days elapsed.
- */
 export function getMonthProgress(
 	month: number,
 	year: number,
@@ -337,12 +288,6 @@ export function getMonthProgress(
 	return buildPeriodProgress('month', referenceDay, totalUnits, 'current', 'day');
 }
 
-/**
- * Count the months of `year` that have fully elapsed, as observed in the app
- * time zone so it agrees with the month/year resolved by getMonthYearFromUrl.
- * Past years count 12, future years 0, and the current year counts the months
- * before the current one (January → 0).
- */
 export function calculateMonthsSinceJanuary(
 	year: number,
 	referenceDate: Date = new Date()
@@ -360,10 +305,6 @@ export function calculateMonthsSinceJanuary(
 	return current.month - 1;
 }
 
-/**
- * How far through `year` the reference date is, in the app time zone (so it agrees with
- * `getMonthYearFromUrl`). The current year counts the months before the current one.
- */
 export function getYearProgress(year: number, referenceDate: Date = new Date()): PeriodProgress {
 	const totalUnits = 12;
 	const { year: referenceYear, month: referenceMonth } = getAppDateParts(referenceDate);

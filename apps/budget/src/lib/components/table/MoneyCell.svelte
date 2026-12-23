@@ -2,9 +2,7 @@
 	interface Props {
 		value: number;
 		currency?: 'USD' | 'CAD';
-		/** Muted for secondary amounts such as GST or tips. */
 		muted?: boolean;
-		/** Money state only: never decoration. */
 		tone?: 'positive' | 'negative';
 	}
 

@@ -5,13 +5,9 @@ import alert from './alert';
 import security from './security';
 import user from './user';
 
-// A glossary **Watchlist** entry: a Security the user is considering buying, at most one per user.
-// `target_price` (optional) is in the share terms of `target_price_date`, the day it was set.
-// `baseline_close` is the close when added (the newest close on or before `added_date`), on
-// `baseline_date`: the base of "change since added". Both are `null` while the Security has no
-// close yet; the Backfill on pick or the Daily update fills them. Prices stay as stored and are
-// split-adjusted when shown. `alert_id` is the Alert "also alert me" armed, which an edit to the
-// target price moves with it; `null` without one, or once that Alert is deleted.
+// `target_price` is in the share terms of `target_price_date`, `baseline_close` in those of
+// `baseline_date`; both are adjusted only when shown. `alert_id` is the Alert that follows the
+// target price.
 const watchlistEntry = sqliteTable(
 	'watchlist_entry',
 	{

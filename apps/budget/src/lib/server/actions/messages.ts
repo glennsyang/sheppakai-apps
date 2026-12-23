@@ -1,5 +1,3 @@
-/** The success and error texts the CRUD actions put in their superforms `message()`. */
-
 export interface CrudMessages {
 	createSuccess?: string;
 	createError?: string;
@@ -9,7 +7,6 @@ export interface CrudMessages {
 	deleteError?: string;
 }
 
-/** Overridable per entity through `CrudConfig.messages`. */
 const DEFAULT_CRUD_MESSAGES = {
 	createSuccess: (entityName: string) => `${entityName} created successfully`,
 	createError: (entityName: string) =>
@@ -22,7 +19,6 @@ const DEFAULT_CRUD_MESSAGES = {
 		`Failed to delete ${entityName.toLowerCase()}. A database error occurred.`
 };
 
-/** The text for `operation`: the entity's custom message if set, else the default. */
 export function getCrudMessage(
 	operation:
 		| 'createSuccess'

@@ -2,9 +2,6 @@
 	import type { Publication } from '#lib/daily-update.js';
 	import { formatAppDateTime } from '#lib/utils/dates.js';
 
-	// The band's publication stamp, set like a timetable's "in effect" line: when the last Daily
-	// update finished and the date of the closes it published. Prices are never live.
-
 	let { publication, class: className }: { publication: Publication | null; class?: string } =
 		$props();
 

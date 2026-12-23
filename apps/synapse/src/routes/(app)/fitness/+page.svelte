@@ -30,7 +30,6 @@
 
 	let { data }: { data: PageData } = $props();
 
-	// ─── Delete state ─────────────────────────────────────────────────────────────
 	let weightEntryToDelete = $state<string | null>(null);
 	let workoutToDelete = $state<string | null>(null);
 	let mealToDelete = $state<string | null>(null);
@@ -49,8 +48,6 @@
 		enabled: boolean;
 	} | null>(null);
 	let showToggleReminderDialog = $state(false);
-
-	// ─── Edit state ───────────────────────────────────────────────────────────────
 
 	let weightToEdit = $state<{
 		id: string;
@@ -83,10 +80,8 @@
 		caloriesEstimate: number | null;
 	} | null>(null);
 
-	// ─── History sheet ─────────────────────────────────────────────────────────────
 	let historySheetOpen = $state(false);
 
-	// ─── Toast notices ─────────────────────────────────────────────────────────────
 	const handledNotices = new SvelteSet<string>();
 
 	$effect(() => {
@@ -97,7 +92,6 @@
 		else if (notice === 'reminder-deleted') toast.success('Reminder deleted successfully!');
 	});
 
-	// ─── Fitness Insights ──────────────────────────────────────────────────────────
 	const insights = $derived(
 		fitnessInsights({
 			workouts: data.workouts,
@@ -114,7 +108,6 @@
 	const todayCalories = $derived(insights.nutrition.todayCalories);
 	const calorieAdherence = $derived(insights.nutrition.todayAdherence);
 
-	// ─── Toggle reminder ───────────────────────────────────────────────────────────
 	const toggleReminderDialogTitle = $derived(
 		reminderToToggle?.enabled ? 'Enable Reminder' : 'Disable Reminder'
 	);
@@ -331,7 +324,6 @@
 			}}
 		/>
 
-		<!-- ─── Edit dialogs ──────────────────────────────────────────────────── -->
 		<LogWorkoutDialog
 			formData={data.workoutForm}
 			editEntry={workoutToEdit}
@@ -356,7 +348,6 @@
 			onClose={() => (mealToEdit = null)}
 		/>
 
-		<!-- ─── Confirm dialogs ────────────────────────────────────────────────── -->
 		{#if workoutToDelete}
 			<ConfirmDialog
 				bind:open={showDeleteWorkoutDialog}

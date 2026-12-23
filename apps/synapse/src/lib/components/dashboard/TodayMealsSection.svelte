@@ -14,7 +14,6 @@
 
 	let { todayMeals, mealForm }: Props = $props();
 
-	// One dialog serves every slot; the button that opens it picks the meal type.
 	let dialogOpen = $state(false);
 	let selectedType = $state<MealType>('breakfast');
 

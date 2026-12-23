@@ -26,7 +26,7 @@ describe('form schemas', () => {
 		expect(
 			signInSchema.safeParse({ email: 'not-an-email', password: 'longpassword12' }).success
 		).toBe(false);
-		// Login only requires a non-empty password — short/legacy passwords must still work.
+		// Short legacy passwords must still work.
 		expect(signInSchema.safeParse({ email: 'user@example.com', password: 'short' }).success).toBe(
 			true
 		);
@@ -195,7 +195,6 @@ describe('form schemas', () => {
 			}).success
 		).toBe(true);
 
-		// Missing required name
 		expect(
 			windowCleaningCustomerSchema.safeParse({
 				name: '',
@@ -204,19 +203,16 @@ describe('form schemas', () => {
 			}).success
 		).toBe(false);
 
-		// Missing required address
 		expect(
 			windowCleaningCustomerSchema.safeParse({ name: 'John', address: '', city: 'Vancouver' })
 				.success
 		).toBe(false);
 
-		// Missing required city
 		expect(
 			windowCleaningCustomerSchema.safeParse({ name: 'John', address: '123 Main St', city: '' })
 				.success
 		).toBe(false);
 
-		// Address too long (>200 chars)
 		expect(
 			windowCleaningCustomerSchema.safeParse({
 				name: 'John',
@@ -235,7 +231,6 @@ describe('form schemas', () => {
 			}).success
 		).toBe(true);
 
-		// Invalid date format
 		expect(
 			windowCleaningJobSchema.safeParse({
 				customerId: 'cust-1',
@@ -244,7 +239,6 @@ describe('form schemas', () => {
 			}).success
 		).toBe(false);
 
-		// Missing customerId
 		expect(
 			windowCleaningJobSchema.safeParse({
 				customerId: '',
@@ -253,7 +247,6 @@ describe('form schemas', () => {
 			}).success
 		).toBe(false);
 
-		// Non-positive amountCharged
 		expect(
 			windowCleaningJobSchema.safeParse({
 				customerId: 'cust-1',
@@ -262,7 +255,6 @@ describe('form schemas', () => {
 			}).success
 		).toBe(false);
 
-		// Negative tip
 		expect(
 			windowCleaningJobSchema.safeParse({
 				customerId: 'cust-1',

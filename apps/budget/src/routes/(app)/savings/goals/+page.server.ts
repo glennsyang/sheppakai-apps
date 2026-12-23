@@ -45,7 +45,6 @@ export const load: PageServerLoad = async () => {
 
 		return {
 			goals,
-			// Contributions to archived goals stay out of everyday views
 			contributions: contributions.filter((c) => c.goal.status !== 'archived'),
 			savingsGoalForm,
 			contributionForm

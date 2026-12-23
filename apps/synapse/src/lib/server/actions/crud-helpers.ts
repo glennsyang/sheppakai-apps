@@ -22,10 +22,8 @@ import { requireAuth } from './auth-guard';
 import { invalidForm } from './form-responses';
 
 /**
- * Like budget's `createCrudActions`, but every row belongs to a user, so update and delete are
- * scoped to `id` AND `userId`, and a miss is a 404 rather than a silent no-op. Success defaults
- * to `message(form, { type: 'success', text })` per docs/ERROR_HANDLING_POLICY.md; pass
- * `onSuccess` for a redirect or a different text.
+ * Every row belongs to a user: update and delete are scoped to `id` AND `userId`, and a miss is a
+ * 404.
  */
 
 // SQLiteTableWithColumns requires `any` in its constraint due to Drizzle's type system.
@@ -37,14 +35,9 @@ type Row<T extends UserOwnedTable> = T['$inferInsert'];
 interface BaseConfig<S extends ZodValidationSchema, T extends UserOwnedTable, R> {
 	schema: S;
 	table: T;
-	/** Sentence-case entity name for messages and logs, e.g. "Weight entry". */
 	entityName: string;
-	/** Banner text for an invalid form; defaults to `invalidForm`'s generic text. */
 	invalidMessage?: string;
-	/**
-	 * The response once the write succeeds. It runs outside the try/catch, so it may
-	 * `throw redirect(...)`.
-	 */
+	/** Runs outside the try/catch, so it may `throw redirect(...)`. */
 	onSuccess?: (form: SuperValidated<Data<S>>, id: string) => R;
 }
 
@@ -53,7 +46,6 @@ interface WriteConfig<
 	T extends UserOwnedTable,
 	R
 > extends BaseConfig<S, T, R> {
-	/** The columns to write from the validated form. Ids, userId and timestamps are added here. */
 	toRow: (data: Data<S>) => Partial<Row<T>>;
 }
 
@@ -62,7 +54,6 @@ interface DeleteConfig<
 	T extends UserOwnedTable,
 	R
 > extends BaseConfig<S, T, R> {
-	/** Where the id comes from; defaults to `form.data.id`. */
 	getId?: (form: SuperValidated<Data<S>>, event: RequestEvent) => string;
 }
 
@@ -80,7 +71,6 @@ function notFound<S extends Record<string, unknown>>(form: SuperValidated<S>, en
 	return message(form, { type: 'error', text: `${entityName} not found.` }, { status: 404 });
 }
 
-/** The `id` field of a schema that has one (update and default delete schemas do). */
 function idOf(data: unknown): string {
 	if (isRecord(data) && typeof data.id === 'string') return data.id;
 	throw new TypeError('Expected the validated form to carry a string `id`');
@@ -93,7 +83,6 @@ function ownedBy(table: UserOwnedTable, id: string, userId: string) {
 
 type SuccessResponse<S extends ZodValidationSchema> = ReturnType<typeof success<Data<S>>>;
 
-/** How a write reads in messages and logs: "Failed to <failure> x.", "<Entity> <done>." */
 const VERBS = {
 	create: { failure: 'save', done: 'created' },
 	update: { failure: 'update', done: 'updated' },
@@ -104,30 +93,18 @@ type WriteVerb = keyof typeof VERBS;
 
 interface WriteActionConfig<S extends ZodValidationSchema, R> {
 	schema: S;
-	/** Sentence-case entity name for messages and logs, e.g. "Food entry". */
 	entityName: string;
 	verb: WriteVerb;
-	/** Banner text for an invalid form; defaults to `invalidForm`'s generic text. */
 	invalidMessage?: string;
-	/**
-	 * Runs the write, usually through a domain write module. Returns the written row's id, or
-	 * `null` when the user has no such row (answered with a 404).
-	 */
+	/** `null` when the user has no such row (answered with a 404). */
 	write: (
 		data: Data<S>,
 		context: { userId: string; event: RequestEvent }
 	) => string | null | Promise<string | null>;
-	/**
-	 * The response once the write succeeds. It runs outside the try/catch, so it may
-	 * `throw redirect(...)`.
-	 */
+	/** Runs outside the try/catch, so it may `throw redirect(...)`. */
 	onSuccess?: (form: SuperValidated<Data<S>>, id: string) => R;
 }
 
-/**
- * The shape every write action shares: validate, run the write, log, and answer with a 404, a
- * 500 banner or a success message. Success defaults to "<Entity> <created|updated|set>."
- */
 export function writeAction<S extends ZodValidationSchema, R = SuccessResponse<S>>(
 	config: WriteActionConfig<S, R>
 ) {
@@ -157,10 +134,6 @@ export function writeAction<S extends ZodValidationSchema, R = SuccessResponse<S
 	});
 }
 
-/**
- * Create-or-replace the signed-in user's one row in a per-user settings table (Goal Weight,
- * Calorie Target, …). Success defaults to "<Entity> set."
- */
 export function upsertSettingAction<
 	S extends ZodValidationSchema,
 	T extends UserSettingsTable,
@@ -169,7 +142,6 @@ export function upsertSettingAction<
 	config: Omit<WriteActionConfig<S, R>, 'write' | 'verb'> & {
 		table: T;
 		verb?: 'set' | 'update';
-		/** The settings columns to write from the validated form. */
 		toValues: (data: Data<S>) => UserSettingsValues<T>;
 	}
 ) {
@@ -183,7 +155,6 @@ export function upsertSettingAction<
 	});
 }
 
-/** Insert a row owned by the signed-in user. Success defaults to "<Entity> created." */
 export function createAction<
 	S extends ZodValidationSchema,
 	T extends UserOwnedTable,
@@ -202,7 +173,6 @@ export function createAction<
 	});
 }
 
-/** Update the user's own row by `form.data.id`. Success defaults to "<Entity> updated." */
 export function updateAction<
 	S extends ZodValidationSchema,
 	T extends UserOwnedTable,
@@ -223,7 +193,6 @@ export function updateAction<
 	});
 }
 
-/** Delete the user's own row. Success defaults to "<Entity> deleted." */
 export function deleteAction<
 	S extends ZodValidationSchema,
 	T extends UserOwnedTable,

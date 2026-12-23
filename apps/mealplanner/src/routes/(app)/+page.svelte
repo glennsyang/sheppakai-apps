@@ -40,7 +40,7 @@
 		return `${fmt(monday)} – ${fmt(sunday)}`;
 	});
 
-	// Tracked by id so the drawer picks up the saved recipe after an edit reloads the data.
+	// Tracked by id so the drawer picks up the saved recipe after a reload.
 	let openEntryId = $state<string | null>(null);
 	const openEntry = $derived(data.entries.find((e) => e.entry.id === openEntryId) ?? null);
 	const drawerSuggestion = $derived(openEntry ? recipeAsSuggestion(openEntry.recipe) : null);
@@ -67,7 +67,6 @@
 	</div>
 {/if}
 
-<!-- Tonight: the answer to "what's for dinner?" before anything else -->
 <section class="px-5 pt-8 pb-10 sm:px-10 sm:pt-12 sm:pb-14" aria-labelledby="tonight-heading">
 	{#if tonight}
 		<h1
@@ -131,7 +130,6 @@
 	{/if}
 </section>
 
-<!-- The week at a glance -->
 <section class="week-band px-3 pt-6 pb-8 sm:px-8 sm:pb-10" aria-labelledby="week-heading">
 	<div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-2">
 		<h2 id="week-heading" class="text-xl font-bold tracking-tight">

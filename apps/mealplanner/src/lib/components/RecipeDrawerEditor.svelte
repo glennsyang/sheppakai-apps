@@ -8,9 +8,8 @@
 
 	interface Props {
 		recipeId: string;
-		/** The meal the drawer shows; seeds the form once, when editing starts. */
+		/** Seeds the form once, when editing starts. */
 		suggestion: Suggestion;
-		/** Called after a successful save. */
 		onSaved: () => Promise<void> | void;
 		onCancel: () => void;
 	}
@@ -23,7 +22,7 @@
 	const editForm = superForm(defaults(suggestionToForm(suggestion), zod4Client(recipeFormSchema)), {
 		id: `drawer-recipe-${recipeId}`,
 		validators: zod4Client(recipeFormSchema),
-		// The form stays mounted after a save until onSaved closes it; don't snap back to the seed.
+		// The form stays mounted until onSaved closes it; don't snap back to the seed.
 		resetForm: false,
 		async onUpdated({ form }) {
 			if (form.valid && form.message?.type === 'success') await onSaved();

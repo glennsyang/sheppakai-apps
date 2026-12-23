@@ -2,11 +2,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 
 import type { PasskeyAddedEmailPayload } from './email';
 
-/**
- * Each app's side effects for the audit hooks. `sendNewUserEmail` and
- * `sendPasskeyAddedEmail` may reject (the hook catches and logs it); the others must
- * not throw.
- */
+/** `sendNewUserEmail` and `sendPasskeyAddedEmail` may reject; the others must not throw. */
 export interface AuthAuditDeps {
 	logger: {
 		info(message: string, meta?: Record<string, unknown>): void;
@@ -15,11 +11,10 @@ export interface AuthAuditDeps {
 	sendNewUserEmail: (to: string, name: string) => unknown;
 	sendPasskeyAddedEmail: (payload: PasskeyAddedEmailPayload) => unknown;
 	sendAuthAlerts: (message: string, title: string, priority: number) => unknown;
-	/** Absolute URL of the app's Profile page, linked from the "passkey added" email. */
 	profileUrl: string;
 }
 
-/** The endpoint's own response, or undefined when it threw (an `APIError`) or returned nothing. */
+/** Undefined when the endpoint threw or returned nothing. */
 function returnedRecord(returned: unknown): Record<string, unknown> | undefined {
 	if (!returned || typeof returned !== 'object' || returned instanceof APIError) return undefined;
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowed to a non-null object above
@@ -27,15 +22,8 @@ function returnedRecord(returned: unknown): Record<string, unknown> | undefined 
 }
 
 /**
- * `hooks.after` observability for Better Auth.
- *
- * Path matching is exact, not `.includes(...)`: Better Auth's internal
- * endpoint paths are `/sign-up/email` and `/sign-in/email` (the app's own
- * `/sign-in` SvelteKit route never appears here — it calls `auth.api.signInEmail`
- * directly). `ctx.context.newSession` is
- * the correct accessor for the session just created by either endpoint;
- * `ctx.context.session` is only populated by session-*requiring* endpoints
- * and is never set here.
+ * Paths are Better Auth's own (`/sign-up/email`), not the app's routes. Use
+ * `ctx.context.newSession`: `ctx.context.session` is only set by endpoints that require one.
  */
 export function createAuthAfterHooks(appName: string, deps: AuthAuditDeps) {
 	const { logger, sendNewUserEmail, sendPasskeyAddedEmail, sendAuthAlerts, profileUrl } = deps;
@@ -44,8 +32,8 @@ export function createAuthAfterHooks(appName: string, deps: AuthAuditDeps) {
 		if (ctx.path === '/sign-up/email') {
 			const newSession = ctx.context.newSession;
 			if (newSession) {
-				// Not awaited, so sign-up isn't slowed by Brevo; a rejection is logged rather
-				// than left unhandled (which would crash the process).
+				// Not awaited, so sign-up isn't slowed by Brevo; an unhandled rejection would crash the
+				// process.
 				Promise.resolve(sendNewUserEmail(newSession.user.email, newSession.user.name)).catch(
 					(err) => logger.error('New user email failed', err)
 				);
@@ -73,8 +61,8 @@ export function createAuthAfterHooks(appName: string, deps: AuthAuditDeps) {
 			if (passkey && user) {
 				const deviceName = typeof passkey.name === 'string' && passkey.name ? passkey.name : null;
 				logger.info('Passkey added', { actorId: user.id, passkeyId: passkey.id });
-				// Fire-and-forget, like the sign-up email: the passkey is already saved, so a
-				// Brevo failure is logged rather than failing the registration.
+				// Not awaited: the passkey is already saved, so a Brevo failure mustn't fail the
+				// registration.
 				Promise.resolve(
 					sendPasskeyAddedEmail({
 						to: user.email,
@@ -100,12 +88,8 @@ export function createAuthAfterHooks(appName: string, deps: AuthAuditDeps) {
 }
 
 /**
- * Reset-password audit logging, called from `emailAndPassword.onPasswordReset`
- * rather than `hooks.after`: the `/reset-password` endpoint never populates
- * `ctx.context.session` or `ctx.context.newSession`, so `onPasswordReset`'s
- * `{ user }` argument is the only reliable source of who just reset their
- * password. It also fires exactly once, unlike a `hooks.after` path check
- * (which also matches the GET `/reset-password/:token` link-click callback).
+ * Called from `onPasswordReset`, not `hooks.after`: `/reset-password` sets no session on the
+ * context, and a path check would also match the link click.
  */
 export function logPasswordResetAudit(
 	user: { id: string; email: string },

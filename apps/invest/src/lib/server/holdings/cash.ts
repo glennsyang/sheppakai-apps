@@ -5,31 +5,20 @@ import type { TransactionType } from '#lib/transactions.js';
 
 import type { HoldingTransaction } from './derive';
 
-/** What Cash derivation needs from an Account. */
 export type CashAccount = {
 	id: string;
 	baseCurrency: BaseCurrency;
 	cashStart: CashStart | null;
 };
 
-/**
- * What Cash derivation needs from a stored Transaction, with its Security's native currency:
- * `null` for a Cash transaction, which has no Security and is in the Account's base currency.
- */
 export type CashTransaction = Pick<
 	HoldingTransaction,
 	'accountId' | 'date' | 'quantity' | 'price' | 'commission' | 'amount' | 'fxRate'
 > & { type: TransactionType; currency: Currency | null };
 
 /**
- * An Account's Cash in its base currency (glossary **Cash**, ADR 0003): the cash start's opening
- * amount, plus Deposits, Sells (proceeds after Commission) and Dividends (net), minus Withdrawals
- * and Buys (cost including Commission), plus Cash corrections (their signed difference), each dated
- * on or after the cash start. A USD Transaction in a CAD Account converts at its own FX rate
- * (ADR 0001). Never refused below zero.
- *
- * `null` means no Cash to show, never $0: the Account has no cash start, or a CAD Transaction in a
- * USD Account has no USD rate to convert at (its FX rate is CAD per CAD, so 1).
+ * Never refused below zero (ADR 0003). `null` means no Cash to show, never $0: no cash start, or a
+ * CAD Transaction in a USD Account, which has no USD rate to convert at.
  */
 export function deriveCash(account: CashAccount, transactions: CashTransaction[]): Decimal | null {
 	const start = account.cashStart;
@@ -45,10 +34,6 @@ export function deriveCash(account: CashAccount, transactions: CashTransaction[]
 	return cash;
 }
 
-/**
- * What a Transaction adds to (or, negative, takes from) cash, in its Security's currency, or the
- * Account's base currency for a Cash transaction.
- */
 function cashMovement(t: CashTransaction): Decimal {
 	const gross = dec(t.quantity).times(t.price);
 	switch (t.type) {
@@ -65,14 +50,9 @@ function cashMovement(t: CashTransaction): Decimal {
 	}
 }
 
-/** Where a Transaction sits in date order: its date, then the order it was entered in. */
 export type CashPosition = { date: string; entryOrder: number };
 
-/**
- * The Account's Cash just before `at`: counting only Transactions dated before it, or on its date
- * and entered before it. A Cash correction records the difference from this (glossary **Cash
- * correction**), so Cash right after it is the amount typed. `null` as for `deriveCash`.
- */
+/** Counts Transactions dated before `at`, or on its date and entered before it. */
 export function cashBefore(
 	account: CashAccount,
 	transactions: (CashTransaction & CashPosition)[],
@@ -87,11 +67,8 @@ export function cashBefore(
 }
 
 /**
- * The dashboard's Cash total in CAD over the Accounts with a cash start, or `null` when none has
- * one. A USD Account's Cash converts at the latest stored USD/CAD (`usdCad`); with none stored it
- * is left out and counted in `awaitingUsdCad`. An Account whose Cash can't be worked out (`cash`
- * null despite a cash start, see `deriveCash`) is left out and counted in `uncountable`, so the
- * total never silently drops it.
+ * Accounts that can't be converted or worked out are counted in `awaitingUsdCad` and `uncountable`,
+ * so the total never silently drops one.
  */
 export function totalCashCad(
 	accounts: { baseCurrency: BaseCurrency; cashStart: CashStart | null; cash: Decimal | null }[],
@@ -111,24 +88,17 @@ export function totalCashCad(
 	return { totalCad: total.toString(), awaitingUsdCad, uncountable };
 }
 
-/** What `sharesCashBuys` needs: an Account's Cash and a Security's latest close. */
 type CouldBuyInput = {
-	/** The Account's Cash in its base currency; `null` with no cash start. */
 	cash: Decimal | null;
-	/** The Security's latest close in its native currency; `null` awaiting a price. */
 	close: string | null;
-	/** The Security's native currency. */
 	currency: Currency;
 	baseCurrency: BaseCurrency;
-	/** The latest stored USD/CAD (CAD per USD); `null` with none stored. */
 	usdCad: string | null;
 };
 
 /**
- * What could I buy: how many shares the Account's Cash buys at the Security's latest close,
- * fractional to 6 dp rounded down (Commission assumed zero: Wealthsimple charges none). Cash in a
- * different currency from the Security's converts at the latest USD/CAD. `null`, never `'0'`
- * for want of data, when there is no close, no Cash, Cash ≤ 0, or no USD/CAD to convert at.
+ * Commission is assumed zero (Wealthsimple charges none). `null`, never `'0'`, for want of data or
+ * Cash.
  */
 export function sharesCashBuys({
 	cash,
@@ -143,6 +113,6 @@ export function sharesCashBuys({
 		if (usdCad === null || dec(usdCad).lte(0)) return null;
 		native = baseCurrency === 'CAD' ? cash.div(usdCad) : cash.times(usdCad);
 	}
-	// Rounding mode 0 is big.js's round down: a share Cash can't quite pay for is never shown.
+	// Rounds down: a share Cash can't quite pay for is never shown.
 	return native.div(close).round(QUANTITY_DP, 0).toString();
 }

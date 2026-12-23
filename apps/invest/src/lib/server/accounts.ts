@@ -4,14 +4,8 @@ import { dec } from '#lib/decimal.js';
 import { investmentAccountQueries, transactionQueries } from './db/queries';
 import { refuse, type SavedResult } from './write-result';
 
-// Editing and deleting one of the user's Accounts, and setting its cash start (ADR 0003).
-
 const notFound = () => refuse(404, 'That account no longer exists.');
 
-/**
- * Changes the given values of the Account and keeps the rest, unless its base currency would change under
- * amounts stored in the old one.
- */
 export async function updateAccount(
 	userId: string,
 	id: string,
@@ -20,8 +14,8 @@ export async function updateAccount(
 	const existing = investmentAccountQueries.listByUserId(userId).find((a) => a.id === id);
 	if (!existing) return notFound();
 	const { name, type, baseCurrency } = { ...existing, ...changes };
-	// The cash start's opening amount and every Cash transaction are in the current base currency:
-	// a new one would silently reinterpret them.
+	// The opening amount and every Cash transaction are in the current base currency: a new one would
+	// silently reinterpret them.
 	switch (await investmentAccountQueries.update(userId, id, { name, type, baseCurrency })) {
 		case 'notFound':
 			return notFound();
@@ -42,7 +36,6 @@ export async function updateAccount(
 	}
 }
 
-/** Deletes the Account, unless it has Transactions: Holdings are derived from them. */
 export async function deleteAccount(userId: string, id: string): Promise<SavedResult> {
 	if (await transactionQueries.existsForAccount(userId, id)) {
 		return refuse(
@@ -54,7 +47,6 @@ export async function deleteAccount(userId: string, id: string): Promise<SavedRe
 	return (await investmentAccountQueries.delete(userId, id)) ? { ok: true, id } : notFound();
 }
 
-/** Sets or moves the Account's cash start, or clears it with `null` so the Account shows no Cash. */
 export async function setCashStart(
 	userId: string,
 	id: string,

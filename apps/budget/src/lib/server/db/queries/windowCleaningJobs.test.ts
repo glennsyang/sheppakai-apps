@@ -1,4 +1,3 @@
-// Runs the real Job queries against an in-memory SQLite database.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { windowCleaningCustomer, windowCleaningJob } from '../schema';

@@ -62,7 +62,6 @@ function groupExcludedByCategory(excludedExpenses: Expense[]): ExcludedSpendCate
 	return [...totals.values()].sort((a, b) => b.amount - a.amount);
 }
 
-/** Lean, newest-first rows for the yearly "Not counted" sheet. */
 function toExcludedExpenseRows(excludedExpenses: Expense[]): ExcludedExpense[] {
 	return excludedExpenses
 		.map((e) => ({
@@ -76,7 +75,6 @@ function toExcludedExpenseRows(excludedExpenses: Expense[]): ExcludedExpense[] {
 		.toSorted((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
-/** Current-month forecast inputs that `loadMonthlyDashboard` doesn't already load. */
 async function loadForecastHistory(
 	startDate: string,
 	month: number,
@@ -124,7 +122,6 @@ export async function loadMonthlyDashboard(url: URL) {
 		expenseQueries.findByDateRangeIncludedInBudget(startDate, endDate),
 		expenseQueries.findByDateRangeExcludedFromBudget(startDate, endDate),
 		budgetQueries.findByMonthYear(month, year),
-		// Prices in effect over the 6-month chart window, so each month uses its own amounts.
 		recurringBillQueries.findHistory(chartStartKey, selectedMonthKey),
 		incomeQueries.findByDateRange(startDate, endDate),
 		loadGoalsWithProgress(),
@@ -244,10 +241,6 @@ export async function loadMonthlyDashboard(url: URL) {
 	};
 }
 
-/**
- * Per-Category chart series for the yearly view: every chart month for every Category that has a
- * Budget or spend in any of them. Over Budget comes from Category Status, not the chart.
- */
 function toCategoryMonthly(
 	statusesByMonth: Array<{ month: string; statuses: Map<string, CategoryStatus> }>
 ): Record<string, MonthlySpentChartData[]> {
@@ -280,7 +273,7 @@ export async function loadYearlyDashboard(url: URL) {
 		toMonthKey(1, year),
 		...monthRanges.map((r) => toMonthKey(r.month, r.year))
 	].toSorted()[0];
-	// `view=current` in January–May reaches back into the prior year; fetch those budgets too.
+	// `view=current` in January–May reaches back into the prior year.
 	const otherChartYears = [...new Set(monthRanges.map((r) => r.year))].filter((y) => y !== year);
 
 	const [
@@ -315,7 +308,6 @@ export async function loadYearlyDashboard(url: URL) {
 	});
 
 	const elapsedMonths = year === currentYear ? currentMonth : 12;
-	// Each elapsed month counts the prices in effect that month (Yearly bills as amount / 12).
 	let recurringBillsYearlyTotal = 0;
 	for (let m = 1; m <= elapsedMonths; m++) {
 		recurringBillsYearlyTotal += recurringBillsTotalForMonth(billPriceHistory, toMonthKey(m, year));
@@ -358,7 +350,6 @@ export async function loadYearlyDashboard(url: URL) {
 			const monthBudgets = chartBudgets.filter(
 				(b) => Number(b.month) === range.month && Number(b.year) === range.year
 			);
-			// Same definition as the monthly view's planned budget: category budgets + recurring.
 			const monthBudgeted = monthBudgets.reduce((acc, b) => acc + b.amount, 0);
 			const monthStatuses = buildCategoryStatuses(
 				toBudgetInputs(monthBudgets),
@@ -400,7 +391,6 @@ export async function loadYearlyDashboard(url: URL) {
 	};
 }
 
-/** Shared by the dashboard page load and `GET /api/v1/dashboard` so both read the same numbers. */
 export async function getDashboardSummary(url: URL) {
 	const mode = url.searchParams.get('mode') === 'yearly' ? 'yearly' : 'monthly';
 	return mode === 'yearly' ? loadYearlyDashboard(url) : loadMonthlyDashboard(url);

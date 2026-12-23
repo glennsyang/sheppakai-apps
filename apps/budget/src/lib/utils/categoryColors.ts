@@ -1,6 +1,5 @@
-// Category identity colour, stable by alphabetical position. Seven hues 30° apart, clear of
-// the red, amber and green bands reserved for money state, in two lightness tiers (14 colours).
-// Handed out in a stride so neighbouring categories land far apart on both axes.
+// Hues avoid the red, amber and green reserved for money state; the stride keeps neighbouring
+// categories far apart.
 const CATEGORY_HUES = [190, 280, 340, 220, 310, 115, 250];
 
 export const FALLBACK_CATEGORY_COLOR = 'var(--chart-8)';

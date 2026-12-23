@@ -1,7 +1,5 @@
-// When the hourly Daily update trigger runs it (glossary **Daily update time**). The gating is
-// the pure `dailyUpdateDue`; here it meets the saved hour and the claimed days. A run claims its
-// APP_TIME_ZONE day before calling any provider, so a run that fails or is cut short by a restart
-// still counts as that day's run (no retry; the next day's run catches up).
+// A run claims its day before calling any provider, so one that fails still counts as that day's
+// run (no retry; the next day's catches up).
 
 import { APP_TIME_ZONE } from '$app/env/public';
 import type { CronPlan } from '@sheppakai/shared/cron';
@@ -12,23 +10,18 @@ import { todayInAppTimeZone } from '#lib/utils/dates.js';
 import { dailyUpdateHour } from './app-settings';
 import { dailyUpdateDayQueries } from './db/queries';
 
-/** Claimed days older than this are pruned on each claim. */
 const KEEP_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-// A run in progress in this process. The workflow's concurrency group already queues triggers one
-// at a time; this also stops a forced run starting on top of one still going.
+// The workflow already queues triggers; this also stops a forced run starting on top of one still
+// going.
 let running = false;
 
-/** Whether a Daily update has started today (`APP_TIME_ZONE`), forced or scheduled. */
 export function dailyUpdateRanToday(now = new Date()): boolean {
 	return sameDayIn(APP_TIME_ZONE, now, dailyUpdateDayQueries.lastStartedAt());
 }
 
 /**
- * What a trigger at `now` does: a no-op (`{ skipped }`, no check-in, or one `ok` check-in when it
- * fills the slot of a run forced earlier that day), or a run that has claimed today and checks in
- * with the saved hour as the Sentry monitor's schedule in `APP_TIME_ZONE`. A run it plans must be
- * started with `runClaimedDailyUpdate`, which releases the in-progress guard.
+ * A planned run must be started with `runClaimedDailyUpdate`, which releases the in-progress guard.
  */
 export function planDailyUpdate({
 	force,
@@ -60,7 +53,6 @@ export function planDailyUpdate({
 	return { skip: false, ...schedule };
 }
 
-/** Runs a Daily update `planDailyUpdate` planned, then lets the next one start. */
 export async function runClaimedDailyUpdate<T>(run: () => Promise<T>): Promise<T> {
 	try {
 		return await run();

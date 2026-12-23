@@ -9,7 +9,6 @@ export const GET: RequestHandler = readRoute({
 	failure: 'Failed to load holdings',
 	read: async ({ userId }) => {
 		const { rows } = await valuationForUser(userId, todayInAppTimeZone());
-		// `today…` is the valuation's name for the glossary's Daily change.
 		return rows.map(({ todayNative, todayPctNative, todayCad, todayPctCad, ...row }) => ({
 			...row,
 			dailyChangeNative: todayNative,

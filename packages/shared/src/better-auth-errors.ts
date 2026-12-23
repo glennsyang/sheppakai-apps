@@ -1,15 +1,12 @@
 import { isRecord } from './guards';
 
-// Better Auth error code -> user-facing message map, shared by every app's auth actions.
-// Every app sets `minPasswordLength: 12`; PASSWORD_TOO_SHORT matches that.
+// PASSWORD_TOO_SHORT must match `minPasswordLength` in `./auth-config`.
 
-/** The `body.code` of a better-auth error (`{ body: { code, message } }`), if it has one. */
 export function getBetterAuthErrorCode(error: unknown): string | undefined {
 	if (!isRecord(error) || !isRecord(error.body)) return undefined;
 	return typeof error.body.code === 'string' ? error.body.code : undefined;
 }
 
-/** User-facing text for a better-auth error, or `defaultMessage` for an unknown code. */
 export function getBetterAuthErrorMessage(
 	error: unknown,
 	defaultMessage = 'An error occurred. Please try again.'
@@ -21,7 +18,6 @@ export function getBetterAuthErrorMessage(
 	}
 
 	const errorMessages: Record<string, string> = {
-		// User & Authentication errors
 		USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
 			'An account with this email already exists. Please sign in instead.',
 		USER_ALREADY_EXISTS: 'This account already exists.',
@@ -37,31 +33,26 @@ export function getBetterAuthErrorMessage(
 		EMAIL_ALREADY_VERIFIED: 'Your email is already verified.',
 		USER_EMAIL_NOT_FOUND: 'No email address found for this account.',
 
-		// Session errors
 		SESSION_EXPIRED: 'Your session has expired. Please sign in again.',
 		SESSION_NOT_FRESH: 'Please sign in again to perform this action.',
 		FAILED_TO_CREATE_SESSION: 'Unable to create session. Please try again.',
 		FAILED_TO_GET_SESSION: 'Unable to retrieve your session. Please sign in again.',
 
-		// Account linking errors
 		SOCIAL_ACCOUNT_ALREADY_LINKED: 'This social account is already linked to another user.',
 		LINKED_ACCOUNT_ALREADY_EXISTS: 'This account is already linked.',
 		FAILED_TO_UNLINK_LAST_ACCOUNT: 'You cannot unlink your last sign-in method.',
 		ACCOUNT_NOT_FOUND: 'Account not found.',
 		CREDENTIAL_ACCOUNT_NOT_FOUND: 'No password set for this account.',
 
-		// Token & verification errors
 		INVALID_TOKEN: 'This link is invalid or has expired.',
 		TOKEN_EXPIRED: 'This link has expired. Please request a new one.',
 		FAILED_TO_CREATE_VERIFICATION: 'Unable to send verification email. Please try again.',
 
-		// Security errors
 		CROSS_SITE_NAVIGATION_LOGIN_BLOCKED:
 			'This request appears to be a security risk and has been blocked.',
 		INVALID_ORIGIN: 'Invalid request origin.',
 		MISSING_OR_NULL_ORIGIN: 'Missing request origin.',
 
-		// Validation errors
 		VALIDATION_ERROR: 'Please check your input and try again.',
 		FIELD_NOT_ALLOWED: 'You cannot set this field.',
 		MISSING_FIELD: 'Please fill in all required fields.',
@@ -69,11 +60,9 @@ export function getBetterAuthErrorMessage(
 		INVALID_REDIRECT_URL: 'Invalid redirect URL.',
 		CALLBACK_URL_REQUIRED: 'Callback URL is required.',
 
-		// Provider errors
 		PROVIDER_NOT_FOUND: 'Authentication provider not found.',
 		FAILED_TO_GET_USER_INFO: 'Unable to retrieve user information from provider.',
 
-		// Generic errors
 		FAILED_TO_CREATE_USER: 'Unable to create account. Please try again.',
 		FAILED_TO_UPDATE_USER: 'Unable to update account. Please try again.',
 		INVALID_USER: 'Invalid user data.'

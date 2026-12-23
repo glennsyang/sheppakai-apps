@@ -32,7 +32,7 @@
 				togglingPaid = true;
 				return async ({ result, update }) => {
 					if (result.type === 'success') {
-						// Silent on success — a toast on every checkbox tick would be noise.
+						// Silent on success: a toast on every tick would be noise.
 						await refreshAll();
 					} else {
 						const { text } = actionMessage(result, {

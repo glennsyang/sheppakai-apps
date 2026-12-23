@@ -1,6 +1,3 @@
-// The week's shopping list: regenerated from the plan and pantry on every read,
-// keeping manual items and checked state. Ticking an item restocks the pantry.
-
 import { and, eq } from 'drizzle-orm';
 
 import { logger } from '#lib/server/logger.js';
@@ -38,9 +35,8 @@ function byAisleThenName(a: ShoppingListItem, b: ShoppingListItem): number {
 }
 
 /**
- * Brings the week's generated rows in line with what the plan needs after pantry stock and
- * returns the whole list. Unchecked rows follow the plan; checked rows stay as bought even
- * when the plan or pantry no longer calls for them; manual rows are left alone.
+ * Unchecked rows follow the plan; checked rows stay as bought even when the plan no longer calls
+ * for them; manual rows are left alone.
  */
 export async function syncShoppingList(
 	userId: string | null,
@@ -144,7 +140,6 @@ export async function addManualItem(
 	return rowToItem(row);
 }
 
-/** Removes a manual item (generated items follow the plan). Returns whether one was deleted. */
 export async function removeManualItem(id: string): Promise<boolean> {
 	logger.debug('removeManualItem', { id });
 	const deleted = getDb()
@@ -155,10 +150,7 @@ export async function removeManualItem(id: string): Promise<boolean> {
 	return deleted.length > 0;
 }
 
-/**
- * Ticks or un-ticks an item. Ticking restocks the pantry; un-ticking undoes that restock.
- * Returns `false` when the item doesn't exist.
- */
+/** Ticking restocks the pantry; un-ticking undoes exactly that restock. */
 export async function setShoppingItemChecked(
 	userId: string,
 	id: string,

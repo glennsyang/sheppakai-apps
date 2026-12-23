@@ -49,7 +49,6 @@ describe('fitnessInsights — workouts', () => {
 		});
 
 		expect(result.workouts.dayStreak).toBe(4);
-		// Only Monday belongs to this week.
 		expect(result.workouts.weeklyCount).toBe(1);
 	});
 
@@ -110,7 +109,7 @@ describe('fitnessInsights — workouts', () => {
 		expect(weeks[0].weekStart).toBe('2026-10-05');
 		expect(weeks.at(-1)?.total).toBe(2);
 		expect(weeks.at(-1)?.byType.strength).toBe(1);
-		// This week and last week have workouts; the week of Nov 9 doesn't.
+		// The week of Nov 9 has none.
 		expect(result.workouts.weeklyStreak).toBe(2);
 	});
 

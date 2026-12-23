@@ -93,7 +93,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		dueDate: url.searchParams.get('dueDate') ?? undefined
 	});
 
-	// Mood range vars are only needed when the mood tab is active — compute lazily.
+	// Only needed when the mood tab is active.
 	const selectedPeriod =
 		activeTab === 'mood' ? getSelectedPeriod(url.searchParams.get('period')) : 'week';
 	const moodRangeStart = activeTab === 'mood' ? getMoodRangeStart(today, selectedPeriod) : today;
@@ -216,9 +216,6 @@ export const actions = {
 		}
 	}),
 
-	/**
-	 * Update task state from the kanban board
-	 */
 	updateState: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(updateTaskStateSchema));
 		if (!form.valid) return invalidForm(form);
@@ -434,7 +431,7 @@ export const actions = {
 			return setError(form, 'date', 'You cannot log a mood in the future');
 		}
 
-		// The schema already rejects unknown moods; this narrows the type for the insert.
+		// The schema already rejects unknown moods; this narrows the type.
 		const { mood } = form.data;
 		if (!isMoodValue(mood)) {
 			return setError(form, 'mood', 'Choose a valid mood');

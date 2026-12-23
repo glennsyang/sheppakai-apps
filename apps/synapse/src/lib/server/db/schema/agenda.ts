@@ -4,10 +4,7 @@ import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqli
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * Daily Agenda Templates
- * Versioned recurring default agenda items so historical weeks remain accurate when defaults change.
- */
+/** Versioned, so past weeks stay accurate when a Standing Item changes. */
 export const dailyAgendaTemplates = sqliteTable(
 	'daily_agenda_templates',
 	{
@@ -42,10 +39,6 @@ export const dailyAgendaTemplatesRelations = relations(dailyAgendaTemplates, ({ 
 	entries: many(dailyAgendaEntries)
 }));
 
-/**
- * Daily Agenda Entries
- * Per-day agenda items with completion state for default and custom checklist rows.
- */
 export const dailyAgendaEntries = sqliteTable(
 	'daily_agenda_entries',
 	{

@@ -1,5 +1,3 @@
-// The Food Entry write module: the Log Food form actions and `/api/v1/meals` are thin adapters over
-// `createFoodEntry` and `updateFoodEntry`.
 import { and, eq } from 'drizzle-orm';
 
 import type { MealType } from '#lib/schemas/fitness.js';
@@ -22,7 +20,7 @@ export type FoodEntryFields = {
 	caloriesEstimate: number | null;
 };
 
-/** Fields left `undefined` keep their stored value; `null` clears a nullable one. */
+/** `undefined` keeps the stored value; `null` clears a nullable one. */
 type FoodEntryPatch = Partial<FoodEntryFields>;
 
 export function createFoodEntry(
@@ -38,7 +36,6 @@ export function createFoodEntry(
 		.get();
 }
 
-/** Updates the user's own Food Entry; `null` when they have no entry with that id. */
 export function updateFoodEntry(
 	db: Db,
 	userId: string,

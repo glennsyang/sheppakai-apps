@@ -16,7 +16,6 @@ export const GET: RequestHandler = async ({ request }) => {
 
 	try {
 		const { customers } = await listWithStatus(getAppTodayDate());
-		// Jobs are served by /api/v1/window-cleaning/jobs; the list carries their totals only
 		return apiSuccess(customers.map(({ jobs: _jobs, ...customer }) => customer));
 	} catch (error) {
 		logger.error('API: failed to list window cleaning customers', error);

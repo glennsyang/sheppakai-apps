@@ -4,8 +4,6 @@ import { generateId } from '../utils';
 import investmentAccount from './investmentAccount';
 import user from './user';
 
-// Which Account a brokerage's own account id is imported into (glossary **Brokerage import**):
-// stored the first time the user confirms an import from that account, reused after.
 const brokerageAccountLink = sqliteTable(
 	'brokerage_account_link',
 	{
@@ -13,7 +11,6 @@ const brokerageAccountLink = sqliteTable(
 		userId: text('user_id')
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
-		// Only `wealthsimple` so far.
 		brokerage: text('brokerage', { enum: ['wealthsimple'] }).notNull(),
 		externalAccountId: text('external_account_id').notNull(),
 		accountId: text('account_id')

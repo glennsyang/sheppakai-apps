@@ -7,7 +7,6 @@
 	import { workoutTypeOptions } from '#lib/utils/workout.js';
 
 	interface Props {
-		/** Oldest week first, from Fitness Insights. */
 		weeklyFrequency: WeeklyFrequency[];
 		weeklyStreak: number;
 		hasWorkouts: boolean;

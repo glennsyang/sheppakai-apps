@@ -4,11 +4,6 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * Dashboard Goal Settings
- * Per-user thresholds for dashboard widget goals (meditation weekly goal,
- * workout pace thresholds over a trailing 4-week window).
- */
 export const dashboardGoalSettings = sqliteTable('dashboard_goal_settings', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	userId: text('user_id')
@@ -33,11 +28,7 @@ export const dashboardGoalSettingsRelations = relations(dashboardGoalSettings, (
 	})
 }));
 
-/**
- * Morning Digest Settings
- * Per-user opt-in and Pacific send time (HH:MM) for the combined morning digest push.
- * A user without a row gets the digest at the default time.
- */
+/** A user without a row gets the digest at the default time. */
 export const morningDigestSettings = sqliteTable('morning_digest_settings', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	userId: text('user_id')

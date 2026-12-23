@@ -1,19 +1,11 @@
 /**
- * Cold-start "waking up" screen served by each app's service worker.
- *
- * Fly stops the machine when idle; the first request after that waits several
- * seconds for it to boot, during which the browser shows a blank tab. When a
- * page navigation takes longer than WAKE_TIMEOUT_MS, the service worker answers
- * with a small self-contained page that refreshes itself until the server is up.
+ * Fly stops the machine when idle, and a cold start leaves the browser on a blank tab for seconds.
  */
 
 /** Warm page loads finish well under this; cold starts take 8–14s. */
 export const WAKE_TIMEOUT_MS = 2500;
 
-/**
- * After a navigation completes, skip the wake screen for this long. Stops a
- * refresh loop on a page that is legitimately slow while the server is warm.
- */
+/** Stops a refresh loop on a page that is legitimately slow while the server is warm. */
 export const AWAKE_GRACE_MS = 60_000;
 
 function escapeHtml(text: string): string {
@@ -51,7 +43,6 @@ function wakePageHtml(appName: string): string {
 </html>`;
 }
 
-/** True for same-origin page navigations; API calls and everything else pass through. */
 export function shouldIntercept(request: Request, origin: string): boolean {
 	if (request.method !== 'GET' || request.mode !== 'navigate') return false;
 	const url = new URL(request.url);
@@ -68,10 +59,7 @@ export function wakePageResponse(appName: string): Response {
 	});
 }
 
-/**
- * Resolves with the real response if it arrives within `timeoutMs`, otherwise
- * with the wake page. A fetch error before the timeout propagates unchanged.
- */
+/** A fetch error before the timeout propagates unchanged. */
 export function raceWithWakeScreen(
 	fetchPromise: Promise<Response>,
 	appName: string,
@@ -84,7 +72,6 @@ export function raceWithWakeScreen(
 	return Promise.race([fetchPromise, timeout]).finally(() => clearTimeout(timer));
 }
 
-/** Remembers when the server last answered a navigation. */
 export function createAwakeTracker(now: () => number = Date.now) {
 	let lastAwakeAt: number | undefined;
 	return {
@@ -97,17 +84,13 @@ export function createAwakeTracker(now: () => number = Date.now) {
 	};
 }
 
-/** The parts of a service worker `FetchEvent` the handler uses. */
 interface WakeFetchEvent {
 	request: Request;
 	waitUntil(promise: Promise<unknown>): void;
 	respondWith(response: Promise<Response>): void;
 }
 
-/**
- * Wires the wake screen into a service worker's `fetch` event. Returns true when
- * it answered the event, so the caller's own handling should stop.
- */
+/** Returns true when it answered the event, so the caller's own handling should stop. */
 export function createWakeScreenHandler(appName: string) {
 	const awake = createAwakeTracker();
 

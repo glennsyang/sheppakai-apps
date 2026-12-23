@@ -6,13 +6,11 @@ import { investmentAccount, investmentTransaction } from '../schema';
 import { withUpdatedAt } from '../utils';
 import type { SyncDb } from './transactions';
 
-/** Both cash start columns are set together, or both null. */
 function toCashStart(date: string | null, amount: string | null): CashStart | null {
 	return date === null || amount === null ? null : { date, amount };
 }
 
 export const investmentAccountQueries = {
-	/** The user's Accounts, by name (ignoring case). */
 	listByUserId: (userId: string): Account[] =>
 		getDb()
 			.select({
@@ -32,10 +30,6 @@ export const investmentAccountQueries = {
 				cashStart: toCashStart(cashStartDate, cashStartAmount)
 			})),
 
-	/**
-	 * The user's Account with what Cash derivation needs; `undefined` when they have no Account
-	 * with that id.
-	 */
 	findCashAccountForUser: (db: SyncDb, userId: string, id: string) => {
 		const row = db
 			.select({
@@ -52,7 +46,6 @@ export const investmentAccountQueries = {
 		return { ...account, cashStart: toCashStart(cashStartDate, cashStartAmount) };
 	},
 
-	/** The user's Account's name; `undefined` when they have no Account with that id. */
 	findNameForUser: (db: SyncDb, userId: string, id: string) =>
 		db
 			.select({ name: investmentAccount.name })
@@ -60,7 +53,6 @@ export const investmentAccountQueries = {
 			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
 			.get()?.name,
 
-	/** Inserts an Account for the user and answers its id. */
 	create: async (userId: string, values: AccountValues): Promise<string> =>
 		getDb()
 			.insert(investmentAccount)
@@ -68,12 +60,7 @@ export const investmentAccountQueries = {
 			.returning({ id: investmentAccount.id })
 			.get().id,
 
-	/**
-	 * Updates the user's Account: `notFound` when they have no Account with that id. A new base
-	 * currency changes nothing while amounts are stored in the old one: `cashStartSet` while a cash
-	 * start is set (its opening amount), else `cashTransactions` while it has a Deposit, Withdrawal
-	 * or Cash correction.
-	 */
+	/** The base currency can't change while amounts are stored in the old one. */
 	update: async (
 		userId: string,
 		id: string,
@@ -125,10 +112,6 @@ export const investmentAccountQueries = {
 			: 'cashStartSet';
 	},
 
-	/**
-	 * Sets (or with `null` clears) the user's Account's cash start; `false` when they have no
-	 * Account with that id.
-	 */
 	setCashStart: async (userId: string, id: string, cashStart: CashStart | null) =>
 		getDb()
 			.update(investmentAccount)
@@ -141,7 +124,6 @@ export const investmentAccountQueries = {
 			.where(and(eq(investmentAccount.id, id), eq(investmentAccount.userId, userId)))
 			.run().changes > 0,
 
-	/** Deletes the user's Account; `false` when they have no Account with that id. */
 	delete: async (userId: string, id: string) =>
 		getDb()
 			.delete(investmentAccount)

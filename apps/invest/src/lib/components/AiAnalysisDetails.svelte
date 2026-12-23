@@ -1,8 +1,6 @@
 <script lang="ts">
 	import type { AiAnalysisResult } from '#lib/ai-analysis.js';
 
-	// The full text of an AI analysis. Its Stance, confidence and prices are left to the caller.
-
 	let { analysis }: { analysis: AiAnalysisResult } = $props();
 </script>
 

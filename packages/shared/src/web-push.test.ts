@@ -49,7 +49,6 @@ function device(userId: string, name: string): NewPushSubscription {
 
 type Sent = { endpoint: string; payload: string; urgency: string | undefined };
 
-/** Records each send; answers with the status mapped to the endpoint (default 201). */
 function createFakeTransport(statuses: Record<string, number | Error> = {}) {
 	const sent: Sent[] = [];
 	const transport: PushTransport = {

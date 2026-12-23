@@ -53,14 +53,12 @@ vi.mock('#lib/server/db/queries/index.js', () => ({
 	incomeQueries: mockIncomeQueries,
 	savingsAccountQueries: mockSavingsAccountQueries
 }));
-// Savings Goal progress is the Savings Goal module's job (see savings/goals.test.ts)
 vi.mock('#lib/server/savings/goals.js', () => ({
 	goalsWithProgress: vi.fn<() => Promise<unknown[]>>(async () => [])
 }));
 
 import { getDashboardSummary, loadMonthlyDashboard, loadYearlyDashboard } from './summary';
 
-// Internet went from $80 to $95 in May 2020; a $20 bill was cancelled after March 2020.
 const internet = { id: 'r1', merchant: 'Internet', payments: [{ period: '2020-06' }] };
 const gym = { id: 'r2', merchant: 'Gym', payments: [] };
 const priceChangeHistory: MockBillPrice[] = [
@@ -208,11 +206,9 @@ describe('loadMonthlyDashboard', () => {
 			);
 			expect(mockIncomeQueries.findByDateRange).toHaveBeenCalledWith('2026-07-01', '2026-09-30');
 			expect(result.cashFlow.forecast).not.toBeNull();
-			// No baseline history → this month's pace: $100/day over 31 days
 			expect(result.cashFlow.forecast?.dailyRate).toBe(100);
 			expect(result.cashFlow.forecast?.totalEnd).toBe(3100);
 			expect(result.cashFlow.forecast?.expectedIncome).toBe(3000);
-			// Oct 15 (app time zone): no income this month, $1,500 spent, 17 days left
 			expect(result.cashFlow.status).toBe('current');
 			expect(result.cashFlow.daysRemaining).toBe(17);
 			expect(result.cashFlow.safeToSpend).toEqual({ remaining: -1500, perDay: 0 });
@@ -255,7 +251,6 @@ describe('loadYearlyDashboard', () => {
 		const result = await loadYearlyDashboard(new URL('https://example.com/dashboard?year=2020'));
 
 		expect(mockRecurringBillQueries.findHistory).toHaveBeenCalledWith('2020-01', '2020-12');
-		// Internet 4 × 80 + 8 × 95, the cancelled bill 3 × 20, the yearly bill 12 × 10
 		expect(result.actualExpensesTotal).toBe(320 + 760 + 60 + 120);
 		expect(result.timeRangeData.map((d) => d.out).slice(0, 5)).toEqual([110, 110, 110, 90, 105]);
 	});
@@ -270,7 +265,6 @@ describe('loadYearlyDashboard', () => {
 
 		const result = await loadYearlyDashboard(new URL('https://example.com/dashboard?year=2020'));
 
-		// Recurring: 100 (Jan–Mar), 80 (Apr), 95 (May on)
 		expect(result.timeRangeData.map((d) => d.budgeted).slice(0, 6)).toEqual([
 			100,
 			100,
@@ -349,7 +343,6 @@ describe('loadYearlyDashboard', () => {
 		});
 
 		it('defaults to the year that is ending on Dec 31', async () => {
-			// 20:00 on Dec 31, 2027 in Vancouver
 			vi.useFakeTimers({ now: new Date('2028-01-01T03:00:00Z'), toFake: ['Date'] });
 
 			const result = await loadYearlyDashboard(
@@ -364,7 +357,6 @@ describe('loadYearlyDashboard', () => {
 		});
 
 		it('does not count the next month of recurring bills', async () => {
-			// 20:00 on Mar 31, 2027 in Vancouver
 			vi.useFakeTimers({ now: new Date('2027-04-01T03:00:00Z'), toFake: ['Date'] });
 			mockRecurringBillQueries.findHistory.mockResolvedValue([
 				{

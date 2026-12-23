@@ -10,10 +10,8 @@ export const DEFAULT_MORNING_DIGEST_TIME = '06:00';
 
 const MINUTES_PER_DAY = 24 * 60;
 
-/** Days in the "due this week" bill window, today included. */
 const BILL_WINDOW_DAYS = 7;
 
-/** A budget recurring bill, as the digest reads it from budget's /api/v1/recurring-bills. */
 export type DigestRecurring = {
 	merchant: string;
 	description: string;
@@ -39,11 +37,9 @@ export type DigestVisit = {
 export type MorningDigestSections = {
 	agenda: DailyAgendaEntry[];
 	tasksDue: TasksDueTodayTaskSummary[];
-	/** Tonight's recipe name, or null when nothing is planned or mealplanner was unreachable. */
+	/** Null when nothing is planned or mealplanner was unreachable. */
 	dinner: string | null;
-	/** Tonight's Family Worship topic: set only on the week's Scheduled Day when it is planned. */
 	familyWorship: string | null;
-	/** The missed Scheduled Day (YYYY-MM-DD) while a week's Family Worship is overdue. */
 	familyWorshipMissedDay: string | null;
 	bills: DigestBill[];
 	visits: DigestVisit[];
@@ -55,7 +51,7 @@ function toIsoDate(year: number, month: number, day: number): string {
 	return `${year}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
 }
 
-/** Due dates a bill could land on near `today`: this and next month (or year), short months clamped. */
+/** This and next month (or year), short months clamped. */
 function candidateDueDates(bill: DigestRecurring, today: string): string[] {
 	if (bill.dueDay === null) return [];
 	const [year, month] = today.split('-').map(Number);
@@ -73,7 +69,6 @@ function candidateDueDates(bill: DigestRecurring, today: string): string[] {
 	return [toIsoDate(year, month, bill.dueDay), toIsoDate(nextMonthYear, nextMonth, bill.dueDay)];
 }
 
-/** Unpaid bills due from today through the next six days, soonest first. */
 export function selectBillsDueThisWeek(recurrings: DigestRecurring[], today: string): DigestBill[] {
 	const windowEnd = addDaysToDateString(today, BILL_WINDOW_DAYS - 1);
 
@@ -88,7 +83,7 @@ export function selectBillsDueThisWeek(recurrings: DigestRecurring[], today: str
 		.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.merchant.localeCompare(b.merchant));
 }
 
-/** Due any time from the send time to the end of the Pacific day, so a late cron run still sends. */
+/** To the end of the Pacific day, so a late cron run still sends. */
 export function isMorningDigestDue(
 	currentHour: string,
 	currentMinute: string,
@@ -97,7 +92,6 @@ export function isMorningDigestDue(
 	return isWithinDailyDigestWindow(currentHour, currentMinute, sendTime, MINUTES_PER_DAY);
 }
 
-/** Plain ASCII, kept from when ntfy sent the title as an HTTP header (no en dashes). */
 export function buildMorningDigestTitle(dateString: string): string {
 	return `Morning Digest - ${formatDateMedium(dateString)}`;
 }
@@ -116,10 +110,7 @@ function formatVisitLine(visit: DigestVisit): string {
 	return `${statusEmoji} ${visit.name} — last visit ${formatVisitWarningDate(visit.lastVisitDate)}`;
 }
 
-/**
- * The combined morning push body. Each section appears only when it has something in it;
- * returns null when every section is empty, so nothing is sent.
- */
+/** Null when every section is empty, so nothing is sent. */
 export function buildMorningDigestMessage(
 	sections: MorningDigestSections,
 	dateString: string

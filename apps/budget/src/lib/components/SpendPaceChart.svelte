@@ -5,17 +5,12 @@
 	import { formatCurrency, formatCurrencyRounded, monthNames } from '#lib/utils.js';
 
 	interface Props {
-		/** Discretionary expenses for the month (recurring excluded). */
 		expenses: { date: string; amount: number }[];
-		/** Discretionary budget for the month (planned minus recurring). */
 		budget: number;
 		month: number;
 		daysInMonth: number;
-		/** Last day with actual spend to draw: today for the current month, the full month for past ones, 0 for future ones. */
 		throughDay: number;
-		/** Month is over: the hero states the result, so skip the pace caption. */
 		complete?: boolean;
-		/** Projected month-end discretionary spend; drawn from today's point when the month is in progress. */
 		forecast?: ForecastRange | null;
 	}
 
@@ -36,7 +31,6 @@
 		return match ? Number(match[1]) : new Date(date).getDate();
 	}
 
-	// cumulative[d] = spent through day d (index 0 = before day 1)
 	let cumulative = $derived.by(() => {
 		const perDay = Array.from({ length: daysInMonth + 1 }, () => 0);
 		for (const e of expenses) {
@@ -66,7 +60,6 @@
 		if (lastDay < 1) return '';
 		let p = `M0,${y(0)}`;
 		for (let d = 1; d <= lastDay; d++) {
-			// step at the start of each day so a day's spend lands on that day
 			p += ` L${x(d - 1)},${y(cumulative[d - 1])} L${x(d - 1)},${y(cumulative[d])} L${x(d)},${y(cumulative[d])}`;
 		}
 		return p;
@@ -75,7 +68,6 @@
 
 	let paceDelta = $derived(spentToDate - pace(lastDay));
 
-	// Projection from today's point to month end: dashed mid line inside a low–high band
 	let forecastLine = $derived(
 		showForecast && forecast ? `M${x(lastDay)},${y(spentToDate)} L100,${y(forecast.mid)}` : ''
 	);
@@ -265,7 +257,7 @@
 	{/if}
 
 	{#if complete}
-		<!-- result lives in the hero -->
+
 	{:else if lastDay >= 1 && budget > 0}
 		<p class="text-sm">
 			{#if Math.abs(paceDelta) < 1}

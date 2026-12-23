@@ -5,10 +5,6 @@ import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type * as schema from '../db/schema';
 import { user } from '../db/schema';
 
-/**
- * Every Household member who can sign in. Budget data belongs to the Household, so an alert about
- * it goes to all of them, whoever wrote the change. Banned users are left out.
- */
 export function listHouseholdMemberIds(db: BetterSQLite3Database<typeof schema>): string[] {
 	return db
 		.select({ id: user.id })
@@ -24,10 +20,6 @@ interface HouseholdPushDeps {
 	logger: { error(message: string, error?: unknown, meta?: Record<string, unknown>): void };
 }
 
-/**
- * Sends one Push Notification to every Household member's devices. Members with no device are
- * skipped by the Push Sender. Never throws: the expense write that raised the alert carries on.
- */
 export function createHouseholdPush({ sender, listMemberIds, logger }: HouseholdPushDeps) {
 	return {
 		async sendToHousehold(notification: PushNotification): Promise<PushSendResult> {

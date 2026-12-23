@@ -22,7 +22,6 @@ export const apiDividendListQuery = withPairedDateRange(
 	z.object({ ...dateRange, limit: apiListLimit })
 );
 
-/** A daily series (closes, FX rates, value history): no row limit, the last year by default. */
 export const apiSeriesQuery = withPairedDateRange(z.object(dateRange));
 
 export const apiCouldBuyQuery = z.object({
@@ -36,7 +35,6 @@ export const apiSecuritySearchQuery = z.object({
 
 type DateRange = { startDate?: string | undefined; endDate?: string | undefined };
 
-/** The `rows` inside the range asked for; with none given, those of the year up to `today`. */
 export function inSeriesRange<T extends { date: string }>(
 	rows: T[],
 	{ startDate, endDate }: DateRange,

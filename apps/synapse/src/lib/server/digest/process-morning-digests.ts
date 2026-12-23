@@ -17,7 +17,6 @@ import {
 } from './morning-digest';
 import { fetchBillsDueThisWeek, fetchTonightsDinner } from './remote-sections';
 
-/** The Daily Agenda tab: the digest leads with today's agenda. */
 const DAILY_AGENDA_PATH = '/tasks?tab=agenda';
 
 type MorningDigestCandidate = { id: string; email: string; name: string };
@@ -53,10 +52,6 @@ function householdSections(ctx: JobContext): Promise<HouseholdSections> {
 	return sections;
 }
 
-/**
- * Tonight's Family Worship topic: only on the week's Scheduled Day (its rescheduled date, or else
- * its Usual Weekday), from a planned, unskipped week.
- */
 function tonightsFamilyWorship(
 	db: JobContext['db'],
 	userId: string,
@@ -68,11 +63,8 @@ function tonightsFamilyWorship(
 }
 
 /**
- * Send each opted-in user one combined push once their send time has passed: agenda, tasks due,
- * tonight's dinner (mealplanner), tonight's Family Worship topic, the Overdue Week's missed day,
- * bills due this week (budget) and overdue visits. Dinner and bills are household-wide, so they are
- * fetched once per run, and only when someone is due; an unreachable app only drops its own
- * section. An empty digest is still logged, so later runs today don't rebuild it.
+ * Household-wide sections are fetched once per run, and an unreachable app only drops its own. An
+ * empty digest is still logged, so later runs today don't rebuild it.
  */
 export const morningDigestJob: NotificationJob<MorningDigestCandidate> = {
 	type: MORNING_DIGEST_NOTIFICATION_TYPE,

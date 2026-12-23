@@ -87,14 +87,11 @@
 	let openExcludedSheet = $state(false);
 	let selectedCategoryId = $state<string | null>(null);
 
-	// Quick action: log a new expense without navigating away
 	let openLogExpenseModal = $state(false);
 
 	const categories = getCategoriesContext();
 	const dashboardPath = resolve('dashboard');
 
-	// Mode/month/year changes are same-route navigations: keep the controls
-	// interactive and skeleton the body, which re-derives entirely from `data`.
 	const reloading = usePendingReload();
 
 	const chartColors = [
@@ -166,7 +163,6 @@
 
 	let sortedCategories = $derived([...categories()].sort((a, b) => a.name.localeCompare(b.name)));
 
-	// Budget vs spent comes from the server's Category Status module; this page only renders it.
 	let categoryStatuses = $derived(data.categoryStatuses ?? []);
 	let statusById = $derived(new Map(categoryStatuses.map((s) => [s.categoryId, s])));
 
@@ -196,7 +192,6 @@
 			}));
 	});
 
-	// Month-over-month delta framing for KPI cards (monthly mode only).
 	type Trend = { direction: 'up' | 'down' | 'flat'; label: string };
 	const TREND_EPSILON = 0.5;
 
@@ -227,7 +222,6 @@
 		return { direction, label: `${Math.abs(pctChange).toFixed(0)}% ${verb} vs last month` };
 	}
 
-	// Over-budget categories for alert row (monthly), largest overage first
 	let overBudgetCategories = $derived(
 		categoryStatuses
 			.filter((s) => s.state === 'over')
@@ -239,23 +233,16 @@
 			}))
 	);
 
-	// Top 6 categories by risk (over budget first, then highest % used)
 	let topRiskCategories = $derived(
 		categoryStatuses.slice(0, 6).map((s) => ({ id: s.categoryId, name: s.categoryName }))
 	);
 
-	// Recurring total for the selected month, from the prices in effect that month.
 	let recurringBillsMonthlyTotal = $derived(data.recurringBillsMonthlyTotal || 0);
 
-	// Server cash flow (monthly only) — feeds the header subtitle, hero band, and monthly overview.
 	let cashFlow = $derived(data.cashFlow);
 
-	// Shared "is the selected month the real current month" status — gates widgets
-	// that only make sense for the month actually in progress (safe-to-spend,
-	// cash flow projection daily figures, upcoming bills, recurring paid status).
 	let monthStatus = $derived(cashFlow?.status);
 
-	// Personalized header greeting + relative-time subtitle
 	let firstName = $derived(data.user?.name?.split(' ')[0] || '');
 	let headerGreeting = $derived(firstName ? `Hi, ${firstName}` : 'Dashboard');
 	let headerSubtitle = $derived.by(() => {
@@ -288,7 +275,6 @@
 	let netBalanceTrend = $derived(currencyDeltaTrend(netflowSparkline));
 	let spendTrend = $derived(spendPercentTrend(spendingSparkline));
 
-	// Net balance and budget pct for KPI cards
 	let netBalance = $derived((data.totalIncome || 0) - (data.actualExpensesTotal || 0));
 
 	let budgetPct = $derived(
@@ -356,7 +342,7 @@
 				subtext: 'of planned budget',
 				tone: budgetTone(nonRecurringBudgetPct),
 				meter: nonRecurringBudgetPct,
-				// A week in, month-over-month spend comparisons are mostly noise.
+				// Before a week in, month-over-month comparisons are mostly noise.
 				trend:
 					monthStatus === 'current' && (cashFlow?.daysElapsed ?? 0) < 7 ? undefined : spendTrend,
 				tooltip:
@@ -406,12 +392,10 @@
 		return stats;
 	});
 
-	// Discretionary expenses feed the pace chart; recurring is a separate monthly lump.
 	let discretionaryExpenses = $derived(
 		(data.actualExpenses || []).map((e) => ({ date: String(e.date), amount: e.amount }))
 	);
 
-	// Per-Category yearly series, built on the server from Category Status.
 	function getCategoryMonthlyData(categoryId: string): MonthlySpentChartData[] {
 		return (
 			data.categoryMonthly?.[categoryId] ??
@@ -423,11 +407,9 @@
 		(data.timeRangeData || []).map((d) => ({ month: d.month, net: d.in - d.out }))
 	);
 
-	// Total Spent against Total Budgeted per month (yearly view)
 	const thisMonthKey = currentMonthKey();
 	let budgetVsSpentData = $derived(toBudgetVsSpentSeries(data.timeRangeData ?? [], thisMonthKey));
 
-	// Year-to-date stat cards (yearly view)
 	let yearlyStats: Stat[] = $derived.by(() => {
 		const stats: Stat[] = [
 			{
@@ -494,8 +476,6 @@
 </svelte:head>
 
 <div class="mx-auto w-full max-w-7xl py-4 sm:py-6">
-	<!-- Header: on phones the actions share the title row and each control gets its own full-width row;
-	     from sm up the controls flow in one row after the title (beside it from lg). -->
 	<div class="mb-6 flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-y-2 lg:items-end">
 		<div class="order-1 min-w-0 flex-1 sm:mb-2 sm:basis-full lg:mb-0 lg:basis-auto">
 			<h1 class="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{headerGreeting}</h1>

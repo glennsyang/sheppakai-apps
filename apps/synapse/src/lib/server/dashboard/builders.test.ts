@@ -18,7 +18,7 @@ import {
 
 const TODAY = '2026-10-22';
 
-/** Noon Pacific on `date`, so the app-time-zone day is unambiguous. */
+/** Noon Pacific, so the app-time-zone day is unambiguous. */
 const noonPacific = (date: string) => new Date(`${date}T19:00:00Z`);
 
 describe('buildCountByDateMap / sumCountsByDate', () => {

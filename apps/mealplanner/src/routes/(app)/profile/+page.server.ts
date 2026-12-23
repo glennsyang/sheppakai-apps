@@ -17,9 +17,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 interface PasskeyRow {
 	id: string;
-	/** The user's label, or `null` when they never named it. */
 	name: string | null;
-	/** The provider from the AAGUID (e.g. "iCloud Keychain"), when known. */
 	provider: string | null;
 	createdAt: Date | null;
 }
@@ -30,7 +28,6 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 	const nameForm = await superValidate({ name: user.name }, zod4(updateNameSchema));
 	const passwordForm = await superValidate(zod4(changePasswordSchema));
 
-	// A passkey-list failure only hides that section; name and password still work.
 	try {
 		const rows = await auth.api.listPasskeys({ headers: request.headers });
 		const passkeys: PasskeyRow[] = rows.map((row) => ({
@@ -52,7 +49,6 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 	}
 };
 
-// Change-name and change-password actions, shared by every app.
 const profileActions = createProfileActions({
 	auth,
 	sendPasswordChangedEmail,
@@ -60,8 +56,6 @@ const profileActions = createProfileActions({
 	logger
 });
 
-// Adding a passkey runs in the browser (WebAuthn); renaming and removing one are plain
-// form posts. Better Auth checks the passkey belongs to the signed-in user.
 export const actions: Actions = {
 	...profileActions,
 	renamePasskey: requireAuth(async ({ request }, user) => {

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import { type ImportSnapshot, planImport } from './plan';
 
-// The 24-row DRIP sample from a real Wealthsimple TFSA export, with its account id replaced.
 const DRIP = readFileSync(new URL('./fixtures/wealthsimple-drip.csv', import.meta.url), 'utf8');
 const WS_ID = 'WS0000001CAD';
 
@@ -38,7 +37,6 @@ function snapshot(overrides: Partial<ImportSnapshot> = {}): ImportSnapshot {
 }
 
 let nextId = 0;
-/** A recorded Transaction: a Buy of 10 MFC at 20 in the TFSA unless told otherwise. */
 function recorded(
 	values: Partial<ImportSnapshot['transactions'][number]> = {}
 ): ImportSnapshot['transactions'][number] {
@@ -59,7 +57,6 @@ function recorded(
 	};
 }
 
-/** A Buy before the export's first row of each Security, so every Dividend has a prior Buy. */
 const EARLIER_BUYS = ['sec-mfc', 'sec-xeqt', 'sec-pow'].map((securityId) =>
 	recorded({ securityId })
 );
@@ -136,7 +133,6 @@ describe('planImport', () => {
 			const buy = (date: string, quantity: string, price: string) =>
 				`${date},10:00:00,,WS0000001CAD,TFSA,TFSA,Trade,BUY,XEQT - Bought,LONG,XEQT,iShares,CAD,` +
 				`${quantity},${price},0,-40`;
-			// Both rows and the recorded Buy cost 40, each in a different quantity: no exact match.
 			const csv = [HEADER, buy('2026-03-01', '2', '20'), buy('2026-03-03', '4', '10')].join('\n');
 			const one = recorded({
 				securityId: 'sec-xeqt',
@@ -209,8 +205,6 @@ describe('planImport', () => {
 	});
 
 	describe('Sells, Deposits and Withdrawals', () => {
-		// Anonymised from a real Wealthsimple TFSA export: Deposit, Buy, Withdrawal, two Sells and
-		// a name change.
 		const SELLS_CASH = readFileSync(
 			new URL('./fixtures/wealthsimple-sells-cash.csv', import.meta.url),
 			'utf8'
@@ -355,7 +349,6 @@ describe('planImport', () => {
 				flag: expect.stringMatching(/in CAD, but My TFSA holds its cash in USD/)
 			});
 			expect(rows[2]).toMatchObject({ flag: expect.stringMatching(/USD/) });
-			// A Sell's currency is its Security's: never flagged for the Account's.
 			expect(rows[3]).toMatchObject({ flag: null });
 		});
 
@@ -559,7 +552,6 @@ describe('planImport', () => {
 		it('flags a Dividend with no Buy on or before its date, with the reason', () => {
 			const result = plan(DRIP, snapshot());
 
-			// MFC's first Dividend (2025-12-18) comes a day before its first reinvestment Buy.
 			expect(flags(result)[0]).toMatch(/no buy of MFC in My TFSA/);
 			expect(flags(result)[1]).toBeNull();
 		});
@@ -585,7 +577,6 @@ describe('planImport', () => {
 			);
 
 			expect(flags(result)[0]).toMatch(/already track 2 securities/);
-			// Its Dividend then has no Buy to follow.
 			expect(flags(result)[1]).toMatch(/no buy of XEQT/);
 		});
 

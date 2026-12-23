@@ -4,10 +4,7 @@ import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core
 import { generateId } from '../utils';
 import recurringBill from './recurringBill';
 
-/**
- * A recurring bill marked paid for one period: `YYYY-MM` for Monthly bills, `YYYY` for Yearly.
- * No row means unpaid, so a new period starts unpaid without a reset job.
- */
+/** No row means unpaid, so a new period needs no reset job. */
 const billPayment = sqliteTable(
 	'bill_payments',
 	{

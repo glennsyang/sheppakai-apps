@@ -1,6 +1,3 @@
-// Every read route against a migrated database: the scope it asks for, what it answers, and that
-// a key never reaches another user's records. The key check, query errors and 500s are covered
-// once in `#lib/server/api/read-route.test.ts`.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ db: undefined as unknown, userId: 'user-a' }));
@@ -51,10 +48,6 @@ async function get(handler: Handler, search = '', id?: string) {
 const OTHER = { id: 'user-b', name: 'Bea', email: 'bea@example.com' };
 const scopeAsked = () => requireApiKey.mock.lastCall?.[1];
 
-/**
- * Ada: 10 SHOP bought at 100 CAD, 4 sold at 120, a 2:1 split on Dec 3, a dividend, and Cash from
- * Nov 1. Bea: one Account and one deposit.
- */
 function seed() {
 	const db = createTestDb();
 	state.db = db;

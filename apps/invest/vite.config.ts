@@ -6,7 +6,7 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 
-// SvelteKit validates env at config time; give Vitest valid values (CI has no .env).
+// SvelteKit validates env at config time, and CI has no .env.
 applyTestEnv();
 
 export default defineConfig({
@@ -20,23 +20,15 @@ export default defineConfig({
 		sveltekit({
 			preprocess: vitePreprocess(),
 			adapter: adapter(),
-			// Nonce-based CSP: eliminates unsafe-inline from script-src.
-			// Sentry's sentryHandle() automatically reads the nonce SvelteKit generates.
-			// Shared strategy + per-app allowances: docs/CSP.md at the repo root (single source of truth).
+			// See docs/CSP.md.
 			csp: {
 				mode: 'nonce',
 				directives: {
 					'default-src': ['self'],
-					// No unsafe-eval or unsafe-inline: nonce-based CSP covers SvelteKit-injected
-					// scripts and the theme pre-paint script in src/app.html (nonce="%sveltekit.nonce%").
 					'script-src': ['self'],
-					// <style> elements: SvelteKit nonce covers SSR-injected ones.
-					// unsafe-inline kept to match the other apps (docs/CSP.md): chart libraries
-					// inject <style> elements at runtime after SSR, where no nonce is available.
+					// layerchart injects <style> elements at runtime, where no nonce is available.
 					'style-src-elem': ['self', 'unsafe-inline'],
-					// style="" attributes: unsafe-inline required for dynamic CSS custom
-					// properties (e.g. bits-ui --bits-collapsible-content-height, chart colour
-					// vars) whose values are computed at runtime and cannot be hashed.
+					// Dynamic custom properties (bits-ui, chart colours) can't be hashed.
 					'style-src-attr': ['unsafe-inline'],
 					'img-src': ['self', 'data:'],
 					'font-src': ['self'],

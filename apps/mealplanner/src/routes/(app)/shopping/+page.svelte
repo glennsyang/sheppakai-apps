@@ -31,7 +31,6 @@
 		resetForm: true
 	});
 
-	// Ticks shown before the server answers, so the checkbox feels instant in the store.
 	let pending = $state<Record<string, boolean>>({});
 	let actionError = $state<string | null>(null);
 

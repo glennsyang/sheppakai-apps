@@ -30,7 +30,6 @@ import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-/** The Watchlist tab's rows, each with the shares the chosen Account's Cash buys (`couldBuy`). */
 function watchlistWithCouldBuy(userId: string, today: string, url: URL) {
 	const { couldBuy, sharesFor } = loadCouldBuy(userId, url);
 	const watchlist = watchlistForUser(userId, today).map((entry) => ({
@@ -40,16 +39,11 @@ function watchlistWithCouldBuy(userId: string, today: string, url: URL) {
 	return { watchlist, couldBuy };
 }
 
-/**
- * The Watchlist tab's data, loaded apart from the holdings so one failing never hides the other.
- * `armedSecurityIds` (the bells on Holdings and Watchlist rows) comes with it, and What could I
- * buy for the Account picked in `url`.
- */
+/** Loaded apart from the holdings so one failing never hides the other. */
 async function loadWatchlist(userId: string, today: string, url: URL) {
 	try {
 		return {
 			...watchlistWithCouldBuy(userId, today, url),
-			// The Watchlist dialog's choices, besides searching.
 			securities: await securityQueries.list(),
 			armedSecurityIds: [...alertQueries.armedSecurityIds()],
 			aiAnalysisOn: aiAnalysisProvider() !== 'off',
@@ -112,7 +106,6 @@ const WATCH_FAILED: Record<WatchChange['kind'], string> = {
 	delete: 'Could not remove that watchlist entry. Please try again.'
 };
 
-/** `writeWatch` for the form, answered by `handleAlertingWrite`. */
 function handleWatchWrite<T extends Record<string, unknown>>(
 	form: SuperValidated<T>,
 	userId: string,
@@ -147,7 +140,6 @@ const ANALYZE_REFUSED = {
 
 export const actions: Actions = {
 	...securityPickerActions,
-	/** Adds a Security to the Watchlist; with "also alert me", arms its at-or-below Alert too. */
 	addWatch: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(createWatchSchema), { id: 'addWatch' });
 		if (!form.valid) return invalidForm(form);
@@ -180,11 +172,7 @@ export const actions: Actions = {
 			'Removed from your watchlist.'
 		);
 	}),
-	/**
-	 * Runs an AI analysis of a Watchlist entry, or shows today's again. Deliberately answers more than `{ form }`
-	 * (ERROR_HANDLING_POLICY's contract): the AI analysis, which the dialog shows without
-	 * reloading the page.
-	 */
+	/** Answers more than `{ form }` so the dialog can show the analysis without a reload. */
 	analyze: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(analyzeSchema));
 		if (!form.valid) return invalidForm(form);

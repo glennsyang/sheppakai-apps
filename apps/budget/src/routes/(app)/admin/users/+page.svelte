@@ -14,7 +14,6 @@
 
 	let { data }: PageProps = $props();
 
-	// The table expects a role and a boolean `banned` on every row
 	const usersWithSessionsAndRole = $derived(
 		data.usersWithSessions.map((user) => ({
 			...user,

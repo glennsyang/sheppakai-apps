@@ -17,7 +17,6 @@ const tfsa = (cashStart: CashAccount['cashStart']): CashAccount => ({
 	cashStart
 });
 
-/** A CAD Buy in the TFSA. */
 function buy(
 	date: string,
 	quantity: string,
@@ -48,7 +47,6 @@ const sell = (
 const dividend = (date: string, amount: string, extra: Partial<CashTransaction> = {}) =>
 	buy(date, '0', '0', { type: 'dividend', amount, ...extra });
 
-/** A Cash transaction in the TFSA: no Security, so no currency of its own (its base currency). */
 const cashMove = (
 	type: 'deposit' | 'withdrawal' | 'cash_correction',
 	date: string,
@@ -56,7 +54,6 @@ const cashMove = (
 	extra: Partial<CashTransaction> = {}
 ) => buy(date, '0', '0', { type, amount, currency: null, ...extra });
 
-/** The TFSA's Cash as a plain string, or `null`. */
 function cash(account: CashAccount, transactions: CashTransaction[]) {
 	return deriveCash(account, transactions)?.toString() ?? null;
 }
@@ -106,7 +103,6 @@ describe('deriveCash', () => {
 	});
 
 	it('leaves only the pennies after a reinvested Dividend', () => {
-		// Wealthsimple pays $12.37 and two days later buys 0.412 shares at $29.99 ($12.35588).
 		expect(
 			cash(tfsa({ date: '2026-12-01', amount: '25' }), [
 				dividend('2026-12-03', '12.37'),
@@ -277,14 +273,14 @@ describe('sharesCashBuys', () => {
 	});
 
 	it('converts CAD Cash to USD at the latest USD/CAD for a USD Security', () => {
-		// $100 CAD at 1.25 is $80 USD; at $30 that is 2.666666 shares.
+		// $100 CAD at 1.25 is $80 USD.
 		expect(
 			sharesCashBuys({ ...cad, currency: 'USD', usdCad: '1.25', cash: dec(100), close: '30' })
 		).toBe('2.666666');
 	});
 
 	it('converts USD Cash to CAD at the latest USD/CAD for a CAD Security', () => {
-		// $10 USD at 1.4 is $14 CAD; at $3 that is 4.666666 shares.
+		// $10 USD at 1.4 is $14 CAD.
 		expect(
 			sharesCashBuys({
 				cash: dec(10),

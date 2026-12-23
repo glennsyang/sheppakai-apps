@@ -119,7 +119,6 @@
 			const dayMeals = group.items.flatMap((item) => (item.kind === 'meal' ? [item.data] : []));
 			return {
 				...group,
-				// The day's calorie total, shown once a meal is in the group.
 				calories: dayMeals.length > 0 ? sumCalories(dayMeals) : null
 			};
 		});

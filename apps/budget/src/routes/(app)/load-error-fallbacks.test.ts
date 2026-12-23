@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockState = vi.hoisted(() => {
 	const dbError = new Error('database is locked');
-	// Every query object answers every method with a rejection, so each load hits its catch block
-	// no matter which query it runs first.
 	const failingQueries = new Proxy(
 		{},
 		{ get: () => vi.fn<() => Promise<never>>(async () => Promise.reject(dbError)) }

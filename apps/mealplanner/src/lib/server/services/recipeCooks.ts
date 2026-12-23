@@ -7,7 +7,6 @@ import { getDb } from '../db';
 import { recipeCooks } from '../db/schema';
 import { generateId, withTimestampsForCreate } from '../db/utils';
 
-/** Record that a recipe was cooked on `cookedOn` (`YYYY-MM-DD`). */
 export async function logCook(
 	userId: string,
 	recipeId: string,
@@ -29,7 +28,6 @@ export async function logCook(
 	return row;
 }
 
-/** A recipe's cook log, most recent first. */
 export async function listCooks(recipeId: string): Promise<RecipeCook[]> {
 	return getDb()
 		.select()
@@ -39,7 +37,6 @@ export async function listCooks(recipeId: string): Promise<RecipeCook[]> {
 		.all();
 }
 
-/** Returns whether a row was deleted. */
 export async function deleteCook(id: string): Promise<boolean> {
 	logger.debug('deleteCook', { id });
 	const deleted = getDb()

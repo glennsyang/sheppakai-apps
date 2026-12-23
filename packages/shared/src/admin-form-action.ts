@@ -1,6 +1,3 @@
-// The guard every admin form action goes through. Each app binds it to its own `isAdminUser`
-// once (e.g. budget's `adminFormAction`); the shared admin action factories bind it internally.
-
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Infer } from 'sveltekit-superforms';
 import { zod4, type ZodValidationSchema } from 'sveltekit-superforms/adapters';
@@ -10,12 +7,7 @@ import { invalidAuthForm as invalidForm } from './auth-form-handler';
 
 type AdminUser = NonNullable<App.Locals['user']>;
 
-/**
- * Returns `adminFormAction(schema, handler, options)`: validates the request against `schema`,
- * rejects signed-out callers (401) and non-admins (403) with a `message(form, …)` the page can
- * render, returns the invalid-form message, and only then calls `handler` with the parsed form
- * and the admin user. Actions don't run layout loads, so every admin action needs its own guard.
- */
+/** Actions don't run layout loads, so every admin action needs its own guard. */
 export function createAdminFormAction(isAdminUser: (user: AdminUser) => boolean) {
 	return function adminFormAction<
 		S extends ZodValidationSchema,

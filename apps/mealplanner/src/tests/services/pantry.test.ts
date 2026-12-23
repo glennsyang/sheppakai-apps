@@ -36,7 +36,6 @@ describe('pantry operations (in-memory SQLite)', () => {
 
 	beforeEach(() => {
 		const now = new Date();
-		// Clear all pantry items (shared data model — no per-user filtering)
 		db.delete(schema.pantryItems).run();
 		// pantry_items.user_id references user.id, so both owners must exist.
 		db.insert(schema.user)
@@ -90,7 +89,6 @@ describe('pantry operations (in-memory SQLite)', () => {
 			})
 			.run();
 
-		// Any user can delete any item by id in the shared model
 		db.delete(schema.pantryItems).where(eq(schema.pantryItems.id, id)).run();
 
 		const items = db.select().from(schema.pantryItems).all();

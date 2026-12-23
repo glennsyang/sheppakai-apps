@@ -1,4 +1,3 @@
-// `/api/v1/journal` adapter over the Journal Entry module: maps a miss onto an `ApiWriteError`.
 import { ApiWriteError } from '@sheppakai/shared/api-write';
 
 import type {

@@ -1,5 +1,3 @@
-// Runs the Savings Goal module against an in-memory SQLite database, so the Goal Status rules are
-// checked against what is actually stored, not against a hand-built fake of the queries.
 import { ApiWriteError } from '@sheppakai/shared/api-write';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,7 +31,6 @@ function addGoal(id: string, status: SavingsGoalStatus, targetAmount = 1000) {
 	db.insert(savingsGoal).values({ id, status, targetAmount, name: id, userId: TEST_USER.id }).run();
 }
 
-/** Seeds a Contribution straight into the table, bypassing the module's rules. */
 function seedContribution(id: string, goalId: string, amount: number, date = '2026-10-01') {
 	db.insert(contribution).values({ id, goalId, amount, date, userId: TEST_USER.id }).run();
 }

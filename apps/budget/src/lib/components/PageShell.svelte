@@ -4,7 +4,6 @@
 	interface Props {
 		title: string;
 		subtitle?: string;
-		/** Period picker and the page's one primary action, right-aligned from `lg`. */
 		actions?: Snippet;
 		children: Snippet;
 		class?: string;

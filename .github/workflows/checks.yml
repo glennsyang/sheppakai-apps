@@ -1,6 +1,5 @@
-# Reusable checks, run by pr-check.yml on every PR and by fly-deploy.yml before a deploy.
-# Jobs inherit the caller's GITHUB_TOKEN permissions; pr-check grants pull-requests: write
-# for the coverage comment.
+# Jobs inherit the caller's GITHUB_TOKEN permissions; pr-check grants pull-requests: write for the
+# coverage comment.
 
 name: Checks
 
@@ -69,8 +68,6 @@ jobs:
       - name: Run tests
         run: pnpm run test:ci
 
-      # Catch a broken build here rather than in the Fly remote build. Like the Docker build
-      # (.dockerignore drops every .env), it runs with no .env file.
       - name: Build
         if: startsWith(matrix.project, 'apps/')
         run: pnpm run build

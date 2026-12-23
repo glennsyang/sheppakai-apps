@@ -11,7 +11,6 @@ export const addShoppingItemSchema = z.object({
 
 export const toggleShoppingItemSchema = z.object({
 	id: z.string().min(1, 'Item ID is required'),
-	// The state to set, as the checkbox form posts it.
 	checked: z.enum(['true', 'false'])
 });
 

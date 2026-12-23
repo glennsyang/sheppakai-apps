@@ -6,7 +6,6 @@ import { alert, dailyUpdateRun, security, user } from '../schema';
 import { withUpdatedAt } from '../utils';
 import type { SyncDb } from './transactions';
 
-/** What the Daily update's alert step needs from an armed Alert. */
 type ArmedAlert = {
 	id: string;
 	userId: string;
@@ -44,7 +43,6 @@ const listColumns = {
 };
 
 export const alertQueries = {
-	/** Every user's armed Alerts, oldest first: what the Daily update checks. */
 	armed: (db: SyncDb = getDb()): ArmedAlert[] =>
 		db
 			.select(armedColumns)
@@ -53,7 +51,6 @@ export const alertQueries = {
 			.orderBy(asc(alert.createdAt))
 			.all(),
 
-	/** Securities with an armed Alert of any user (the Tracked securities cap counts them all). */
 	armedSecurityIds: (db: SyncDb = getDb()): Set<string> =>
 		new Set(
 			db
@@ -71,7 +68,6 @@ export const alertQueries = {
 			.where(and(eq(alert.id, id), eq(alert.userId, userId)))
 			.get(),
 
-	/** Inserts an armed Alert and answers its id. */
 	insert: (db: SyncDb, values: Omit<ArmedAlert, 'id'>): string =>
 		db
 			.insert(alert)
@@ -79,7 +75,6 @@ export const alertQueries = {
 			.returning({ id: alert.id })
 			.get().id,
 
-	/** Moves an armed Alert to a new price, checked again from `lastCheckedDate` on. */
 	reprice: (
 		db: SyncDb,
 		userId: string,
@@ -92,12 +87,10 @@ export const alertQueries = {
 			.run();
 	},
 
-	/** Records the newest close an armed Alert has been checked against. */
 	setChecked: (db: SyncDb, id: string, lastCheckedDate: string): void => {
 		db.update(alert).set(withUpdatedAt({ lastCheckedDate })).where(eq(alert.id, id)).run();
 	},
 
-	/** Fires an armed Alert on `firedDate`'s close (raw, as stored). */
 	fire: (
 		db: SyncDb,
 		id: string,
@@ -109,7 +102,6 @@ export const alertQueries = {
 			.run();
 	},
 
-	/** Arms a fired Alert again, as if new: checked from `lastCheckedDate` on, fired fields cleared. */
 	rearm: (db: SyncDb, userId: string, id: string, lastCheckedDate: string | null): void => {
 		db.update(alert)
 			.set(
@@ -131,7 +123,6 @@ export const alertQueries = {
 			.run();
 	},
 
-	/** The user's Alerts with their Security: armed by ticker, then fired newest first. */
 	listForUser: (userId: string) =>
 		getDb()
 			.select(listColumns)
@@ -147,7 +138,6 @@ export const alertQueries = {
 			)
 			.all(),
 
-	/** The user's Alerts fired by the latest Daily update (the dashboard's cards). */
 	firedAtLatestRun: (userId: string) => {
 		const db = getDb();
 		const latest = db
@@ -166,7 +156,6 @@ export const alertQueries = {
 			.all();
 	},
 
-	/** The email address of the user who owns Alerts, for the combined notification. */
 	userEmail: (userId: string): { email: string; name: string } | undefined =>
 		getDb()
 			.select({ email: user.email, name: user.name })

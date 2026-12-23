@@ -1,6 +1,5 @@
-// With `isolate: false`, test files in one worker share a module cache and globals, so one file's
-// mocked modules, fake clock or stubbed `fetch` would carry over to the next. Vitest runs this
-// before every test file.
+// With `isolate: false`, one file's mocks, fake clock or stubbed `fetch` would carry over to the
+// next.
 import { vi } from 'vitest';
 
 vi.resetModules();

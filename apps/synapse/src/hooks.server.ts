@@ -14,27 +14,19 @@ import { logger } from '#lib/server/logger.js';
 
 Sentry.init({
 	dsn: SENTRY_DSN,
-	// Local dev shares the prod DSN via .env; keep dev errors out of the Sentry feed.
+	// Local dev shares the prod DSN via .env.
 	enabled: !dev,
 	tracesSampleRate: 1.0,
-	// Same restrictive baseline as hooks.client.ts. Loosening it server-side would let Sentry
-	// capture cookies, bodies and full headers — including the auth session cookie — which the
-	// browser SDK can't reach since client JS has no access to HttpOnly cookies or
-	// server-internal headers. Server-side error context is already captured explicitly by
-	// createHandleError (requestId, userId, url, method, status) via the structured logger, so Sentry's own PII
-	// capture isn't needed here.
+	// Keep restrictive: loosening it would let Sentry capture the auth session cookie.
 	dataCollection: sentryDataCollection,
-	// Masks reset-password tokens carried in URL paths; see sensitive-path.ts in @sheppakai/shared.
+	// Masks reset-password tokens carried in URL paths.
 	beforeSend: scrubSensitivePathsFromEvent,
 	beforeSendSpan: scrubSensitivePathsFromSpan,
-	// logger.warn()/logger.error() report via captureMessage; without this every call would get
-	// a synthetic call-site stack trace and regroup existing issues.
+	// With this on, logger calls get synthetic stack traces and existing issues regroup.
 	attachStacktrace: false
 });
 
-// Request ID, request logging, session + allowlist re-check and security headers live in
-// @sheppakai/shared/server-handle so the apps can't drift apart. `protectedRoutes`
-// makes the hook, not the `(app)` layout load, the auth gate for the whole route group.
+// `protectedRoutes` makes this hook, not the `(app)` layout load, the auth gate.
 export const handle = sequence(
 	Sentry.sentryHandle(),
 	createServerHandle({

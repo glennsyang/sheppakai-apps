@@ -3,8 +3,6 @@ import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core
 import { CURRENCIES, MARKETS, SECURITY_TYPES } from '../../../securities';
 import { generateId } from '../utils';
 
-// A glossary **Security**: one listing, identified by `{ticker, market}` (ADR 0002). Shared
-// reference data, not owned by a user: the Daily update fetches one series per Security.
 const security = sqliteTable(
 	'security',
 	{

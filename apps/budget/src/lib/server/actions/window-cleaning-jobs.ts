@@ -22,7 +22,6 @@ export const updateJob = writeUpdateAction(
 
 export const deleteJob = writeDeleteAction({ entityName: 'Job' }, deleteWindowCleaningJob);
 
-/** Emails the customer an invoice for one job and stamps `invoiceSentAt`. */
 export const sendInvoice = requireAuth(async (event, user) => {
 	const form = await superValidate(event.request, zod4(sendInvoiceSchema));
 	if (!form.valid) {
@@ -69,7 +68,7 @@ export const sendInvoice = requireAuth(async (event, user) => {
 			paid: form.data.paid
 		});
 	} catch (error) {
-		// The mailer already logged the Brevo failure with the recipient
+		// The mailer already logged the Brevo failure.
 		logger.error('Failed to send window cleaning invoice', error, { jobId: job.id });
 		return message(
 			form,
@@ -81,7 +80,7 @@ export const sendInvoice = requireAuth(async (event, user) => {
 	try {
 		await markWindowCleaningJobInvoiced(job.id, new Date());
 	} catch (error) {
-		// The email is out; only the "Invoiced" stamp is missing
+		// The email is out; only the "Invoiced" stamp is missing.
 		logger.error('Invoice sent but failed to record invoiceSentAt', error, { jobId: job.id });
 		return message(form, {
 			type: 'success',

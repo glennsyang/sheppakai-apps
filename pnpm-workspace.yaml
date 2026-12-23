@@ -6,10 +6,8 @@ engineStrict: true
 
 audit:
   ignore:
-    # picomatch ReDoS, no patched release exists (<=4.0.7 affected, 4.0.7 is latest).
-    # Only reached via build/dev tooling (vite via @sentry/sveltekit, lint-staged),
-    # which matches globs from our own config, never user input.
-    # Remove once picomatch >4.0.7 ships.
+    # picomatch ReDoS with no patched release (4.0.7 is latest). Only build tooling reaches it,
+    # never user input. Remove once picomatch >4.0.7 ships.
     - GHSA-fc5q-39xc-vjpf
 
 catalog:
@@ -67,7 +65,7 @@ catalog:
   web-push: ^4.0.0
   zod: ^4.6.7
 
-# Installs fail on a dependency with install scripts until it is listed here (true or false)
+# Installs fail on a dependency with install scripts until it is listed here.
 allowBuilds:
   better-sqlite3: true
   esbuild: true

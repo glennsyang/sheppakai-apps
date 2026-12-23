@@ -8,7 +8,6 @@
 	}: {
 		customerEmail: string | null;
 		invoiceSentAt: Date | null;
-		/** Opens a `SendInvoiceDialog` rendered outside the menu (the menu unmounts on close). */
 		onSelect: () => void;
 	} = $props();
 </script>

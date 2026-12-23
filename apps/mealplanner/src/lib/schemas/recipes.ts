@@ -13,10 +13,7 @@ const recipeUrlSchema = z
 	.max(2000, 'URL is too long')
 	.pipe(z.url({ protocol: /^https?$/, message: 'Enter a web address starting with http(s)://' }));
 
-/**
- * The recipe library's add/edit form. Ingredients and steps travel as JSON strings, like the
- * planner's recipe forms, because superforms rejects array-of-object fields.
- */
+/** Ingredients and steps travel as JSON strings: superforms rejects array-of-object fields. */
 export const recipeFormSchema = z.object({
 	name: z.string().trim().min(1, 'Name is required').max(200),
 	description: z.string().trim().max(2000).default(''),
@@ -30,7 +27,6 @@ export const recipeFormSchema = z.object({
 		.refine((raw) => instructionsJsonSchema.safeParse(raw).success, 'Invalid instructions'),
 	prepTimeMinutes: z.coerce.number().int().min(0).max(1440).default(0),
 	servings: z.coerce.number().int().min(1).max(100).default(1),
-	// Set by an import and carried through review to the save.
 	source: z.enum(['custom', 'imported']).default('custom'),
 	sourceUrl: z.union([z.literal(''), recipeUrlSchema]).default('')
 });
@@ -51,11 +47,8 @@ export const deleteCookSchema = z.object({
 	cookId: z.string().min(1, 'Cook ID is required')
 });
 
-// ─── Import results ───────────────────────────────────────────────────────────
-//
-// What a page's JSON-LD or the model hands back. It's untrusted and often a little
-// off (overlong text, fractional servings, too many steps), so it's clipped and
-// defaulted rather than rejected; only a missing name means "not a recipe".
+// Untrusted and often a little off, so clip and default rather than reject; only a missing name
+// means "not a recipe".
 
 const clipped = (max: number) =>
 	z
@@ -114,7 +107,6 @@ export const recipeImportResultSchema = z.object({
 
 export type RecipeImportResult = z.output<typeof recipeImportResultSchema>;
 
-/** An import result as recipe-form data, ready for review before saving. */
 export function importResultToForm(
 	result: RecipeImportResult,
 	sourceUrl = ''
@@ -131,7 +123,6 @@ export function importResultToForm(
 	};
 }
 
-/** A saved recipe as recipe-form data, for the edit form. */
 export function recipeToForm(recipe: Recipe): z.input<typeof recipeFormSchema> {
 	return {
 		name: recipe.name,
@@ -145,7 +136,6 @@ export function recipeToForm(recipe: Recipe): z.input<typeof recipeFormSchema> {
 	};
 }
 
-/** A meal shown in the recipe drawer as recipe-form data, for editing its saved recipe. */
 export function suggestionToForm(suggestion: Suggestion): z.output<typeof recipeFormSchema> {
 	return {
 		name: suggestion.name,

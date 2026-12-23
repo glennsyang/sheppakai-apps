@@ -22,7 +22,6 @@ export const setGoalWeightSchema = z.object({
 	targetWeightLbs: z.coerce.number().positive('Target weight must be positive')
 });
 
-/** One exercise of a strength workout. */
 const workoutExerciseSchema = z.object({
 	exerciseName: z.string().min(1, 'Exercise name is required').max(100),
 	sets: z.coerce.number().int().positive().optional().nullable(),
@@ -40,11 +39,7 @@ type ParseWorkoutExercisesResult =
 	| { success: true; data: WorkoutExerciseInput[] }
 	| { success: false };
 
-/**
- * Parse and validate the JSON-encoded exercises field submitted by the workout form.
- * Rows with a blank name are dropped first, since the form always submits its
- * empty trailing rows.
- */
+/** Blank-named rows are dropped: the form always submits its empty trailing rows. */
 export function parseWorkoutExercises(json: string): ParseWorkoutExercisesResult {
 	let input: unknown;
 	try {
@@ -80,7 +75,7 @@ export const logWorkoutSchema = z.object({
 	time: z.string().regex(/^\d{2}:\d{2}$/, 'Invalid time format (use HH:MM)'),
 	type: WorkoutTypeEnum,
 	durationMinutes: z.coerce.number().int().positive(),
-	steps: z.coerce.number().int().positive().optional().nullable(), // For walk workouts
+	steps: z.coerce.number().int().positive().optional().nullable(),
 	notes: z.string().optional().nullable(),
 	exercises: z.string().optional().nullable() // JSON string for strength workouts
 });
@@ -103,10 +98,7 @@ export const updateMealSchema = logMealSchema.extend({
 	id: z.uuid()
 });
 
-/**
- * Schema for an AI meal estimate (from a photo and/or description). Nothing is saved from it
- * directly: it prefills the Log Food form for review.
- */
+/** Never saved directly: it prefills the Log Food form for review. */
 export const mealEstimateResultSchema = z
 	.object({
 		description: z.string().trim().min(1).max(300),

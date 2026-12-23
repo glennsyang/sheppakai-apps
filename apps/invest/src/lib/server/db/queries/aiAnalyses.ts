@@ -7,7 +7,6 @@ export const aiAnalysisQueries = {
 	insert: (values: typeof aiAnalysis.$inferInsert) =>
 		getDb().insert(aiAnalysis).values(values).returning().get(),
 
-	/** The newest AI analysis of a Watchlist entry `model` made on `day`. */
 	latestOnDay: (watchlistEntryId: string, day: string, model: string) =>
 		getDb()
 			.select()
@@ -24,7 +23,6 @@ export const aiAnalysisQueries = {
 			.limit(1)
 			.get(),
 
-	/** Every AI analysis of a Watchlist entry, newest first. */
 	listForEntry: (watchlistEntryId: string) =>
 		getDb()
 			.select()
@@ -33,7 +31,6 @@ export const aiAnalysisQueries = {
 			.orderBy(desc(aiAnalysis.createdAt), sql`rowid desc`)
 			.all(),
 
-	/** The Stance, day and time of every AI analysis the user has, oldest first. */
 	stancesOldestFirst: (userId: string) =>
 		getDb()
 			.select({
@@ -47,10 +44,6 @@ export const aiAnalysisQueries = {
 			.orderBy(aiAnalysis.createdAt, sql`rowid`)
 			.all(),
 
-	/**
-	 * How many `model` made for the user on `day`. Those of a Watchlist entry removed since are
-	 * gone, so not counted.
-	 */
 	countOnDay: (userId: string, day: string, model: string): number =>
 		getDb()
 			.select({ made: count() })

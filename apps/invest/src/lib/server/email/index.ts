@@ -21,7 +21,6 @@ const mailer = createMailer({
 
 const FOOTER = 'Sheppakai Invest - Your Personal Investment Tracker';
 
-/** Colours of the app icon (orange). Every email this app sends uses them, except the ones with their own accent. */
 const EMAIL_THEME: EmailTheme = {
 	headerAccent: '#ea580c 0%, #c2410c 100%',
 	buttonAccent: '#c2410c 0%, #9a3412 100%',
@@ -46,10 +45,6 @@ function layout(title: string, heading: string, body: string): string {
 	});
 }
 
-/**
- * The Daily update's one combined email of the price Alerts it fired, one line each. Throws on
- * failure; the alert step logs it and the Alerts stay fired.
- */
 export async function sendAlertEmail(message: AlertEmail) {
 	const items = message.lines
 		.map((line) => `<li style="margin-bottom: 8px;">${escapeHtml(line)}</li>`)
@@ -74,9 +69,8 @@ export async function sendAlertEmail(message: AlertEmail) {
 }
 
 /**
- * Sent when an admin creates an account. Unlike the other auth emails this one throws on
- * failure: the admin action awaits it and tells the admin to resend, since the new user has
- * no other way to learn the account exists.
+ * Throws on failure, unlike the other auth emails: the new user has no other way to learn of the
+ * account.
  */
 export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
 	const setPasswordUrl = escapeHtml(payload.setPasswordUrl);

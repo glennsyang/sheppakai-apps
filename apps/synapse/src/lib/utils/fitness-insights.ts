@@ -1,10 +1,4 @@
-/**
- * Fitness Insights: every number the fitness dashboard shows, computed from the raw Workouts,
- * Weigh-ins and Food Entries. Pure, so it can be tested; components only render the result.
- *
- * All day maths runs on YYYY-MM-DD strings through `date.ts` (calendar-day steps, never
- * `n * 24h`, never `toISOString`), with `today` given in app (Pacific) time.
- */
+/** Day maths steps calendar days on YYYY-MM-DD strings, never `n * 24h` and never `toISOString`. */
 import {
 	addDaysToDateString,
 	calendarDaysBetween,
@@ -41,7 +35,6 @@ export interface FitnessInsightsInput {
 	foodEntries: InsightFoodEntry[];
 	calorieTarget: number | null;
 	goalWeight: number | null;
-	/** Today in app (Pacific) time, YYYY-MM-DD — from `getTodayString()`. */
 	today: string;
 }
 
@@ -51,7 +44,6 @@ export interface WeeklyFrequency {
 	weekStart: string;
 	label: string;
 	total: number;
-	/** Workouts that week per workout type value. */
 	byType: Record<string, number>;
 }
 
@@ -61,7 +53,6 @@ interface MomentumDay {
 	initial: string;
 	workoutTypes: string[];
 	hasWeighIn: boolean;
-	/** Summed calories, or null when nothing with calories was logged that day. */
 	calories: number | null;
 }
 
@@ -73,51 +64,40 @@ interface CalorieDay {
 
 export interface FitnessInsights {
 	workouts: {
-		/** Workouts since Monday of this week. */
 		weeklyCount: number;
-		/** Consecutive days with a Workout, counting back from today (0 if none today). */
 		dayStreak: number;
 		avgDurationMinutes: number;
 		mostConsistentDay: string | null;
-		/** The last 8 Monday-aligned weeks, oldest first. */
 		weeklyFrequency: WeeklyFrequency[];
-		/** Consecutive weeks, ending this week, with at least one Workout. */
 		weeklyStreak: number;
 	};
 	weight: {
 		currentWeight: number | null;
 		startWeight: number | null;
 		remainingToGoal: number | null;
-		/** Latest Weigh-in minus the one before, or null with fewer than two. */
 		delta: number | null;
 		direction: WeighInDirection;
-		/** lbs per week from the first Weigh-in to the latest. */
 		weeklyRate: number | null;
 		weeksToGoal: number | null;
 	};
 	nutrition: {
 		target: number | null;
 		todayCalories: number;
-		/** Today's calories as a % of the Calorie Target. */
 		todayAdherence: number | null;
 		todayRemaining: number | null;
 		todayOver: number | null;
-		/** The last 7 days, oldest first. */
 		lastSevenDays: CalorieDay[];
-		/** Average over the last 7 days that have any calories. */
 		sevenDayAvg: number | null;
 		avgDeltaVsTarget: number | null;
 		topMealPeriod: string | null;
 		frequentMeals: FrequentMeal[];
 	};
-	/** The last 14 days, oldest first. */
 	momentum: {
 		days: MomentumDay[];
 		lastWeek: { workoutDays: number; weighInDays: number; calorieDays: number };
 	};
 }
 
-/** A Weigh-in move smaller than this (lbs) reads as stable. */
 const STABLE_WEIGHT_LBS = 0.5;
 const FREQUENCY_WEEKS = 8;
 const MOMENTUM_DAYS = 14;
@@ -133,7 +113,7 @@ function groupByDate<T extends { date: string }>(items: T[]): Map<string, T[]> {
 	return byDate;
 }
 
-/** The key with the highest count; ties go to whichever was counted first. */
+/** Ties go to whichever was counted first. */
 function topKey<K>(counts: Map<K, number>): K | null {
 	let best: K | null = null;
 	let bestCount = 0;
@@ -216,7 +196,6 @@ function weightInsights(
 	weighIns: InsightWeighIn[],
 	goalWeight: number | null
 ): FitnessInsights['weight'] {
-	// Newest first, by date then time.
 	const sorted = [...weighIns].sort(
 		(a, b) => b.date.localeCompare(a.date) || (b.time ?? '').localeCompare(a.time ?? '')
 	);

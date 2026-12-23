@@ -68,7 +68,7 @@ describe('recleanDue', () => {
 	});
 
 	it('uses the median gap from the last job', () => {
-		// gaps 90, 91 → 91 (rounded 90.5); last 2025-07-01 + 91 = 2025-09-30
+		// gaps 90, 91 → 91 (rounded 90.5)
 		expect(recleanDue(dates, null, '2025-10-10')).toEqual({
 			intervalDays: 91,
 			dueDate: '2025-09-30',
@@ -96,7 +96,6 @@ describe('customerRates', () => {
 			job('2026-02-01', 200, 0, null),
 			job('2026-03-01', 100, 10, 1)
 		]);
-		// timed: (120 + 110) / 3h; tips 30 / charged 400
 		expect(rates.hourlyRate).toBeCloseTo(76.67, 2);
 		expect(rates.tipPct).toBeCloseTo(0.075);
 		expect(rates.hoursLogged).toBe(3);

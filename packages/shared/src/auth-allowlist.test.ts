@@ -7,7 +7,6 @@ const mockState = vi.hoisted(() => ({
 
 vi.mock('better-auth/api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('better-auth/api')>()),
-	// Treat the middleware wrapper as identity so the callback can be called directly.
 	createAuthMiddleware: (fn: unknown) => fn
 }));
 
@@ -24,7 +23,6 @@ type FakeCtx = { path: string; body?: { email?: unknown } };
 
 type FakeHook = (ctx: FakeCtx) => Promise<void>;
 
-/** Gives the hook the slice of Better Auth's context it uses: the password hasher. */
 function withContext(created: ReturnType<typeof createAllowlistBeforeHook>): FakeHook {
 	const raw = created as unknown as (
 		ctx: FakeCtx & { context: { password: { hash: typeof mockState.hashPassword } } }

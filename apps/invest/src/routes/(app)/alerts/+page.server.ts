@@ -14,9 +14,6 @@ import { todayInAppTimeZone } from '#lib/utils/dates.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// The glossary **Alert**s: arm one on any Security (picked here or already stored), and see the
-// Armed and Fired ones, with re-arm and delete.
-
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
 	const picker = await loadSecurityPicker();
@@ -47,7 +44,6 @@ const FAILED = {
 	delete: 'Could not delete that alert. Please try again.'
 };
 
-/** `writeAlert` for the form, answered by `handleAlertingWrite`. */
 function handleAlertWrite<T extends Record<string, unknown>>(
 	form: SuperValidated<T>,
 	userId: string,

@@ -131,7 +131,6 @@ describe('scanReceipt with Claude', () => {
 		env.RECEIPT_SCAN_PROVIDER = 'claude';
 	});
 
-	// The wire format is tested in @sheppakai/shared/ai-vision; this covers the budget's inputs.
 	it('sends the configured model, the receipt image and the receipt schema', async () => {
 		fetchMock.mockResolvedValue(claudeResponse(extraction));
 

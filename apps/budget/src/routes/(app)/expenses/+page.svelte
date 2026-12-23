@@ -33,24 +33,19 @@
 	}
 
 	let openModal = $state<boolean>(false);
-	// Set by a receipt scan so the modal opens prefilled; cleared for a blank "Add".
 	let scanInitialData = $state<Partial<z.infer<typeof expenseSchema>>>();
 
-	// Typing overrides this until the next load brings a new query.
+	// Typing overrides this until the next load.
 	let searchInput = $derived(data.searchQuery ?? '');
 
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-	// Prevent a stale goto() from firing after the component is destroyed (e.g. the user
-	// types in the search box and navigates away before the 500 ms debounce elapses).
+	// Don't let a pending debounce navigate after the component is gone.
 	$effect(() => () => {
 		if (debounceTimer) clearTimeout(debounceTimer);
 	});
 
-	// Matches the longest searchable expense field max length defined in the expense
-	// schema. Payee is capped at 100 characters, but notes can be up to 800 characters, so the
-	// search query must allow up to 800 characters to avoid truncating valid note searches before
-	// they reach the server.
+	// The longest searchable field (notes).
 	const MAX_SEARCH_QUERY_LENGTH = 800;
 
 	function onSearchInput(value: string) {
@@ -80,12 +75,10 @@
 	let categoryColors = $derived(categoryColorMap(categories()));
 	let columns = $derived(createColumns(categoryColors));
 
-	// Excluded expenses stay listed but read as secondary to the budgeted ones.
 	function getExpenseRowClass(expense: Expense) {
 		return expense.excludedFromBudget ? 'text-muted-foreground' : '';
 	}
 
-	// Budgeted categories, alphabetically; status (spent, % used, state) comes from the server.
 	let sortedBudgets = $derived(
 		data.categoryStatuses
 			.filter((s) => s.budgeted > 0)

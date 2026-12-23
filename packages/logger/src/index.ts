@@ -19,7 +19,7 @@ interface LogContext {
 	[key: string]: unknown;
 }
 
-// Stripped from log output and Sentry payloads once IS_DEV is false.
+// Stripped from log output and Sentry payloads in production.
 const PII_FIELDS = new Set([
 	'userId',
 	'id',
@@ -33,8 +33,7 @@ const PII_FIELDS = new Set([
 	'userAgent'
 ]);
 
-// Best-effort defense-in-depth for PII embedded in free-text strings (e.g. error
-// messages), which the key-based PII_FIELDS check above can't catch.
+// For PII embedded in free text, which the key-based check can't catch.
 const EMAIL_PATTERN = /[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}/g;
 const JWT_PATTERN = /\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g;
 
@@ -86,8 +85,8 @@ function serializeError(error: unknown): unknown {
 	}
 }
 
-// Sentry's captureException reads message/stack directly off the Error object, so the
-// `extra` sanitization above doesn't cover it — build a redacted copy to pass instead.
+// captureException reads message/stack off the Error itself, so sanitizing `extra` doesn't cover
+// it.
 function redactErrorForSentry(error: Error): Error {
 	if (IS_DEV) return error;
 	const redacted = new Error(redactString(error.message));

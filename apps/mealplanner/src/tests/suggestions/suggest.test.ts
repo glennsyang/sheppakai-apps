@@ -1,4 +1,3 @@
-// The Suggestion module through suggest(): real migrations in memory, fake model adapters.
 import { fileURLToPath } from 'node:url';
 
 import Database from 'better-sqlite3';
@@ -79,7 +78,6 @@ async function cooked(name: string, cookedOn: string, rating: number | null = nu
 	return recipe;
 }
 
-/** The prompt the first model saw. */
 async function promptFor(request: SuggestionRequest) {
 	const fake = fakeModels(answer('Anything'));
 	await suggester(fake.models)(request);

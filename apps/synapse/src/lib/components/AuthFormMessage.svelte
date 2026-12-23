@@ -1,8 +1,4 @@
 <script lang="ts">
-	// Renders a sveltekit-superforms banner from the shared `{ type, text }` payload
-	// (App.Superforms.Message). Styling is driven by `type`, never by sniffing the
-	// wording of `text`.
-
 	interface Props {
 		message: App.Superforms.Message | undefined;
 	}

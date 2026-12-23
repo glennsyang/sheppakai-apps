@@ -25,7 +25,6 @@ export const personSchema = z.object({
 	isExempt: booleanFromForm.default(false)
 });
 
-/** Schedules a future visit for a person with no logged visits yet. */
 export const scheduleVisitSchema = z.object({
 	scheduledVisitDate: z
 		.string()
@@ -56,7 +55,6 @@ export const deleteVisitSchema = z.object({
 	visitId: z.string().min(1, 'Visit ID is required')
 });
 
-/** Restores an archived person from Admin → Archived persons. */
 export const unarchivePersonSchema = z.object({
 	personId: z.string().min(1, 'Person ID is required')
 });

@@ -11,7 +11,6 @@
 		totalIncome: number;
 		totalSpent: number;
 		netflowData: MonthlyNetflowData[];
-		/** e.g. "May - Oct 2026" */
 		rangeLabel: string;
 		showChart?: boolean;
 	}

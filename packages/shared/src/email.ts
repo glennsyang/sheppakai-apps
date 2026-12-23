@@ -8,23 +8,17 @@ const HTML_ESCAPES: Record<string, string> = {
 	"'": '&#39;'
 };
 
-/** Escapes the five HTML-significant characters so user-controlled values (name,
- *  user agent, …) can't inject markup into a transactional email body. */
 export function escapeHtml(value: string): string {
 	return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 }
 
-/** An app's email colours, defined once in its email module so every email matches its icon. */
 export interface EmailTheme {
-	/** Header gradient color stops, e.g. `'#ea580c 0%, #c2410c 100%'`. */
 	headerAccent: string;
-	/** Button gradient color stops. Dark enough for white 16px bold text (4.5:1). */
+	/** Must be dark enough for white 16px bold text (4.5:1). */
 	buttonAccent: string;
-	/** Inline link color. */
 	linkColor: string;
 }
 
-/** Fallback for callers that pass no theme. Every app passes its own. */
 const DEFAULT_THEME: EmailTheme = {
 	headerAccent: '#667eea 0%, #764ba2 100%',
 	buttonAccent: '#667eea 0%, #764ba2 100%',
@@ -32,24 +26,17 @@ const DEFAULT_THEME: EmailTheme = {
 };
 
 export interface EmailLayoutOptions {
-	/** `<title>` text. Plain text, escaped. */
 	title: string;
-	/** Header `<h1>` text. Plain text, escaped. */
 	heading: string;
-	/** Optional line under the heading. Plain text, escaped. */
 	subheading?: string;
-	/** Card contents. Trusted HTML: callers escape any interpolated values. */
+	/** Trusted HTML: callers escape any interpolated values. */
 	body: string;
-	/** Footer line. Plain text, escaped. */
 	footer: string;
-	/** Header gradient color stops, e.g. `'#f093fb 0%, #f5576c 100%'`. */
 	accent?: string;
-	/** Heading text color, for light accents. */
 	headingColor?: string;
 	maxWidth?: string;
 }
 
-/** The HTML shell every transactional email shares: head, gradient header, card and footer. */
 export function renderEmailLayout({
 	title,
 	heading,
@@ -94,9 +81,7 @@ export interface MailerLogger {
 
 export interface MailerOptions {
 	apiKey: string;
-	/** Sender address. */
 	from: string;
-	/** Sender display name. */
 	appName: string;
 	logger: MailerLogger;
 }
@@ -106,17 +91,12 @@ export interface SendEmailOptions {
 	name?: string;
 	subject: string;
 	html: string;
-	/** Log label, e.g. `'verification email'`. */
 	label: string;
 }
 
 /**
- * Wraps a Brevo client so every send logs the same way: an info line before and after
- * (with the Brevo message ID), and on failure an error line plus a rethrow so the caller
- * decides whether the failure matters.
- *
- * Info-level on purpose: production suppresses debug logs, and these lines separate an
- * untriggered flow from a provider failure.
+ * Info-level on purpose: production suppresses debug, and these lines tell an untriggered flow from
+ * a provider failure. Rethrows, so the caller decides whether it matters.
  */
 export function createMailer({ apiKey, from, appName, logger }: MailerOptions) {
 	const brevo = new BrevoClient({ apiKey });
@@ -148,7 +128,6 @@ export function createMailer({ apiKey, from, appName, logger }: MailerOptions) {
 
 export type Mailer = ReturnType<typeof createMailer>;
 
-/** Inline style for an email call-to-action button with a gradient from `accent` color stops. */
 export function emailButtonStyle(accent: string): string {
 	return `background: linear-gradient(135deg, ${accent}); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block; font-size: 16px;`;
 }
@@ -160,39 +139,25 @@ export interface PasswordChangedEmailPayload {
 	ipAddress?: string;
 	userAgent?: string;
 	source?: string;
-	/** Set by the reset flow, which deletes every passkey on the account. */
 	passkeysRemoved?: boolean;
 }
 
 export interface PasskeyAddedEmailPayload {
 	to: string;
 	name: string;
-	/** The label the user gave the passkey, if any. */
 	deviceName: string | null;
 	addedAt: Date;
-	/** Absolute URL of the app's Profile page, where passkeys are listed and removed. */
 	profileUrl: string;
 }
 
 export interface AuthEmailsOptions {
 	mailer: Mailer;
-	/** Used in subjects and copy, e.g. `'Sheppakai Budget'`. */
 	appName: string;
-	/** Footer line. Defaults to `appName`. */
 	footer?: string;
-	/** The app's email colours. Defaults to the shared fallback. */
 	theme?: EmailTheme;
 }
 
-/**
- * The Better Auth emails every app sends (verification, password reset, password
- * changed, passkey added, new user), with one copy deck and `appName` filled in. Each send rethrows a
- * Brevo failure (see `createMailer`); callers that must not fail, such as the
- * fire-and-forget audit hooks, catch it themselves.
- *
- * The expiry lines must match `createAppAuth` in `./auth-config`: verification links
- * last 1 hour and reset links 10 minutes.
- */
+/** Each send rethrows a Brevo failure. The expiry lines must match `./auth-config`. */
 export function createAuthEmails({
 	mailer,
 	appName,
@@ -259,7 +224,6 @@ export function createAuthEmails({
 		});
 	}
 
-	/** Security notice after a password change or reset, so an unexpected change gets noticed. */
 	async function sendPasswordChangedEmail(payload: PasswordChangedEmailPayload) {
 		const changedAtText = escapeHtml(payload.changedAt.toLocaleString());
 		const ipAddress = escapeHtml(payload.ipAddress || 'Unavailable');
@@ -297,7 +261,6 @@ export function createAuthEmails({
 		});
 	}
 
-	/** Security notice after a passkey is added, so a passkey an intruder added gets noticed. */
 	async function sendPasskeyAddedEmail(payload: PasskeyAddedEmailPayload) {
 		const addedAtText = escapeHtml(payload.addedAt.toLocaleString());
 		const deviceName = escapeHtml(payload.deviceName || 'Unnamed passkey');

@@ -12,51 +12,29 @@ import {
 	type HoldingTransaction
 } from './derive';
 
-// Transactions + stored closes + USD/CAD → the Portfolio value chart's points. Pure and recomputed
-// at every load; nothing is stored.
-//
-// - The points are the dates any charted Security has a stored close (its trading days), up to
-//   today. On each, every Holding is as derived from the Transactions dated on or before it.
-// - Value: quantity × the latest close on or before the date × USD/CAD on or before it (1 for CAD).
-//   Cost: every held Holding's CAD Cost, so it steps only on buys and sells. A Holding with no
-//   close (or, if USD, no rate) that old is left out of Value only, so until it has one the gap
-//   understates the unrealized gain; the point is marked `partial` and the chart footnotes it. A
-//   date when something is held but nothing can be valued has no point (never a 0 Value).
-// - Daily points for the last year (every range up to 1Y); weekly points, the last trading day of
-//   each Monday-to-Sunday week, from the start (5Y and All).
-// - The start is the first Transaction, or the first stored close if later: closes before that
-//   can't be had (the provider's free plan serves one year), so earlier history isn't charted.
-// - Splits: each date's Holdings are derived with the Splits up to it, and the close valued is put
-//   in that date's share terms (divided by the ratio of any Split since), so an ex-date is no
-//   cliff. Cost is unchanged by a Split.
+// A Holding with no close (or, if USD, no rate) that old is left out of Value but not Cost, and the
+// point is marked `partial`. The chart starts at the first stored close if that is later than the
+// first Transaction. Each close is put in its date's share terms, so an ex-date is no cliff.
 
 type StoredClose = { date: string; close: string };
 
 export type ValueHistoryInput = {
-	/** Every Transaction of the user's, in any order. */
 	transactions: HoldingTransaction[];
-	/** Each Security's native currency. */
 	currencies: Map<string, Currency>;
-	/** Each Security's stored closes, oldest first. */
 	closes: Map<string, StoredClose[]>;
-	/** Stored USD/CAD, oldest first. */
 	usdCad: StoredFxRate[];
-	/** Every applied Split, of any Security. */
 	splits: HoldingSplit[];
-	/** `YYYY-MM-DD`. */
 	today: string;
 };
 
 const cents = (amount: Decimal) => Number(amount.round(2).toFixed(2));
 
-/** The Monday of `date`'s week, as `YYYY-MM-DD`. */
 function weekOf(date: string): string {
 	const day = new Date(`${date}T00:00:00Z`);
 	day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
 	return day.toISOString().slice(0, 10);
 }
 
-/** The last of `points` (oldest first) in each Monday-to-Sunday week. */
 export function lastOfEachWeek<T extends { date: string }>(points: T[]): T[] {
 	return points.filter((p, i) => {
 		const next = points[i + 1];
@@ -64,10 +42,6 @@ export function lastOfEachWeek<T extends { date: string }>(points: T[]): T[] {
 	});
 }
 
-/**
- * The chart's daily and weekly points, and whether the Transactions go back further than the
- * stored closes (the All range's footnote).
- */
 export function buildValueHistory(input: ValueHistoryInput): ValueHistory {
 	const transactions = input.transactions.toSorted(byDateThenEntry);
 	const charted = [...new Set(transactions.map((t) => t.securityId))];

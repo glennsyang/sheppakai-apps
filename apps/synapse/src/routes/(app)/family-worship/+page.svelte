@@ -34,7 +34,6 @@
 	let activeTab = $state<'plan' | 'queue' | 'archived'>('plan');
 
 	const upcomingWeeks = $derived(data.plan.filter((week) => !week.isPast));
-	// Most recent first: last week is the one most likely to need logging.
 	const unloggedWeeks = $derived(data.plan.filter((week) => week.isPast).toReversed());
 
 	const topicOptions = $derived(data.topicQueue.map(({ id, title }) => ({ id, title })));
@@ -48,7 +47,6 @@
 	let weekToSkip = $state<{ weekStart: string; dateLabel: string } | null>(null);
 	let showSkipDialog = $state(false);
 
-	/** A session starts on the week's Scheduled Day, or today if that hasn't come yet. */
 	function logWeek(week: PlannedWeekView) {
 		logDefaults = {
 			date: week.date <= data.today ? week.date : data.today,

@@ -1,4 +1,3 @@
-// `/api/v1` adapter over the Task module: maps its results onto `ApiWriteError`s.
 import { ApiWriteError } from '@sheppakai/shared/api-write';
 
 import type { ApiCreateTaskInput, ApiUpdateTaskInput } from '#lib/server/api/schemas/tasks.js';

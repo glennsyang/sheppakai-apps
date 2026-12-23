@@ -21,15 +21,12 @@
 		subtitle: string;
 		basePath: string;
 		columns: ReturnType<typeof createReceiptColumns>;
-		/** What the amount totals are called, e.g. "Fuel" or "Spent". */
 		amountLabel: string;
-		/** Label for the add button, e.g. "Add fuel receipt". */
 		addLabel: string;
 		monthlyExpenses: Expense[];
 		yearlyExpenses: Expense[];
 		form?: SuperValidated<z.infer<typeof expenseSchema>>;
 		loadError?: string;
-		/** Extra figures for the stat strip, placed after the yearly total. */
 		yearlyExtra?: (yearlyTotalAmount: number) => Stat[];
 	}
 

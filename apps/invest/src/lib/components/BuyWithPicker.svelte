@@ -6,10 +6,6 @@
 	import { formatAccountCash } from '#lib/cash.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 
-	// What could I buy: picks the Account whose Cash the page counts shares with. The choice is the
-	// page's `?buyWith=` (read by its load), so it survives a reload; with none, the load picks the
-	// only Account with Cash. Shows nothing while no Account has a cash start.
-
 	interface Props {
 		couldBuy: {
 			accounts: { id: string; name: string }[];

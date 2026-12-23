@@ -10,7 +10,6 @@
 </script>
 
 <ModeWatcher disableHeadScriptInjection />
-<!-- On phones, toasts sit above the bottom tab bar. -->
 <Toaster
 	position="bottom-right"
 	richColors

@@ -18,12 +18,10 @@
 	const KEY_INGREDIENTS = 4;
 	const keyIngredients = $derived(suggestion.ingredients.slice(0, KEY_INGREDIENTS));
 	const moreCount = $derived(Math.max(0, suggestion.ingredients.length - KEY_INGREDIENTS));
-	// Cards are stuck on one after another, and each hangs a hair off true.
 	const tilt = $derived([-0.6, 0.45, -0.25, 0.7, -0.5][index % 5]);
 
-	// "Save to Library" posts to the one action on the Recipes route. The result is handled
-	// here without update(): SvelteKit would otherwise navigate to /recipes and the
-	// Suggestions on screen (client state only) would be lost.
+	// No update(): SvelteKit would navigate to /recipes and lose the Suggestions on screen (client
+	// state only).
 	const SAVE_FAILED = 'Could not save that dinner to your Library. Please try again.';
 	let saving = $state(false);
 	let saved = $state<{ recipeId: string; reused: boolean } | null>(null);

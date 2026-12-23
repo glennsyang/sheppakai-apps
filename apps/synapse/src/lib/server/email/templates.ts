@@ -19,14 +19,8 @@ import {
 	type TasksDueTodayTaskSummary
 } from './tasks-due-today-digest';
 
-/**
- * Reminder and digest email content. Pure builders: notification jobs hand the result to a
- * Notifier, which sends it (Brevo in production, a fake in tests).
- */
-
 export const SYNAPSE_EMAIL_FOOTER = 'Synapse - Your Personal Second Brain';
 
-/** Colours of the app icon (navy). Reminders and digests pass their own header `accent`. */
 export const SYNAPSE_EMAIL_THEME: EmailTheme = {
 	headerAccent: '#273e6f 0%, #16274b 100%',
 	buttonAccent: '#273e6f 0%, #16274b 100%',
@@ -244,7 +238,6 @@ function familyWorshipButton(url: string, label: string): string {
 		</div>`;
 }
 
-/** Monday evening, when this week isn't planned yet. */
 export function buildPlanningReminderEmail(
 	name: string,
 	suggestedTopic: string | null,
@@ -272,7 +265,6 @@ export function buildPlanningReminderEmail(
 	};
 }
 
-/** The morning after the Usual Weekday, when that week has no session logged. */
 export function buildLoggingReminderEmail(
 	name: string,
 	plannedTopic: string | null,

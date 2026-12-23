@@ -5,7 +5,6 @@
 	import { months } from '#lib/utils.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
-	/** Minimal row shape; full `Expense`s satisfy it. */
 	type SheetExpense = {
 		id: string;
 		date: string;
@@ -19,9 +18,7 @@
 		openSheet: boolean;
 		expenses: SheetExpense[];
 		category?: Category | null;
-		/** Overrides the "<category> Expenses" title. */
 		title?: string;
-		/** Adds a Category column and shows notes under the description (multi-category lists). */
 		showCategory?: boolean;
 		month?: string;
 		year?: number;

@@ -4,10 +4,6 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * Journal Entries
- * Daily journal entries with optional metadata (location, weather)
- */
 export const journalEntries = sqliteTable(
 	'journal_entries',
 	{
@@ -15,10 +11,10 @@ export const journalEntries = sqliteTable(
 		userId: text('user_id')
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
-		date: text('date').notNull(), // YYYY-MM-DD format
+		date: text('date').notNull(), // YYYY-MM-DD
 		content: text('content').notNull(),
-		location: text('location'), // Optional location string
-		weather: text('weather'), // Optional weather JSON object
+		location: text('location'),
+		weather: text('weather'),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()
 			.$defaultFn(() => new Date()),
