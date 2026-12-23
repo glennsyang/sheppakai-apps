@@ -1,7 +1,7 @@
 # Synapse
 
-Personal life management: daily agenda, tasks, journal, mood, fitness, meditation and shepherding
-visits. Everything in it belongs to one person; nothing is shared.
+Personal life management: daily agenda, tasks, journal, mood, fitness, meditation, family worship
+and shepherding visits. Everything in it belongs to one person; nothing is shared.
 
 ## Language
 

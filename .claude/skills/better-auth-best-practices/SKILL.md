@@ -11,6 +11,17 @@ Better Auth is a TypeScript-first, framework-agnostic auth framework supporting 
 
 ---
 
+## In this repo
+
+These override the generic guide below:
+
+- Every app's auth instance comes from `createAppAuth` (`packages/shared/src/auth-config.ts`). Change shared behaviour there, and follow `docs/AUTH_POLICY.md`.
+- The base URL variable is `BETTER_AUTH_BASE_URL`, passed to the config explicitly.
+- Don't run the Better Auth CLI. Auth tables are part of each app's Drizzle schema: edit the schema, then run `pnpm db:generate` and `pnpm db:migrate`.
+- A plugin needs its table in the app's `tables` map, or all auth in that app breaks.
+
+---
+
 ## Quick Reference
 
 ### Environment Variables

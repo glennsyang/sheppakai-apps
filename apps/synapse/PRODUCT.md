@@ -23,13 +23,17 @@ separate apps. Success is that the owner opens it daily and logging something ta
 ## Positioning
 
 A single, personal life-management app that spans domains other tools split apart — tasks, journal,
-fitness (workouts, weight, meals), meditation, and visit/relationship tracking — tied together by a
-daily agenda and email digests.
+fitness (workouts, weight, meals), meditation, family worship, and visit/relationship tracking —
+tied together by a daily agenda, reminders and a morning digest.
 
 ## Operating Context
 
 - Daily agenda and dashboard summarize the day across domains.
-- Email digests (daily agenda, tasks due today, visit warnings) pull the user back in.
+- Reminders pull the user back in, by email and Push Notification: workouts, meditation, visits and
+  visit warnings, and family worship planning and logging. A tasks-due-today digest goes by email.
+- The optional Morning Digest is one push with the day's agenda, tasks due, tonight's dinner (from
+  Meal Planner), family worship, bills due (from Budget) and visit warnings.
+- Family worship has a topic queue, planned and skipped weeks, and logged sessions.
 - Visits track people and how long since last contact, with reminder/recency cues.
 - Meditation has routines and logged sessions.
 - Tasks are kanban-style with priorities and due dates.
@@ -38,14 +42,18 @@ daily agenda and email digests.
 
 - SvelteKit + Svelte 5 runes, Tailwind v4, bits-ui (shadcn-svelte style) components, layerchart for
   charts, superforms + Zod.
-- Better Auth email + password; routes: sign-in, forgot/reset password, verify email, sign-out.
-- App routes: dashboard, tasks, journal, fitness, meditation, visits, profile, admin.
+- Better Auth email + password, with optional passkeys; invite-only. Routes: sign-in, forgot/reset
+  password, verify email, sign-out.
+- App routes: dashboard, tasks, journal, fitness, meditation, family-worship, visits, profile,
+  admin.
+- Log Food can estimate calories from a photo or description (Gemini or Claude).
+- External API under `src/routes/api/v1`, with scoped API keys. Installable PWA, online only.
 - Light and dark mode both supported (pre-paint nonce'd script; strict CSP).
 - Deployed on fly.io with adapter-node.
 
 ## Brand Commitments
 
-Name: Synapse. No other binding brand assets, voice rules, or logo commitments recorded.
+Name: Synapse. The visual identity is in `DESIGN.md`. No voice rules are recorded.
 
 ## Evidence on Hand
 

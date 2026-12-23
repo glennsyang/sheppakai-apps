@@ -1,9 +1,9 @@
 # Sheppakai Invest — Claude Code Guide
 
 A personal investment tracker for one user: stocks and ETFs on the TSX and US markets across several
-accounts, valued in CAD. Transactions (buy / sell / dividend) are entered by hand and Holdings are
-always derived from them. A once-a-day Daily update pulls closes, USD/CAD and splits from a Market
-data provider into local tables. v1 spec: GitHub issue #459.
+accounts, valued in CAD. Transactions are entered by hand or brought in by the Brokerage import, and
+Holdings and Cash are always derived from them. A once-a-day Daily update pulls closes, USD/CAD and
+splits from a Market data provider into local tables. v1 spec: GitHub issue #459.
 
 Read `GLOSSARY.md` before naming anything, and the ADRs in `docs/adr/` before touching FX or
 Security identity:
@@ -24,6 +24,7 @@ Same stack as `apps/budget`; this app started as a copy of budget's auth and adm
 | Database   | SQLite via Drizzle ORM (`better-sqlite3`), **snake_case** columns    |
 | Auth       | better-auth v1 + `admin` + passkeys + API keys, via `createAppAuth`  |
 | UI         | shadcn-svelte (bits-ui) + Tailwind CSS v4                            |
+| Charts     | `layerchart` + `d3-scale`/`d3-shape`                                 |
 | Data table | `@tanstack/svelte-table`                                             |
 | Forms      | sveltekit-superforms v3 + Zod v4                                     |
 | Errors     | Sentry (`@sentry/sveltekit`), project `sheppakai-invest`, off in dev |
@@ -153,7 +154,8 @@ the effective providers or limits change.
 - Each run writes a `daily_update_run` row (`ok | partial | failed`, failed-series count, and
   `failures`: per failed series, the providers tried and why each failed, none for a series a
   stopped run never reached) and prunes rows older than 30 days. It logs calls left per provider.
-  The dashboard's footer (`PricesUpdated.svelte`) shows the latest.
+  The app band (`PublicationStamp.svelte`, from `publication()` in the `(app)` layout load) shows
+  the latest.
 - Stored data: `security_close` and `fx_rate` (`priceQueries`). Transaction and Dividend dialogs
   pre-fill the FX rate through `createFxPrefill` (`#lib/fx.ts`): 1 for CAD, else the latest stored
   USD/CAD on or before the date (`fxRateOn`). A typed rate is never overwritten.
@@ -322,13 +324,14 @@ the effective providers or limits change.
   0003): opening amount, plus Deposits, Sells (after Commission) and Dividends (net), minus
   Withdrawals and Buys (including Commission), plus Cash corrections, each dated on or after the
   cash start. A USD Transaction in a CAD Account converts at its own FX rate; a CAD one in a USD
-  Account has no USD rate, so that Account shows no Cash. `cashForUser` (`holdings/index.ts`) feeds
-  the Accounts page and the dashboard's CAD total (`totalCashCad`, a USD Account at the latest
-  USD/CAD; one awaiting USD/CAD or whose Cash can't be worked out is left out and counted, never
-  dropped silently). `updateAccount` refuses (409) a base currency change while a cash start is set,
-  or the Account has any Cash transaction, as those amounts are in the old currency. Below zero is
-  red (`formatCash`, `#lib/cash.ts`), never refused: the Transaction write guard never looks at
-  Cash, and Cash never enters Cost, Average cost, Realized gain or Total return.
+  Account has no USD rate, so that Account shows no Cash. In `holdings/index.ts`,
+  `cashByAccountForUser` gives each Account's Cash and `cashTotalForUser` the dashboard's CAD total
+  (`totalCashCad`, a USD Account at the latest USD/CAD; one awaiting USD/CAD or whose Cash can't be
+  worked out is left out and counted, never dropped silently). `updateAccount` refuses (409) a base
+  currency change while a cash start is set, or the Account has any Cash transaction, as those
+  amounts are in the old currency. Below zero is red (`formatCash`, `#lib/cash.ts`), never refused:
+  the Transaction write guard never looks at Cash, and Cash never enters Cost, Average cost,
+  Realized gain or Total return.
 - Deposit, Withdrawal and Cash correction (`CASH_TRANSACTION_TYPES`, `#lib/transactions.ts`) are
   `investment_transaction` rows with `security_id` null (migration 0013), an FX rate of 1 and only
   an `amount` in the Account's base currency. They go through `writeTransaction` like any other

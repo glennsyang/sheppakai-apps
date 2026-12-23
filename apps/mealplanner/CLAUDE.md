@@ -7,17 +7,17 @@ recipes → planned dinners go on the Monday–Sunday week plan.
 
 ## Tech Stack
 
-| Concern    | Choice                                                           |
-| ---------- | ---------------------------------------------------------------- |
-| Framework  | SvelteKit + TypeScript (strict)                                  |
-| Database   | SQLite via Drizzle ORM (better-sqlite3)                          |
-| Auth       | better-auth v1 (email + password)                                |
-| AI         | `@google/genai` (suggestions) + `@anthropic-ai/sdk` (variations) |
-| UI         | shadcn-svelte (bits-ui) + Tailwind CSS v4                        |
-| Animations | Svelte 5 transitions + `@formkit/auto-animate`                   |
-| Forms      | sveltekit-superforms v3 + Zod v4                                 |
-| Testing    | Vitest v5                                                        |
-| Deployment | fly.io (Node 22, SQLite on persistent volume)                    |
+| Concern    | Choice                                                            |
+| ---------- | ----------------------------------------------------------------- |
+| Framework  | SvelteKit + TypeScript (strict)                                   |
+| Database   | SQLite via Drizzle ORM (better-sqlite3)                           |
+| Auth       | better-auth v1 (email + password, passkeys) + API keys            |
+| AI         | Gemini, with Claude as the fallback, over plain `fetch` (no SDKs) |
+| UI         | shadcn-svelte (bits-ui) + Tailwind CSS v4                         |
+| Animations | Svelte 5 transitions + `@formkit/auto-animate`                    |
+| Forms      | sveltekit-superforms v3 + Zod v4                                  |
+| Testing    | Vitest v5                                                         |
+| Deployment | fly.io (Node 22, SQLite on persistent volume)                     |
 
 ---
 
@@ -96,8 +96,8 @@ src/
 ├── app.html                     # Pre-paint dark-mode script, fonts
 ├── lib/
 │   ├── types.ts                 # Shared TS interfaces (camelCase)
-│   ├── auth-client.ts           # Client-side better-auth (better-auth/svelte)
-│   ├── schemas/                 # Zod v4 schemas — auth.ts, pantry.ts, mealPlan.ts, recipes.ts
+│   ├── passkey-client.ts        # Client-side passkey calls
+│   ├── schemas/                 # Zod v4 schemas, one file per domain
 │   ├── components/              # Svelte 5 UI components
 │   └── server/
 │       ├── logger.ts            # App-wide logger — use this, never console.log (server-only, keeps it out of client bundles)
@@ -127,7 +127,7 @@ src/
 │           └── shoppingList.ts  # week's list: sync from plan − pantry, tick → restockPantry()
 ├── routes/
 │   ├── (auth)/                  # Unauthenticated: sign-in, sign-out, password reset, email verification
-│   ├── (app)/                   # Protected: auth guard in +layout.server.ts
+│   ├── (app)/                   # Protected: gated in hooks.server.ts (protectedRoutes)
 │   │   ├── pantry/
 │   │   ├── suggest/
 │   │   ├── planner/
@@ -140,19 +140,22 @@ src/
 │   ├── api/suggest/             # pantry Suggestions
 │   ├── api/variations/          # Variations on a dish
 │   └── api/v1/                  # External API (API keys + scopes), see docs/API.md
+├── service-worker/              # Installable PWA: wake screen only, no offline cache or push
 └── tests/                       # Vitest suites
+    ├── api/                     # /api/v1 endpoints, API keys
     ├── lib/                     # server helpers, AI endpoint, prompt safety, email, …
     ├── suggestions/             # suggest() with in-memory SQLite and fake model adapters
     ├── routes/                  # load/action tests per route
-    ├── schemas/                 # pantry.test.ts, mealPlan.test.ts
-    └── services/                # pantry, mealPlan, mealPlanAtomicity
+    ├── schemas/                 # Zod schema tests
+    └── services/                # service tests against SQLite
 ```
 
 ---
 
 ## Authentication
 
-- **better-auth v1** with email+password only (no OAuth).
+- **better-auth v1** with email+password, plus optional passkeys added from Profile (no OAuth). See
+  `docs/AUTH_POLICY.md` at the repo root.
 - **Public sign-up is disabled** (`emailAndPassword.disableSignUp: true`, no `/register` route) —
   the shared-data model depends on exactly two users. Sign-in is also gated to the exact
   `ALLOWED_EMAILS` list (`createAppAuth` in `@sheppakai/shared/auth-config`) — same as `budget` and
@@ -161,9 +164,9 @@ src/
 - `src/hooks.server.ts` runs `createServerHandle` (`@sheppakai/shared/server-handle`) on every
   request: it populates `event.locals.user` / `event.locals.session` via `svelteKitHandler` and
   re-checks the allowlist.
-- `(app)/+layout.server.ts` enforces the auth guard — redirects to `/sign-in` if no session. Auth
-  route paths are centralised in `src/lib/auth-routes.ts` (`SIGN_IN_ROUTE`, etc.) — no inline route
-  literals.
+- The auth gate is `protectedRoutes: ['/(app)']` on that `createServerHandle` call: no session
+  redirects to `/sign-in`. `(app)/+layout.server.ts` redirects only as a backup. Auth route paths
+  are centralised in `src/lib/auth-routes.ts` (`SIGN_IN_ROUTE`, etc.) — no inline route literals.
 - **Sign-out** is a form POST to `/sign-out` (handled by `(auth)/sign-out/+page.server.ts`). The
   layout submits a hidden form via `requestSubmit()`.
 - `auth.advanced.useSecureCookies` is `true` — cookies require HTTPS. In dev, ensure
@@ -184,10 +187,10 @@ required, defaults, and where each is consumed) — it's the canonical source, k
 - Drizzle ORM with `better-sqlite3`, WAL mode enabled.
 - Schema file: `src/lib/server/db/schema/index.ts` — defines **both** better-auth tables and app
   tables.
-- Better-auth tables: `user`, `session`, `account`, `verification` — defined with camelCase Drizzle
-  field names mapping to snake_case DB columns.
+- Better-auth tables: `user`, `session`, `account`, `verification`, `rate_limit`, `passkey`,
+  `apikey` — defined with camelCase Drizzle field names mapping to snake_case DB columns.
 - App tables: `pantry_items`, `recipes`, `recipe_cooks`, `meal_plans`, `meal_plan_entries`,
-  `shopping_list_items`.
+  `shopping_list_items`. `api_audit_log` records external API writes.
 - Migrations output: `src/lib/server/db/migrations/`.
 
 ### Working with the DB
@@ -213,8 +216,8 @@ One module for every **Suggestion**: `suggest(request)` in `src/lib/server/sugge
 - **Models**: both kinds go through `extractJson` (`@sheppakai/shared/ai-vision`, with its optional
   `system` field). **Gemini first** (`GEMINI_MODEL`), **Claude as the fallback**
   (`CLAUDE_SUGGESTION_MODEL`) on any Gemini failure: timeout, 429, 5xx, no text, malformed JSON, or
-  zero suggestions passing `pickValidSuggestions`. No `GEMINI_API_KEY` → straight to Claude. There
-  is no retry loop; the fallback replaces it.
+  zero suggestions passing `pickValidSuggestions`. `GEMINI_API_KEY` is required at startup, so
+  Claude only ever answers as the fallback. There is no retry loop; the fallback replaces it.
 - **Testing**: `createSuggester({ models, now })` takes fake model adapters; see
   `src/tests/suggestions/suggest.test.ts`.
 - **Routes** are built with `createAiEndpoint({ caller, … })` (`ai/endpoint.ts`): rate limit (10/min
@@ -381,6 +384,8 @@ pnpm db:studio              # Drizzle visual browser
   ```bash
   fly secrets set BETTER_AUTH_SECRET=... ANTHROPIC_API_KEY=... GEMINI_API_KEY=... BETTER_AUTH_BASE_URL=https://sheppakai-mealplanner.fly.dev
   ```
+  That is not the full list: set every "Fly secret" row marked required in `docs/ENVIRONMENT.md`.
+- `.github/workflows/fly-deploy.yml` deploys when the app's code changes on `main`.
 - The `trustedOrigins` in `auth/index.ts` is derived from `BETTER_AUTH_BASE_URL` — no manual update
   needed when the fly.io app URL changes.
 
@@ -394,7 +399,8 @@ pnpm db:studio              # Drizzle visual browser
 
 2. **`currentWeek()`** (`#lib/server/week.ts`) — Uses local date components (`.getFullYear()`,
    `.getMonth()`, `.getDate()`) instead of `.toISOString()` to avoid UTC offset shifting the date
-   across midnight. Every route gets the current week from here, never from `services/mealPlan.ts`.
+   across midnight. Local means the process's time zone (UTC on Fly): this app does not read
+   `APP_TIME_ZONE`. Every route gets the current week from here, never from `services/mealPlan.ts`.
    Route tests pin the clock with `vi.setSystemTime` rather than mocking it.
 
 3. **Auth redirects** — `auth.api.signInEmail` / `signUpEmail` may internally throw SvelteKit

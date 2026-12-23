@@ -1,7 +1,8 @@
 # Synapse — Claude Code Guide
 
 A personal life-management app: fitness (workouts, weigh-ins, food log), journal, meditation, tasks,
-shepherding visits, and an admin dashboard, gated behind auth. Not fitness-only despite the name.
+family worship, shepherding visits, and an admin dashboard, gated behind auth. Not fitness-only
+despite the name.
 
 ---
 
@@ -11,7 +12,7 @@ shepherding visits, and an admin dashboard, gated behind auth. Not fitness-only 
 | ----------- | ----------------------------------------------------------------- |
 | Framework   | SvelteKit + TypeScript (strict)                                   |
 | Database    | SQLite via Drizzle ORM (better-sqlite3)                           |
-| Auth        | better-auth v1 (email + password), Brevo for auth emails          |
+| Auth        | better-auth v1 (email + password, passkeys) + API keys            |
 | UI          | bits-ui (shadcn-svelte style) + Tailwind CSS v4                   |
 | Charts      | layerchart + d3-scale/d3-shape                                    |
 | Forms       | sveltekit-superforms v3 + Zod v4                                  |
@@ -36,11 +37,12 @@ Unlike some of the other sibling repos, **DB column names here are camelCase**, 
 `emailVerified`, `userId`, `createdAt` in `src/lib/server/db/schema/`). Don't port snake_case
 conventions in from another repo.
 
-### Dates — Pacific time
+### Dates — the app time zone
 
-The app's timezone is fixed to `America/Los_Angeles` (`APP_TIME_ZONE` in `src/lib/utils/date.ts`).
+The app's time zone is the `APP_TIME_ZONE` env var (`$app/env/public`, default `America/Vancouver`),
+applied by the helpers in `src/lib/utils/date.ts`. "Pacific" in names and UI copy means this zone.
 Day boundaries, "today" helpers, week calculations, reminder cutoffs and editability rules all use
-Pacific time — never server-local time or UTC.
+it — never server-local time or UTC.
 
 ### SvelteKit redirects
 
@@ -84,25 +86,34 @@ scoped to just the staged SvelteKit server files via `lint-staged.config.ts`.
 
 ```
 src/
-├── hooks.server.ts
+├── hooks.server.ts            # Sentry + createServerHandle (session, allowlist, auth gate)
+├── env.ts                     # Every environment variable, validated
+├── service-worker/            # Push Notifications and the PWA wake screen; no offline cache
 ├── lib/
 │   ├── components/
-│   │   ├── ui/              # bits-ui/shadcn-svelte components, $lib/components/ui/*
-│   │   └── fitness/dialogs/ # see "Log-entry dialog pattern" below
-│   ├── schemas/              # Zod schemas per domain (fitness.ts, etc.)
+│   │   ├── ui/                # bits-ui/shadcn-svelte components, #lib/components/ui/*
+│   │   └── fitness/dialogs/   # see "Log-entry dialog pattern" below
+│   ├── schemas/               # Zod schemas per domain (fitness.ts, etc.)
 │   └── server/
-│       ├── db/schema/        # Drizzle tables, one file per domain
-│       ├── auth.ts           # betterAuth instance (drizzleAdapter, Brevo emails)
-│       ├── auth/             # form-helpers, auth-guard
-│       ├── email/            # reminder/digest job definitions + email templates
+│       ├── db/schema/         # Drizzle tables, one file per domain
+│       ├── db/writes/         # Writes shared by form actions and /api/v1
+│       ├── actions/           # auth-guard, auth-form-handler, form-responses, CRUD helpers
+│       ├── api/               # /api/v1 bindings: requireApiKey, audit log, request schemas
+│       ├── auth.ts            # better-auth instance (createAppAuth); auth/welcome.ts sends welcomes
+│       ├── tasks/             # Task board and Daily Agenda rules
+│       ├── family-worship/    # Topic Queue, Planned and Skipped Weeks, sessions
+│       ├── meal-estimate/     # AI calorie estimate for Log Food (Gemini or Claude)
+│       ├── email/             # reminder/digest job definitions + email templates
+│       ├── digest/            # Morning Digest, incl. dinner and bills from the sibling apps' APIs
 │       ├── notification-jobs/ # Notification Job runner: clock, dedupe, log, Notifier seam
-│       └── notifications/    # admin alert pings (new user, verification sent, etc.)
+│       ├── push/              # Web Push setup (VAPID keys, Push Sender)
+│       └── notifications/     # Operator Alerts to ntfy (sendAuthAlerts)
 └── routes/
     ├── (auth)/
     ├── (splash)/
     ├── (app)/
-    │   ├── fitness/ journal/ meditation/ tasks/ visits/ dashboard/ profile/ admin/
-    └── api/
+    │   ├── dashboard/ tasks/ journal/ fitness/ meditation/ family-worship/ visits/ profile/ admin/
+    └── api/                   # auth, cron, healthz, v1
 ```
 
 ---
@@ -157,8 +168,11 @@ Server actions are named `?/log<Thing>` and `?/update<Thing>` on the same route.
 - Drizzle adapter (`drizzleAdapter`) reusing the app's own SQLite DB.
 - Auth emails (verification, password reset, new-user notice) sent via **Brevo**
   (`src/lib/server/email/`), not built-in better-auth email.
-- Internal ops alerts (`src/lib/server/notifications/`) ping on auth events like verification-sent —
-  separate from the user-facing emails.
+- Operator Alerts (`src/lib/server/notifications/`) report security events such as password resets,
+  new passkeys and blocked sign-ins, separate from the user-facing emails. The full list is in
+  `docs/AUTH_POLICY.md` at the repo root.
+- The auth gate is `protectedRoutes: ['/(app)']` in `src/hooks.server.ts`; the `(app)` layout load
+  redirects only as a backup.
 
 ### Environment variables
 
@@ -166,12 +180,10 @@ See [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) for the full reference (every v
 required, defaults, and where each is consumed). Don't duplicate the list here; update that doc
 instead.
 
-Sentry (`@sentry/sveltekit`) is now actually wired up — `vite.config.ts`
-(`sentrySvelteKit({ org: 'sheppakai', project: 'synapse' })`), `src/hooks.client.ts`, and
-`src/hooks.server.ts` all reference it, and `#lib/server/logger`'s `warn()`/`error()` forward to it
-in production. The `dsn` in both files points at the real `synapse` project under the `sheppakai`
-org. `hooks.server.ts` wires `Sentry.sentryHandle()` into the `handle` sequence and intentionally
-leaves `handleError` unwrapped — see `docs/SENTRY.md` at the repo root for the cross-app strategy.
+Sentry reports to the `synapse` project in the `sheppakai` org, and `#lib/server/logger`'s `warn()`
+/ `error()` forward to it in production. `hooks.server.ts` wires `Sentry.sentryHandle()` into the
+`handle` sequence and intentionally leaves `handleError` unwrapped — see `docs/SENTRY.md` at the
+repo root for the cross-app strategy.
 
 ---
 
