@@ -55,6 +55,7 @@ export default defineConfig({
 		}
 	},
 	test: {
+		setupFiles: ['@sheppakai/shared/vitest-setup'],
 		coverage: {
 			provider: 'v8',
 			include: ['src/**/*.{ts,svelte.ts}'],
