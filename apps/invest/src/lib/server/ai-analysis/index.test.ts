@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ db: undefined as unknown }));
@@ -5,13 +6,15 @@ const logError = vi.hoisted(() => vi.fn<(...args: unknown[]) => void>());
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('#lib/server/logger.js', () => ({ logger: { error: logError } }));
 
+import type { Stance } from '#lib/ai-analysis.js';
+import { NOTHING_SAVED, saveAppSettings } from '#lib/server/app-settings.js';
 import { priceQueries } from '#lib/server/db/queries/index.js';
 import * as schema from '#lib/server/db/schema/index.js';
 import { createTestDb, TEST_USER } from '#lib/server/db/test-db.js';
 import { writeWatch } from '#lib/server/watchlist.js';
 
 import { createFakeAnalyst } from './fake';
-import { runAiAnalysis } from './index';
+import { aiAnalysisHistory, latestStances, runAiAnalysis } from './index';
 import type { Analyst } from './types';
 
 const TODAY = '2026-12-04';
@@ -494,5 +497,148 @@ describe('runAiAnalysis', () => {
 		expect(writeWatch(TEST_USER.id, { kind: 'delete', id }, LIMITS)).toMatchObject({ ok: true });
 
 		expect(savedRows()).toEqual([]);
+	});
+});
+
+describe('reading saved AI analyses', () => {
+	const saveProvider = (aiAnalysisProvider: 'off' | 'fake') =>
+		saveAppSettings({ ...NOTHING_SAVED, aiAnalysisProvider }, TEST_USER.id);
+
+	/** Runs one that answers `stance`, even when that day already has one. */
+	const analyzeAs = (entryId: string, stance: Stance, today: string, userId = TEST_USER.id) => {
+		const fake = createFakeAnalyst();
+		const analyst: Analyst = {
+			model: 'fake',
+			analyze: async (request) => ({ ...(await fake.analyze(request)), stance })
+		};
+		return runAiAnalysis(userId, entryId, { analyst, today, runAgain: true });
+	};
+
+	/** Watches a second Security, ZEA, for `userId` and answers the entry's id. */
+	function watchZea(userId = TEST_USER.id): string {
+		db()
+			.insert(schema.security)
+			.values({
+				id: 'zea',
+				ticker: 'ZEA',
+				market: 'TSX',
+				name: 'BMO MSCI EAFE',
+				type: 'etf',
+				currency: 'CAD'
+			})
+			.run();
+		db()
+			.insert(schema.watchlistEntry)
+			.values({ id: 'watch-zea', userId, securityId: 'zea', addedDate: TODAY })
+			.run();
+		return 'watch-zea';
+	}
+
+	beforeEach(() => saveProvider('fake'));
+
+	describe('latestStances', () => {
+		it('answers the newest Stance of each entry, even of two made in the same second', async () => {
+			vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T20:00:00Z') });
+			try {
+				const shop = watchShop();
+				const zea = watchZea();
+				await analyzeAs(shop, 'pass', TODAY);
+				await analyzeAs(zea, 'needs_more_research', TODAY);
+				await analyzeAs(shop, 'buy_now', TODAY);
+
+				expect(latestStances(TEST_USER.id)).toEqual({
+					[shop]: { stance: 'buy_now', day: TODAY, createdAt: expect.any(Date) },
+					[zea]: { stance: 'needs_more_research', day: TODAY, createdAt: expect.any(Date) }
+				});
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+
+		it('leaves out entries never analyzed and other users’', async () => {
+			watchShop();
+			db()
+				.insert(schema.user)
+				.values({ ...TEST_USER, id: 'user-b', email: 'b@example.com' })
+				.run();
+			await analyzeAs(watchZea('user-b'), 'pass', TODAY, 'user-b');
+
+			expect(latestStances(TEST_USER.id)).toEqual({});
+			expect(Object.keys(latestStances('user-b'))).toEqual(['watch-zea']);
+		});
+
+		it('shows none while the feature is off, and all again once back on', async () => {
+			const shop = watchShop();
+			await analyzeAs(shop, 'pass', TODAY);
+
+			saveProvider('off');
+			expect(latestStances(TEST_USER.id)).toEqual({});
+
+			saveProvider('fake');
+			expect(latestStances(TEST_USER.id)).toEqual({
+				[shop]: { stance: 'pass', day: TODAY, createdAt: expect.any(Date) }
+			});
+		});
+
+		it('logs a failed read and shows none', () => {
+			db().run(sql`drop table ai_analysis`);
+
+			expect(latestStances(TEST_USER.id)).toEqual({});
+			expect(logError).toHaveBeenCalledOnce();
+		});
+	});
+
+	describe('aiAnalysisHistory', () => {
+		it('answers every one of the Security’s entry in full, newest first', async () => {
+			vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T20:00:00Z') });
+			try {
+				const shop = watchShop();
+				await analyzeAs(shop, 'pass', TODAY);
+				await analyzeAs(shop, 'needs_more_research', TODAY);
+				await analyzeAs(watchZea(), 'pass', TODAY);
+				vi.setSystemTime(new Date('2026-12-05T20:00:00Z'));
+				priceQueries.upsertCloses('shop', [{ date: '2026-12-04', close: '118' }]);
+				await analyzeAs(shop, 'buy_now', '2026-12-05');
+
+				const old = { day: TODAY, close: '150', closeDate: '2026-12-03', targetPrice: '120' };
+				expect(aiAnalysisHistory(TEST_USER.id, 'shop')).toMatchObject([
+					{
+						stance: 'buy_now',
+						confidence: 'medium',
+						reasonsAgainst: ['A canned reason against buying.'],
+						day: '2026-12-05',
+						close: '118',
+						closeDate: '2026-12-04',
+						targetPrice: '120'
+					},
+					{ stance: 'needs_more_research', ...old },
+					{ stance: 'pass', ...old }
+				]);
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+
+		it('is empty for a Security not on the user’s own Watchlist', async () => {
+			await analyzeAs(watchShop(), 'pass', TODAY);
+
+			expect(aiAnalysisHistory('user-b', 'shop')).toEqual([]);
+			expect(aiAnalysisHistory(TEST_USER.id, 'zea')).toEqual([]);
+		});
+
+		it('is empty while the feature is off', async () => {
+			await analyzeAs(watchShop(), 'pass', TODAY);
+			saveProvider('off');
+
+			expect(aiAnalysisHistory(TEST_USER.id, 'shop')).toEqual([]);
+		});
+
+		it('logs a failed read and is empty', () => {
+			watchShop();
+			db().run(sql`drop table ai_analysis`);
+
+			expect(aiAnalysisHistory(TEST_USER.id, 'shop')).toEqual([]);
+			expect(logError).toHaveBeenCalledOnce();
+		});
 	});
 });

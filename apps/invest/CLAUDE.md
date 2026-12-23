@@ -233,10 +233,16 @@ the effective providers or limits change.
 - The **AI analysis provider** (`off | fake | claude`) is an App setting, by default
   `AI_ANALYSIS_PROVIDER` (prod `off`), read only through `aiAnalysisProvider()` in
   `app-settings.ts`, which answers `off` and logs an error for `claude` with no `ANTHROPIC_API_KEY`
-  or when the App settings can't be read. Off hides Analyze and keeps the saved rows.
+  or when the App settings can't be read. Off hides Analyze and every saved AI analysis, but keeps
+  the rows.
 - Dashboard: the Watchlist row's Analyze form posts `?/analyze`, whose answer carries `analysis`
   beside `{ form }` for `ai-analysis-dialog.svelte`, which shows the close and Target price used and
   a Run again button.
+- Saved ones are read through `latestStances` (the Watchlist rows' badges, by entry id) and
+  `aiAnalysisHistory` (the Security page's list, newest first), whichever model made them. Both
+  answer empty when the provider is off or the read fails (logged), so neither page fails. An
+  answered Analyze updates its row's badge in the browser (`newerStance`), as the page isn't
+  reloaded.
 
 ---
 
@@ -245,8 +251,9 @@ the effective providers or limits change.
 - `/securities/[id]` (`securityPageForUser`, `src/lib/server/security-page.ts`) for any Security,
   held, watched or only alerted on; a detail page, so a missing one is `error(404)` and a failed
   read `error(500)`. Every price on it (latestClose, chart, target and alert lines, buy/sell
-  markers) is in today's share terms via `closeInTermsOf`. The chart (`price-chart.svelte`) reuses
-  the value chart's ranges (`pointsForRange`, `lastOfEachWeek`). Holdings come from
+  markers) is in today's share terms via `closeInTermsOf`, except the AI analysis history's
+  (`ai-analysis-history.svelte`), which stay as they were that day. The chart (`price-chart.svelte`)
+  reuses the value chart's ranges (`pointsForRange`, `lastOfEachWeek`). Holdings come from
   `valuationForUser` rows.
 - Linked from the Holdings table, Watchlist tab, Alerts page and Securities list. Split actions live
   in `src/lib/server/actions/split-actions.ts` (`splitEditActions`, `splitReviewActions`), shared

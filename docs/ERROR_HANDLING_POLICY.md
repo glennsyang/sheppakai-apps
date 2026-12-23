@@ -224,6 +224,9 @@ soft-deletes and so cannot use `deleteAction`.
   `securities/[id]` load follows the same rule.
 - **invest dashboard reports two load failures**: the watchlist loads apart from the holdings, so
   its failure comes back as `watchlistError` beside `loadError` and one never hides the other.
+- **invest extras that fail quietly**: What could I buy (`loadCouldBuy`) and saved AI analyses
+  (`latestStances`, `aiAnalysisHistory`) only add to the dashboard and the Security page. A failed
+  read is logged and they are left out, with no message, rather than failing the page.
 - **invest actions that answer data for a dialog**: `searchSecurities` / `pickSecurity`
   (`apps/invest/src/lib/server/actions/security-picker.ts`) and the dashboard's `analyze` answer the
   usual `{ form }` message plus the results, Security or AI analysis the open dialog shows without

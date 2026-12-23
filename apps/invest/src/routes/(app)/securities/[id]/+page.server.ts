@@ -2,6 +2,7 @@ import { error, isHttpError, isRedirect } from '@sveltejs/kit';
 
 import { getUser } from '#lib/server/actions/auth-guard.js';
 import { splitEditActions, splitReviewActions } from '#lib/server/actions/split-actions.js';
+import { aiAnalysisHistory } from '#lib/server/ai-analysis/index.js';
 import { loadCouldBuy } from '#lib/server/could-buy.js';
 import { logger } from '#lib/server/logger.js';
 import { securityPageForUser } from '#lib/server/security-page.js';
@@ -23,6 +24,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		return {
 			...page,
 			today,
+			aiAnalyses: aiAnalysisHistory(user.id, params.id),
 			couldBuy: {
 				...couldBuy,
 				shares: sharesFor(page.latestClose?.close ?? null, page.security.currency)

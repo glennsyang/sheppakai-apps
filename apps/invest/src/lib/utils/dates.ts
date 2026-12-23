@@ -29,3 +29,18 @@ export function formatAppDateTime(moment: Date): string {
 		timeStyle: 'short'
 	}).format(moment);
 }
+
+/** The days from one `YYYY-MM-DD` day to another. */
+export function daysBetween(from: string, to: string): number {
+	return (Date.parse(to) - Date.parse(from)) / 86_400_000;
+}
+
+const daysAgo = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+
+/**
+ * How long before `today` a `YYYY-MM-DD` day was: `today`, `yesterday` or e.g. `4 days ago`. A
+ * later day is `today`: a page left open past midnight still has yesterday's `today`.
+ */
+export function formatDaysAgo(day: string, today: string): string {
+	return daysAgo.format(-Math.max(0, daysBetween(day, today)), 'day');
+}

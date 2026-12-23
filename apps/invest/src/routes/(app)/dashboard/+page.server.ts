@@ -1,7 +1,7 @@
 import { message, superValidate, type SuperValidated } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
-import { ANALYZE_FAILED, DAILY_AI_ANALYSIS_LIMIT } from '#lib/ai-analysis.js';
+import { ANALYZE_FAILED, DAILY_AI_ANALYSIS_LIMIT, type LatestStance } from '#lib/ai-analysis.js';
 import {
 	analyzeSchema,
 	createWatchSchema,
@@ -13,7 +13,7 @@ import { getUser, requireAuth } from '#lib/server/actions/auth-guard.js';
 import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { loadSecurityPicker, securityPickerActions } from '#lib/server/actions/security-picker.js';
 import { splitReviewActions } from '#lib/server/actions/split-actions.js';
-import { currentAnalyst, runAiAnalysis } from '#lib/server/ai-analysis/index.js';
+import { currentAnalyst, latestStances, runAiAnalysis } from '#lib/server/ai-analysis/index.js';
 import { alertsFiredAtLatestRun } from '#lib/server/alerts.js';
 import { aiAnalysisProvider, maxTrackedSecurities } from '#lib/server/app-settings.js';
 import { loadCouldBuy, NO_COULD_BUY } from '#lib/server/could-buy.js';
@@ -52,7 +52,8 @@ async function loadWatchlist(userId: string, today: string, url: URL) {
 			// The Watchlist dialog's choices, besides searching.
 			securities: await securityQueries.list(),
 			armedSecurityIds: [...alertQueries.armedSecurityIds()],
-			aiAnalysisOn: aiAnalysisProvider() !== 'off'
+			aiAnalysisOn: aiAnalysisProvider() !== 'off',
+			stances: latestStances(userId)
 		};
 	} catch (error) {
 		logger.error('Failed to load the watchlist:', error, { userId });
@@ -62,6 +63,7 @@ async function loadWatchlist(userId: string, today: string, url: URL) {
 			securities: [],
 			armedSecurityIds: [] as string[],
 			aiAnalysisOn: false,
+			stances: {} as Record<string, LatestStance>,
 			watchlistError: 'Failed to load your watchlist. Please try refreshing the page.'
 		};
 	}

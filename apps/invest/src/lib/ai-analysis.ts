@@ -1,5 +1,5 @@
 // The glossary **AI analysis**: Claude's dated, cited view on whether to buy one Watchlist entry's
-// Security. Shared by the schema, the server module and the dialog. Analysis, not advice.
+// Security. Analysis, not advice.
 
 /** Who answers an AI analysis; `off` turns the feature off, `fake` is canned and free. */
 export const AI_ANALYSIS_PROVIDERS = ['off', 'fake', 'claude'] as const;
@@ -13,7 +13,7 @@ export const AI_ANALYSIS_PROVIDER_LABELS: Record<AiAnalysisProvider, string> = {
 };
 
 export const STANCES = ['buy_now', 'wait_for_target', 'pass', 'needs_more_research'] as const;
-type Stance = (typeof STANCES)[number];
+export type Stance = (typeof STANCES)[number];
 
 export const STANCE_LABELS: Record<Stance, string> = {
 	buy_now: 'Buy now',
@@ -45,10 +45,22 @@ export type AiAnalysisResult = {
 export type AiAnalysis = AiAnalysisResult & {
 	id: string;
 	day: string;
+	createdAt: Date;
 	close: string | null;
 	closeDate: string | null;
 	targetPrice: string | null;
 };
+
+/** What a Watchlist row shows of an entry's newest AI analysis. */
+export type LatestStance = Pick<AiAnalysis, 'stance' | 'day' | 'createdAt'>;
+
+/**
+ * What a Watchlist row shows once Analyze answers: the answer, unless it is older than the one
+ * shown. It can be, as Analyze answers the current provider's saved one and the row shows any's.
+ */
+export function newerStance(shown: LatestStance | undefined, answer: LatestStance): LatestStance {
+	return shown && shown.createdAt > answer.createdAt ? shown : answer;
+}
 
 /**
  * Most AI analyses a user can have saved in one `APP_TIME_ZONE` day from one model, as each one

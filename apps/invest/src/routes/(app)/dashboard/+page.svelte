@@ -71,6 +71,8 @@
 					couldBuy={data.couldBuy}
 					armedSecurityIds={data.armedSecurityIds}
 					aiAnalysisOn={data.aiAnalysisOn}
+					stances={data.stances}
+					today={data.today}
 					watchForm={data.watchForm}
 					searchForm={data.searchForm}
 					callsLeft={data.callsLeft}
