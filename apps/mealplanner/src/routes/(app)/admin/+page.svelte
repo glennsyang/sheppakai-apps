@@ -6,8 +6,6 @@
 
 	import type { PageData } from './$types';
 
-	// Row actions (role, ban, remove, welcome email) answer with a toast; the create-user form
-	// renders its own message.
 	let { data }: { data: PageData } = $props();
 
 	const users = $derived(data.users as AdminUser[]);

@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// ---------------------------------------------------------------------------
-// Hoisted mocks — must be defined before any module imports
-// ---------------------------------------------------------------------------
-
 type MessagePayload = { type: string; text: string };
 
 type MockState = {
@@ -55,12 +51,10 @@ vi.mock('#lib/server/email/index.js', () => ({
 vi.mock('#lib/server/logger.js', () => ({
 	logger: { info: vi.fn<() => void>(), error: mockState.loggerError }
 }));
-// Keep the real writes so the wiring below can be checked against them; stub only the invoice stamp
 vi.mock('#lib/server/db/writes/window-cleaning-jobs.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
 	markWindowCleaningJobInvoiced: mockState.markInvoiced
 }));
-// The writes module pulls in the db client
 vi.mock('#lib/server/db/index.js', () => ({ getDb: vi.fn<() => void>() }));
 
 vi.mock('./crud-helpers', () => ({
@@ -86,40 +80,23 @@ import {
 
 import { sendInvoice } from './window-cleaning-jobs';
 
-// Capture the config objects synchronously, right after the import above
-// registers them — Vitest's `clearMocks` (on by default) wipes call history
-// before each `it` runs, so reading `mock.calls` from inside a test would
-// always see an empty array.
+// Captured at import: Vitest's `clearMocks` wipes call history before each test.
 const [updateConfig, updateWrite] = mockState.writeUpdateAction.mock.calls[0] ?? [];
 const [deleteConfig, deleteWrite] = mockState.writeDeleteAction.mock.calls[0] ?? [];
 
-// ---------------------------------------------------------------------------
-// updateJob
-// ---------------------------------------------------------------------------
-
 describe('updateJob', () => {
-	// The row mapping lives in the Job write module and is tested in writes/window-cleaning-jobs.test.ts.
 	it('wraps the Job write module in the update envelope', () => {
 		expect(updateConfig).toEqual({ entityName: 'Job', schema: { _tag: 'mock-schema' } });
 		expect(updateWrite).toBe(updateWindowCleaningJob);
 	});
 });
 
-// ---------------------------------------------------------------------------
-// deleteJob
-// ---------------------------------------------------------------------------
-
 describe('deleteJob', () => {
-	// Validation and the response contract are covered in crud-helpers.test.ts.
 	it('wraps the Job write module in the delete envelope', () => {
 		expect(deleteConfig).toEqual({ entityName: 'Job' });
 		expect(deleteWrite).toBe(deleteWindowCleaningJob);
 	});
 });
-
-// ---------------------------------------------------------------------------
-// sendInvoice
-// ---------------------------------------------------------------------------
 
 describe('sendInvoice', () => {
 	type Result = { message: MessagePayload; status: number };

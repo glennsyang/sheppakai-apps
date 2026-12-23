@@ -8,11 +8,8 @@ import { dateInRange } from '../utils';
 import { createQueryBuilder } from './factory';
 import { ownerRelation } from './owner';
 
-// Hard cap on full-text search results. Leading-wildcard LIKE patterns cannot use a
-// B-tree index, so this limits the work done per interactive query. If the table grows
-// to a scale where this bound is regularly hit, replace with an SQLite FTS5 virtual
-// table and use MATCH instead of LIKE.
-// Kept module-private: callers read `limitReached` off the search result instead.
+// Leading-wildcard LIKE can't use an index, so cap the work. If this is hit regularly, move to
+// FTS5.
 const SEARCH_RESULT_LIMIT = 200;
 
 type CategoryMonthTotal = {
@@ -49,7 +46,6 @@ export const expenseQueries = {
 		});
 	},
 
-	// Find excluded expenses by date range for separate reporting.
 	findByDateRangeExcludedFromBudget: async (
 		startDate: string,
 		endDate: string
@@ -84,12 +80,8 @@ export const expenseQueries = {
 		return baseBuilder.findAll({ where });
 	},
 
-	// Search across all expenses by payee or notes (cross-month), capped at
-	// SEARCH_RESULT_LIMIT. `limitReached` reports whether the cap truncated the result set
-	// so callers can warn without knowing the limit itself.
 	search: async (query: string): Promise<{ expenses: Expense[]; limitReached: boolean }> => {
-		// Escape LIKE wildcards (\, %, _) so user input is treated as a literal string.
-		// The ESCAPE clause tells SQLite that \ is the escape character in the pattern.
+		// Escape LIKE wildcards so user input stays literal.
 		const escaped = query
 			.replaceAll('\\', String.raw`\\`)
 			.replaceAll('%', String.raw`\%`)
@@ -105,7 +97,6 @@ export const expenseQueries = {
 		return { expenses, limitReached: expenses.length >= SEARCH_RESULT_LIMIT };
 	},
 
-	// Find by date range excluding a specific category (for business receipts)
 	findByDateRangeExcludingCategory: async (
 		startDate: string,
 		endDate: string,
@@ -124,7 +115,6 @@ export const expenseQueries = {
 		return baseBuilder.findAll({ where: and(...conditions) });
 	},
 
-	// Sum budget-counted expenses per category per month over a date range (budget history chart).
 	sumByCategoryMonth: async (startDate: string, endDate: string): Promise<CategoryMonthTotal[]> => {
 		return getDb()
 			.select({

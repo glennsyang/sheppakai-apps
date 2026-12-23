@@ -14,7 +14,6 @@
 
 	interface Props {
 		open: boolean;
-		/** The Account being edited; `null` until one is picked. */
 		account: Account | null;
 	}
 
@@ -31,10 +30,10 @@
 	const { form, errors, message, enhance, submitting } = superForm(defaults(blank, validators), {
 		id: 'updateAccount',
 		validators,
-		// An edit form: keep what was typed if the server refuses it.
+		// Keep what was typed if the server refuses it.
 		resetForm: false,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type !== 'success') return;
 			toast.success(form.message.text);
 			open = false;
@@ -44,7 +43,6 @@
 		}
 	});
 
-	// Seed the form each time the dialog opens on an Account.
 	$effect(() => {
 		if (open && account) {
 			$form = {

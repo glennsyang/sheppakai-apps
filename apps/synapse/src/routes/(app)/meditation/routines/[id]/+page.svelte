@@ -470,7 +470,6 @@
 					<p class="text-destructive text-sm">{$sessionErrors.completed_at}</p>
 				{/if}
 			</div>
-			<!-- Rating explanation -->
 			<div
 				class="border-pen-mind/35 bg-pen-mind/12 text-pen-mind dark:border-pen-mind/40 dark:bg-pen-mind/8 dark:text-pen-mind rounded-lg border p-3 text-sm"
 			>

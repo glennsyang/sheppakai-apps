@@ -4,8 +4,6 @@ vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: 'env-admin-1,env-admin-2' }
 
 import { isAdminUser } from './auth-guard';
 
-// The guard logic is tested in @sheppakai/shared/auth-guard; this pins the binding to this
-// app's ADMIN_USER_IDS.
 describe('isAdminUser', () => {
 	it('is true for a user with the admin role', () => {
 		expect(isAdminUser({ id: 'u1', role: 'admin' })).toBe(true);

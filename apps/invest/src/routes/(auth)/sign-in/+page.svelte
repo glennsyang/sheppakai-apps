@@ -26,9 +26,8 @@
 	let passkeyError = $state<string | null>(null);
 
 	/**
-	 * `autoFill` is the conditional request behind the email field's autofill list. It stays
-	 * silent on failure: it is cancelled whenever the button starts a new request or the
-	 * page navigates, and the user never asked for it.
+	 * `autoFill` stays silent on failure: it is cancelled by the button or a navigation, and the user
+	 * never asked for it.
 	 */
 	async function signInWithPasskey(autoFill: boolean) {
 		if (!autoFill) {
@@ -49,7 +48,6 @@
 		}
 	}
 
-	// Browser-only WebAuthn setup, once: show the button and start autofill sign-in.
 	$effect(() => {
 		const supported = isPasskeySupported();
 		passkeySupported = supported;

@@ -21,11 +21,6 @@
 	import AiAnalysisDialog, { type AnalyzeRun } from './ai-analysis-dialog.svelte';
 	import EditWatchDialog from './edit-watch-dialog.svelte';
 
-	// The dashboard's Watchlist tab: Security + name + bell + latest Stance, Close, Change since
-	// added + date added, Target price (with its distance from the close), Could buy (the shares the
-	// picked Account's Cash buys at the close) and Note. Baseline and target are split-adjusted to
-	// the close's share terms, with a hint when a Split changed them.
-
 	let {
 		watchlist,
 		couldBuy,
@@ -59,7 +54,7 @@
 	let removing = $state<Row | null>(null);
 	let removeOpen = $state(false);
 
-	// Assigned when Analyze answers, as that doesn't reload the page; the next load replaces it.
+	// Assigned when Analyze answers, as that doesn't reload the page.
 	let latestStances = $derived(stances);
 	let analyzing = $state<AnalyzeRun | null>(null);
 	let analyzeOpen = $state(false);
@@ -78,17 +73,14 @@
 		return answerTo(analyzing);
 	}
 
-	/** Keeps the AI analysis there is, so a refused or failed Run again doesn't lose it. */
+	/** Keeps the current analysis, so a refused or failed Run again doesn't lose it. */
 	function runAgain(run: AnalyzeRun): ReturnType<SubmitFunction> {
 		run.running = true;
 		run.error = null;
 		return answerTo(run);
 	}
 
-	/**
-	 * Writes the answer to the run that asked, not to whichever the dialog now shows, so a slow one
-	 * never replaces another Security's.
-	 */
+	/** Writes to the run that asked, so a slow one never replaces another Security's. */
 	function answerTo(run: AnalyzeRun): ReturnType<SubmitFunction> {
 		return async ({ result }) => {
 			run.running = false;
@@ -122,10 +114,7 @@
 		removeOpen = true;
 	}
 
-	/**
-	 * An armed Alert stays when its entry goes (an Alert belongs to the Security), and keeps the
-	 * Security tracked: say so, since it still takes one of the tracked slots.
-	 */
+	/** An armed Alert outlives its entry and still takes a tracked slot, so say so. */
 	function removeMessage(row: Row | null): string {
 		if (!row) return 'Remove this entry?';
 		const ask = `Take ${row.ticker} off your watchlist?`;

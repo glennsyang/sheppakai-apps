@@ -1,4 +1,3 @@
-<!-- A loose, hand-drawn red marker ring that draws itself around today's row. -->
 <svg
 	class="today-ring pointer-events-none absolute -inset-x-2 -inset-y-1.5 h-[calc(100%+0.75rem)] w-[calc(100%+1rem)] overflow-visible sm:-inset-x-3 sm:w-[calc(100%+1.5rem)]"
 	viewBox="0 0 400 100"

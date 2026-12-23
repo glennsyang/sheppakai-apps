@@ -23,7 +23,6 @@ export const POST: RequestHandler = async ({ request, url, params }) => {
 			path: url.pathname,
 			action: 'contributions:write'
 		},
-		// Refuses a missing (404) or Archived (409) goal; may move the goal to Completed
 		() => addContribution(params.id, parsed.data, auth.userId),
 		{ successStatus: 201, failureMessage: 'Failed to create contribution' }
 	);

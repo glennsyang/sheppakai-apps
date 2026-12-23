@@ -1,5 +1,3 @@
-// Runs the Budget write path and the duplicate cleanup migration against the real schema in an
-// in-memory SQLite database, so the one-Budget-per-category-per-month rule is exercised for real.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -107,7 +105,6 @@ describe('budget table', () => {
 
 describe('0028_budget_dedupe migration', () => {
 	it('keeps only the most recently updated Budget per category and month', () => {
-		// Recreate the state before the dedupe: no unique index, duplicates present.
 		sqlite.exec('DROP INDEX `budget_category_period_unique`');
 		const insert = (id: string, amount: number, updatedAt: string, month = '03') =>
 			db

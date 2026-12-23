@@ -14,7 +14,6 @@ import { logger } from '#lib/server/logger.js';
 
 import type { RequestHandler } from './$types';
 
-/** Sessions newest first, optionally one topic's. */
 export const GET: RequestHandler = async ({ request, url }) => {
 	const auth = await requireApiKey(request, 'family-worship:read');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);
@@ -30,7 +29,6 @@ export const GET: RequestHandler = async ({ request, url }) => {
 	}
 };
 
-/** Logs a session. Rule violations come back as 409 `conflict` with an `error.reason`. */
 export const POST: RequestHandler = async ({ request, url }) => {
 	const auth = await requireApiKey(request, 'family-worship:write');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);

@@ -19,13 +19,12 @@ import { getDateRange } from '#lib/utils/date.js';
 
 import type { DashboardDateRanges } from './agenda-stats';
 
-/** Every query the dashboard load needs, run in parallel. */
 export async function runDashboardQueries(
 	db: ReturnType<typeof getDb>,
 	userId: string,
 	r: DashboardDateRanges
 ) {
-	// Expand Standing Items through today first, so the agenda stats count days nobody opened.
+	// Expand first, so the agenda stats count days nobody opened.
 	ensureStandingItemEntries({ db, userId }, getDateRange(r.agenda8WeeksStart, r.today));
 
 	const [
@@ -122,7 +121,7 @@ export async function runDashboardQueries(
 					sql`${dailyAgendaEntries.date} < ${r.endOfThisWeekDate}`
 				)
 			),
-		// Standing Items with a version that hasn't ended; editing one ends only its old version.
+		// Editing a Standing Item ends only its old version.
 		db
 			.selectDistinct({ id: dailyAgendaTemplates.templateGroupId })
 			.from(dailyAgendaTemplates)

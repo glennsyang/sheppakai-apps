@@ -21,7 +21,6 @@
 
 	let { data }: { data: PageData } = $props();
 
-	// ── Passkeys ────────────────────────────────────────────────────────────
 	type Passkey = PageData['passkeys'][number];
 
 	const addedFormat = new Intl.DateTimeFormat(undefined, {
@@ -30,8 +29,8 @@
 		year: 'numeric'
 	});
 
-	// `null` until the browser check runs, so the server render doesn't flash the
-	// "doesn't support passkeys" note before hydration.
+	// `null` until the browser check runs, so the server render doesn't flash the "not supported"
+	// note.
 	let passkeySupported = $state<boolean | null>(null);
 	let addingPasskey = $state(false);
 	let passkeyStatus = $state<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -44,7 +43,6 @@
 		return passkey.name ?? passkey.provider ?? 'Unnamed passkey';
 	}
 
-	// Browser-only: WebAuthn isn't available during SSR.
 	$effect(() => {
 		passkeySupported = isPasskeySupported();
 	});
@@ -499,7 +497,6 @@
 	.passkey-row + .passkey-row {
 		border-top: 1px solid var(--rule);
 	}
-	/* Read-only settings: label left, value right, ruled like board rows. */
 	.settings-rows > div {
 		display: grid;
 		grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr);

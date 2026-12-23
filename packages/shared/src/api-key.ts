@@ -7,7 +7,6 @@ type ApiKeyAuthSuccess = { ok: true; apiKeyId: string; userId: string };
 type ApiKeyAuthFailure = { ok: false; status: 401 | 429; code: ApiErrorCode; message: string };
 export type ApiKeyAuthResult = ApiKeyAuthSuccess | ApiKeyAuthFailure;
 
-/** The key owner's row, as each app's `findOwner` returns it. */
 export type ApiKeyOwner = {
 	id: string;
 	email: string;
@@ -38,11 +37,7 @@ interface RequireApiKeyDeps {
 	logger: { warn(message: string, meta?: Record<string, unknown>): void };
 }
 
-// The api-key plugin folds a rate-limited verification and an out-of-quota key into
-// these two codes (see node_modules/@better-auth/api-key's verifyApiKey handler);
-// everything else (unknown key, disabled, expired, or a scope the key doesn't have)
-// comes back as a generic invalid-key failure, deliberately not distinguishable from
-// each other so a caller can't probe which reason applies to a given key.
+// Every other failure is deliberately generic, so a caller can't probe why a key was refused.
 const RATE_LIMIT_ERROR_CODES = new Set(['RATE_LIMITED', 'USAGE_EXCEEDED']);
 
 const INVALID_KEY: ApiKeyAuthFailure = {
@@ -53,11 +48,8 @@ const INVALID_KEY: ApiKeyAuthFailure = {
 };
 
 /**
- * The one API-key owner rule for every app. The api-key plugin checks only the key row
- * (enabled, expiry, scope, rate limit), never its owner, and keys are minted only from the
- * admin page. So a key is live only while its owner still exists, is not banned, is still
- * in ALLOWED_EMAILS, and is still an admin. Otherwise a banned, removed or demoted admin's
- * keys would keep working until they expire (up to 365 days). Returns `null` when allowed.
+ * The plugin checks only the key row, never its owner, so without this a banned, removed or demoted
+ * admin's keys would keep working until they expire. Returns `null` when allowed.
  */
 export function getApiKeyOwnerRejection(
 	owner: ApiKeyOwner | null | undefined,
@@ -72,11 +64,8 @@ export function getApiKeyOwnerRejection(
 }
 
 /**
- * Returns `requireApiKey(request, scope)`, which authenticates an external `/api/v1/*`
- * request against an API key. It reads only the `Authorization: Bearer <key>` header —
- * never a query string, never `event.locals` — so this is a fully separate auth path from
- * session-cookie auth, by design: a valid session must never grant access to `/api/v1/*`,
- * and a valid API key must never grant access to session-only routes.
+ * Reads only the `Authorization` header, never `event.locals`: a session must never grant access to
+ * `/api/v1/*`, nor a key to session-only routes.
  */
 export function createRequireApiKey<TScope extends string>(deps: RequireApiKeyDeps) {
 	const { verifyApiKey, findOwner, allowedEmails, isAdminUser, logger } = deps;
@@ -115,8 +104,7 @@ export function createRequireApiKey<TScope extends string>(deps: RequireApiKeyDe
 			return INVALID_KEY;
 		}
 
-		// Same generic 401 as any other invalid key, so the response doesn't reveal the
-		// owner's status.
+		// Same generic 401 as any other invalid key, so the response doesn't reveal the owner's status.
 		const owner = await findOwner(result.key.referenceId);
 		const rejection = getApiKeyOwnerRejection(owner, allowedEmails, isAdminUser);
 		if (rejection) {

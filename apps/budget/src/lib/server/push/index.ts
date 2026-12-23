@@ -7,10 +7,6 @@ import { logger } from '#lib/server/logger.js';
 
 import { createHouseholdPush, listHouseholdMemberIds } from './household';
 
-/**
- * `vapidPublicKey` is the key the Profile page subscribes with, or `null` when push is off
- * (section hidden).
- */
 export const { vapidPublicKey, pushSubscriptions, pushSender } = createPushSetup({
 	publicKey: VAPID_PUBLIC_KEY,
 	privateKey: VAPID_PRIVATE_KEY,
@@ -19,7 +15,6 @@ export const { vapidPublicKey, pushSubscriptions, pushSender } = createPushSetup
 	logger
 });
 
-/** Budget threshold alerts: one push to every Household member's devices. */
 export const householdPush = createHouseholdPush({
 	sender: pushSender,
 	listMemberIds: () => listHouseholdMemberIds(getDb()),

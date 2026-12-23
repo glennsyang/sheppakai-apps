@@ -17,9 +17,6 @@ function decodeHtmlEntities(value: string): string {
 		.replaceAll('&#39;', "'");
 }
 
-/**
- * Render markdown to HTML while disallowing raw HTML tags in user input.
- */
 export function renderMarkdownToSafeHtml(markdown: string | null | undefined): string {
 	if (!markdown?.trim()) {
 		return '';
@@ -28,9 +25,6 @@ export function renderMarkdownToSafeHtml(markdown: string | null | undefined): s
 	return markdownRenderer.render(markdown);
 }
 
-/**
- * Convert markdown to plain text for compact previews.
- */
 export function markdownToPlainText(markdown: string | null | undefined): string {
 	if (!markdown?.trim()) {
 		return '';
@@ -65,11 +59,7 @@ export function createMarkdownExcerpt(
 	return `${clipAtWordBoundary(plainText, maxLength - 3)}...`;
 }
 
-/**
- * Plain-text excerpt for a list preview. When `query` is found past the
- * start of the text, the window is moved so the match is visible, with
- * `...` marking text cut from either end.
- */
+/** Moves the window so a match past the start is visible. */
 export function createMatchExcerpt(
 	markdown: string | null | undefined,
 	query: string | null | undefined,
@@ -84,7 +74,6 @@ export function createMatchExcerpt(
 	const needle = query?.trim().toLowerCase() ?? '';
 	const matchIndex = needle ? plainText.toLowerCase().indexOf(needle) : -1;
 
-	// No match, or the match already fits in the leading excerpt.
 	if (matchIndex < 0 || matchIndex + needle.length <= maxLength - 3) {
 		return { excerpt: createMarkdownExcerpt(markdown, maxLength), truncated: true };
 	}
@@ -95,7 +84,7 @@ export function createMatchExcerpt(
 	const end = Math.min(plainText.length, start + budget);
 	start = Math.max(0, end - budget);
 
-	// Snap the start forward to a word boundary, without skipping the match.
+	// Snap forward to a word boundary, without skipping the match.
 	if (start > 0) {
 		const nextSpace = plainText.indexOf(' ', start);
 		if (nextSpace >= 0 && nextSpace < matchIndex) {

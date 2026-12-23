@@ -1,5 +1,3 @@
-// Runs the real Customer queries against an in-memory SQLite database. Owner columns are checked
-// in owner-columns.integration.test.ts.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { windowCleaningCustomer } from '../schema';

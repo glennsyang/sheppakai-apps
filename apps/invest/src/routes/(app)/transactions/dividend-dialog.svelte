@@ -18,20 +18,16 @@
 	import type { Security } from '#lib/securities.js';
 	import { TRANSACTION_NOTE_MAX, type TransactionValues } from '#lib/transactions.js';
 
-	// One dialog for adding and editing a Dividend. A Dividend needs a Buy of its Security in its
-	// Account, so the Security list holds only those bought there and there is no search.
+	// A Dividend needs a Buy of its Security in its Account, so only those bought there are offered.
 
 	type FormValues = z.infer<typeof createDividendSchema>;
 
 	interface Props {
 		open: boolean;
-		/** The Dividend being edited, or `null` to add one. */
 		dividend: (TransactionValues & { id: string; securityId: string }) | null;
 		accounts: Account[];
-		/** Stored USD/CAD, oldest first, for the FX rate pre-fill. */
 		usdCadRates: StoredFxRate[];
 		securities: Security[];
-		/** The Account and Security of every Buy, to offer only Securities bought in an Account. */
 		buys: { accountId: string; securityId: string }[];
 	}
 
@@ -41,7 +37,6 @@
 
 	function blank(): FormValues {
 		return {
-			// Today in the viewer's time zone, as YYYY-MM-DD.
 			date: new Date().toLocaleDateString('en-CA'),
 			accountId: accounts[0]?.id ?? '',
 			securityId: '',
@@ -57,7 +52,7 @@
 		validators,
 		resetForm: false,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type !== 'success') return;
 			toast.success(form.message.text);
 			open = false;
@@ -83,7 +78,6 @@
 		}
 	}
 
-	// Pre-fills the FX rate from stored USD/CAD (1 for a CAD Security); a typed rate is kept.
 	const fxPrefill = createFxPrefill(() => usdCadRates);
 
 	function chooseSecurity(id: string) {
@@ -92,7 +86,6 @@
 		$form.fxRate = fxPrefill.next($form.fxRate, security?.currency, $form.date);
 	}
 
-	// Seed the form each time the dialog opens, and only then.
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {

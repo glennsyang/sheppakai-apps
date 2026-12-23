@@ -10,39 +10,27 @@ import type {
 	ProviderSplit
 } from './types';
 
-// The Alpha Vantage Market data provider (`alphavantage` in `MARKET_DATA_PROVIDERS`), the fallback
-// for closes, USD/CAD and search after EODHD. Symbols are derived from a Security's
-// `{ticker, market}` (ADR 0002): TSX → `TICKER.TRT`, US → the bare ticker.
-//
-// The free plan's daily series are "compact": the last 100 trading days. A catch-up that would miss
-// a weekday before them answers `notSupported` rather than leave a gap, so Alpha Vantage never
-// suits a Backfill (which the seam only asks of the first provider anyway).
-//
-// Alpha Vantage answers HTTP 200 for its own errors, so the body decides: `Error Message` (an
-// unknown symbol) → `notSupported`; `Information` / `Note` → `rateLimited` when it is the daily
-// limit, else `unavailable` (`noticeKind`; the wording is from community reports, not yet seen
-// live). It accepted an invalid key with data when tested, so it
-// never answers `authFailed`.
+// The free plan serves only the last 100 trading days: a catch-up that would miss a weekday answers
+// `notSupported` rather than leave a gap. Alpha Vantage answers HTTP 200 for its own errors, so the
+// body decides. It accepted an invalid key when tested, so this never answers `authFailed`.
 
 const BASE_URL = 'https://www.alphavantage.co/query';
 
 const TIMEOUT_MS = 15_000;
 
-/** The free plan throttles more than one request a second; a margin on top. */
+/** The free plan throttles more than one request a second. */
 const MIN_INTERVAL_MS = 1200;
 
-/** What `outputsize=compact` serves: a series this long may have been cut short. */
+/** `outputsize=compact`: a series this long may have been cut short. */
 const COMPACT_ROWS = 100;
 
 const MARKET_SUFFIX: Record<SecurityKey['market'], string> = { TSX: '.TRT', US: '' };
 
-/** Alpha Vantage search `region` → our Market. Anything else is a listing the app can't value. */
 const REGION_MARKET: Record<string, SecurityKey['market']> = {
 	Toronto: 'TSX',
 	'United States': 'US'
 };
 
-/** Alpha Vantage search `type` → our Security type; other types pass through for the seam to drop. */
 const SEARCH_TYPE: Record<string, string> = { Equity: 'stock', ETF: 'etf' };
 
 type SearchRow = {
@@ -53,23 +41,18 @@ type SearchRow = {
 	'8. currency': string;
 };
 
-/** One day of a daily series; only the close is read. */
 type DailyRow = { '4. close': string };
 
 type SplitRow = { effective_date: string; split_factor: string };
 
 type AlphaVantageOptions = {
 	apiKey: string;
-	/** Injected for tests; defaults to the global `fetch`. */
 	fetch?: typeof globalThis.fetch;
-	/** Least time between two calls' starts; tests pass 0. */
 	minIntervalMs?: number;
-	/** Injected for tests: the clock (ms) and the pause between calls. */
 	now?: () => number;
 	wait?: (ms: number) => Promise<void>;
 };
 
-/** `SHOP` + `TSX` → `SHOP.TRT`; `BRK.B` + `US` → `BRK-B`. */
 function symbol({ ticker, market }: SecurityKey): string {
 	return `${providerTicker(ticker)}${MARKET_SUFFIX[market]}`;
 }
@@ -77,9 +60,7 @@ function symbol({ ticker, market }: SecurityKey): string {
 const DAY_MS = 86_400_000;
 
 /**
- * Whether a weekday falls strictly between `from` (a date the app already has) and `oldest` (the
- * first row of a compact series): a day the catch-up would miss. Weekends are no gap, since Alpha
- * Vantage serves none, even where EODHD stored a weekend USD/CAD row.
+ * Weekends are no gap: Alpha Vantage serves none, even where EODHD stored a weekend USD/CAD row.
  */
 function weekdayBetween(from: string, oldest: string): boolean {
 	const end = Date.parse(`${oldest}T00:00:00Z`);
@@ -89,16 +70,11 @@ function weekdayBetween(from: string, oldest: string): boolean {
 	return false;
 }
 
-/** The per-second throttle: it passes, so the series is skipped but the run goes on. */
+/** Passes within a second, so the series is skipped but the run goes on. */
 const BURST_NOTICE = /per second|sparingly|spreading out/i;
-/** The daily allowance, spent until the next day. */
 const DAILY_LIMIT_NOTICE = /rate limit|per day|daily/i;
 
-/**
- * An `Information` / `Note` body. Only the daily limit is `rateLimited` (every provider rate
- * limited stops the Daily update); the per-second throttle and any other notice, such as a premium
- * endpoint, are `unavailable`.
- */
+/** Only the daily limit is `rateLimited`, since that can stop the Daily update. */
 function noticeKind(text: string): MarketDataFailure {
 	if (BURST_NOTICE.test(text)) return 'unavailable';
 	return DAILY_LIMIT_NOTICE.test(text) ? 'rateLimited' : 'unavailable';
@@ -115,10 +91,7 @@ export function createAlphaVantageAdapter({
 	now = Date.now,
 	wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 }: AlphaVantageOptions): MarketDataAdapter {
-	/**
-	 * Calls take turns, each starting at least `minIntervalMs` after the one before, so the
-	 * per-second throttle never answers in place of data. The Daily update calls back to back.
-	 */
+	/** Calls take turns, so the per-second throttle never answers in place of data. */
 	let lastStart = Number.NEGATIVE_INFINITY;
 	let turns: Promise<void> = Promise.resolve();
 	function nextTurn(): Promise<void> {
@@ -135,7 +108,6 @@ export function createAlphaVantageAdapter({
 	/** Never let the key reach a `detail`: details are logged and can end up in Sentry. */
 	const redact = (text: string) => text.replaceAll(apiKey, '***');
 
-	/** One GET of `function`, answering the JSON object body once Alpha Vantage's own errors are read. */
 	async function get(
 		fn: string,
 		params: Record<string, string>
@@ -178,10 +150,6 @@ export function createAlphaVantageAdapter({
 		return { kind: 'ok', value: body };
 	}
 
-	/**
-	 * The closes of a daily series between `from` and `to` (inclusive), oldest first, from the body's
-	 * `seriesKey` object (newest first, keyed by date).
-	 */
 	async function daily(
 		fn: string,
 		params: Record<string, string>,
@@ -231,7 +199,7 @@ export function createAlphaVantageAdapter({
 				if (!market) continue;
 				const suffix = MARKET_SUFFIX[market];
 				const code = row['1. symbol'];
-				// A TSX hit without `.TRT` is some other Toronto listing (e.g. TSX Venture's `.TRV`).
+				// Some other Toronto listing (e.g. TSX Venture's `.TRV`).
 				if (suffix && !code.endsWith(suffix)) continue;
 				hits.push({
 					ticker: ourTicker(suffix ? code.slice(0, -suffix.length) : code),
@@ -281,8 +249,8 @@ export function createAlphaVantageAdapter({
 						detail: `Unreadable split factor "${row.split_factor}" on ${row.effective_date}`
 					};
 				}
-				// A whole factor is n:1. Any other (`0.3333` for 1:3) is a lossy decimal, kept as is:
-				// not a whole ratio, so it waits as a Pending split rather than change share counts.
+				// A fractional factor (`0.3333` for 1:3) is lossy. Kept as is, it isn't a whole ratio, so
+				// it waits as a Pending split.
 				splits.push({ exDate: row.effective_date, numerator: factor, denominator: 1 });
 			}
 			splits.sort((a, b) => a.exDate.localeCompare(b.exDate));

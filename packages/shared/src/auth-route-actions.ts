@@ -1,7 +1,3 @@
-// The `load`/`actions` pairs behind every app's `(auth)` pages. Each app binds its
-// Better Auth instance, logger and wrappers via `createAuthRouteActions` in its own
-// `#lib/server/auth-route-actions`, and each `+page.server.ts` just re-exports one entry.
-
 import { redirect, type RequestEvent } from '@sveltejs/kit';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { message, superValidate } from 'sveltekit-superforms/server';
@@ -22,7 +18,6 @@ import { pushEndpointSchema } from './push-schemas';
 import { rateLimitedMessage, type createAuthRateLimiter } from './rate-limiter';
 import type { PushSubscriptionStore } from './web-push';
 
-/** The Better Auth server API calls the auth pages make. */
 export interface AuthPagesApi {
 	api: {
 		signInEmail(options: {
@@ -45,18 +40,11 @@ export interface AuthRouteActionsDeps {
 		info(message: string, meta?: Record<string, unknown>): void;
 		error(message: string, error?: unknown): void;
 	};
-	/** HMAC key for pseudonymizing submitted emails in failed sign-in logs (the app's auth secret). */
 	logSecret: string;
-	/** The app's bound `createAuthFormHandler(...)`. */
 	handleAuthFormAction: ReturnType<typeof createAuthFormHandler>;
-	/** Injected rather than imported so route tests can mock the app's rate-limiter module. */
+	/** Injected so route tests can mock the app's rate-limiter module. */
 	createAuthRateLimiter: typeof createAuthRateLimiter;
-	/** Where an already-signed-in visitor, or a successful sign-in, lands. */
 	postLoginRoute: string;
-	/**
-	 * The app's push subscription store, when it sends Push Notifications. Sign-out then
-	 * deletes the subscription of the device signing out (its form posts the `endpoint`).
-	 */
 	pushSubscriptions?: Pick<PushSubscriptionStore, 'deleteByEndpoint'>;
 }
 
@@ -85,8 +73,7 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 				redirectIfAuthenticated(locals.user);
 
 				const form = await createAuthLoadForm(signInSchema);
-				// Whitelisted flags only — reset-password redirects here with ?reset=success and
-				// verify-email with ?verify=invalid. No query text is reflected.
+				// Whitelisted flags only: no query text is reflected.
 				const resetComplete = url.searchParams.get('reset') === 'success';
 				const invalidVerificationLink = url.searchParams.get('verify') === 'invalid';
 
@@ -114,19 +101,16 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 									headers: request.headers
 								});
 							} catch (error) {
-								// An unverified account can't sign in, but better-auth
-								// (emailVerification.sendOnSignIn) has just re-sent a fresh
-								// verification link. Send the user to the page that explains that,
-								// instead of surfacing a dead-end "email not verified" form error.
+								// better-auth has just re-sent a verification link, so go to the page that explains
+								// that rather than show a dead-end error.
 								if (isEmailNotVerified(error)) {
 									throw redirect(
 										302,
 										`${VERIFY_EMAIL_ROUTE}?email=${encodeURIComponent(form.data.email)}`
 									);
 								}
-								// The logger strips `email` in production, so log an HMAC of it: repeated
-								// failures against one account still correlate without the address.
-								// `info`, not `warn`, so mistyped passwords don't reach Sentry.
+								// An HMAC, as the logger strips `email` in production: repeated failures against
+								// one account still correlate. `info`, so mistyped passwords don't reach Sentry.
 								logger.info('Security event: sign-in failed', {
 									emailHash: pseudonymize(form.data.email, logSecret),
 									code: getBetterAuthErrorCode(error)
@@ -147,8 +131,8 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 	}
 
 	/**
-	 * A shared or borrowed device must stop getting the user's notifications once they sign
-	 * out. Best-effort: a failure here never blocks the sign-out.
+	 * A borrowed device must stop getting the user's notifications. Best-effort: never blocks the
+	 * sign-out.
 	 */
 	async function deleteThisDevicesPushSubscription(request: Request, userId: string | undefined) {
 		const store = deps.pushSubscriptions;
@@ -171,9 +155,8 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 				default: async ({ request, locals }: RequestEvent) => {
 					await deleteThisDevicesPushSubscription(request, locals.user?.id);
 
-					// Sign-out always lands on sign-in: if Better Auth fails to revoke the session,
-					// log it rather than surfacing a 500 the user can't act on. The (app) guard
-					// re-checks the session either way.
+					// If Better Auth fails to revoke the session, log it: the user can't act on a 500, and
+					// the (app) guard re-checks anyway.
 					try {
 						await auth.api.signOut({ headers: request.headers });
 					} catch (error) {
@@ -222,8 +205,8 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 						{
 							loggerContext: 'Password reset request failed',
 							fallbackMessage: FORGOT_PASSWORD_RESPONSE.text,
-							// Same text *and* same styling as the success path, so the banner cannot
-							// be used to probe whether an account exists.
+							// Same text *and* styling as success, so the banner can't reveal whether an account
+							// exists.
 							errorType: FORGOT_PASSWORD_RESPONSE.type
 						}
 					);
@@ -240,8 +223,8 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 				redirectIfAuthenticated(locals.user);
 
 				const token = url.searchParams.get('token');
-				// Better Auth's built-in GET verifier redirects here with `?error=INVALID_TOKEN`
-				// when the emailed link is expired or malformed, and with `?token=...` when valid.
+				// Better Auth's verifier redirects here with `?error=INVALID_TOKEN` when the link is
+				// expired or malformed.
 				const invalid = !token || url.searchParams.has('error');
 
 				const form = await createAuthLoadForm(resetPasswordSchema);
@@ -272,8 +255,6 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 								body: { token, newPassword: form.data.password }
 							});
 
-							// Whitelisted flag only — the sign-in page renders a fixed confirmation
-							// banner for ?reset=success; no message text is reflected through the URL.
 							throw redirect(302, `${SIGN_IN_ROUTE}?reset=success`);
 						},
 						{
@@ -294,8 +275,6 @@ export function createAuthRouteActions(deps: AuthRouteActionsDeps) {
 				redirectIfAuthenticated(locals.user);
 
 				const email = url.searchParams.get('email');
-				// Whitelisted flag only — the sign-in page renders a fixed banner for
-				// ?verify=invalid; no message text is reflected through the URL.
 				if (!email) {
 					throw redirect(302, `${SIGN_IN_ROUTE}?verify=invalid`);
 				}

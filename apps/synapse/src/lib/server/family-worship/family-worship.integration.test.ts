@@ -1,4 +1,3 @@
-// Runs the Family Worship module against the app's real schema and migrations in in-memory SQLite.
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import * as schema from '../db/schema';

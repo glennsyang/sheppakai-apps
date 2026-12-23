@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { isSessionExpired, postAction } from './post-action';
 
-// `$app/forms` resolves to test/app-forms-stub.ts, so bodies are plain JSON ActionResults.
 function stubFetch(body: string) {
 	const fetchMock = vi.fn<typeof fetch>(async () => new Response(body));
 	vi.stubGlobal('fetch', fetchMock);

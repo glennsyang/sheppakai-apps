@@ -1,6 +1,5 @@
 <script lang="ts" module>
-	// Lucide paths (ISC licence), drawn at one stroke weight so every icon reads as the
-	// same marker.
+	// Lucide paths (ISC licence).
 	const paths = {
 		home: [
 			'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8',

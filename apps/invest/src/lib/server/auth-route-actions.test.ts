@@ -20,8 +20,6 @@ import { POST_LOGIN_ROUTE } from '#lib/auth-routes.js';
 import { actions } from '../../routes/(auth)/sign-in/+page.server';
 import { actions as signOutActions } from '../../routes/(auth)/sign-out/+page.server';
 
-// The (auth) page behaviour is tested in @sheppakai/shared/auth-route-actions; this checks the
-// app's binding: its Better Auth instance and its post-login route.
 describe('auth route actions — wiring', () => {
 	it("signs in through this app's Better Auth instance and lands on its post-login route", async () => {
 		const request = new Request('https://app.example.com/sign-in', {

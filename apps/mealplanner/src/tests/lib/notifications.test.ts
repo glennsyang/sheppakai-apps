@@ -8,7 +8,7 @@ const mockState = vi.hoisted(() => ({
 }));
 
 vi.mock('$app/env/private', () => ({
-	// getter so a test can point the module at a different URL mid-suite
+	// A getter so a test can swap the URL mid-suite.
 	get AUTH_ALERTS_URL() {
 		return mockState.authAlertsUrl;
 	}
@@ -21,7 +21,7 @@ vi.mock('../../lib/server/logger', () => ({
 	}
 }));
 
-// Stub global fetch before the module under test is imported.
+// Must run before the module under test is imported.
 vi.stubGlobal('fetch', mockState.fetch);
 
 import { sendAuthAlerts } from '../../lib/server/notifications';

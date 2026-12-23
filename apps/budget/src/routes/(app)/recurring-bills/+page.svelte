@@ -28,7 +28,6 @@
 	const monthYear = useMonthYearParams('/recurring-bills');
 	let periodLabel = $derived(`${monthNames[monthYear.month - 1]} ${monthYear.year}`);
 
-	// Only the current month is fully editable; past months allow a one-month amount fix.
 	let columns = $derived(
 		getColumns(
 			data.isCurrentMonth
@@ -39,7 +38,6 @@
 		)
 	);
 
-	// Paid bills recede so what is still owed stands out.
 	const getRecurringBillRowClass = (bill: RecurringBill) =>
 		bill.paid ? 'text-muted-foreground' : '';
 

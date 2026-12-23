@@ -12,16 +12,13 @@ import type * as schema from '../schema';
 type Schema = ExtractTablesWithRelations<typeof schema>;
 type QueryConfig<T extends TableName> = DBQueryConfig<'many', true, Schema, Schema[T]>;
 
-/** Relational-query key of a table, e.g. `'expense'` — the keys of `db.query`. */
 type TableName = keyof Schema;
-/** Tables with an `id` primary key — the only ones `findById` makes sense for. */
 type IdTableName = {
 	[K in TableName]: 'id' extends keyof Schema[K]['columns'] ? K : never;
 }[TableName];
 type QueryWith<T extends TableName> = NonNullable<QueryConfig<T>['with']>;
 type QueryWhere<T extends TableName> = QueryConfig<T>['where'];
 
-/** Row shape Drizzle returns for table `T` loaded with relations `W`. */
 export type QueryRow<
 	T extends TableName,
 	W extends QueryWith<T> = Record<never, never>

@@ -1,7 +1,6 @@
 import { defineConfig } from "oxfmt";
 
-// Shared oxfmt settings for every app. Each app's oxfmt.config.ts spreads this, so ignore
-// patterns resolve against the app directory (`/static` means `apps/<app>/static`).
+// Each app spreads this into its own config, so ignore patterns resolve against the app directory.
 export const oxfmtBase = defineConfig({
   arrowParens: "always",
   ignorePatterns: [

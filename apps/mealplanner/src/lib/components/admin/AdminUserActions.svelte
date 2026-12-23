@@ -22,7 +22,6 @@
 
 	type RowAction = 'sendWelcomeEmail' | 'banUser' | 'unbanUser' | 'removeUser';
 
-	// Toast text when an action's answer carries no message of its own.
 	const fallbacks = $derived<Record<RowAction, { success: string; error: string }>>({
 		sendWelcomeEmail: {
 			success: `Welcome email sent to ${user.email}.`,
@@ -34,8 +33,8 @@
 	});
 
 	/**
-	 * Row action submit: toasts the action's message. Takes a getter because `enhance` never
-	 * re-reads its argument, and the ban form flips between ban and unban.
+	 * A getter because `enhance` never re-reads its argument, and the ban form flips between ban and
+	 * unban.
 	 */
 	const submit =
 		(action: () => RowAction): SubmitFunction =>

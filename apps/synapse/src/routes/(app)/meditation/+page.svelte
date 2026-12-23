@@ -260,7 +260,6 @@
 						</Collapsible.Content>
 					</Collapsible.Root>
 
-					<!-- Routines, ruled one per line -->
 					<ul class="border-foreground border-t-2">
 						{#each data.routines as routine (routine.id)}
 							<li

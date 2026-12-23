@@ -71,7 +71,7 @@
 		lastLaunchedBurstId = burstId;
 
 		void launchConfetti(options).catch(() => {
-			// Ignore confetti launch failures to avoid unhandled promise rejections.
+			// Launch failures are cosmetic.
 		});
 	});
 </script>

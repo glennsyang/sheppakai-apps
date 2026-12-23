@@ -1,5 +1,3 @@
-// Test-only helpers for notification jobs: an in-memory SQLite with the real migrations, a fake
-// Notifier that records what it was asked to send, and a reader for the notification log.
 import { fileURLToPath } from 'node:url';
 
 import Database from 'better-sqlite3';
@@ -30,7 +28,6 @@ export function contextAt(db: Db, iso: string): JobContext {
 	return { db, clock: createJobClock(new Date(iso)) };
 }
 
-/** A push the fake Notifier was asked to send, with the user it was for. */
 type RecordedPush = PushMessage & { userId: string };
 
 export type FakeNotifier = Notifier & {

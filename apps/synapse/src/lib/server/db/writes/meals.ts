@@ -1,4 +1,3 @@
-// `/api/v1/meals` adapter over the Food Entry module: maps a miss onto an `ApiWriteError`.
 import { ApiWriteError } from '@sheppakai/shared/api-write';
 
 import type { ApiCreateMealInput, ApiUpdateMealInput } from '#lib/server/api/schemas/meals.js';

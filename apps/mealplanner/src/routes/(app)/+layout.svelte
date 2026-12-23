@@ -44,7 +44,6 @@
 <form method="POST" action={SIGN_OUT_ROUTE} use:enhance bind:this={logoutForm} hidden></form>
 
 <div class="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
-	<!-- Top of the fridge door: wordmark, the marker tray (desktop), owner controls -->
 	<header
 		class="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 pt-4 pb-3 sm:px-6 sm:pt-6 sm:pb-6"
 	>
@@ -93,7 +92,6 @@
 	</header>
 
 	<main class="mx-auto w-full max-w-6xl flex-1 sm:px-6 sm:pb-12">
-		<!-- Marker tray on the frame's top rail (desktop) -->
 		<nav class="rail hidden items-center gap-1 md:flex" aria-label="Main navigation">
 			{#each navLinks as link (link.href)}
 				<a
@@ -117,7 +115,6 @@
 		</div>
 	</main>
 
-	<!-- Marker tray: the phone's navigation, along the bottom rail of the board -->
 	<nav class="tray-bar md:hidden" aria-label="Main navigation">
 		{#each navLinks as link (link.href)}
 			<a
@@ -156,7 +153,6 @@
 	.tray-link[aria-current='page'] {
 		color: var(--ink);
 	}
-	/* A short marker stroke under the current section */
 	.tray-link[aria-current='page']::after {
 		content: '';
 		position: absolute;
@@ -187,7 +183,6 @@
 		background: color-mix(in oklch, var(--ink) 7%, transparent);
 	}
 
-	/* The owner's initial on a round blue magnet */
 	.avatar {
 		display: inline-flex;
 		align-items: center;
@@ -208,7 +203,6 @@
 		outline-offset: 2px;
 	}
 
-	/* Pen tray along the frame, fixed to the bottom of the screen */
 	.tray-bar {
 		position: fixed;
 		inset-inline: 0;

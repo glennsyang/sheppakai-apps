@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 export { changePasswordSchema } from '@sheppakai/shared/auth-schemas';
 
-// Admin user-management schemas, shared with the other apps' admin pages.
 export {
 	adminUserIdSchema,
 	banUserSchema,

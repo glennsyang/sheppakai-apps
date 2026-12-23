@@ -36,7 +36,6 @@
 		</Button>
 	{/snippet}
 
-	<!-- Categories come from the (app) layout, which also renders the banner if they failed to load. -->
 	{#if !data.categoriesLoadError}
 		<DataTable
 			{columns}

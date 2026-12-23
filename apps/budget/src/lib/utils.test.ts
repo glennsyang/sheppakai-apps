@@ -8,7 +8,6 @@ describe('cn', () => {
 	});
 
 	it('deduplicates conflicting tailwind classes', () => {
-		// tailwind-merge should keep the last conflicting value
 		expect(cn('p-2', 'p-4')).toBe('p-4');
 	});
 
@@ -61,22 +60,18 @@ describe('abbreviateCategoryName', () => {
 	});
 
 	it('truncates the base with ellipsis when base exceeds maxLength', () => {
-		// "Entertainment" has no separator; base = full name > 6 → slice(0, 5) + '.'
 		expect(abbreviateCategoryName('Entertainment', 6)).toBe('Enter.');
 	});
 
 	it('truncates the base with ellipsis when the separator-derived base still exceeds maxLength', () => {
-		// "Subscriptions/Streaming" → base = "Subscriptions" (13 chars > 6) → "Subsc."
 		expect(abbreviateCategoryName('Subscriptions/Streaming', 6)).toBe('Subsc.');
 	});
 
 	it('uses the default maxLength of 6 when none is supplied', () => {
-		// base = "Personal" (8 > 6) → slice(0, 5) + "." = "Perso."
 		expect(abbreviateCategoryName('Personal Care')).toBe('Perso.');
 	});
 
 	it('respects a custom maxLength', () => {
-		// base = "Healthcare" (10 > 5) → slice(0, 4) + "." = "Heal."
 		expect(abbreviateCategoryName('Healthcare', 5)).toBe('Heal.');
 	});
 

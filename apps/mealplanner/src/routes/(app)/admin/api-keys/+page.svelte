@@ -27,8 +27,7 @@
 		}
 	});
 
-	// Revoke answers with `message(form, …)` on a form of its own; the create form renders its
-	// own message, so skip it here.
+	// The create form renders its own message, so skip it here.
 	const revokeMessage = $derived.by(() => {
 		const submitted = (
 			actionForm as { form?: { id: string; message?: App.Superforms.Message } } | null

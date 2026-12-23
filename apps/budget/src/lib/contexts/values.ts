@@ -2,7 +2,6 @@ import { getContext, setContext } from 'svelte';
 
 import type { SavingsGoal, WindowCleaningCustomerWithStats } from '#lib/types.js';
 
-/** Typed, symbol-keyed set/get context helpers; `contextName` names the symbol and the error. */
 export function createContext<T>(contextName: string) {
 	const KEY = Symbol(contextName);
 
@@ -11,7 +10,6 @@ export function createContext<T>(contextName: string) {
 			setContext(KEY, value);
 		},
 
-		/** Throws when no parent set the context. */
 		get(): T {
 			const context = getContext<T | undefined>(KEY);
 

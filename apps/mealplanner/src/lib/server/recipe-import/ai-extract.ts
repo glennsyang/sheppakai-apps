@@ -1,7 +1,5 @@
-// Recipe photo or page text → import result, via Gemini, falling back to Claude when the Gemini
-// call fails for any reason (no text — it filters cookbook text as RECITATION — a timeout,
-// a quota 429, a 5xx or malformed JSON). The model's answer is untrusted:
-// it's held to `recipeImportResultSchema` like a JSON-LD recipe is.
+// Gemini fails for many reasons (RECITATION on cookbook text, quota, timeouts), so any failure
+// falls back to Claude. The answer is untrusted.
 import { ANTHROPIC_API_KEY, GEMINI_API_KEY } from '$app/env/private';
 import {
 	type AiImage,
@@ -18,10 +16,8 @@ import { logger } from '#lib/server/logger.js';
 
 const MAX_PAGE_TEXT = 30_000;
 
-/** The model answered, but not with a usable recipe (not a recipe, too blurry, empty page). */
 export class UnreadableRecipeError extends Error {}
 
-/** False until GEMINI_API_KEY is set; the page hides photo import and URL import falls back to JSON-LD only. */
 export function isRecipeAiEnabled(): boolean {
 	return Boolean(GEMINI_API_KEY);
 }
@@ -111,7 +107,6 @@ ${OUTPUT_RULES}
 <page_text>${pageText}</page_text>`;
 }
 
-/** Gemini first; if that call fails for any reason, the same request to Claude. */
 async function extractJsonWithFallback(
 	request: ExtractJsonRequest,
 	kind: string

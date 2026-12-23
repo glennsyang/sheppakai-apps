@@ -1,5 +1,3 @@
-// The limit and date-range rules are tested once in @sheppakai/shared/api-query; this checks each
-// list endpoint's query schema actually applies them.
 import { describe, expect, it } from 'vitest';
 
 import { apiSessionListQuerySchema } from './family-worship';

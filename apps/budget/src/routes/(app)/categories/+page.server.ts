@@ -8,7 +8,6 @@ import { category } from '#lib/server/db/schema/index.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// Categories themselves come from the (app) layout load; only the form is page-specific.
 export const load: PageServerLoad = async () => {
 	const form = await superValidate(zod4(categorySchema));
 

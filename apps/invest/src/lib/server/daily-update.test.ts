@@ -49,7 +49,6 @@ function db(): TestDb {
 	return state.db as TestDb;
 }
 
-/** Stores the Securities and a Buy of each, so each is a Tracked security. */
 function hold(...securities: Security[]) {
 	db().insert(schema.security).values(securities).run();
 	securities.forEach((security, i) => {
@@ -70,7 +69,6 @@ function hold(...securities: Security[]) {
 	});
 }
 
-/** The fake adapter, with any operation overridden and every closes / FX call recorded. */
 function adapter(overrides: Partial<MarketDataAdapter> = {}) {
 	const fake = { ...createFakeAdapter(), ...overrides };
 	const calls: string[] = [];
@@ -88,7 +86,6 @@ function adapter(overrides: Partial<MarketDataAdapter> = {}) {
 	return { adapter: recorded, calls };
 }
 
-/** A notifier that records what it was asked to send, or throws on every send when `failing`. */
 function notifier({ failing = false } = {}) {
 	const sent = {
 		emails: [] as AlertEmail[],
@@ -136,7 +133,6 @@ beforeEach(() => {
 		.run();
 });
 
-/** Adds the Security to the watchlist (no target price) on NOW's date. */
 function watch(security: Security) {
 	writeWatch(
 		TEST_USER.id,
@@ -205,7 +201,6 @@ describe('runDailyUpdate', () => {
 		await run(a);
 
 		expect(calls).toEqual(['USDCAD 2000-01-01..2026-12-03', 'VOO 2000-01-01..2026-12-03']);
-		// The fake, like EODHD's free plan, offers one year.
 		expect(priceQueries.closes(VOO.id)[0]?.date).toBe('2025-12-03');
 		expect(priceQueries.fxRates('USD')[0]?.date).toBe('2025-12-03');
 	});
@@ -292,7 +287,6 @@ describe('runDailyUpdate', () => {
 
 		const summary = await run(a);
 
-		// logger.error reports to Sentry.
 		expect(reported).toHaveBeenCalledWith(
 			'Market data provider refused our API key',
 			undefined,
@@ -375,8 +369,8 @@ describe('backfillNewSecurity', () => {
 	});
 
 	it('stops at the newest close already stored, so the new Security never gets ahead of the rest', async () => {
-		// Picked after the US close but before the next Daily update: the others still end on the
-		// 27th, and a close for any later day would move the dashboard's latest trading date for all.
+		// Picked after the US close: a close later than the others' would move the latest trading date
+		// for all.
 		db().insert(schema.security).values([SHOP, AAPL]).run();
 		priceQueries.upsertCloses(AAPL.id, [{ date: '2026-11-27', close: '230' }]);
 
@@ -403,7 +397,6 @@ describe('splits in the Daily update', () => {
 	/** A Sunday: the one day of the week the run fetches splits. */
 	const SUNDAY = new Date('2026-12-06T03:00:00Z');
 
-	/** Every split row of the Security, as `exDate ratio source status`, oldest first. */
 	const stored = (security: Security) =>
 		db()
 			.select()
@@ -449,7 +442,6 @@ describe('splits in the Daily update', () => {
 			'2026-01-05 3/2 provider applied',
 			'2026-03-02 1.05/1 provider pending'
 		]);
-		// 10 bought in 2025 × 3/2; the pending 1.05 changes nothing.
 		expect(splitQueries.applied(db()).map((s) => s.exDate)).toEqual(['2026-01-05']);
 	});
 
@@ -540,7 +532,7 @@ describe('splits in the Daily update', () => {
 			await run(adapter({ getSplits: splitsOf([twoForOne('2026-12-10')]) }).adapter, {
 				now: SUNDAY
 			});
-			// 20 held after the split; a sell of 15 before the new date would go below zero.
+			// A sell of 15 before the new date would go below zero.
 			db()
 				.insert(schema.investmentTransaction)
 				.values({
@@ -644,7 +636,6 @@ describe('splits in the Daily update', () => {
 });
 
 describe('alerts in the Daily update', () => {
-	/** An adapter whose closes for every Security are `rows`. */
 	const closes = (rows: Record<string, string>) =>
 		adapter({
 			getCloses: () =>
@@ -654,7 +645,6 @@ describe('alerts in the Daily update', () => {
 				})
 		}).adapter;
 
-	/** Arms an Alert on `security` as of 2026-11-26, the newest stored close then being `close`. */
 	function arm(
 		security: Security,
 		direction: 'at_or_above' | 'at_or_below',
@@ -748,7 +738,6 @@ describe('alerts in the Daily update', () => {
 		hold(SHOP);
 		arm(SHOP, 'at_or_above', '200');
 		await run(closes({ '2026-11-30': '160' }));
-		// A provider correction of an already-checked day doesn't fire it.
 		await run(closes({ '2026-11-30': '205', '2026-12-01': '170' }), {
 			now: new Date('2026-12-04T03:00:00Z')
 		});
@@ -939,7 +928,7 @@ describe('several Market data providers in the Daily update', () => {
 
 		const summary = await runWith(failing, backup.adapter);
 
-		// AAPL (empty) is a Backfill, first provider only; SHOP comes after it.
+		// AAPL is a Backfill (first provider only), so SHOP comes after it.
 		expect(backup.calls).toEqual(['USDCAD 2026-11-25..2026-12-03', 'SHOP 2026-11-26..2026-12-03']);
 		expect(priceQueries.lastCloseDate(SHOP.id)).toBe('2026-12-03');
 		expect(summary).toEqual({ outcome: 'partial', series: 3, failedSeries: 1, stoppedBy: null });
@@ -954,7 +943,6 @@ describe('several Market data providers in the Daily update', () => {
 
 		const summary = await runWith(failing, backup.adapter);
 
-		// Both refuse AAPL's closes, so SHOP's are never asked for.
 		expect(backup.calls).toEqual(['USDCAD 2026-11-25..2026-12-03', 'AAPL 2026-11-26..2026-12-03']);
 		expect(summary).toEqual({
 			outcome: 'partial',
@@ -1061,7 +1049,6 @@ describe('Alpha Vantage as the fallback in the Daily update', () => {
 	const XEQT: Security = { ...SHOP, id: 'sec-xeqt', ticker: 'XEQT', type: 'etf' };
 	const VTI: Security = { ...AAPL, id: 'sec-vti', ticker: 'VTI', type: 'etf' };
 
-	/** Alpha Vantage's recorded payloads, by request; anything else is its unknown-symbol body. */
 	async function alphaVantageFetch(input: string | URL | Request) {
 		const url = new URL(input instanceof Request ? input.url : input);
 		const replies: Record<string, unknown> = {
@@ -1109,7 +1096,7 @@ describe('Alpha Vantage as the fallback in the Daily update', () => {
 		expect(priceQueries.closes(XEQT.id).at(-1)).toEqual({ date: '2026-12-03', close: '44.76' });
 		expect(priceQueries.lastCloseDate(VTI.id)).toBe('2026-12-03');
 		expect(priceQueries.fxRates('USD').at(-1)).toEqual({ date: '2026-12-03', rate: '1.4265' });
-		// SHOP.TRT is no Alpha Vantage symbol in the recordings: the record names both providers.
+		// SHOP.TRT is no Alpha Vantage symbol in the recordings.
 		expect(db().select().from(schema.dailyUpdateRun).get()?.failures).toEqual([
 			{
 				series: 'SHOP.TSX',

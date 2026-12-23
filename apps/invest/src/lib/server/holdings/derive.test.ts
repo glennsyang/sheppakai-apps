@@ -28,12 +28,10 @@ function tx(
 	};
 }
 
-/** A Dividend of `amount` received (net, native) in the TFSA's VTI. */
 function dividend(date: string, amount: string, extra: Partial<HoldingTransaction> = {}) {
 	return tx('buy', date, '0', '0', { type: 'dividend', amount, ...extra });
 }
 
-/** The one holding's figures as plain strings (full precision). */
 function only(transactions: HoldingTransaction[], splits: HoldingSplit[] = []) {
 	const result = deriveHoldings(transactions, splits);
 	if (!result.ok) throw new Error('unexpected refusal');
@@ -73,13 +71,12 @@ describe('deriveHoldings', () => {
 		});
 	});
 
-	// Worked by hand: two buys make 20 shares costing 2,200 USD / 2,980 CAD (avg 110 / 149).
+	// Two buys make 20 shares costing 2,200 USD / 2,980 CAD (avg 110 / 149).
 	const buys = () => [
 		tx('buy', '2024-01-10', '10', '100', { fxRate: '1.30' }),
 		tx('buy', '2024-02-10', '10', '120', { fxRate: '1.40' })
 	];
-	// Sells 5 at 130 less 10 commission at 1.35: proceeds 640 USD / 864 CAD against a cost of
-	// 550 USD / 745 CAD.
+	// Proceeds 640 USD / 864 CAD against a cost of 550 USD / 745 CAD.
 	const partialSell = () =>
 		tx('sell', '2024-03-10', '5', '130', { commission: '10', fxRate: '1.35' });
 
@@ -97,7 +94,7 @@ describe('deriveHoldings', () => {
 
 	it('answers the realized gain of each sell, in native and in CAD at its own rate', () => {
 		const sell = partialSell();
-		// Sells the other 15 at 100 at 1.25: 1,500 USD / 1,875 CAD against 1,650 USD / 2,235 CAD.
+		// 1,500 USD / 1,875 CAD against 1,650 USD / 2,235 CAD.
 		const sellOut = tx('sell', '2024-04-10', '15', '100', { fxRate: '1.25' });
 
 		const result = deriveHoldings([...buys(), sell, sellOut], []);
@@ -286,13 +283,12 @@ describe('dividends', () => {
 	});
 });
 
-/** A Split of the TSX's VTI: `numerator` new shares for every `denominator` old ones. */
 function split(exDate: string, numerator: string, denominator: string): HoldingSplit {
 	return { securityId: 'vti', exDate, numerator, denominator };
 }
 
 describe('splits', () => {
-	// Worked by hand: 10 shares costing 1,000 USD / 1,300 CAD (avg 100 / 130).
+	// 10 shares costing 1,000 USD / 1,300 CAD (avg 100 / 130).
 	const bought = () => tx('buy', '2024-01-10', '10', '100', { fxRate: '1.30' });
 
 	it('multiplies quantity and divides average cost from the ex-date, leaving cost unchanged', () => {
@@ -320,7 +316,7 @@ describe('splits', () => {
 	});
 
 	it('leaves Transactions before the ex-date in pre-split shares, and applies before those on it', () => {
-		// A buy of 10 pre-split, a 3-for-2 split (15), then a buy of 5 on the ex-date in new shares.
+		// 10 pre-split become 15, then a buy of 5 on the ex-date in new shares.
 		expect(
 			only(
 				[bought(), tx('buy', '2024-06-10', '5', '40', { fxRate: '1.30' })],

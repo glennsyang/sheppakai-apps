@@ -1,11 +1,6 @@
 /**
- * Sanitizes user-supplied text before it's interpolated into an LLM prompt: collapses
- * all whitespace (including newlines/tabs, a common fake-turn injection vector) to a
- * single space, strips remaining control characters and angle brackets (so input can't
- * close or open the prompt's delimiter tags, e.g. `</pantry_items>`), and trims. Throws if the result
- * is empty or exceeds maxLength. Callers should already validate this at the API
- * boundary (see src/lib/schemas) — this is a defense-in-depth backstop so the AI
- * modules stay safe regardless of caller.
+ * Prompt-injection backstop: newlines could fake a turn, and angle brackets could close the
+ * prompt's delimiter tags.
  */
 export function sanitizePromptText(text: string, maxLength: number): string {
 	const sanitized = text

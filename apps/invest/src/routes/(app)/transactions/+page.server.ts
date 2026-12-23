@@ -117,7 +117,6 @@ export const actions: Actions = {
 			}
 		);
 	}),
-	/** Edits a Deposit, Withdrawal or Cash correction (created from the Accounts page). */
 	updateCashTransaction: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(updateCashTransactionSchema));
 		if (!form.valid) return invalidForm(form);

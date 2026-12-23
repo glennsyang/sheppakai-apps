@@ -6,13 +6,9 @@ import { logger } from './logger';
 import { getMarketData } from './market-data/index';
 import type { MarketDataFailure } from './market-data/types';
 
-// Finding a Security at the Market data provider and adding it: the only provider calls made
-// outside the Daily update. Both use the providers' daily call allowance.
+// The only provider calls made outside the Daily update; they use the same daily allowance.
 
-/**
- * Why a search failed: `text` for the user, and the `reason` the external API answers
- * (docs/API.md), so renaming one breaks its callers.
- */
+/** `reason` is part of the external API (docs/API.md): renaming one breaks its callers. */
 const SEARCH_FAILURES: Record<
 	MarketDataFailure,
 	{ status: 429 | 502 | 503; text: string; reason: string }
@@ -39,7 +35,6 @@ const SEARCH_FAILURES: Record<
 	}
 };
 
-/** Calls left today, or `null` if the counter can't be read. Never throws. */
 export async function marketDataCallsLeft(): Promise<number | null> {
 	try {
 		return await getMarketData().callsLeft();
@@ -49,7 +44,6 @@ export async function marketDataCallsLeft(): Promise<number | null> {
 	}
 }
 
-/** Searches the Market data provider, and answers the calls left today whatever the outcome. */
 export async function searchSecurities(userId: string, query: string) {
 	const result = await getMarketData().search(query);
 	const callsLeft = await marketDataCallsLeft();
@@ -61,10 +55,7 @@ export async function searchSecurities(userId: string, query: string) {
 	return { ok: false as const, ...SEARCH_FAILURES[result.kind], callsLeft };
 }
 
-/**
- * The Security for `{ticker, market}`, created from `values` if it isn't stored yet. A new one's
- * Backfill runs on after this answers.
- */
+/** A new one's Backfill runs on after this answers. */
 export async function addSecurity(
 	values: SecurityValues
 ): Promise<{ security: Security; created: boolean }> {

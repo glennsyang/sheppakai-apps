@@ -15,7 +15,6 @@ import {
 	withTimestampsForUpdate
 } from '#lib/server/db/utils.js';
 
-/** Tables holding exactly one settings row per user (`user_id` is unique). */
 export type UserSettingsTable =
 	| typeof dailyCalorieTargets
 	| typeof dashboardGoalSettings
@@ -30,9 +29,8 @@ export type UserSettingsValues<T extends UserSettingsTable> = Omit<
 >;
 
 /**
- * Create-or-replace a user's settings row in one atomic statement. Concurrent saves
- * can't race into the unique `user_id` constraint; on conflict the existing row keeps
- * its `id` and `createdAt`.
+ * One atomic statement, so concurrent saves can't race into the unique `user_id` constraint. On
+ * conflict the row keeps its `id` and `createdAt`.
  */
 export async function upsertUserSettings<T extends UserSettingsTable>(
 	table: T,

@@ -5,11 +5,7 @@ import { logger } from '#lib/server/logger.js';
 export const stringListSchema = z.array(z.string());
 export const numberListSchema = z.array(z.number());
 
-/**
- * Parses a JSON column (or JSON form field) and checks it against `schema`. Missing input
- * returns `fallback` quietly; malformed or wrong-shaped JSON logs a warning naming `field`
- * and returns `fallback` rather than throwing.
- */
+/** Returns `fallback` rather than throwing on malformed JSON. */
 export function safeParse<T>(
 	json: string | null | undefined,
 	schema: z.ZodType<T>,

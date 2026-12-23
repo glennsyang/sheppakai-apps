@@ -1,6 +1,3 @@
-// Meal photo and/or description → a food-log description and calorie range. The provider is
-// picked by MEAL_ESTIMATE_PROVIDER, so switching between Gemini and Claude is a config change;
-// both are held to the same `mealEstimateResultSchema`.
 import {
 	ANTHROPIC_API_KEY,
 	CLAUDE_MEAL_MODEL,
@@ -52,15 +49,13 @@ const outputSchemas = {
 	}
 };
 
-/** The provider answered, but not with a usable estimate (not food, unreadable, off-schema). */
 export class UnreadableMealError extends Error {}
 
-/** False until the selected provider's API key is set; Log Food hides the estimate buttons. */
 export function isMealEstimateEnabled(): boolean {
 	return Boolean(providers[MEAL_ESTIMATE_PROVIDER].apiKey());
 }
 
-/** The note is the user's own text; keep it inside the tags. */
+/** The note is the user's own text; keep it inside the prompt's tags. */
 function sanitizeNote(note: string): string {
 	return note.replace(/[<>]/g, ' ').trim().slice(0, MAX_MEAL_NOTE_LENGTH);
 }

@@ -11,7 +11,6 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { pastAmountSchema } from '#lib/formSchemas/index.js';
 
-	// Corrects one past month's amount; every other month keeps its own.
 	let {
 		recurringBill,
 		monthKey,
@@ -36,7 +35,7 @@
 			validators,
 			resetForm: false,
 			onUpdate: ({ form }) => {
-				// Read form.message, not $message: the store is only repopulated after onUpdate.
+				// `$message` is still cleared at this point; read form.message.
 				if (!form.message) return;
 				toast[form.message.type](form.message.text);
 				if (form.message.type === 'success') open = false;
@@ -47,7 +46,6 @@
 		}
 	);
 
-	// Each opening starts from the month's current amount, dropping a cancelled edit and its errors.
 	function openDialog() {
 		reset({ data: initialData(), newState: initialData() });
 		open = true;

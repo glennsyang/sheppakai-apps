@@ -1,8 +1,6 @@
 import { BETTER_AUTH_SECRET } from '$app/env/private';
 import { createAuthRouteActions } from '@sheppakai/shared/auth-route-actions';
 
-// The shared `(auth)` page loads and actions, bound to this app's Better Auth instance,
-// logger and post-login route.
 import { POST_LOGIN_ROUTE } from '#lib/auth-routes.js';
 import { handleAuthFormAction } from '#lib/server/actions/auth-form-handler.js';
 import { auth } from '#lib/server/auth/index.js';

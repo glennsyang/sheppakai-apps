@@ -1,5 +1,3 @@
-// Runs the shared API-key store against this app's real schema and migrations through Better
-// Auth's drizzle adapter, so the snake_case column mapping is exercised for real.
 import { fileURLToPath } from 'node:url';
 
 import { createApiKeyStore } from '@sheppakai/shared/api-key-admin';

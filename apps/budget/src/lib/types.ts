@@ -7,31 +7,21 @@ import type { sessionQueries } from '#lib/server/db/queries/index.js';
 import type { adminOwnerRelation, ownerRelation } from '#lib/server/db/queries/owner.js';
 import type { RecleanDue } from '#lib/utils/windowCleaningStats.js';
 
-/** Props every create/edit modal takes; `T` is the entity it edits. */
 export interface BaseModalProps<T> {
-	/** Bindable. */
 	open: boolean;
 
-	/** Partial, so a create can start from a subset of fields. */
 	initialData?: Partial<T>;
 
 	isEditing?: boolean;
 }
 
-// Entity types are derived from the Drizzle schema plus the relations each query object
-// loads by default (`defaultRelations` in `#lib/server/db/queries/index.js`), so schema drift is a
-// type error rather than a silent mismatch.
-
-/** The signed-in user as better-auth returns it on `locals.user`. */
 export type User = typeof auth.$Infer.Session.user;
 
-/** A session row as shown on the admin users page: everything but the token. */
 export type AdminSessionSummary = Awaited<
 	ReturnType<typeof sessionQueries.findSummariesByUserIds>
 >[number];
 
 export type UserWithSessions = UserWithRole & {
-	/** Listed in ADMIN_USER_IDS: an admin whatever `role` says. */
 	envAdmin: boolean;
 	sessions: AdminSessionSummary[];
 };
@@ -43,9 +33,8 @@ export type Expense = QueryRow<'expense', { category: true; user: typeof ownerRe
 export type Budget = QueryRow<'budget', { category: true; user: typeof ownerRelation }>;
 
 /**
- * Where a Category stands against its Budget for a month. `over` and `near` need a Budget above
- * zero; `unbudgeted` is spend with no (or a $0) Budget, `empty` is neither. Built only by
- * `#lib/server/budgets/category-status.js`; components render it, never recompute it.
+ * Built only by `#lib/server/budgets/category-status.js`; components never recompute it. `over` and
+ * `near` need a Budget above zero.
  */
 export type CategoryStatusState = 'over' | 'near' | 'ok' | 'unbudgeted' | 'empty';
 
@@ -53,31 +42,20 @@ export type CategoryStatus = {
 	categoryId: string;
 	categoryName: string;
 	budgeted: number;
-	/** Spend that counts toward the Budget: Excluded Expenses are left out. */
 	spent: number;
-	/** How far spent is past budgeted; 0 unless `state` is `over`. */
 	overBy: number;
-	/** spent / budgeted × 100, unrounded; 0 when there is no Budget. */
 	pctUsed: number;
 	state: CategoryStatusState;
 };
 
-/**
- * A recurring bill as the UI and API see it: `amount`/`cadence` are the values in effect for
- * the period being viewed, and `paid` is whether that period's payment is recorded.
- */
 export type RecurringBill = QueryRow<'recurringBill', { user: typeof ownerRelation }> & {
 	paid: boolean;
 };
 
-/** A Recurring Bill due soon or an Overdue Bill (see `upcomingBills`). */
 export type UpcomingBill<B = RecurringBill> = {
 	bill: B;
-	/** `YYYY-MM-DD` due date in the viewed month's payment period. */
 	dueDate: string;
-	/** Calendar days from `today` to `dueDate`; negative once the due date has passed. */
 	daysUntilDue: number;
-	/** An Overdue Bill: unpaid and past its due date. */
 	overdue: boolean;
 };
 
@@ -87,7 +65,6 @@ export type SavingsAccount = QueryRow<'savingsAccount', { user: typeof ownerRela
 
 export type SavingsGoal = QueryRow<'savingsGoal', { user: typeof ownerRelation }>;
 
-/** An archived goal as the admin page loads it: the owner's email included. */
 export type ArchivedSavingsGoal = QueryRow<'savingsGoal', { user: typeof adminOwnerRelation }>;
 
 export type SavingsGoalStatus = SavingsGoal['status'];
@@ -97,51 +74,38 @@ export type SavingsGoalWithProgress = SavingsGoal & {
 	percentage: number;
 };
 
-/** Dashboard goal row: progress plus a projected finish date (see `computeGoalEta`). */
 export type SavingsGoalWithEta = SavingsGoalWithProgress & {
-	/** Average monthly contribution over the last 6 months (or since the first contribution). */
+	/** Averaged over the last 6 months, or since the first contribution if newer. */
 	monthlyRate: number;
-	/** Projected finish date (YYYY-MM-DD); null when finished, not active, or no recent contributions. */
+	/** `YYYY-MM-DD`; null when finished, inactive or without recent contributions. */
 	etaDate: string | null;
-	/** ETA is on or before the target date; null when the goal has no target date or no ETA applies. */
 	onTrack: boolean | null;
 };
 
 export type ForecastRange = { low: number; mid: number; high: number };
 
-/** Month-end projection for the current month; see `computeMonthEndForecast`. */
 export type MonthEndForecast = {
-	/** Blended daily discretionary spending rate used for the projection. */
 	dailyRate: number;
-	/** Projected discretionary (non-recurring) spend at month end. */
 	discretionaryEnd: ForecastRange;
-	/** Projected total spend at month end, recurring included. */
 	totalEnd: number;
-	/** Larger of income recorded this month and the previous 3 months' average. */
+	/** Larger of this month's income and the previous 3 months' average. */
 	expectedIncome: number;
-	/** Expected income minus projected total spend. */
 	net: ForecastRange;
-	/** Weeks of history behind the baseline; under 4 means no band (low = mid = high). */
+	/** Under 4 means no band (low = mid = high). */
 	baselineWeeks: number;
 };
 
-/** A month's cash flow on the app-time-zone `today`; see `monthProgress` in `server/dashboard/cash-flow.ts`. */
 export type CashFlow = {
 	status: 'past' | 'current' | 'future';
 	daysInMonth: number;
-	/** Days elapsed, today included; all days for a past month, 0 for a future one. */
 	daysElapsed: number;
-	/** Days left to spend in, today included; 0 for a past month, all days for a future one. */
+	/** Counts today; 0 for a past month. */
 	daysRemaining: number;
 	safeToSpend: {
-		/** Income less discretionary spend and recurring bills; negative when past income. */
 		remaining: number;
-		/** `remaining` (floored at 0) spread over the days left. */
 		perDay: number;
 	};
-	/** Planned budget left (floored at 0) spread over the days left. */
 	budgetLeftPerDay: number;
-	/** Month-end forecast; current month only. */
 	forecast: MonthEndForecast | null;
 };
 
@@ -163,11 +127,9 @@ export type MonthlySpentChartData = {
 
 export type TimeRangeInOutData = {
 	month: string;
-	/** `YYYY-MM`: the month's year, which `month` alone can't give when a range crosses a year. */
 	monthKey: string;
 	in: number;
 	out: number;
-	/** Planned total for the month (category budgets + recurring). Yearly view only. */
 	budgeted?: number;
 };
 
@@ -184,7 +146,6 @@ export type ExcludedSpendCategory = {
 	amount: number;
 };
 
-/** Lean row for an excluded-from-budget expense (yearly "Not counted" sheet). */
 export type ExcludedExpense = {
 	id: string;
 	date: string;
@@ -212,7 +173,6 @@ export type WindowCleaningCustomer = QueryRow<
 	{ user: typeof ownerRelation }
 >;
 
-/** A Deleted Customer as the admin page loads it: the owner's email included. */
 export type DeletedWindowCleaningCustomer = QueryRow<
 	'windowCleaningCustomer',
 	{ user: typeof adminOwnerRelation }
@@ -230,7 +190,6 @@ export type WindowCleaningCustomerWithStats = WindowCleaningCustomer & {
 	hourlyRate: number | null;
 	tipPct: number | null;
 	reclean: RecleanDue | null;
-	/** Overdue Customer: their Reclean Interval has passed since their last Job. */
 	overdue: boolean;
 };
 
@@ -248,7 +207,6 @@ export type SidebarData = {
 		title: string;
 		url: string;
 		icon?: Component;
-		/** Shown only when the layout's `isAdmin` is true. */
 		adminOnly?: boolean;
 	}[];
 };

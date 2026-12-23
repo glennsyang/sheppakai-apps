@@ -23,7 +23,7 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
-// The current week resolves from the clock: Wed 30 Sep 2026 → Monday 2026-09-28.
+// Wed 30 Sep 2026 → Monday 2026-09-28.
 vi.useFakeTimers({ toFake: ['Date'] });
 vi.setSystemTime(new Date(2026, 8, 30, 12));
 

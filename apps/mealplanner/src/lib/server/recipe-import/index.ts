@@ -1,5 +1,3 @@
-// Bring a recipe in from outside: a web page (JSON-LD first, the model as fallback) or a
-// photo. Both return an import result for the user to review before anything is saved.
 import type { AiImage } from '@sheppakai/shared/ai-vision';
 
 import type { RecipeImportResult } from '#lib/schemas/recipes.js';

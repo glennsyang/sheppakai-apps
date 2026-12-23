@@ -64,7 +64,6 @@ export const actions: Actions = {
 			logFields: { userId: user.id, accountId: id }
 		});
 	}),
-	/** Sets or moves the cash start; Cash is then counted from it (ADR 0003). */
 	setCashStart: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(setCashStartSchema));
 		if (!form.valid) return invalidForm(form);
@@ -77,7 +76,6 @@ export const actions: Actions = {
 			logFields: { userId: user.id, accountId: id }
 		});
 	}),
-	/** Clears the cash start, so the Account shows no Cash. */
 	clearCashStart: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(clearCashStartSchema));
 		if (!form.valid) return invalidForm(form);
@@ -89,10 +87,6 @@ export const actions: Actions = {
 			logFields: { userId: user.id, accountId: form.data.id }
 		});
 	}),
-	/**
-	 * Add cash (Deposit), Remove cash (Withdrawal) or Set cash to (Cash correction, stored as the
-	 * difference from the Cash just before it). Goes through the Transaction write path.
-	 */
 	createCashTransaction: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(createCashTransactionSchema));
 		if (!form.valid) return invalidForm(form);

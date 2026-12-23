@@ -8,11 +8,6 @@ import { invalidForm } from '#lib/server/actions/form-responses.js';
 import { logger } from '#lib/server/logger.js';
 import { addSecurity, marketDataCallsLeft, searchSecurities } from '#lib/server/securities.js';
 
-// The server half of the shared security picker (`#lib/components/SecurityPicker.svelte`). A page
-// that shows the picker spreads `securityPickerActions` into its actions and
-// `await loadSecurityPicker()` into its load.
-
-/** What the picker needs from a page's load. Never throws. */
 export async function loadSecurityPicker() {
 	const searchForm = await superValidate(zod4(searchSecuritiesSchema), { id: 'searchSecurities' });
 	return { searchForm, callsLeft: await marketDataCallsLeft() };
@@ -20,9 +15,8 @@ export async function loadSecurityPicker() {
 
 export const securityPickerActions = {
 	/**
-	 * Searches the Market data provider: the one provider call a page makes (CLAUDE.md).
-	 * Deliberately answers more than `{ form }` (ERROR_HANDLING_POLICY's contract): the results,
-	 * and on every outcome `callsLeft`, which the picker shows without reloading the page.
+	 * The one provider call a page makes. Answers more than `{ form }` so the picker can show
+	 * `callsLeft` without a reload.
 	 */
 	searchSecurities: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(searchSecuritiesSchema), {
@@ -37,10 +31,6 @@ export const securityPickerActions = {
 		return fail(search.status, { form, callsLeft });
 	}),
 
-	/**
-	 * Creates the picked Security, or finds it if `{ticker, market}` is already stored, and
-	 * answers it so the page's own form can use its id.
-	 */
 	pickSecurity: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(pickSecuritySchema));
 		if (!form.valid) return invalidForm(form);

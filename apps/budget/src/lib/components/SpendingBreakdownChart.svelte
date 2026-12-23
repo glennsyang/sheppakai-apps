@@ -18,7 +18,6 @@
 	) satisfies Chart.ChartConfig;
 
 	let sortedChartData = $derived([...chartData].toSorted((a, b) => b.amount - a.amount));
-	// Share of discretionary category spend, so the rows add up to 100%.
 	let categoryTotal = $derived(chartData.reduce((sum, d) => sum + d.amount, 0));
 	let hasData = $derived(chartData.length > 0 && categoryTotal > 0);
 </script>

@@ -1,4 +1,3 @@
-// The Suggestion module bound to the real providers: Gemini first, Claude as the fallback.
 import { ANTHROPIC_API_KEY, GEMINI_API_KEY } from '$app/env/private';
 import { extractJson } from '@sheppakai/shared/ai-vision';
 

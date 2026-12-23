@@ -23,7 +23,6 @@ export const budgetQueries = {
 		});
 	},
 
-	// Find all budgets for a year (for in-memory aggregation)
 	findByYear: async (year: number): Promise<Budget[]> => {
 		return baseBuilder.findAll({
 			where: eq(budget.year, year.toString())
@@ -44,8 +43,7 @@ export const budgetQueries = {
 		});
 	},
 
-	// Find all budgets between two months inclusive, oldest first (budget history chart).
-	// Month must be zero-padded so the 'YYYY-MM' strings compare in calendar order.
+	// Months must be zero-padded so the 'YYYY-MM' strings compare in calendar order.
 	findHistory: async (start: MonthYear, end: MonthYear): Promise<Budget[]> => {
 		return baseBuilder.findAll({
 			where: and(

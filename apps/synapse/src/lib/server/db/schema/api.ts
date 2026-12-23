@@ -4,12 +4,7 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * API Keys
- * Mirrors the field set required by the `@better-auth/api-key` plugin's `apikey` model.
- * Table name and every field name below must match the plugin's expectations exactly,
- * since it queries this table by these names via the drizzle adapter's schema map in auth.ts.
- */
+/** Table and field names must match the `@better-auth/api-key` plugin's `apikey` model exactly. */
 export const apiKey = sqliteTable('apikey', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	configId: text('config_id').notNull().default('default'),
@@ -49,12 +44,8 @@ export const apiKeyRelations = relations(apiKey, ({ one }) => ({
 }));
 
 /**
- * Rate limit
- * Only used when rateLimit.storage is 'database' (production — see auth.ts).
- * Shape mirrors better-auth's built-in rateLimit model exactly: id + key/count/
- * lastRequest and nothing else. Better-auth populates only these fields on
- * insert, so this table must not add extra NOT NULL columns (no createdAt/
- * updatedAt, no generated id).
+ * Must match better-auth's rateLimit model exactly: it fills only these fields, so add no NOT NULL
+ * columns.
  */
 export const rateLimit = sqliteTable('rate_limit', {
 	id: text('id').primaryKey(),
@@ -63,17 +54,11 @@ export const rateLimit = sqliteTable('rate_limit', {
 	lastRequest: integer('last_request').notNull() // ms epoch; better-auth treats it as a plain number
 });
 
-/**
- * API Audit Log
- * Records which API key performed a write and what happened, for traceability of
- * external/programmatic activity against the app's data.
- */
 export const apiAuditLog = sqliteTable(
 	'api_audit_log',
 	{
 		id: text('id').primaryKey().$defaultFn(generateId),
-		// Deliberately no FK to apiKey.id: the audit trail must survive a key being revoked
-		// (deleted), which is exactly the moment someone is most likely to want to review it.
+		// No FK to apiKey.id: the audit trail must survive a key being revoked.
 		apiKeyId: text('api_key_id').notNull(),
 		userId: text('user_id')
 			.notNull()

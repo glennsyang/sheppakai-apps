@@ -27,7 +27,7 @@ const TAGS: string[] = JSON.parse(
 	readFileSync(resolve(MIGRATIONS, 'meta/_journal.json'), 'utf8')
 ).entries.map((e: { tag: string }) => e.tag);
 
-/** Apply migrations the way drizzle-orm's migrator does: one BEGIN/COMMIT, FKs on. */
+/** The way drizzle-orm's migrator does: one BEGIN/COMMIT, FKs on. */
 function applyMigrations(sqlite: Database.Database, tags: string[]) {
 	sqlite.exec('BEGIN');
 	for (const tag of tags) {
@@ -173,7 +173,7 @@ describe('planDinner: plan and day upsert', () => {
 	});
 
 	it('gives a new plan and its first entry the same timestamp', async () => {
-		// Columns store whole seconds, so make every clock read a second later than the last
+		// Columns store whole seconds, so make every clock read a second later than the last.
 		const RealDate = Date;
 		let reads = 0;
 		vi.stubGlobal(

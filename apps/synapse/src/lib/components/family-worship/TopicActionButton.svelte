@@ -5,7 +5,6 @@
 
 	import { Button } from '#lib/components/ui/button/index.js';
 
-	/** One-click topic action (archive, restore) that posts the topic id and toasts the result. */
 	interface Props {
 		action: 'archiveTopic' | 'restoreTopic';
 		id: string;

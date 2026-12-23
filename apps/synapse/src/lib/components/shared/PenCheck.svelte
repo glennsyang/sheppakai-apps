@@ -2,14 +2,12 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
 	type Props = Omit<HTMLInputAttributes, 'type'> & {
-		/** Accessible name when no visible label sits beside the box. */
 		label?: string;
 	};
 
 	let { checked = false, label, class: className = '', style, ...restProps }: Props = $props();
 </script>
 
-<!-- A ruled square ticked by a pen stroke; the native checkbox stays underneath. -->
 <label
 	class="pen-check relative inline-grid size-7 shrink-0 place-items-center {className}"
 	{style}

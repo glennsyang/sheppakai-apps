@@ -96,7 +96,6 @@ function isMondayInAppTimeZone(date: Date): boolean {
 	return parts.weekday === 1;
 }
 
-/** Over and near rows come straight from the Category Status states. */
 function toSummaryRows(statuses: CategoryStatus[]): {
 	overBudgetRows: WeeklySummaryCategory[];
 	nearLimitRows: WeeklySummaryCategory[];
@@ -177,7 +176,6 @@ export async function runWeeklySummaryEmail(date = new Date()): Promise<WeeklySu
 		};
 	}
 
-	// Excluded expenses don't count toward any budget; they're listed separately in the email.
 	const excludedExpenses: WeeklySummaryExcludedExpense[] = await db
 		.select({
 			date: expense.date,

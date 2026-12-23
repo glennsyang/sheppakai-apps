@@ -20,12 +20,10 @@ import {
 } from './schemas/writes';
 import { invalid, validated } from './validate';
 
-// Turns an API body into what the Transaction forms post, then writes it through
-// `writeTransaction`. Nothing here awaits, so what is read can't change before the write.
+// Nothing here awaits, so what is read can't change before the write.
 
 type ApiTransaction = z.output<typeof apiTransaction>;
 
-/** Checks `body` with the form schema of its type. A missing FX rate passes as 1. */
 function toInput(body: ApiTransaction): TransactionInput {
 	const withRate = { fxRate: '1', ...body };
 	if (body.type === 'buy' || body.type === 'sell') {
@@ -39,10 +37,7 @@ function toInput(body: ApiTransaction): TransactionInput {
 
 const currencyOf = (securityId: string) => securityQueries.findById(getDb(), securityId)?.currency;
 
-/**
- * Records a Transaction. A USD one sent without an FX rate takes the stored USD/CAD for its date,
- * or the latest one before it (ADR 0001).
- */
+/** A USD one without an FX rate takes the stored one for its date (ADR 0001). */
 export function createTransactionFromApi(
 	userId: string,
 	{ transaction, allowDuplicate }: z.output<typeof apiCreateTransaction>
@@ -72,8 +67,8 @@ export function createTransactionFromApi(
 }
 
 /**
- * Changes only the fields sent. The FX rate stays as stored when the date changes (ADR 0001), but
- * a move from a CAD to a USD Security needs a new one.
+ * The FX rate stays when the date changes (ADR 0001); a move from a CAD to a USD Security needs a
+ * new one.
  */
 export function updateTransactionFromApi(
 	userId: string,
@@ -118,6 +113,6 @@ export function updateTransactionFromApi(
 	);
 }
 
-/** A stored Cash transaction's amount as its form takes it: a correction's difference can be negative. */
+/** A correction's stored difference can be negative, which its form doesn't take. */
 const amountOf = ({ type, amount }: { type: string; amount: string }) =>
 	type === 'cash_correction' ? '0' : amount;

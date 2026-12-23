@@ -52,7 +52,7 @@
 	// svelte-ignore state_referenced_locally
 	const editFormState = superForm(data.editForm, {
 		validators: zod4(personSchema),
-		// Keep the saved values; resetting would put the old name back in the form.
+		// Resetting would put the old name back in the form.
 		resetForm: false,
 		onUpdated({ form }) {
 			if (form.message) {

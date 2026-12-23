@@ -66,7 +66,6 @@ function buildWeekdayAvg(
 	}));
 }
 
-/** The mood tab's data when there are no logs to show (or the mood tab isn't active). */
 export function buildEmptyMood(selectedPeriod: MoodPeriod, rangeLabel: string, totalDays: number) {
 	return {
 		selectedPeriod,
@@ -102,7 +101,6 @@ export function buildEmptyMood(selectedPeriod: MoodPeriod, rangeLabel: string, t
 
 type MoodLog = typeof moodLogs.$inferSelect;
 
-/** Trend, rolling average, distribution, weekday averages and streak for the mood tab. */
 export function summarizeMood({
 	selectedPeriod,
 	rangeLabel,
@@ -127,7 +125,7 @@ export function summarizeMood({
 		fill: getMoodChartColor(entry.mood)
 	}));
 
-	// Rolling 7-day average: average over available logged points only (no interpolation)
+	// Averages the logged points only, no interpolation.
 	const rollingAvgPoints: { date: string; rollingAvg: number }[] = [];
 	let windowStartIndex = 0;
 	let windowScoreSum = 0;

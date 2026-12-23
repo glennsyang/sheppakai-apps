@@ -4,12 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { rateLimit, user } from '../../lib/server/db/schema';
 
-// Regression guard: better-auth's DB-backed rate limiter (used in
-// production, see src/lib/server/auth/index.ts) reads/writes a `rateLimit`
-// model. That model is passed to drizzleAdapter via an explicit schema map, so
-// if this table (or any of the columns better-auth references by name) goes
-// missing, every request through auth.handler() — notably the emailed
-// verification link — 500s with "The model \"rateLimit\" was not found".
+// better-auth's DB-backed rate limiter only runs in production; without this table every auth
+// request 500s there.
 describe('rateLimit table (better-auth rate limiting)', () => {
 	it('exposes the columns better-auth expects, by property name', () => {
 		expect(Object.keys(getTableColumns(rateLimit)).sort()).toEqual([
@@ -30,9 +26,7 @@ describe('rateLimit table (better-auth rate limiting)', () => {
 	});
 });
 
-// Columns for the better-auth `admin` plugin (wired up in src/lib/server/auth/index.ts).
-// The plugin reads/writes `role`, `banned`, `ban_reason` and `ban_expires`
-// on the `user` model by name — if any drift, ban/role actions from /admin break.
+// better-auth's admin plugin reads and writes these columns by name.
 describe('user table admin-plugin columns', () => {
 	it('exposes `role`, `banned`, `banReason` and `banExpires` by property name', () => {
 		const keys = Object.keys(getTableColumns(user));

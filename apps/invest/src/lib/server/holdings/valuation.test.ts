@@ -11,7 +11,6 @@ const SECURITIES = new Map<string, { currency: Currency; market: Market }>([
 	['vti', { currency: 'USD', market: 'US' }]
 ]);
 
-/** A Holding of `quantity` at a total cost (CAD cost defaults to the native cost). */
 function holding(
 	securityId: string,
 	quantity: string,
@@ -36,7 +35,6 @@ function holding(
 	};
 }
 
-/** No Transactions between the two trading dates unless `holdingsOn` says otherwise. */
 function input(overrides: Partial<ValuationInput>): ValuationInput {
 	const holdings = overrides.holdings ?? [];
 	return {
@@ -105,7 +103,6 @@ describe('valueHoldings', () => {
 		const result = valueHoldings(
 			input({
 				holdings: [holding('vti', '10', '2500', { costCad: '3400' })],
-				// Monday's close against Friday's, after a weekend.
 				recentCloses: new Map([
 					[
 						'vti',
@@ -226,11 +223,9 @@ describe('valueHoldings', () => {
 						realizedCad: '135',
 						dividendsNative: '50',
 						dividendsCad: '68',
-						// Shares since sold cost 750 USD / 612 CAD more.
 						boughtNative: '3250',
 						boughtCad: '4012'
 					}),
-					// Sold out: no row, but its gain, dividends and cost are part of the return.
 					holding('xeqt', '0', '0', { realizedCad: '40', dividendsCad: '10', boughtCad: '200' }),
 					// Awaiting price: left out of the return rather than counted as worth nothing.
 					holding('vfv', '5', '500')
@@ -334,7 +329,7 @@ describe('valueHoldings', () => {
 	});
 
 	it('counts shares bought on the latest close date from their price, not from the close before', () => {
-		// Bought 100 at 31.50 on the 2nd; it closed at 31 the day before and 32 that day.
+		// It closed at 31 the day before and 32 that day.
 		const bought = holding('xeqt', '100', '3150');
 		const result = valueHoldings(
 			input({
@@ -351,7 +346,6 @@ describe('valueHoldings', () => {
 	});
 
 	it('keeps the daily change of shares sold on the latest close date, measured to their sale price', () => {
-		// Held 100 (cost 3000) at the close of the 1st, 31; sold them all at 33 on the 2nd.
 		const sold = holding('xeqt', '0', '0', {
 			realizedNative: '300',
 			realizedCad: '300',
@@ -372,7 +366,7 @@ describe('valueHoldings', () => {
 	});
 
 	describe('across a split', () => {
-		// 10 shares costing 1,000 before a 2-for-1 split: 20 shares after it.
+		// 20 shares after a 2-for-1 split.
 		const before = holding('xeqt', '10', '1000');
 		const after = holding('xeqt', '20', '1000');
 		const split = { securityId: 'xeqt', exDate: '2026-12-02', numerator: '2', denominator: '1' };
@@ -396,13 +390,13 @@ describe('valueHoldings', () => {
 				})
 			);
 
-			// 20 × 101 against 10 × 200 (= 20 × 100): up 1 a share, not down by half.
+			// 20 × 101 against 10 × 200 (= 20 × 100)
 			expect(result.holdings[0]).toMatchObject({ valueNative: '2020', todayNative: '20' });
 			expect(result.portfolio).toMatchObject({ todayCad: '20', todayPct: '0.01' });
 		});
 
 		it('divides a close from before the ex-date by the ratio when it stands in for a later date', () => {
-			// No close stored on the ex-date: the 1st's 200 stands in for the 2nd, in post-split terms 100.
+			// No close stored on the ex-date: the 1st's 200 stands in, in post-split terms 100.
 			const result = valueHoldings(
 				input({
 					holdings: [after],

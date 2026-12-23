@@ -32,11 +32,6 @@ export const load: PageServerLoad = async ({ url }) => {
 };
 
 export const actions: Actions = {
-	/**
-	 * "Save to Library" on a Suggestion card (Suggest page and the planner's Variations panel).
-	 * Answers with the Recipe id and whether an existing Library Recipe was reused, so the card
-	 * can link to it without leaving the page.
-	 */
 	saveSuggestion: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(saveRecipeSchema));
 		if (!form.valid) return invalidForm(form);

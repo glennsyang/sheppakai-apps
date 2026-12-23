@@ -43,11 +43,9 @@ export function buildDateRanges(today: string): DashboardDateRanges {
 	};
 }
 
-/** See GLOSSARY.md: Keep-Up Verdict. */
 export type KeepUpVerdict = 'off-track' | 'slipping' | 'on-track' | 'too-new';
 
 export type KeepUpItem = {
-	/** The Standing Item's group id. */
 	key: string;
 	title: string;
 	done: number;
@@ -78,10 +76,7 @@ function rateOf(item: KeepUpItem): number {
 	return item.scheduled > 0 ? item.done / item.scheduled : 0;
 }
 
-/**
- * The Keep-Up Rate and Verdict of each Standing Item that hasn't ended, over the 28 days ending
- * yesterday. Today counts only once it's ticked off. Worst verdict first, then the lowest rate.
- */
+/** The 28 days ending yesterday; today counts only once it's ticked off. */
 export function buildKeepUpItems(
 	entries: KeepUpEntry[],
 	activeStandingItemIds: Set<string>,

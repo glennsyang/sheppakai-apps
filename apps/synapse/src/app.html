@@ -14,7 +14,7 @@
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-title" content="Synapse" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-		<!-- iOS launch screens; regenerate with apps/synapse/scripts/generate-pwa-assets.sh, which renders the icons and favicon, then runs the shared scripts/generate-ios-splash.sh -->
+		<!-- iOS launch screens; regenerate with apps/synapse/scripts/generate-pwa-assets.sh -->
 		<link
 			rel="apple-touch-startup-image"
 			href="%sveltekit.assets%/icons/splash/apple-splash-1320x2868.png"
@@ -110,8 +110,8 @@
 			href="%sveltekit.assets%/icons/splash/apple-splash-1488x2266.png"
 			media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
 		/>
-		<!-- Pre-paint dark-mode class, mirroring mode-watcher's setInitialMode. <ModeWatcher>'s own
-		     head script can't carry the CSP nonce, so it's disabled and this nonced copy runs instead. -->
+		<!-- <ModeWatcher>'s own head script can't carry the CSP nonce, so it's disabled and this nonced
+		     copy runs instead. -->
 		<script nonce="%sveltekit.nonce%">
 			const mode = localStorage.getItem('mode-watcher-mode') ?? 'system';
 			const dark =

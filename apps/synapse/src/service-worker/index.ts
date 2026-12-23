@@ -13,11 +13,9 @@ serviceWorker.addEventListener('activate', (event) => {
 	event.waitUntil(serviceWorker.clients.claim());
 });
 
-// Show a "waking up" page when a navigation stalls on a Fly cold start.
 serviceWorker.addEventListener('fetch', (event) => {
 	handleWakeScreen(event, serviceWorker.location.origin);
 });
 
-// Push Notifications: show the push, and open Synapse on its URL when tapped.
 serviceWorker.addEventListener('push', (event) => push.onPush(event));
 serviceWorker.addEventListener('notificationclick', (event) => push.onNotificationClick(event));

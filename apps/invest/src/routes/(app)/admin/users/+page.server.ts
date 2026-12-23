@@ -24,7 +24,6 @@ import type { UserWithSessions } from '#lib/types.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// Role, ban, unban, remove, create and welcome-email actions, shared by every app.
 const adminUserActions = createAdminUserActions({
 	appName: 'Sheppakai Invest',
 	auth,
@@ -54,13 +53,12 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 	});
 
 	try {
-		// Through the admin plugin (it needs the session cookies), so better-auth's own admin check runs.
+		// Through the admin plugin, so better-auth's own admin check runs.
 		const users = await listAdminUsers(auth, request.headers, {
 			sortBy: 'name',
 			sortDirection: 'desc'
 		});
 
-		// One query for every listed user's sessions, grouped by user below.
 		const sessions = await sessionQueries.findSummariesByUserIds(users.map((user) => user.id));
 		const sessionsByUser = Map.groupBy(sessions, (session) => session.userId);
 
@@ -78,7 +76,6 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 			createUserForm
 		};
 	} catch (error) {
-		// listAdminUsers maps the plugin's 401/403 to a 403.
 		if (isHttpError(error)) throw error;
 		logger.error('Failed to load users:', error);
 		return {

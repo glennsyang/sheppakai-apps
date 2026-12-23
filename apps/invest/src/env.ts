@@ -6,10 +6,7 @@ import { z } from 'zod';
 import { AI_ANALYSIS_PROVIDERS } from './lib/ai-analysis';
 import { MARKET_DATA_PROVIDER_NAMES } from './lib/server/market-data/config';
 
-/**
- * A whole number above zero, or `fallback` when unset. A function validator, not
- * `z.coerce.number()`, whose `unknown` input type doesn't fit SvelteKit's `string | undefined`.
- */
+/** Not `z.coerce.number()`: its `unknown` input doesn't fit SvelteKit's `string | undefined`. */
 function positiveInt(name: string, fallback: number) {
 	return (value: string | undefined): number => {
 		if (value === undefined || value === '') return fallback;
@@ -21,10 +18,6 @@ function positiveInt(name: string, fallback: number) {
 	};
 }
 
-/**
- * `MARKET_DATA_PROVIDERS`: a comma-separated list of known providers, each once, in the order to
- * try them; unset or empty is `fake` only.
- */
 function providerList(value: string | undefined) {
 	const names = (value ?? '')
 		.split(',')
@@ -43,16 +36,10 @@ function providerList(value: string | undefined) {
 	});
 }
 
-// MARKET_DATA_PROVIDERS, the two daily call limits and MAX_TRACKED_SECURITIES are defaults for the
-// App settings (`#lib/server/app-settings.ts`), which a saved value overrides. An API key is required
-// only when the providers in effect include its provider, and alphavantage may not be first. Each
-// validator here sees only its own value, so those rules run at startup in `src/hooks.server.ts`
-// (`init`), through `resolveMarketDataConfig` in `#lib/server/market-data/config.ts`.
+// Defaults for the App settings. Each validator sees only its own value, so rules across variables
+// run at startup in `src/hooks.server.ts`.
 export const variables = defineEnvVars({
-	// DATABASE_URL, BETTER_AUTH_*, BREVO_*, ADMIN_USER_IDS, ALLOWED_EMAILS, AUTH_ALERTS_URL,
-	// NODE_ENV, LOG_LEVEL and APP_TIME_ZONE, with the build-time placeholder guards.
 	...sharedEnvVars(building),
-	// For the Daily update cron route.
 	...cronSecretEnvVar(building),
 	MARKET_DATA_PROVIDERS: {
 		description:

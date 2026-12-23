@@ -7,10 +7,9 @@
 	import { getTodayString } from '#lib/utils/date.js';
 	import type { FrequentMeal } from '#lib/utils/meal.js';
 
-	/** Ranked by Fitness Insights over the last 90 days of Food Entries, not the 50-entry list. */
+	/** Ranked over the last 90 days of Food Entries, not the 50-entry list. */
 	let { frequentMeals }: { frequentMeals: FrequentMeal[] } = $props();
 
-	// The description of the meal being logged, so its chip shows progress and others wait.
 	let pending = $state<string | null>(null);
 </script>
 

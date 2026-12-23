@@ -2,23 +2,10 @@ import { navigating, page } from '$app/state';
 
 import { classifyNavigation } from './navigation';
 
-/**
- * How long a same-route navigation must run before a skeleton is shown.
- *
- * Local SQLite loads are frequently well under this, and a skeleton that
- * flashes for a few frames reads as a glitch. Below the threshold the previous
- * content simply stays put until the new data lands.
- */
+/** Local loads usually finish sooner, and a skeleton that flashes reads as a glitch. */
 const SKELETON_DELAY_MS = 150;
 
-/**
- * Tracks whether the current route is reloading its own data — i.e. a
- * search-param change such as a month or year switch — for longer than
- * `delayMs`.
- *
- * Must be called during component initialisation, since it registers an
- * `$effect`.
- */
+/** Call during component initialisation: it registers an `$effect`. */
 export function usePendingReload(delayMs: number = SKELETON_DELAY_MS) {
 	let pending = $state(false);
 

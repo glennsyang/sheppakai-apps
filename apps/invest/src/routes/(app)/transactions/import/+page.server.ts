@@ -18,9 +18,7 @@ import { logger } from '#lib/server/logger.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// Brokerage import (glossary): upload a Wealthsimple activity export, see every row, confirm.
-// The file is read in memory and never stored; the confirm step posts its text back. A symbol
-// with no Security gets the shared picker, which adds and Backfills a new one when it's picked.
+// The file is read in memory and never stored; the confirm step posts its text back.
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = getUser(locals);
@@ -37,7 +35,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 	}
 };
 
-/** The preview's choices, with only the links the user actually chose. */
 const choicesOf = ({ links, securities, decisions }: ImportChoices): ImportChoices => ({
 	links: links.filter((l) => l.accountId !== ''),
 	securities,
@@ -45,7 +42,7 @@ const choicesOf = ({ links, securities, decisions }: ImportChoices): ImportChoic
 });
 
 const NO_CHOICES: ImportChoices = { links: [], securities: [], decisions: [] };
-/** Read per request, so a saved Tracked securities cap applies at once. */
+/** Read per request, so a saved cap applies at once. */
 const options = () => ({ maxTracked: maxTrackedSecurities() });
 
 const PREVIEW_FAILED = 'Could not read that export. Please try again.';
@@ -53,7 +50,6 @@ const PREVIEW_FAILED = 'Could not read that export. Please try again.';
 export const actions: Actions = {
 	...securityPickerActions,
 
-	/** Step one: the uploaded export's preview, and its text for the confirm step. */
 	preview: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(importUploadSchema));
 		if (!form.valid) return invalidForm(withFiles(form));
@@ -74,7 +70,6 @@ export const actions: Actions = {
 		return withFiles({ form, preview, csv });
 	}),
 
-	/** The preview again, with the user's choices: Accounts, Securities, rows kept or skipped. */
 	refreshPreview: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(importConfirmSchema));
 		if (!form.valid) return invalidForm(form);
@@ -92,7 +87,6 @@ export const actions: Actions = {
 		}
 	}),
 
-	/** Step two: everything new saved together, or nothing. */
 	confirm: requireAuth(async ({ request }, user) => {
 		const form = await superValidate(request, zod4(importConfirmSchema));
 		if (!form.valid) return invalidForm(form);

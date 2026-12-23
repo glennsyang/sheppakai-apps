@@ -10,14 +10,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Daybook: every screen is a sheet of grid paper bound in an indigo cloth
- * cover. Each domain writes in its own pen colour.
- */
 :root {
 	--radius: 0.1875rem;
 
-	/* Cover cloth and paper */
 	--cover: oklch(0.34 0.08 263);
 	--cover-deep: oklch(0.28 0.07 263);
 	--cover-foreground: oklch(0.93 0.025 255);
@@ -59,7 +54,7 @@
 	--sidebar-border: oklch(0.42 0.07 263);
 	--sidebar-ring: var(--ring);
 
-	/* Pen colours, as bare oklch triplets: oklch(var(--color-x) / a) */
+	/* Bare oklch triplets: use as oklch(var(--color-x) / a). */
 	--color-teal: 0.42 0.11 263; /* dashboard / brand: aizome indigo */
 	--color-blue: 0.48 0.17 258; /* journal: ink blue */
 	--color-green: 0.52 0.13 155; /* fitness */
@@ -134,7 +129,6 @@
 	--radius-3xl: calc(var(--radius) + 2px);
 	--radius-4xl: calc(var(--radius) + 3px);
 
-	/* Paper has no drop shadows; only floating layers lift. */
 	--shadow-2xs: none;
 	--shadow-xs: none;
 	--shadow-sm: none;
@@ -181,7 +175,6 @@
 	--color-rule: var(--rule);
 	--color-rule-strong: var(--rule-strong);
 
-	/* Pen colours as Tailwind classes (text-pen-tasks, bg-pen-fitness/10 ...) */
 	--color-pen-brand: oklch(var(--color-teal));
 	--color-pen-journal: oklch(var(--color-blue));
 	--color-pen-fitness: oklch(var(--color-green));
@@ -191,7 +184,6 @@
 	--color-pen-worship: oklch(var(--color-brown));
 	--color-pen-warn: oklch(var(--color-amber));
 
-	/* Legacy section colour names, now resolving to the pens */
 	--color-teal: oklch(var(--color-teal));
 	--color-blue: oklch(var(--color-blue));
 	--color-green: oklch(var(--color-green));
@@ -213,9 +205,8 @@
 		@apply text-foreground bg-cover font-sans;
 		font-feature-settings: 'palt' 0;
 	}
-	/* Installed on iOS, the status bar is black-translucent: white text over the page. This strip in
-	   the cover's colour sits behind it so content scrolling under it never hides the text. The
-	   layouts pad their tops by the same inset; elsewhere the inset is 0 and the strip has no height. */
+	/* Installed on iOS, the status bar text is always white over the page; this strip keeps it
+	   readable. */
 	body::before {
 		content: '';
 		position: fixed;
@@ -256,7 +247,6 @@
 	}
 }
 
-/* Grid paper: the ground every sheet is written on. */
 @utility grid-paper {
 	background-color: var(--paper);
 	background-image:
@@ -266,12 +256,10 @@
 	background-position: -1px -1px;
 }
 
-/* A ruled heading line: title set on a hairline, like a planner section. */
 @utility ruled {
 	border-bottom: 1px solid var(--rule-strong);
 }
 
-/* A strip of washi tape: flat pen colour at low strength. */
 @utility washi {
 	display: inline-flex;
 	align-items: center;
@@ -282,24 +270,19 @@
 	border-radius: 1px;
 }
 
-/* Mobile Responsive Utilities */
 @layer utilities {
-	/* Touch-friendly tap targets (min 44x44px per Apple/Google guidelines) */
 	.touch-target {
 		@apply min-h-11 min-w-11;
 	}
 
-	/* Mobile-optimized spacing */
 	.mobile-container {
 		@apply px-4 sm:px-6 lg:px-8;
 	}
 
-	/* Stack on mobile, horizontal on desktop */
 	.mobile-stack {
 		@apply flex flex-col gap-4 sm:flex-row sm:items-center;
 	}
 
-	/* Responsive grid patterns */
 	.responsive-grid-2 {
 		@apply grid grid-cols-1 gap-4 sm:grid-cols-2;
 	}
@@ -312,12 +295,10 @@
 		@apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4;
 	}
 
-	/* Mobile-first form layouts */
 	.form-row {
 		@apply grid grid-cols-1 gap-4 md:grid-cols-2;
 	}
 
-	/* Hide scrollbar but keep functionality */
 	.scrollbar-hide {
 		-ms-overflow-style: none;
 		scrollbar-width: none;
@@ -328,14 +309,11 @@
 	}
 }
 
-/* Smooth scrolling for iOS devices */
 .table-scroll-container {
 	-webkit-overflow-scrolling: touch;
 }
 
-/* Ensure buttons and interactive elements are touch-friendly on mobile */
 @media (max-width: 768px) {
-	/* Increase font size for better readability on mobile */
 	input,
 	textarea,
 	select {
@@ -429,7 +407,6 @@
 	}
 }
 
-/* Page title: heavy heading led by a square of the section's pen. */
 @utility page-title {
 	display: flex;
 	align-items: center;

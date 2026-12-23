@@ -70,7 +70,6 @@ export const actions = {
 		update
 	),
 
-	// Soft delete: the Customer becomes a Deleted Customer, kept on record
 	deleteCustomer: writeDeleteAction({ entityName: 'Customer' }, softDelete),
 
 	createJob: writeCreateAction({ schema: windowCleaningJobSchema, entityName: 'Job' }, addJob),

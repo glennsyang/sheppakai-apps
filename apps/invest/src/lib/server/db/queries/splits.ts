@@ -22,7 +22,6 @@ const columns = {
 const withSecurity = { ...columns, ticker: security.ticker, market: security.market };
 
 export const splitQueries = {
-	/** Every applied Split, of any Security: what the derivation applies. */
 	applied: (db: SyncDb): HoldingSplit[] =>
 		db
 			.select({
@@ -36,7 +35,6 @@ export const splitQueries = {
 			.orderBy(asc(securitySplit.exDate))
 			.all(),
 
-	/** Every applied or pending Split with its Security, by ticker then newest ex-date first. */
 	forSecurities: () =>
 		getDb()
 			.select(withSecurity)
@@ -46,7 +44,6 @@ export const splitQueries = {
 			.orderBy(sql`${security.ticker} collate nocase`, security.market, desc(securitySplit.exDate))
 			.all(),
 
-	/** The Security's applied and pending Splits, newest ex-date first: its Security page. */
 	shownForSecurity: (securityId: string) =>
 		getDb()
 			.select(columns)
@@ -55,7 +52,6 @@ export const splitQueries = {
 			.orderBy(desc(securitySplit.exDate))
 			.all(),
 
-	/** Every Pending split with its Security, oldest ex-date first: the dashboard's cards. */
 	pending: () =>
 		getDb()
 			.select(withSecurity)
@@ -65,11 +61,9 @@ export const splitQueries = {
 			.orderBy(asc(securitySplit.exDate))
 			.all(),
 
-	/** Every row of the Security, dismissed ones included. */
 	forSecurity: (db: SyncDb, securityId: string) =>
 		db.select(columns).from(securitySplit).where(eq(securitySplit.securityId, securityId)).all(),
 
-	/** Whether the Security has an applied or pending Split on `exDate`, other than `exceptId`. */
 	liveOn: (db: SyncDb, securityId: string, exDate: string, exceptId?: string): boolean =>
 		db
 			.select({ id: securitySplit.id })
@@ -87,7 +81,6 @@ export const splitQueries = {
 	findById: (db: SyncDb, id: string) =>
 		db.select(columns).from(securitySplit).where(eq(securitySplit.id, id)).get(),
 
-	/** Inserts a Split and answers its id. */
 	insert: (
 		db: SyncDb,
 		values: HoldingSplit & { source: SplitSource; status: SplitStatus }

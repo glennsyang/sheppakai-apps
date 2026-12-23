@@ -20,7 +20,6 @@ import type {
 
 import { createContext } from './values';
 
-/** Typed set/get context helpers for one form's `SuperValidated` data. */
 function createFormContext<T extends Record<string, unknown>>(contextName: string) {
 	return createContext<SuperValidated<T>>(contextName);
 }

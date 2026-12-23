@@ -31,8 +31,6 @@ describe('AuthFormMessage', () => {
 	});
 
 	it('styles from the type rather than the wording of the text', () => {
-		// The old implementation sniffed for "successful" in the text, which mis-styled
-		// forgot-password's success message as an error.
 		const html = render(AuthFormMessage, {
 			props: {
 				message: {

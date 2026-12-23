@@ -5,10 +5,6 @@ import { getDb } from '#lib/server/db/index.js';
 import { pushSubscription } from '#lib/server/db/schema/index.js';
 import { logger } from '#lib/server/logger.js';
 
-/**
- * `vapidPublicKey` is the key the Profile page subscribes with, or `null` when push is off
- * (section hidden).
- */
 export const { vapidPublicKey, pushSubscriptions, pushSender } = createPushSetup({
 	publicKey: VAPID_PUBLIC_KEY,
 	privateKey: VAPID_PRIVATE_KEY,

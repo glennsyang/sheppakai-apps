@@ -10,8 +10,7 @@ import type { RequestHandler } from './$types';
 
 type DashboardSummary = Awaited<ReturnType<typeof getDashboardSummary>>;
 
-// The page load needs the raw expense and budget rows, but `dashboard:read` grants summary
-// numbers only: expense rows are gated by `transactions:read` and budget rows by `budgets:read`.
+// `dashboard:read` grants summary numbers only; rows need `transactions:read` or `budgets:read`.
 function withoutRecordRows(summary: DashboardSummary) {
 	if (summary.mode === 'yearly') {
 		const { actualExpenses: _expenses, allYearBudgets: _budgets, ...rest } = summary;

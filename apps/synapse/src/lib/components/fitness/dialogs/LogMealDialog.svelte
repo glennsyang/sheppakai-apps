@@ -43,17 +43,13 @@
 		onClose?: () => void;
 		open?: boolean;
 		instanceId?: string;
-		/** Route that owns the meal actions, when the dialog is used elsewhere (e.g. '/fitness'). */
 		actionPath?: string;
-		/** Meal type a new entry starts as; defaults to the meal usually eaten at this hour. */
 		defaultTimeOfDay?: MealType;
 	} = $props();
 
 	const isEditing = $derived(editEntry !== null);
-	// Set by the fitness page load; false until the AI provider's API key is configured.
 	const canEstimate = $derived(!isEditing && page.data.mealEstimateEnabled === true);
 
-	// The last AI estimate's range, shown under the calories field until the meal is saved.
 	let estimateRange = $state<{ low: number; high: number } | null>(null);
 
 	let internalOpen = $state(false);
@@ -87,7 +83,6 @@
 		}
 	});
 
-	// Populate form fields when editing
 	$effect(() => {
 		if (editEntry) {
 			$form.date = editEntry.date;
@@ -97,9 +92,8 @@
 		}
 	});
 
-	// Default a new entry to today, and to the given meal type or the one usually eaten at this hour.
-	// A given type is applied on every open, so one dialog can serve several meal slots.
-	// Only opening (or a new default) re-runs this; form edits must not undo a manual choice.
+	// A given type is applied on every open, so one dialog can serve several meal slots. Form edits
+	// must not re-run this and undo a manual choice.
 	$effect(() => {
 		if (!dialogOpen || isEditing) return;
 		const presetType = defaultTimeOfDay;

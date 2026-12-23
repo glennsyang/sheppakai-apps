@@ -1,14 +1,12 @@
-// Form schemas for the admin user-management actions in `admin-user-actions`. Client-safe
-// (zod only), so pages can pass them to `zod4Client` too. Every action posts `userId`.
+// Client-safe (zod only).
 import { z } from 'zod';
 
-/** Roles the admin UI can assign. Mirrors `defaultRole` / `adminRoles` in `auth-config`. */
+/** Mirrors `defaultRole` / `adminRoles` in `auth-config`. */
 export const USER_ROLES = ['user', 'admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 const userIdField = z.string().min(1, 'User ID is required');
 
-/** unbanUser, removeUser, sendWelcomeEmail (and any other single-user admin action). */
 export const adminUserIdSchema = z.object({
 	userId: userIdField
 });
@@ -23,10 +21,6 @@ export const banUserSchema = z.object({
 	banReason: z.string().trim().max(500, 'Reason must be at most 500 characters').optional()
 });
 
-/**
- * Admin "Add user" form. No password field: the server generates a throwaway one the admin
- * never sees, and the user sets their own from the welcome email.
- */
 export const createUserSchema = z.object({
 	name: z
 		.string()

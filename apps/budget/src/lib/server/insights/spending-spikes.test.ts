@@ -28,7 +28,6 @@ function buildTx(categoryId: string, categoryName: string, amount: number, date:
 	};
 }
 
-// Jan-Jun 2026, with June as the "current" month.
 const sixMonthRange: HistoricalMonthRange[] = [
 	{ monthStart: '2026-01-01', monthEnd: '2026-01-31' },
 	{ monthStart: '2026-02-01', monthEnd: '2026-02-28' },
@@ -140,8 +139,6 @@ describe('computeSpendingSpikes', () => {
 	it('sorts by percent-over descending and caps at 5 results', () => {
 		const expenses = Array.from({ length: 6 }, (_, i) => {
 			const categoryId = `cat-${i}`;
-			// Trailing average of 50, current spend increasing with i so percentOver descends as i
-			// increases: cat-0 is highest.
 			const currentAmount = 150 - i * 10;
 			return [
 				...buildPriorMonthsSpend(categoryId, `Category ${i}`, 50),

@@ -11,15 +11,8 @@ function isMessage(value: unknown): value is App.Superforms.Message {
 }
 
 /**
- * Read the `App.Superforms.Message` out of an ActionResult.
- *
- * Forms with a `superForm` instance read `$message` directly. Components that submit via plain
- * `use:enhance` from `$app/forms` (confirm dialogs, table row actions) see the raw ActionResult
- * instead, so this is the single place that knows how to unwrap one.
- *
- * The response shapes come from `docs/ERROR_HANDLING_POLICY.md`. Every action returns a form, so
- * the `data.error` branch is down to the `requireAuth` / `requireAdmin` 401/403 wall, which runs
- * before `superValidate` and so has no form to carry a message.
+ * `data.error` is the `requireAuth` / `requireAdmin` 401/403, which runs before there is a form to
+ * carry a message.
  */
 export function actionMessage(
 	result: ActionResult,
@@ -30,8 +23,7 @@ export function actionMessage(
 	}
 
 	if (result.type === 'error') {
-		// App.Error from handleError: a sanitized, generic message, so the action-specific
-		// fallback reads better.
+		// handleError's message is generic, so the action's fallback reads better.
 		return { type: 'error', text: fallbacks.error };
 	}
 

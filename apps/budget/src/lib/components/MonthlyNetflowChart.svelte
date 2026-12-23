@@ -16,7 +16,6 @@
 		net: { label: 'Net' }
 	} satisfies Chart.ChartConfig;
 
-	// Money means money: surplus months in positive green, deficit months in destructive red.
 	const fillFor = (net: number) =>
 		net > 0 ? 'var(--positive)' : net < 0 ? 'var(--destructive)' : 'var(--muted-foreground)';
 </script>

@@ -1,11 +1,6 @@
-// The glossary **AI analysis**: Claude's dated, cited view on whether to buy one Watchlist entry's
-// Security. Analysis, not advice.
-
-/** Who answers an AI analysis; `off` turns the feature off, `fake` is canned and free. */
 export const AI_ANALYSIS_PROVIDERS = ['off', 'fake', 'claude'] as const;
 export type AiAnalysisProvider = (typeof AI_ANALYSIS_PROVIDERS)[number];
 
-/** How the Admin settings form names each one. */
 export const AI_ANALYSIS_PROVIDER_LABELS: Record<AiAnalysisProvider, string> = {
 	off: 'Off',
 	fake: 'Fake (canned answer)',
@@ -26,7 +21,6 @@ export const CONFIDENCES = ['low', 'medium', 'high'] as const;
 
 export type AiAnalysisSource = { title: string; url: string };
 
-/** What an analyst answers. */
 export type AiAnalysisResult = {
 	stance: Stance;
 	confidence: (typeof CONFIDENCES)[number];
@@ -38,10 +32,7 @@ export type AiAnalysisResult = {
 	sources: AiAnalysisSource[];
 };
 
-/**
- * A saved one, dated with its `APP_TIME_ZONE` day (`YYYY-MM-DD`), and the prices it used: decimal
- * strings in that day's share terms, `null` when there was none.
- */
+/** Prices are decimal strings in that day's share terms; `null` when there was none. */
 export type AiAnalysis = AiAnalysisResult & {
 	id: string;
 	day: string;
@@ -51,21 +42,14 @@ export type AiAnalysis = AiAnalysisResult & {
 	targetPrice: string | null;
 };
 
-/** What a Watchlist row shows of an entry's newest AI analysis. */
 export type LatestStance = Pick<AiAnalysis, 'stance' | 'day' | 'createdAt'>;
 
-/**
- * What a Watchlist row shows once Analyze answers: the answer, unless it is older than the one
- * shown. It can be, as Analyze answers the current provider's saved one and the row shows any's.
- */
+/** Analyze answers the current provider's saved analysis, which can be older than the one shown. */
 export function newerStance(shown: LatestStance | undefined, answer: LatestStance): LatestStance {
 	return shown && shown.createdAt > answer.createdAt ? shown : answer;
 }
 
-/**
- * Most AI analyses a user can have saved in one `APP_TIME_ZONE` day from one model, as each one
- * costs money. Removing a Watchlist entry deletes its own, so those stop counting.
- */
+/** Per user, day and model: each one costs money. */
 export const DAILY_AI_ANALYSIS_LIMIT = 5;
 
 export const ANALYZE_FAILED = "Couldn't analyze, try again";

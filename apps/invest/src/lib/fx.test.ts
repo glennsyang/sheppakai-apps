@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createFxPrefill, fxRateOn } from './fx';
 
-// USD/CAD as EODHD stores it: weekdays only, with a gap for a holiday.
 const rates = [
 	{ date: '2026-11-26', rate: '1.401200' },
 	{ date: '2026-11-27', rate: '1.403500' },

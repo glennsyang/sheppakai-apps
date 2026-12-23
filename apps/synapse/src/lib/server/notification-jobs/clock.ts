@@ -1,17 +1,11 @@
 import { logger } from '#lib/server/logger.js';
 import { getCurrentTimeString, getISODayOfWeek, getTodayString } from '#lib/utils/date.js';
 
-/**
- * One reading of the clock, in the app time zone (`APP_TIME_ZONE`), shared by every job in a run.
- * Jobs read the time from here and never call `new Date()` themselves.
- */
+/** One clock reading shared by every job in a run. Jobs never call `new Date()` themselves. */
 export type JobClock = {
 	now: Date;
-	/** YYYY-MM-DD */
 	today: string;
-	/** HH (24-hour) */
 	hour: string;
-	/** mm */
 	minute: string;
 	/** 0 = Sunday, 6 = Saturday */
 	weekday: number;
@@ -28,15 +22,14 @@ function toMinutes(hour: string, minute: string | undefined): number {
 }
 
 /**
- * True once `time` (HH:mm) has passed today. Uses ">=" rather than a fixed window because
- * GitHub Actions cron runs can be delayed well past their slot; dedupe stops repeats.
+ * `>=`, not a fixed window: GitHub cron runs can be delayed well past their slot. Dedupe stops
+ * repeats.
  */
 export function hasTimePassed(clock: JobClock, time: string): boolean {
 	const [hour, minute] = time.split(':');
 	return toMinutes(clock.hour, clock.minute) >= toMinutes(hour, minute);
 }
 
-/** Whether a reminder with this cadence fires on the clock's weekday. */
 export function firesToday(clock: JobClock, cadence: string, daysOfWeek: string | null): boolean {
 	if (cadence === 'daily') {
 		return true;

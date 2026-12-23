@@ -4,9 +4,8 @@ primary_region = "iad"
 [build]
 
 [env]
-  # Fly's proxy terminates TCP, so the socket address is the proxy's, not the
-  # client's. Make getClientAddress() (used by the auth rate limiter) read the
-  # real client IP from the header Fly sets on every proxied request.
+  # Behind Fly's proxy the socket address is the proxy's; the auth rate limiter needs the client
+  # IP.
   ADDRESS_HEADER = 'Fly-Client-IP'
 
 [[mounts]]

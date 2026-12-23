@@ -5,7 +5,6 @@ import { isoDate } from './transactions';
 
 const splitId = z.string().min(1, 'Split ID is required');
 
-/** One side of a ratio: a positive decimal with at most 6 places. */
 const side = (label: string) =>
 	z
 		.string()
@@ -15,7 +14,6 @@ const side = (label: string) =>
 			return parsed !== null && dec(parsed).gt(0);
 		}, `Enter the ${label} as a number more than zero`);
 
-/** A Split the user adds or corrects: `numerator` new shares for every `denominator` old ones. */
 export const createSplitSchema = z
 	.object({
 		securityId: z.string().min(1, 'Pick a security'),
@@ -33,5 +31,4 @@ export const createSplitSchema = z
 
 export const updateSplitSchema = createSplitSchema.safeExtend({ id: splitId });
 
-/** Accepting, dismissing or deleting a Split. */
 export const splitIdSchema = z.object({ id: splitId });

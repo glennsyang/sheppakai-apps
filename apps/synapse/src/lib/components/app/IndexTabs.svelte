@@ -12,7 +12,6 @@
 	const isActive = (url?: string) => (url ? page.url.pathname.startsWith(url) : false);
 </script>
 
-<!-- Desktop binding: the cover's spine with an index tab per section. -->
 <nav
 	aria-label="Sections"
 	class="sticky top-[env(safe-area-inset-top)] hidden h-[calc(100dvh-env(safe-area-inset-top))] w-[6.5rem] shrink-0 flex-col items-end py-3 md:flex"
@@ -48,7 +47,6 @@
 	.index-tab:hover {
 		background: var(--pen);
 	}
-	/* The open tab is cut from the same sheet as the page it opens. */
 	.index-tab.is-active {
 		background: var(--paper);
 		color: var(--pen);

@@ -13,9 +13,6 @@ export const dashboardPreferenceQueries = {
 		return rows.map((row) => row.sectionKey);
 	},
 
-	// Replaces the full hidden-section set for a user in one go (delete-all-then-insert) —
-	// simpler and just as correct as a per-key upsert since the client always submits the
-	// complete set of currently-hidden keys.
 	setHiddenKeys: async (userId: string, sectionKeys: string[]): Promise<void> => {
 		const db = getDb();
 

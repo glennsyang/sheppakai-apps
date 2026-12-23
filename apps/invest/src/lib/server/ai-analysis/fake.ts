@@ -1,9 +1,5 @@
 import type { Analyst, AnalystRequest } from './types';
 
-/**
- * The analyst for local dev and tests (`fake`, the default provider): the same canned AI analysis
- * at once, with no network. `requests` records what it was asked, for tests.
- */
 export function createFakeAnalyst(): Analyst & { requests: AnalystRequest[] } {
 	const requests: AnalystRequest[] = [];
 	return {

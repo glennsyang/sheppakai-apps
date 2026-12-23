@@ -1,10 +1,6 @@
 import { ApiWriteError } from '@sheppakai/shared/api-write';
 
-/**
- * Maps a Family Worship module failure to the API error a v1 route returns. `error.code` is the
- * broad class (`not_found`, `validation_failed`, `conflict`); `error.reason` is the module's own
- * reason, so a client can tell the rule violations apart and resolve them.
- */
+/** `error.reason` lets a client tell rule violations of one `error.code` apart. */
 type Failure =
 	| {
 			reason: 'not_found' | 'invalid_week' | 'future_date' | 'week_skipped' | 'date_outside_week';

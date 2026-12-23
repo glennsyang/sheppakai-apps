@@ -1,9 +1,8 @@
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The drizzle adapter checks the full schema before every query, so these flow tests run
-// createAppAuth on Better Auth's in-memory adapter instead: real users, sessions and
-// passkeys, with every hook and plugin wired as in the apps.
+// The drizzle adapter checks the full schema before every query, so these run on Better Auth's
+// in-memory adapter.
 const memory = vi.hoisted(() => ({ db: {} as Record<string, Record<string, unknown>[]> }));
 vi.mock('better-auth/adapters/drizzle', () => ({
 	drizzleAdapter: () => memoryAdapter(memory.db)
@@ -35,7 +34,7 @@ function buildAuth() {
 		adminUserIds: 'admin-1',
 		allowedEmails: new Set(['a@example.com', 'b@example.com']),
 		db: {},
-		// Only the key matters here (it turns passkeys on); the memory adapter ignores tables.
+		// Only the key matters here (it turns passkeys on).
 		tables: { passkey: {} },
 		email,
 		sendAuthAlerts,
@@ -89,9 +88,7 @@ beforeEach(() => {
 });
 
 describe('createAppAuth with passkeys', () => {
-	// /passkey/verify-authentication ends in `internalAdapter.createSession(passkey.userId)`,
-	// which runs every databaseHooks.session.create.before guard. Calling it directly runs
-	// the same chain without forging a WebAuthn assertion.
+	// Runs the same session guards as a passkey sign-in without forging a WebAuthn assertion.
 	async function passkeySignIn(userId: string) {
 		const { internalAdapter } = await buildAuth().$context;
 		return internalAdapter.createSession(userId);

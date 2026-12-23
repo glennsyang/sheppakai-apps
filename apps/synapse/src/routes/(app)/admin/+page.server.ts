@@ -30,7 +30,6 @@ import { sendAuthAlerts } from '#lib/server/notifications/index.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// Role, ban, unban, remove, create and welcome-email actions, shared by every app.
 const adminUserActions = createAdminUserActions({
 	appName: 'Synapse',
 	auth,
@@ -43,7 +42,6 @@ const adminUserActions = createAdminUserActions({
 	disableApiKeysForUser: (userId) => apiKeyStore.disableForUser(userId)
 });
 
-// createApiKey / revokeApiKey, shared by the apps with an /api/v1 surface.
 const apiKeyActions = createApiKeyAdminActions({
 	auth,
 	store: apiKeyStore,
@@ -54,7 +52,7 @@ const apiKeyActions = createApiKeyAdminActions({
 });
 
 export const load: PageServerLoad = async ({ request, locals }) => {
-	// Server loads run in parallel with the layout's guard, so check here too.
+	// Layout and page loads run in parallel, so the layout's guard isn't enough here.
 	assertAdmin(locals);
 
 	const [createApiKeyForm, createUserForm] = await Promise.all([
@@ -66,10 +64,9 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 		const db = getDb();
 
 		const [users, archivedPeople, apiKeys, apiLogs] = await Promise.all([
-			// Through the admin plugin, not the db, so better-auth's own admin check runs.
+			// Through the admin plugin, so better-auth's own admin check runs.
 			listAdminUsers(auth, request.headers, { sortBy: 'createdAt', sortDirection: 'desc' }),
 			loadArchivedMembers(db),
-			// Every user's keys, not just the signed-in admin's, so any admin can revoke anyone's.
 			apiKeyStore.listAllWithOwner(),
 			listApiAuditEntries()
 		]);
@@ -83,7 +80,6 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 			createUserForm
 		};
 	} catch (err) {
-		// listAdminUsers maps the plugin's 401/403 to a 403.
 		if (isHttpError(err)) throw err;
 		logger.error('Failed to load admin dashboard data', err);
 		return {

@@ -1,15 +1,10 @@
-// Month-end cash-flow forecast and savings goal ETAs for the dashboard. Pure functions only:
-// `summary.ts` does the querying and passes rows in.
 import type { ForecastRange, MonthEndForecast, SavingsGoalStatus } from '#lib/types.js';
 
 const DAY_MS = 86_400_000;
 const AVG_DAYS_PER_MONTH = 30.44;
 
-/** Weeks of history before the month that the baseline spending rate is drawn from. */
 const BASELINE_WEEKS = 13;
-/** Below this many weeks of history, the forecast uses this month's pace alone and has no band. */
 const MIN_BASELINE_WEEKS = 4;
-/** Months of contributions a goal's monthly rate is averaged over. */
 const GOAL_RATE_MONTHS = 6;
 
 type DatedAmount = { date: string; amount: number };
@@ -27,7 +22,6 @@ function addDays(date: string, days: number): string {
 	return fromDayNumber(toDayNumber(date) + days);
 }
 
-/** Inclusive date range of the BASELINE_WEEKS × 7 days before `monthStart`. */
 export function getBaselineRange(monthStart: string): { startDate: string; endDate: string } {
 	return {
 		startDate: addDays(monthStart, -BASELINE_WEEKS * 7),
@@ -35,14 +29,12 @@ export function getBaselineRange(monthStart: string): { startDate: string; endDa
 	};
 }
 
-/** Start date (YYYY-MM-DD) of the window a goal's monthly contribution rate is averaged over. */
 export function getGoalRateWindowStart(today: string): string {
 	return addDays(today, -Math.round(GOAL_RATE_MONTHS * AVG_DAYS_PER_MONTH));
 }
 
 /**
- * Weekly spending totals for the baseline window, oldest first. Weeks before the first
- * expense are dropped so a new account isn't averaged against empty history.
+ * Weeks before the first expense are dropped so a new account isn't averaged against empty history.
  */
 export function weeklyTotals(rows: DatedAmount[], monthStart: string): number[] {
 	const windowStart = toDayNumber(monthStart) - BASELINE_WEEKS * 7;
@@ -59,7 +51,6 @@ export function weeklyTotals(rows: DatedAmount[], monthStart: string): number[] 
 	return totals.slice(firstWeek);
 }
 
-/** Linear-interpolated percentile of an ascending-sorted list (p in 0..1). */
 function percentile(sorted: number[], p: number): number {
 	const index = (sorted.length - 1) * p;
 	const lower = Math.floor(index);
@@ -72,24 +63,19 @@ function average(values: number[]): number {
 }
 
 export interface MonthEndForecastInput {
-	/** Included-in-budget expenses from `getBaselineRange(monthStart)`. */
 	baselineExpenses: DatedAmount[];
 	monthStart: string;
 	daysInMonth: number;
-	/** Current day of the month (1-based); today counts as elapsed. */
 	currentDay: number;
-	/** Discretionary (non-recurring) spend so far this month. */
 	discretionarySpent: number;
 	recurringBillsMonthlyTotal: number;
 	incomeThisMonth: number;
-	/** Income totals for each of the previous full months. */
 	previousMonthsIncome: number[];
 }
 
 /**
- * Projects month-end spend and net position. The daily rate blends this month's pace with the
- * baseline, weighted by how far through the month we are, so day 2 isn't driven by one purchase.
- * The band uses the baseline's 25th/75th percentile weeks.
+ * Blends this month's pace with the baseline, weighted by days elapsed, so day 2 isn't driven by
+ * one purchase.
  */
 export function computeMonthEndForecast({
 	baselineExpenses,
@@ -145,7 +131,6 @@ export interface GoalEtaInput {
 	currentAmount: number;
 	targetAmount: number;
 	targetDate: string | null;
-	/** Sum of this goal's contributions since `getGoalRateWindowStart(today)`. */
 	recentContributions: number;
 	firstContributionDate: string | null;
 	today: string;
@@ -157,10 +142,6 @@ interface GoalEta {
 	onTrack: boolean | null;
 }
 
-/**
- * Projected finish date from the average monthly contribution over the last GOAL_RATE_MONTHS
- * (or since the first contribution, if newer). Only active, unfinished goals get an ETA.
- */
 export function computeGoalEta({
 	status,
 	currentAmount,

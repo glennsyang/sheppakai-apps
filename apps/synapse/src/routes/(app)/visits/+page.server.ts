@@ -50,7 +50,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 			const priorityDiff = getStatusPriority(a.status) - getStatusPriority(b.status);
 			if (priorityDiff !== 0) return priorityDiff;
 
-			// If same status, sort by days since last visit (descending)
 			if (a.daysSinceLastVisit === null && b.daysSinceLastVisit === null) return 0;
 			if (a.daysSinceLastVisit === null) return 1;
 			if (b.daysSinceLastVisit === null) return -1;

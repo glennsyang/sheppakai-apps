@@ -10,16 +10,10 @@ import { realizedGainsForUser, valuationForUser } from './holdings/index';
 import { lastOfEachWeek } from './holdings/value-history';
 import { watchlistForUser } from './watchlist';
 
-// The Security page: everything about one Security, held or not. Every price it shows (the
-// latestClose, the chart, target and alert lines, buy and sell markers) is in today's share terms,
-// so a Split is no cliff on the chart.
+// Every price here is in today's share terms, so a Split is no cliff on the chart.
 
 const chartNumber = (price: Decimal) => Number(price.round(4).toFixed(4));
 
-/**
- * The Security's stored closes up to `today`, oldest first: `close` as traded, and `adjusted`, the
- * same price in today's share terms.
- */
 export function closesForSecurity(securityId: string, today: string) {
 	const splits = splitQueries.applied(getDb()).filter((s) => s.securityId === securityId);
 	return priceQueries
@@ -28,7 +22,6 @@ export function closesForSecurity(securityId: string, today: string) {
 		.map((c) => ({ ...c, adjusted: closeInTermsOf(c, today, splits) }));
 }
 
-/** The newest of `closesForSecurity` and its change from the one before; `null` with none. */
 export function latestCloseOf(closes: ReturnType<typeof closesForSecurity>) {
 	const latest = closes.at(-1);
 	const previous = closes.at(-2);
@@ -44,7 +37,6 @@ export function latestCloseOf(closes: ReturnType<typeof closesForSecurity>) {
 	};
 }
 
-/** The Security page's data for the user as of `today`, or `null` when there is no such Security. */
 export async function securityPageForUser(userId: string, securityId: string, today: string) {
 	const db = getDb();
 	const security = securityQueries.findById(db, securityId);

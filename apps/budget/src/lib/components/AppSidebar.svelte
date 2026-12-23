@@ -18,7 +18,7 @@
 
 	let { sidebarData, user, isAdmin, ...restProps }: Props = $props();
 
-	// Longest matching nav URL wins, so /window-cleaning/jobs doesn't also light up /window-cleaning.
+	// Longest match wins, so /window-cleaning/jobs doesn't also light up /window-cleaning.
 	let activeUrl = $derived(
 		matchNavUrl(
 			page.url.pathname,

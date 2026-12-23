@@ -1,5 +1,3 @@
-# dorny/paths-filter list shared by pr-check.yml and fly-deploy.yml. A change to a shared
-# package, the lockfile, root tooling, the image or CI itself re-checks every project.
 shared: &shared
   - 'packages/**'
   - 'config/**'

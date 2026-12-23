@@ -12,14 +12,12 @@ import splitsShopTrt from './fixtures/alphavantage/splits_shop_trt.json';
 import eodhdSearchXeqt from './fixtures/eodhd/search_xeqt.json';
 import { createMarketData } from './seam';
 
-// Payloads in fixtures/alphavantage were recorded from Alpha Vantage's free plan on 2026-12-14
-// (research branch `research/alphavantage-sample-payloads`). Nothing here reaches the network.
+// Payloads in fixtures/alphavantage were recorded from the free plan on 2026-12-14.
 
 const API_KEY = 'av-test-key-5678';
 
 type Reply = { status?: number; body?: unknown } | Error;
 
-/** A fetch that answers every request with `reply` and remembers the URLs it was asked for. */
 function fakeFetch(reply: Reply) {
 	const urls: URL[] = [];
 	const fetch = async (input: string | URL | Request) => {
@@ -104,7 +102,6 @@ describe('Alpha Vantage adapter', () => {
 		it('answers notSupported for a catch-up older than the compact series, rather than leave a gap', async () => {
 			const { av } = adapterFor({ body: dailyXeqt });
 
-			// The recorded series starts 2026-07-23.
 			const result = await av.getCloses(
 				{ ticker: 'XEQT', market: 'TSX' },
 				'2026-07-01',
@@ -133,7 +130,6 @@ describe('Alpha Vantage adapter', () => {
 				]
 			});
 		});
-		/** A full compact FX series: 100 weekday rows from Monday 2026-06-01, no weekends. */
 		function compactFxFromMonday() {
 			const series: Record<string, { '4. close': string }> = {};
 			for (let day = new Date('2026-06-01T00:00:00Z'); Object.keys(series).length < 100;) {
@@ -373,7 +369,6 @@ describe('Alpha Vantage adapter', () => {
 	});
 
 	describe('pacing', () => {
-		/** A clock that only moves when the adapter waits, or when the test says. */
 		function pacedAdapter() {
 			let clock = 0;
 			const waits: number[] = [];

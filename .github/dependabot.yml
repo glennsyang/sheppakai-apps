@@ -26,7 +26,6 @@ updates:
     labels:
       - dependabot
 
-  # Hash-locked Semgrep used by .github/workflows/semgrep.yml.
   - package-ecosystem: pip
     directory: '/.github/semgrep'
     schedule:

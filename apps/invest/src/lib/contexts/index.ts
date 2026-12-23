@@ -5,10 +5,6 @@ import type { z } from 'zod';
 
 import type { banUserSchema, setPasswordSchema, setRoleSchema } from '#lib/formSchemas/index.js';
 
-/**
- * Typed, symbol-keyed context helpers for one superforms form, so a parent page can hand
- * its form to the dialogs in each table row.
- */
 function createFormContext<T extends Record<string, unknown>>(contextName: string) {
 	const KEY = Symbol(contextName);
 
@@ -16,7 +12,6 @@ function createFormContext<T extends Record<string, unknown>>(contextName: strin
 		set(value: SuperValidated<T>): void {
 			setContext(KEY, value);
 		},
-		/** Throws when no parent set the context. */
 		get(): SuperValidated<T> {
 			const context = getContext<SuperValidated<T> | undefined>(KEY);
 			if (!context) {

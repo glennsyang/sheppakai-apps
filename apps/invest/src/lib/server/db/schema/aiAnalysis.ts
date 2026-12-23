@@ -5,11 +5,8 @@ import { generateId } from '../utils';
 import user from './user';
 import watchlistEntry from './watchlistEntry';
 
-// One row per successful **AI analysis** of a Watchlist entry; a failed run saves nothing. `day` is
-// the `APP_TIME_ZONE` day it was asked for. The last columns are the prices the analyst was sent, so an
-// old AI analysis still makes sense after prices move or the target is edited: `close`,
-// `target_price` and `baseline_close` are in the share terms of `day` (of
-// `close_date` for `prompt_version` 1), not as stored.
+// Prices are those the analyst was sent, in the share terms of `day` (of `close_date` for
+// `prompt_version` 1), so an old analysis still makes sense later.
 const aiAnalysis = sqliteTable(
 	'ai_analysis',
 	{
@@ -34,7 +31,6 @@ const aiAnalysis = sqliteTable(
 			.$type<string[]>()
 			.notNull(),
 		sources: text('sources', { mode: 'json' }).$type<AiAnalysisSource[]>().notNull(),
-		// Null while the Security has no close yet.
 		close: text('close'),
 		closeDate: text('close_date'),
 		targetPrice: text('target_price'),

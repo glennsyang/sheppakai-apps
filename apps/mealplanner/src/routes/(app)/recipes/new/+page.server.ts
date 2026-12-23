@@ -30,17 +30,13 @@ export const load: PageServerLoad = async () => ({
 	photoImportEnabled: isRecipeAiEnabled()
 });
 
-// Each import is a page fetch and often a paid AI call; 20 an hour covers a busy evening.
+// Each import is a page fetch and often a paid AI call.
 const importLimiter = createUserRateLimiter([20, 'h']);
 
 type ImportOutcome =
 	| { result: RecipeImportResult; sourceUrl?: string }
 	| { error: string; status: 400 | 413 | 429 | 503 };
 
-/**
- * Shared shell of both imports: rate limit, run, and answer with the recipe as form data for
- * review (nothing is saved), or an error message on an empty form.
- */
 async function runImport(
 	event: RequestEvent,
 	userId: string,
@@ -116,7 +112,6 @@ export const actions: Actions = {
 		throw redirect(303, `/recipes/${id}`);
 	}),
 
-	/** Reads a recipe off a web page into the form for review. Nothing is saved. */
 	importUrl: requireAuth(async (event, user) =>
 		runImport(event, user.id, 'url', async () => {
 			const parsed = importUrlSchema.safeParse({
@@ -129,7 +124,6 @@ export const actions: Actions = {
 		})
 	),
 
-	/** Reads a photographed recipe into the form for review. The photo is never stored. */
 	importPhoto: requireAuth(async (event, user) =>
 		runImport(event, user.id, 'photo', async () => {
 			if (!isRecipeAiEnabled()) return { error: 'Photo import is not set up.', status: 503 };

@@ -34,7 +34,6 @@
 
 	const totalSessions = $derived(breakdown.reduce((sum, d) => sum + d.count, 0));
 
-	// Thresholds come from the user's dashboard goal settings.
 	const workoutPace = $derived.by(() => {
 		if (totalSessions >= greenThreshold) {
 			return {

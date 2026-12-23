@@ -46,7 +46,6 @@ type LoadCase = {
 	path: string;
 	fallback: Record<string, unknown>;
 	forms: string[];
-	/** Structured context (e.g. `{ userId }`) the load logs after the error. */
 	logContext?: unknown[];
 };
 

@@ -17,7 +17,7 @@ const PLANNING_REMINDER_WEEKDAY = 1; // Monday
 const PLANNING_REMINDER_TIME = '17:00';
 const LOGGING_REMINDER_TIME = '09:00';
 
-/** Once per user per week: the entity is the week's Monday, and a week is seven days. */
+/** The entity is the week's Monday, so this allows one per user per week. */
 const ONCE_PER_WEEK = { days: 7 };
 
 type Owner = { id: string; email: string; name: string };
@@ -25,7 +25,6 @@ type Owner = { id: string; email: string; name: string };
 type WeekCandidate = {
 	user: Owner;
 	weekStart: string;
-	/** The topic the message names: the suggestion (planning) or the planned topic (logging). */
 	topicTitle: string | null;
 };
 
@@ -39,14 +38,11 @@ function familyWorshipUrl(): string {
 type FamilyWorshipReminderSpec = {
 	logSubject: string;
 	title: string;
-	/** Push body when the week names a topic. */
 	bodyWithTopic: (topicTitle: string) => string;
-	/** Push body when there's no topic to name. */
 	bodyWithoutTopic: string;
 	buildEmail: (name: string, topicTitle: string | null, familyWorshipUrl: string) => EmailContent;
 };
 
-/** One shape for both Family Worship reminders, so they can't drift apart; only the wording and email builder differ. */
 function familyWorshipReminderMessage(
 	spec: FamilyWorshipReminderSpec,
 	{ user: owner, topicTitle }: WeekCandidate
@@ -62,7 +58,6 @@ function familyWorshipReminderMessage(
 	};
 }
 
-/** Users who use Family Worship: anyone with at least one topic. */
 function familyWorshipUsers(db: Db): Owner[] {
 	return db
 		.selectDistinct({ id: user.id, email: user.email, name: user.name })
@@ -71,10 +66,6 @@ function familyWorshipUsers(db: Db): Owner[] {
 		.all();
 }
 
-/**
- * Planning Reminder: Monday at or after 5pm Pacific, when this week isn't planned, has no session
- * and isn't a Skipped Week. Names the top of the Topic Queue.
- */
 export const planningReminderJob: NotificationJob<WeekCandidate> = {
 	type: PLANNING_REMINDER_NOTIFICATION_TYPE,
 	label: 'family worship planning reminders',
@@ -107,10 +98,8 @@ export const planningReminderJob: NotificationJob<WeekCandidate> = {
 };
 
 /**
- * Logging Reminder: at or after 9am Pacific the morning after the week's Scheduled Day (its
- * rescheduled date, or else its Usual Weekday), when that week (for a Sunday, the previous week)
- * has no session and isn't a Skipped Week. Names the week's planned topic. Dedupe by week means a
- * week rescheduled after its reminder went out isn't reminded again.
+ * Checks the week holding yesterday, so on a Monday that is last week. Deduped by week: one
+ * rescheduled after its reminder isn't reminded again.
  */
 export const loggingReminderJob: NotificationJob<WeekCandidate> = {
 	type: LOGGING_REMINDER_NOTIFICATION_TYPE,

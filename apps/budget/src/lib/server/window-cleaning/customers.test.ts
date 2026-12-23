@@ -1,5 +1,3 @@
-// Runs the Customer module against an in-memory SQLite database, so the Deleted Customer guard and
-// the soft-delete markers are checked against what is actually stored.
 import { ApiWriteError } from '@sheppakai/shared/api-write';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -91,7 +89,6 @@ describe('listWithStatus', () => {
 		expect(byId.get('a')?.jobs).toHaveLength(2);
 		expect(byId.get('b')).toMatchObject({ totalEarned: 85, overdue: false });
 		expect(byId.get('c')).toMatchObject({ reclean: null, overdue: false, lastJobDate: null });
-		// Deleted Customers' Jobs still count towards Revenue totals
 		expect(jobs).toHaveLength(4);
 	});
 });

@@ -4,11 +4,6 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import user from './user';
 
-/**
- * Push Subscriptions: one row per device where a Household member turned on Push
- * Notifications (ADR 0001). Written from Profile; read by the Push Sender, which deletes rows
- * the push service reports gone. The endpoint identifies the device, so it is unique.
- */
 const pushSubscription = sqliteTable(
 	'push_subscription',
 	{

@@ -15,22 +15,18 @@ import { requireAuth } from './auth-guard';
 import { invalidForm } from './form-responses';
 import { type CrudMessages, getCrudMessage } from './messages';
 
-// SQLiteTableWithColumns requires `any` in its constraint due to Drizzle's type system.
+// Drizzle's SQLiteTableWithColumns constraint requires `any`.
 type AnyZodSchema = ZodType<Record<string, unknown>>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnySQLiteTable = SQLiteTableWithColumns<any>;
 type InferSchemaType<TSchema extends AnyZodSchema> = z.infer<TSchema>;
 type InferInsertType<TTable extends AnySQLiteTable> = TTable['$inferInsert'];
 
-/**
- * What a `before*` hook or a write returns to reject the request on a business rule. The text
- * is shown to the user as a 400 banner; a thrown error is still treated as an unexpected 500.
- */
+/** Rejects the request with a 400 banner shown to the user; a thrown error is a 500. */
 type HookError = { error: string };
 
 type MessageStatus = NonNullable<NonNullable<Parameters<typeof message>[2]>['status']>;
 
-/** `message()` only accepts 4xx/5xx statuses. */
 function isErrorStatus(code: number): code is MessageStatus {
 	return Number.isInteger(code) && code >= 400 && code <= 599;
 }
@@ -43,20 +39,14 @@ function isHookError(value: unknown): value is HookError {
 	);
 }
 
-/** What every form action needs to know about its entity: the form and the user-facing text. */
 interface FormConfig<TSchema extends AnyZodSchema> {
 	schema: TSchema;
 
-	/** For logs and messages, e.g. "Expense". */
 	entityName: string;
 
 	messages?: CrudMessages;
 }
 
-/**
- * A write returns (or resolves to) anything: a `HookError` rejects the request with a 400 banner;
- * any other value is success and is ignored.
- */
 type CreateWrite<TSchema extends AnyZodSchema> = (
 	data: InferSchemaType<TSchema>,
 	userId: string
@@ -72,11 +62,6 @@ type DeleteWrite = (id: string, userId: string) => unknown;
 
 type Operation = 'create' | 'update' | 'delete';
 
-/**
- * Runs one write inside the form envelope: a `HookError` result becomes a 400 banner, a thrown
- * `ApiWriteError` becomes a banner with its own text and status, any other thrown error is logged
- * and becomes a 500 banner, and anything else is the success message.
- */
 async function runWrite<TForm extends Record<string, unknown>>(
 	form: SuperValidated<TForm>,
 	operation: Operation,
@@ -91,7 +76,6 @@ async function runWrite<TForm extends Record<string, unknown>>(
 		}
 		logger.info(`${config.entityName} ${operation}d successfully`, logFields);
 	} catch (error) {
-		// A write module's expected refusal: the same text and status the API answers with
 		if (error instanceof ApiWriteError) {
 			return message(
 				form,
@@ -116,10 +100,6 @@ async function runWrite<TForm extends Record<string, unknown>>(
 	});
 }
 
-/**
- * The form envelope for a create: validate, call the entity's write, answer with a message.
- * The write owns the row mapping and any side effects (see `lib/server/db/writes/`).
- */
 export function writeCreateAction<TSchema extends AnyZodSchema>(
 	config: FormConfig<TSchema>,
 	write: CreateWrite<TSchema>
@@ -136,7 +116,6 @@ export function writeCreateAction<TSchema extends AnyZodSchema>(
 	});
 }
 
-/** The form envelope for an update. The form's `id` names the record; it is required. */
 export function writeUpdateAction<TSchema extends AnyZodSchema>(
 	config: FormConfig<TSchema>,
 	write: UpdateWrite<TSchema>
@@ -157,13 +136,6 @@ export function writeUpdateAction<TSchema extends AnyZodSchema>(
 	});
 }
 
-/**
- * The form envelope for a delete.
- *
- * Every delete in the app takes an id and nothing else, so this validates against `idSchema`
- * rather than a per-caller schema. That keeps it on one code path, and so on the response
- * contract in `docs/ERROR_HANDLING_POLICY.md`.
- */
 export function writeDeleteAction(
 	config: Pick<FormConfig<AnyZodSchema>, 'entityName' | 'messages'>,
 	write: DeleteWrite
@@ -179,7 +151,6 @@ export function writeDeleteAction(
 	});
 }
 
-/** Create, update and delete actions for an entity whose writes live in a write module. */
 export function createWriteActions<TSchema extends AnyZodSchema>(
 	config: FormConfig<TSchema> & {
 		create: CreateWrite<TSchema>;
@@ -194,43 +165,33 @@ export function createWriteActions<TSchema extends AnyZodSchema>(
 	};
 }
 
-/**
- * Configuration for table-backed CRUD actions: entities with no write module, whose form maps
- * straight onto one table.
- */
 interface CrudConfig<
 	TSchema extends AnyZodSchema,
 	TTable extends AnySQLiteTable
 > extends FormConfig<TSchema> {
 	table: TTable;
 
-	/** Transform data before creating (e.g., format dates, convert types) */
 	transformCreate?: (
 		data: InferSchemaType<TSchema>,
 		userId: string
 	) => Partial<InferInsertType<TTable>>;
 
-	/** Transform data before updating (e.g., format dates, convert types) */
 	transformUpdate?: (
 		data: InferSchemaType<TSchema>,
 		userId: string
 	) => Partial<InferInsertType<TTable>>;
 
-	/** Hook to run before creating a record; return `{ error }` to reject with a 400 message */
 	beforeCreate?: (data: InferSchemaType<TSchema>, userId: string) => Promise<void | HookError>;
 
-	/** Hook to run before updating a record; return `{ error }` to reject with a 400 message */
 	beforeUpdate?: (
 		id: string,
 		data: InferSchemaType<TSchema>,
 		userId: string
 	) => Promise<void | HookError>;
 
-	/** Hook to run before deleting a record; return `{ error }` to reject with a 400 message */
 	beforeDelete?: (id: string, userId: string) => Promise<void | HookError>;
 }
 
-/** The `CrudConfig` fields a delete uses; none depend on the schema. */
 type DeleteConfig<TTable extends AnySQLiteTable> = Pick<
 	CrudConfig<AnyZodSchema, TTable>,
 	'table' | 'entityName' | 'messages' | 'beforeDelete'
@@ -248,7 +209,6 @@ function tableInsert<TSchema extends AnyZodSchema, TTable extends AnySQLiteTable
 		const row = (
 			config.transformCreate ? config.transformCreate(data, userId) : { ...data }
 		) as Record<string, unknown>;
-		// The id is generated by the column default
 		delete row.id;
 		if (!row.userId) row.userId = userId;
 
@@ -292,10 +252,6 @@ function tableDelete<TTable extends AnySQLiteTable>(config: DeleteConfig<TTable>
 	};
 }
 
-/**
- * Create, update and delete actions for an entity whose form maps straight onto one table.
- * Entities with a write module in `lib/server/db/writes/` use `createWriteActions` instead.
- */
 export function createCrudActions<TSchema extends AnyZodSchema, TTable extends AnySQLiteTable>(
 	config: CrudConfig<TSchema, TTable>
 ) {

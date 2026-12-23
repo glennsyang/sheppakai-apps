@@ -12,7 +12,7 @@ import { load } from './+page.server';
 
 const URL_ = 'https://invest.example.com/admin/api-logs';
 
-// `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 const loadEvent = (role: string) =>
 	({
 		locals: { user: { id: TEST_USER.id, role } },

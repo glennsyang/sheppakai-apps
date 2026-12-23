@@ -28,12 +28,7 @@ export const accountQueries = {
 };
 
 export const sessionQueries = {
-	/**
-	 * Session summaries for the given users, newest first, in a single query. Replaces one
-	 * `auth.api.listUserSessions` call per user on the admin users page. The `token` column is
-	 * deliberately not selected: a session token is a bearer credential and the page only
-	 * shows when and where each session was created.
-	 */
+	/** `token` is left out on purpose: it is a bearer credential. */
 	findSummariesByUserIds: async (userIds: string[]) => {
 		if (userIds.length === 0) {
 			return [];

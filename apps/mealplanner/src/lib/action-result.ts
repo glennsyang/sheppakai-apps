@@ -2,9 +2,8 @@ import type { ActionResult } from '$app/forms';
 import { isRecord } from '@sheppakai/shared/guards';
 
 /**
- * The user-facing text from a failed planner/pantry action. Those actions all fail with
- * `{ form }` carrying a superforms `message` (see server/actions/domain-action.ts);
- * anything else — a thrown error, a 401 `{ error }` — falls back to `fallback`.
+ * Every planner/pantry failure carries `{ form }` with a superforms `message`, except a thrown
+ * error or a 401 `{ error }`.
  */
 export function actionFailureText(result: ActionResult, fallback: string): string {
 	if (result.type === 'failure') {

@@ -9,8 +9,7 @@ test.describe('daily agenda standing items dialog', () => {
 		'Set E2E_USER_EMAIL and E2E_USER_PASSWORD in .env.test to run this spec.'
 	);
 
-	// Regression: the weekday pickers once used the shadcn Input, whose bind:value made
-	// Svelte throw bind_invalid_checkbox_value and the dialog crashed the page with a 500.
+	// The shadcn Input's bind:value makes Svelte throw bind_invalid_checkbox_value on checkboxes.
 	test('opens and toggles a weekday without crashing', async ({ page }) => {
 		const pageErrors: Error[] = [];
 		page.on('pageerror', (error) => pageErrors.push(error));

@@ -30,7 +30,6 @@ vi.mock('#lib/server/db/index.js', () => ({
 vi.mock('#lib/server/logger.js', () => ({ logger: loggerMock }));
 vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: '' }));
 
-// The prompt and provider call are tested in src/lib/server/meal-estimate; this covers the action.
 vi.mock('#lib/server/meal-estimate/index.js', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('#lib/server/meal-estimate/index.js')>();
 	return { ...actual, isMealEstimateEnabled: isEnabledMock, estimateMeal: estimateMealMock };
@@ -207,8 +206,7 @@ describe('fitness estimateMeal action', () => {
 	});
 });
 
-// adapter-node rejects bodies over BODY_SIZE_LIMIT (default 512K) before the action reads them,
-// and `vite dev` doesn't enforce it, so a drift here only shows up in production.
+// `vite dev` doesn't enforce BODY_SIZE_LIMIT, so drift only shows up in production.
 describe('fly.toml BODY_SIZE_LIMIT', () => {
 	it('leaves room for a MAX_AI_IMAGE_BYTES photo plus multipart overhead', () => {
 		const flyToml = readFileSync(new URL('../../../../fly.toml', import.meta.url), 'utf8');

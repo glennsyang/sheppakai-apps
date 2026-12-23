@@ -11,7 +11,6 @@ describe('CardGridSkeleton', () => {
 	it('renders one title bar plus the requested body lines per card', () => {
 		const html = render(CardGridSkeleton, { props: { cards: 3, linesPerCard: 2 } }).body;
 
-		// 3 cards * (1 title + 2 lines)
 		expect(countSkeletons(html)).toBe(9);
 	});
 

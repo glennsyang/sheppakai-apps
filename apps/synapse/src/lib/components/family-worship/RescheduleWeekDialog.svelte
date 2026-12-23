@@ -13,14 +13,9 @@
 
 	import WeekActionForm from './WeekActionForm.svelte';
 
-	/**
-	 * Moves one week to another day of that week (Monday to Sunday) without changing the Usual
-	 * Weekday. A Rescheduled Week can also be put back on its usual day.
-	 */
 	interface Props {
 		formData: SuperValidated<Infer<typeof rescheduleWeekSchema>>;
 		open: boolean;
-		/** The week to move, or null while closed. `date` is its current Scheduled Day. */
 		week: ScheduledDay | null;
 		onClose: () => void;
 	}
@@ -44,7 +39,7 @@
 		}
 	});
 
-	// Start each opening from the week's current Scheduled Day. Only `week` is tracked.
+	// Only `week` is tracked, so a pick isn't undone.
 	$effect(() => {
 		const current = week;
 		untrack(() => {

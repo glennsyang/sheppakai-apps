@@ -1,7 +1,3 @@
-// Admin user-management actions (role, ban, unban, remove, create, welcome email), shared by
-// every app. Each app binds its own auth instance, alerts and welcome email once, in its admin
-// `+page.server.ts`, and spreads the result into `actions`.
-
 import { randomBytes } from 'node:crypto';
 
 import { error, isRedirect } from '@sveltejs/kit';
@@ -20,10 +16,8 @@ import { buildAllowlistCommand, isEmailAllowed } from './auth-allowlist';
 import { invalidAuthForm as invalidForm } from './auth-form-handler';
 import { getBetterAuthErrorCode } from './better-auth-errors';
 
-/** Page size for every app's admin user list (`auth.api.listUsers`). */
 const ADMIN_USER_LIST_LIMIT = 500;
 
-/** The better-auth `admin` plugin's `listUsers` endpoint, as the admin pages call it. */
 interface ListUsersApi<U> {
 	listUsers(ctx: {
 		query: { limit: number; sortBy: string; sortDirection: 'asc' | 'desc' };
@@ -32,10 +26,8 @@ interface ListUsersApi<U> {
 }
 
 /**
- * Lists users for an admin page through the `admin` plugin (not the db), so better-auth's own
- * admin check runs. That check is authoritative: its 401/403 becomes a plain `error(403)` in
- * case the layout guard's view of the role is ever out of date. Anything else is rethrown, so
- * callers that catch must rethrow `HttpError` first.
+ * Goes through the `admin` plugin so better-auth's own admin check runs. Callers that catch must
+ * rethrow `HttpError` first.
  */
 export async function listAdminUsers<U>(
 	auth: { api: ListUsersApi<U> },
@@ -59,12 +51,10 @@ export async function listAdminUsers<U>(
 type MessageStatus = NonNullable<Parameters<typeof message>[2]>['status'];
 type TargetUser = { id: string; email: string; name: string };
 
-/** `message()` only accepts 4xx/5xx statuses. */
 function isErrorStatus(code: number): code is NonNullable<MessageStatus> {
 	return Number.isInteger(code) && code >= 400 && code <= 599;
 }
 
-/** The better-auth `admin` plugin endpoints these actions call. */
 interface AdminAuthApi {
 	setRole(ctx: {
 		body: { userId: string; role: UserRole };
@@ -84,35 +74,24 @@ interface AdminAuthApi {
 }
 
 export interface AdminUserActionsDeps {
-	/** Used in alert titles, e.g. 'Synapse'. */
 	appName: string;
 	auth: { api: AdminAuthApi };
-	/** The app's `isAdminUser` from `createAdminGuards`. */
 	isAdminUser: (user: { id: string; role?: string | null }) => boolean;
 	allowedEmails: Set<string>;
-	/** `FLY_APP_NAME`, for the `fly secrets set` hint when a new user isn't allowlisted. */
 	flyAppName?: string;
-	/** Sends the welcome email. Throws when the send fails. */
+	/** Throws when the send fails. */
 	sendWelcome: (user: TargetUser) => Promise<void>;
-	/** Each app's `sendAuthAlerts`. Must not throw. */
+	/** Must not throw. */
 	sendAuthAlerts: (message: string, title: string, priority: number) => unknown;
 	logger: {
 		info(message: string, meta?: Record<string, unknown>): void;
 		warn(message: string, meta?: Record<string, unknown>): void;
 		error(message: string, error?: unknown): void;
 	};
-	/**
-	 * Apps with API keys: disables every key the user owns after a ban or demotion, so
-	 * unbanning or re-promoting them later doesn't quietly bring the old keys back.
-	 */
+	/** So unbanning or re-promoting a user doesn't quietly bring the old keys back. */
 	disableApiKeysForUser?: (userId: string) => Promise<number>;
 }
 
-/**
- * Returns the admin user-management actions. Every action validates its form, then rejects
- * non-admins with a `message(form, …)` (401/403) before doing anything, so the page can show
- * the reason. An admin can't change their own role, ban or remove themselves.
- */
 export function createAdminUserActions(deps: AdminUserActionsDeps) {
 	const { appName, auth, isAdminUser, allowedEmails, sendAuthAlerts, logger } = deps;
 
@@ -123,9 +102,8 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 	const adminAction = createAdminFormAction(isAdminUser);
 
 	/**
-	 * Turns a failed `auth.api.*` call into a form message. better-auth raises `APIError` for
-	 * expected rejections (target not found, "can't ban an admin", …): surface those with their
-	 * real status and message and log at `warn`. Anything else is a logged, generic 500.
+	 * `APIError` is an expected rejection: show its message and log at `warn`. Anything else is a
+	 * generic 500.
 	 */
 	function adminActionError<T extends Record<string, unknown>>(
 		form: SuperValidated<T>,
@@ -145,7 +123,6 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 		return message(form, { type: 'error', text: fallback }, { status: 500 });
 	}
 
-	/** Returns false when disabling failed, so the action reports it instead of full success. */
 	async function disableKeysAfter(action: 'ban' | 'demotion', userId: string) {
 		if (!deps.disableApiKeysForUser) return true;
 		try {
@@ -193,7 +170,8 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 					return adminActionError(form, 'Failed to change user role', err);
 				}
 
-				// A user listed in ADMIN_USER_IDS stays an admin whatever their role, so their keys stay valid.
+				// A user listed in ADMIN_USER_IDS stays an admin whatever their role, so their keys stay
+				// valid.
 				const demoted = !isAdminUser({ id: userId, role });
 				if (demoted && !(await disableKeysAfter('demotion', userId))) {
 					return message(
@@ -266,7 +244,7 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 				}
 
 				try {
-					// Look the user up first so a missing user surfaces as better-auth's 404 APIError.
+					// Look the user up first so a missing user surfaces as better-auth's 404.
 					await auth.api.getUser({
 						query: { id: userId },
 						headers: request.headers
@@ -308,9 +286,8 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 				'User Created Alert'
 			);
 
-			// Sign-in is gated by the ALLOWED_EMAILS Fly secret, which the app can't change at
-			// runtime. Hold the welcome email until the address is allowlisted, so the user doesn't
-			// get instructions that won't work yet.
+			// The app can't change the ALLOWED_EMAILS secret, so hold the welcome email until the address
+			// can actually sign in.
 			if (!isEmailAllowed(allowedEmails, email)) {
 				form.message = {
 					type: 'success',

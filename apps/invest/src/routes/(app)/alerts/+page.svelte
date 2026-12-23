@@ -40,7 +40,7 @@
 		}
 	});
 
-	// Picked Securities not yet in `data.securities` (the page's data reloads just after a pick).
+	// Picked Securities not yet in `data.securities`, which reloads just after a pick.
 	let picked = $state<Security[]>([]);
 	let choices = $derived([
 		...data.securities,
@@ -67,7 +67,6 @@
 		deleteOpen = true;
 	}
 
-	/** Toasts the re-arm's answer (a warning when it is already met) and reloads the lists. */
 	function rearm(id: string): ReturnType<SubmitFunction> {
 		busy = id;
 		return async ({ result, update }) => {

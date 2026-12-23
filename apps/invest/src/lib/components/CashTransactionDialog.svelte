@@ -20,24 +20,14 @@
 		TRANSACTION_TYPE_LABELS
 	} from '#lib/transactions.js';
 
-	// Add cash (Deposit), Remove cash (Withdrawal) or Set cash to (Cash correction) on one Account,
-	// or edit one. The Accounts page adds them (`?/createCashTransaction`); the Transactions page
-	// edits them (`?/updateCashTransaction`). A Cash correction is edited by the Cash it set: the
-	// server records the difference from the Cash just before it.
-
 	type FormValues = z.infer<typeof createCashTransactionSchema>;
 
 	interface Props {
 		open: boolean;
-		/** The Account the cash moves in or out of; `null` until one is picked. */
 		account: { id: string; name: string; baseCurrency: BaseCurrency } | null;
 		type: CashTransactionType;
-		/**
-		 * The Cash transaction being edited, or `null` to add one. A Cash correction's `amount` is
-		 * the Cash it set, not the difference stored.
-		 */
+		/** A Cash correction's `amount` is the Cash it set, not the difference stored. */
 		transaction: { id: string; date: string; amount: string; note: string | null } | null;
-		/** `YYYY-MM-DD`, the date a new one defaults to (today in the app time zone). */
 		defaultDate: string;
 	}
 
@@ -49,10 +39,10 @@
 	const { form, errors, message, enhance, submitting } = superForm(defaults(empty, validators), {
 		id: 'cashTransaction',
 		validators,
-		// An edit form: keep what was typed if the server refuses it.
+		// Keep what was typed if the server refuses it.
 		resetForm: false,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type !== 'success') return;
 			toast.success(form.message.text);
 			open = false;
@@ -62,7 +52,6 @@
 		}
 	});
 
-	// Seed the form each time the dialog opens, and only then.
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {

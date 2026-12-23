@@ -8,7 +8,6 @@
 	interface CategoryRow {
 		id: string;
 		name: string;
-		/** From the server's Category Status module; this list only renders it. */
 		status: CategoryStatus;
 		color: string;
 	}

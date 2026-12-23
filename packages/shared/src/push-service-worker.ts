@@ -1,11 +1,4 @@
-/**
- * Service worker handlers for Push Notifications (ADR 0001), imported by each app's
- * `src/service-worker`. `push` shows what the Push Sender (./web-push) sent; tapping the
- * notification focuses a window already on its URL, reuses another open window of the app,
- * or opens a new one.
- *
- * Typed structurally (like ./wake-screen) so this package needs no WebWorker lib.
- */
+/** Typed structurally so this package needs no WebWorker lib. */
 
 import { isRecord } from './guards';
 
@@ -23,7 +16,6 @@ interface WindowClientLike {
 	navigate(url: string): Promise<unknown>;
 }
 
-/** The parts of the service worker global these handlers use. */
 export interface PushServiceWorkerScope {
 	location: { origin: string };
 	registration: {
@@ -49,9 +41,7 @@ interface NotificationClickEventLike {
 }
 
 interface PushHandlerOptions {
-	/** Title used when a push arrives without one (or with an unreadable payload). */
 	appName: string;
-	/** Same-origin path of the notification icon, e.g. `/icons/icon-192.png`. */
 	icon: string;
 }
 
@@ -67,7 +57,7 @@ function readPayload(event: PushEventLike): Record<string, unknown> {
 const text = (value: unknown): string | undefined =>
 	typeof value === 'string' && value.length > 0 ? value : undefined;
 
-/** Resolves the tap URL against the app's origin; anything off-origin falls back to `/`. */
+/** Anything off-origin falls back to `/`. */
 function targetUrl(data: unknown, origin: string): string {
 	const raw = isRecord(data) ? data.url : undefined;
 	try {

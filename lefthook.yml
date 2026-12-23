@@ -1,8 +1,5 @@
-# lefthook.yml
-
 pre-commit:
   commands:
-    # Delegate to each app's lint-staged config, scoped to that app's staged files
     lint-staged-synapse:
       root: apps/synapse/
       glob: 'apps/synapse/**'
@@ -28,12 +25,12 @@ pre-commit:
 
 pre-push:
   commands:
-    # Runs Vitest for apps/packages changed since main. The root package is excluded: its own
-    # `test` script is `pnpm -r test`, which would run every suite a second time.
+    # The root package is excluded: its `test` script is `pnpm -r test`, which would run every
+    # suite twice.
     test:
       run: pnpm --filter '...[origin/main]' --filter '!sheppakai-apps' test
-    # Synapse Playwright specs. Needs E2E_USER_EMAIL / E2E_USER_PASSWORD in apps/synapse/.env.test
-    # (the specs skip without them) and reuses a running dev server on the base URL if one is up.
+    # Needs E2E_USER_EMAIL / E2E_USER_PASSWORD in apps/synapse/.env.test; the specs skip without
+    # them.
     e2e-synapse:
       root: apps/synapse/
       glob: 'apps/synapse/**'

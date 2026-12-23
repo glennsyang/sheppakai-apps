@@ -1,5 +1,3 @@
-// The Journal Entry write module: the new/edit journal form actions and `/api/v1/journal` are thin
-// adapters over `createJournalEntry` and `updateJournalEntry`.
 import { and, eq } from 'drizzle-orm';
 
 import { buildWeatherJson, storedWeatherSchema } from '#lib/schemas/journal.js';
@@ -24,13 +22,10 @@ export type JournalEntryFields = {
 	weatherCondition: string | null;
 };
 
-/** Fields left `undefined` keep their stored value; `null` clears a nullable one. */
+/** `undefined` keeps the stored value; `null` clears a nullable one. */
 type JournalEntryPatch = Partial<JournalEntryFields>;
 
-/**
- * Temperature and condition share one `weather` JSON column, so patching one of them keeps the
- * other.
- */
+/** Temperature and condition share one JSON column, so patching one keeps the other. */
 function patchedWeatherJson(existing: string | null, patch: JournalEntryPatch): string | null {
 	if (patch.weatherTemp === undefined && patch.weatherCondition === undefined) return existing;
 
@@ -61,7 +56,6 @@ export function createJournalEntry(
 		.get();
 }
 
-/** Updates the user's own Journal Entry; `null` when they have no entry with that id. */
 export function updateJournalEntry(
 	db: Db,
 	userId: string,

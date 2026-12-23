@@ -10,7 +10,6 @@ import {
 	type MonthEndForecastInput
 } from './forecast';
 
-/** One expense per day for the whole 91-day baseline window before `monthStart`. */
 function dailyBaseline(monthStart: string, amountForWeek: (week: number) => number) {
 	const { startDate } = getBaselineRange(monthStart);
 	const start = Date.parse(`${startDate}T00:00:00Z`);
@@ -70,7 +69,6 @@ describe('weeklyTotals', () => {
 describe('computeMonthEndForecast', () => {
 	it('blends this month and the baseline by how far through the month we are', () => {
 		const forecast = computeMonthEndForecast(baseInput);
-		// w = 10/31: 10/31 × 200 + 21/31 × 100
 		const expectedRate = (10 / 31) * 200 + (21 / 31) * 100;
 		expect(forecast.dailyRate).toBeCloseTo(expectedRate);
 		expect(forecast.discretionaryEnd.mid).toBeCloseTo(2000 + expectedRate * 21);
@@ -147,7 +145,6 @@ describe('computeGoalEta', () => {
 	it('projects a finish date from the 6-month average', () => {
 		const eta = computeGoalEta(goal);
 		expect(eta.monthlyRate).toBe(500);
-		// 6 months to go
 		expect(eta.etaDate).toBe('2027-04-28');
 		expect(eta.onTrack).toBeNull();
 	});

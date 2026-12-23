@@ -23,7 +23,6 @@
 		[...goals].sort((a, b) => statusOrder[a.status] - statusOrder[b.status])
 	);
 
-	/** "2027-03-14" → "Mar 2027" */
 	function formatMonthYear(date: string): string {
 		const [year, month] = date.split('-').map(Number);
 		return `${monthNames[month - 1]?.slice(0, 3) ?? ''} ${year}`;

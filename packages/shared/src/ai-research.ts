@@ -1,5 +1,3 @@
-// A research question → structured JSON from Claude, with web search. Apps own the prompts, the
-// output schema and the validation of what comes back; this module owns the search and its sources.
 import { AiNoOutputError } from './ai-provider';
 import { type ClaudeRequest, parseClaudeJson, sendToClaude } from './claude-messages';
 import { isRecord } from './guards';
@@ -12,9 +10,9 @@ export type ResearchRequest = {
 	system: string;
 	prompt: string;
 	/**
-	 * Standard JSON Schema; every object needs `additionalProperties: false`. Give it a field that
-	 * holds each source's bare URL, copied exactly: models later than Claude 5.5 attach no citations
-	 * to JSON answers, so `sourceUrls` comes from matching those strings to the search results.
+	 * Every object needs `additionalProperties: false`. Include a field for each source's bare URL:
+	 * models later than Claude 5.5 attach no citations to JSON answers, so `sourceUrls` is matched
+	 * from those strings.
 	 */
 	schema: object;
 	/** Covers the whole run, searches included. */
@@ -22,9 +20,9 @@ export type ResearchRequest = {
 };
 
 export type ResearchResult = {
-	/** Unvalidated: the caller checks it against its own Zod schema. */
+	/** Unvalidated. */
 	json: unknown;
-	/** The pages Claude cited that its searches really returned, so never a made-up URL. */
+	/** Only pages its searches really returned, so never a made-up URL. */
 	sourceUrls: string[];
 };
 
@@ -39,9 +37,8 @@ const WEB_SEARCH_TOOL = {
 const MAX_CONTINUATIONS = 3;
 
 /**
- * Asks Claude the question and returns its JSON answer and sources. Throws a `SyntaxError` for
- * malformed JSON, an `AiNoOutputError` for a reply with no text, and an `Error` for transport and
- * provider failures, the timeout included.
+ * Throws a `SyntaxError` for malformed JSON, an `AiNoOutputError` for no text, and an `Error` for
+ * transport and provider failures.
  */
 export async function research({
 	apiKey,
@@ -90,7 +87,7 @@ function citedUrls(content: unknown[], json: unknown): string[] {
 	return [...new Set(urls)];
 }
 
-/** The `url` of each item; none for a failed search, whose content is an error object. */
+/** A failed search's content is an error object, not a list. */
 function urlsOf(items: unknown): string[] {
 	if (!Array.isArray(items)) return [];
 	return (items as unknown[])

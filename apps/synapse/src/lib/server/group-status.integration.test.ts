@@ -1,5 +1,3 @@
-// Runs the Group Status module against the app's real schema and migrations, so every Visit
-// Status rule is checked through real people, visits and settings rows.
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { addDaysToDateString } from '#lib/utils/date.js';

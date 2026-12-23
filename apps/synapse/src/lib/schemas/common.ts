@@ -1,13 +1,11 @@
 import { z } from 'zod';
 
-/** The lone `id` a delete/confirm action posts — `ConfirmDialog` always sends one. */
 export const idSchema = z.object({
 	id: z.string().trim().min(1, 'ID is required')
 });
 
 /**
- * For actions that take their target from the route params and post no fields of their own.
- * Validating against an empty schema still gives the action a form, so a failure can answer
- * with `message(form, …)` per `docs/ERROR_HANDLING_POLICY.md`.
+ * For actions with no fields of their own: an empty schema still gives them a form to answer a
+ * failure with.
  */
 export const noFieldsSchema = z.object({});

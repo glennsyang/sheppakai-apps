@@ -5,7 +5,6 @@ const testUserPassword = process.env.E2E_USER_PASSWORD;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Today's YYYY-MM-DD in Pacific time, the app's day boundary. */
 function pacificToday(): string {
 	return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
 }
@@ -14,7 +13,6 @@ function addDays(date: string, days: number): string {
 	return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** "Wed, Dec 16", as `formatDateMedium` shows it. */
 function mediumLabel(date: string): string {
 	return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
 		weekday: 'short',
@@ -24,10 +22,7 @@ function mediumLabel(date: string): string {
 	});
 }
 
-/**
- * A day whose week will be overdue today: this week's Monday, or on a Monday, yesterday (last
- * week's Sunday, the one earlier week that still counts).
- */
+/** This week's Monday or, on a Monday, yesterday: last week's Sunday still counts. */
 function missedDay(today: string): { weekStart: string; date: string } {
 	const weekday = new Date(`${today}T00:00:00Z`).getUTCDay(); // 0 = Sunday
 	if (weekday === 1) {
@@ -38,7 +33,6 @@ function missedDay(today: string): { weekStart: string; date: string } {
 	return { weekStart, date: weekStart };
 }
 
-/** Posts a Family Worship form action. A refusal answers with a 4xx status, not a 200. */
 function postFamilyWorship(
 	request: APIRequestContext,
 	baseURL: string,
@@ -96,7 +90,7 @@ test.describe('Family Worship overdue indicator', () => {
 			await page.goto('/dashboard', { waitUntil: 'networkidle' });
 			const section = page.getByRole('region', { name: 'Family Worship' });
 			const logIt = section.getByRole('button', { name: 'Log it' });
-			// "Log it" needs a topic to log; give an account with none one stable topic, reused by later runs.
+			// "Log it" needs a topic; reuse one stable topic across runs.
 			if (await logIt.isDisabled()) {
 				await familyWorshipAction(page.request, origin, 'logTopic', {
 					title: 'E2E overdue topic',

@@ -1,6 +1,4 @@
-// Test-only: an in-memory SQLite database with the real migrations, plus the rows most query and
-// write tests need. Point `getDb` at it from the test file:
-//
+// Test-only. Point `getDb` at it from the test file:
 //   const state = vi.hoisted(() => ({ db: undefined as unknown }));
 //   vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 //   beforeEach(() => { state.db = createTestDb(); });
@@ -18,7 +16,6 @@ const migrationsFolder = fileURLToPath(new URL('./migrations', import.meta.url))
 
 export const TEST_USER = { id: 'user-a', name: 'Ada', email: 'ada@example.com' };
 
-/** A migrated, empty database holding one user (`TEST_USER`). */
 export function createTestDb(): TestDb {
 	const db = drizzle(new Database(':memory:'), { schema });
 	migrate(db, { migrationsFolder });
@@ -30,7 +27,6 @@ export function createTestDb(): TestDb {
 	return db;
 }
 
-/** Ids of the rows a query returned, in the order it returned them. */
 export function ids(rows: { id: string }[]): string[] {
 	return rows.map((row) => row.id);
 }

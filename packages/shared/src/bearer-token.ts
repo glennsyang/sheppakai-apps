@@ -4,11 +4,7 @@ export type BearerTokenResult =
 	| { token: string; reason?: undefined }
 	| { token?: undefined; reason: BearerTokenFailureReason };
 
-/**
- * Parses an `Authorization: Bearer <token>` header. Only ever reads the header string passed
- * in — never a query string or any other request field — so callers that rely on this to keep
- * secrets out of URLs/logs can't accidentally widen that guarantee.
- */
+/** Takes only the header, so callers can't accidentally accept a token from a URL. */
 export function parseBearerToken(header: string | null): BearerTokenResult {
 	if (header === null) {
 		return { reason: 'missing_header' };

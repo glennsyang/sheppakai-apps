@@ -1,5 +1,3 @@
-// Runs the Daily Agenda module against the app's real schema and migrations in in-memory SQLite,
-// with a fixed `today` per call.
 import { and, asc, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -165,7 +163,6 @@ describe('editing a Standing Item', () => {
 		ensureStandingItemEntries(on('2026-11-20'), getDateRange('2026-11-20', '2026-11-30'));
 		const [original] = versions();
 
-		// Drop Sundays (0) from today on.
 		await updateDailyAgendaTemplate(on('2026-11-24'), original.id, 'Yoga', [1, 2, 3, 4, 5, 6]);
 
 		const [closed, current] = versions();
@@ -184,7 +181,6 @@ describe('editing a Standing Item', () => {
 		expect(entryOn('2026-11-24')).toMatchObject({ title: 'Yoga', templateId: current.id });
 		expect(entries().some((entry) => entry.date === '2026-11-29')).toBe(false);
 
-		// Later expansion follows the new version.
 		ensureStandingItemEntries(on('2026-11-24'), getDateRange('2026-12-06', '2026-12-07'));
 		expect(entries().some((entry) => entry.date === '2026-12-06')).toBe(false);
 		expect(entryOn('2026-12-07')).toMatchObject({ title: 'Yoga', templateId: current.id });

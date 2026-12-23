@@ -13,7 +13,6 @@ const baseBuilder = createQueryBuilder({
 export const contributionQueries = {
 	...baseBuilder,
 
-	// Find all contributions for one goal, without relations
 	findByGoalId: async (goalId: string) => {
 		return baseBuilder.findAll({
 			where: eq(contribution.goalId, goalId),

@@ -35,9 +35,7 @@ jobs:
     with:
       projects: ${{ needs.changes.outputs.projects }}
 
-  # Synapse Playwright specs against a throwaway DB. PR-only: fly-deploy.yml calls checks.yml,
-  # not this job. Every value below is a non-secret CI-only fixture; the test user exists only
-  # in this job's database.
+  # PR-only. Every value below is a non-secret, CI-only fixture.
   e2e:
     name: Synapse e2e (Playwright)
     needs: changes
@@ -49,8 +47,7 @@ jobs:
         working-directory: apps/synapse
     env:
       DATABASE_URL: ${{ github.workspace }}/e2e-data/e2e.db
-      # Must match the host/port Playwright's webServer starts the dev server on (better-auth
-      # checks the request origin).
+      # Must match the dev server's origin (better-auth checks it).
       BETTER_AUTH_BASE_URL: http://localhost:5173
       BETTER_AUTH_SECRET: e2e_ci_only_secret_at_least_32_characters
       CRON_SECRET: e2e_ci_only_cron_secret_at_least_32_characters

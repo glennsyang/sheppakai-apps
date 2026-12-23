@@ -20,22 +20,14 @@ import { overCapWarning } from '#lib/tracked-cap-warning.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
-// Admin → Settings: the glossary **App settings**, each saved or on "Use default" (null: the env
-// value, or 8 pm for the Daily update time). A save takes effect on the next read; the Market data
-// seam rebuilds on its next use.
-
 const LOAD_FAILED = 'Failed to load the App settings. Please try refreshing the page.';
 const SAVE_FAILED = 'Could not save the App settings. Please try again.';
 
-/** The form's starting values: each field's value in effect, "Use default" where nothing is saved. */
 function formValues({ saved, effective }: Pick<AppSettings, 'saved' | 'effective'>) {
 	return { ...effective, ...useDefaultFields((key) => saved[key] === null) };
 }
 
-/**
- * How many Securities are tracked, for the over-cap warning; null when that can't be read, which
- * only hides the warning, never the settings or a save.
- */
+/** `null` when it can't be read, which only hides the over-cap warning. */
 function trackedCount(userId: string | undefined): number | null {
 	try {
 		return trackedSecurities().length;
@@ -45,10 +37,7 @@ function trackedCount(userId: string | undefined): number | null {
 	}
 }
 
-/**
- * Whether today's Daily update has run, so a new time takes effect tomorrow; false when the run
- * history can't be read, which only leaves out that note.
- */
+/** `false` when it can't be read, which only leaves out a note. */
 function ranToday(userId: string | undefined): boolean {
 	try {
 		return dailyUpdateRanToday();
@@ -73,7 +62,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		};
 	} catch (error) {
 		logger.error('Failed to load App settings:', error, { userId: locals.user?.id });
-		// The env values need no database, so the form still shows what each default is.
+		// The env values need no database, so the form still shows each default.
 		const env = envAppSettings();
 		return {
 			form: await superValidate(
@@ -123,7 +112,6 @@ export const actions = {
 			hourBefore = getAppSettings().effective.dailyUpdateHour;
 			const result = saveAppSettings(values, user.id);
 			if (!result.ok) {
-				// The rule's message on the field that broke it, and as the form's banner.
 				form.message = { type: 'error', text: result.reason };
 				return result.field === 'marketDataProviders'
 					? setError(form, 'marketDataProviders._errors', result.reason)
@@ -135,7 +123,7 @@ export const actions = {
 		}
 		logger.info('App settings saved', { userId: user.id, ...values });
 
-		// Saved: from here on nothing fails the save, at worst a note is left out.
+		// Saved: nothing from here on may fail the save.
 		const defaults = envAppSettings().defaults;
 		const hourAfter = values.dailyUpdateHour ?? defaults.dailyUpdateHour;
 		const tomorrowNote =

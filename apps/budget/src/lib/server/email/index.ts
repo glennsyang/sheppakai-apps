@@ -21,7 +21,6 @@ const mailer = createMailer({
 	logger
 });
 
-// Invoices go to window-cleaning customers, who know the business, not this app
 const invoiceMailer = createMailer({
 	apiKey: BREVO_API_KEY,
 	from: BREVO_FROM_ADDRESS,
@@ -31,7 +30,6 @@ const invoiceMailer = createMailer({
 
 const FOOTER = 'Sheppakai Budget - Your Personal Finance Companion';
 
-/** Colours of the app icon (teal). Every email this app sends uses them, except the ones with their own accent. */
 const EMAIL_THEME: EmailTheme = {
 	headerAccent: '#2ea49b 0%, #206a7f 100%',
 	buttonAccent: '#206a7f 0%, #17505f 100%',
@@ -193,7 +191,7 @@ export async function sendWeeklySummaryEmail(payload: WeeklySummaryEmailPayload)
 	});
 }
 
-// Window-cleaning customers are billed in CAD, unlike the household figures above
+// Window-cleaning customers are billed in CAD, unlike the household figures above.
 const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' });
 
 type WindowCleaningInvoicePayload = {
@@ -202,15 +200,10 @@ type WindowCleaningInvoicePayload = {
 	address: string;
 	jobDate: string;
 	amountCharged: number;
-	/** Customer already paid: the invoice is a receipt for their records. */
 	paid: boolean;
 };
 
-/**
- * One-job invoice for a window-cleaning customer, sent as SOJI Maintenance. The tip is left off: it
- * was a gift, not part of the bill. Job notes are internal and never included. Throws on a Brevo
- * failure so the action can tell the user.
- */
+/** The tip is left off (a gift, not part of the bill) and job notes are internal. */
 export async function sendWindowCleaningInvoiceEmail(payload: WindowCleaningInvoicePayload) {
 	const date = formatLocalTimestamp(payload.jobDate);
 	const row = (label: string, value: string, bold = false) => `
@@ -250,9 +243,8 @@ export async function sendWindowCleaningInvoiceEmail(payload: WindowCleaningInvo
 }
 
 /**
- * Sent when an admin creates an account. Unlike the other auth emails this one throws on
- * failure: the admin action awaits it and tells the admin to resend, since the new user has
- * no other way to learn the account exists.
+ * Throws on failure, unlike the other auth emails: the new user has no other way to learn of the
+ * account.
  */
 export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
 	const setPasswordUrl = escapeHtml(payload.setPasswordUrl);

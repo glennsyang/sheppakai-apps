@@ -5,8 +5,7 @@ import { ACCOUNT_TYPES, BASE_CURRENCIES } from '../../../accounts';
 import { generateId } from '../utils';
 import user from './user';
 
-// A glossary **Account** (TFSA, RRSP, …). Named `investment_account` because better-auth owns
-// the `account` table.
+// Not `account`: better-auth owns that table.
 const investmentAccount = sqliteTable(
 	'investment_account',
 	{
@@ -17,9 +16,7 @@ const investmentAccount = sqliteTable(
 		name: text('name').notNull(),
 		type: text('type', { enum: ACCOUNT_TYPES }).notNull(),
 		baseCurrency: text('base_currency', { enum: BASE_CURRENCIES }).notNull(),
-		// The cash start (glossary **Cash start**, ADR 0003): Cash is counted from this date
-		// (`YYYY-MM-DD`) and opening amount (a decimal string in the base currency). Both null, or
-		// both set: an Account with no cash start shows no Cash.
+		// Both null, or both set: an Account with no cash start shows no Cash (ADR 0003).
 		cashStartDate: text('cash_start_date'),
 		cashStartAmount: text('cash_start_amount'),
 		createdAt: integer('created_at', { mode: 'timestamp' })

@@ -3,19 +3,13 @@ import { sqliteTable, text, integer, real, uniqueIndex, index } from 'drizzle-or
 
 import { generateId } from '../utils';
 
-// ─── better-auth tables ─────────────────────────────────────────────────────
-
 export const user = sqliteTable('user', {
 	id: text('id').primaryKey(),
 	name: text('name').notNull(),
 	email: text('email').notNull().unique(),
 	emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
 	image: text('image'),
-	// Columns for the better-auth `admin` plugin (wired up in src/lib/server/auth/index.ts).
-	// `role` / `banned` carry NOT NULL defaults so existing rows backfill
-	// cleanly; `ban_reason` / `ban_expires` are written by `auth.api.banUser` and left NULL
-	// otherwise. The plugin registers the same fields on its own model — keep the names and
-	// types here in sync with node_modules/better-auth/dist/plugins/admin/schema.mjs.
+	// Names and types must match better-auth's admin plugin schema.
 	role: text('role').notNull().default('user'),
 	banned: integer('banned', { mode: 'boolean' }).notNull().default(false),
 	banReason: text('ban_reason'),
@@ -33,7 +27,6 @@ export const session = sqliteTable('session', {
 	expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
 	ipAddress: text('ip_address'),
 	userAgent: text('user_agent'),
-	// Set by better-auth's admin plugin while an admin is impersonating this session.
 	impersonatedBy: text('impersonated_by'),
 	createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 	updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull()
@@ -48,9 +41,7 @@ export const account = sqliteTable(
 			.references(() => user.id, { onDelete: 'cascade' }),
 		accountId: text('account_id').notNull(),
 		providerId: text('provider_id').notNull(),
-		// Scopes account identity by issuer (e.g. "local:credential"), required by
-		// better-auth 1.7+. All accounts here are credential accounts, so the
-		// default backfills existing rows correctly with no data migration needed.
+		// Required by better-auth 1.7+; every account here is a credential account.
 		issuer: text('issuer').notNull().default('local:credential'),
 		accessToken: text('access_token'),
 		refreshToken: text('refresh_token'),
@@ -74,10 +65,8 @@ export const verification = sqliteTable('verification', {
 	updatedAt: integer('updated_at', { mode: 'timestamp' })
 });
 
-// Only used when rateLimit.storage is 'database' (production — see auth/index.ts).
-// Shape mirrors better-auth's built-in rateLimit model exactly: id + key/count/
-// lastRequest and nothing else. Better-auth populates only these fields on insert,
-// so this table must not add extra NOT NULL columns (no created_at/updated_at).
+// Must match better-auth's rateLimit model exactly: it fills only these fields, so add no NOT NULL
+// columns.
 export const rateLimit = sqliteTable('rate_limit', {
 	id: text('id').primaryKey(),
 	key: text('key').notNull().unique(),
@@ -85,15 +74,11 @@ export const rateLimit = sqliteTable('rate_limit', {
 	lastRequest: integer('last_request').notNull() // ms epoch; better-auth treats it as a plain number
 });
 
-// Mirrors the `@better-auth/passkey` plugin's `passkey` model (see
-// node_modules/@better-auth/passkey/dist/index.mjs, `const schema`). The plugin queries
-// it by these TypeScript field names through the drizzle adapter's schema map in
-// auth/index.ts, so keep them exact. Registering it there is what turns passkeys on.
+// Field names must match the `@better-auth/passkey` plugin's `passkey` model exactly.
 export const passkey = sqliteTable(
 	'passkey',
 	{
 		id: text('id').primaryKey(),
-		// Label shown on Profile; the user can rename it.
 		name: text('name'),
 		publicKey: text('public_key').notNull(),
 		userId: text('user_id')
@@ -104,19 +89,13 @@ export const passkey = sqliteTable(
 		deviceType: text('device_type').notNull(),
 		backedUp: integer('backed_up', { mode: 'boolean' }).notNull(),
 		transports: text('transports'),
-		// Identifies the provider (iCloud Keychain, Google Password Manager, …).
 		aaguid: text('aaguid'),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 	},
 	(table) => [index('passkey_user_id_idx').on(table.userId)]
 );
 
-// ─── API keys (/api/v1) ──────────────────────────────────────────────────────
-
-// Mirrors the field set required by the `@better-auth/api-key` plugin's `apikey` model
-// (see node_modules/@better-auth/api-key/dist/index.d.mts). Table name and every field
-// name below must match the plugin's expectations exactly, since it queries this table
-// by these names via the drizzle adapter's schema map in auth/index.ts.
+// Table and field names must match the `@better-auth/api-key` plugin's `apikey` model exactly.
 export const apiKey = sqliteTable('apikey', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	configId: text('config_id').notNull().default('default'),
@@ -148,13 +127,11 @@ export const apiKey = sqliteTable('apikey', {
 		.$defaultFn(() => new Date())
 });
 
-// Every /api/v1 write, successful or failed.
 export const apiAuditLog = sqliteTable(
 	'api_audit_log',
 	{
 		id: text('id').primaryKey().$defaultFn(generateId),
-		// Deliberately no FK to apiKey.id: the audit trail must survive a key being revoked
-		// (deleted), which is exactly the moment someone is most likely to want to review it.
+		// No FK to apiKey.id: the audit trail must survive a key being revoked.
 		apiKeyId: text('api_key_id').notNull(),
 		userId: text('user_id')
 			.notNull()
@@ -174,12 +151,8 @@ export const apiAuditLogRelations = relations(apiAuditLog, ({ one }) => ({
 	user: one(user, { fields: [apiAuditLog.userId], references: [user.id] })
 }));
 
-// ─── App tables ──────────────────────────────────────────────────────────────
-//
-// These rows are shared household data (see CLAUDE.md, "Product Data-Sharing Model").
-// `user_id` only records who created the row, so it's nullable with ON DELETE SET NULL:
-// removing a member must never cascade-delete pantry items, recipes or plans the other
-// member still relies on.
+// Household data: `user_id` only records the creator. ON DELETE SET NULL, never cascade, or
+// removing a member would delete rows the other still relies on.
 
 export const pantryItems = sqliteTable('pantry_items', {
 	id: text('id').primaryKey(),
@@ -203,15 +176,12 @@ export const recipes = sqliteTable('recipes', {
 	source: text('source', { enum: ['suggested', 'custom', 'imported'] })
 		.notNull()
 		.default('suggested'),
-	// 1–5 stars, null until someone rates it.
 	rating: integer('rating'),
-	// Where an imported recipe came from; null for everything else.
 	sourceUrl: text('source_url'),
 	createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 	updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull()
 });
 
-// The "cooked it" log: one row per time a recipe was made.
 export const recipeCooks = sqliteTable(
 	'recipe_cooks',
 	{
@@ -228,8 +198,7 @@ export const recipeCooks = sqliteTable(
 	(table) => [index('recipe_cooks_recipe_id_idx').on(table.recipeId)]
 );
 
-// One shared plan per week, one entry per day — enforced by unique indexes so
-// concurrent writes can't create duplicates (see services/mealPlan.ts).
+// The unique indexes stop concurrent writes creating duplicates.
 export const mealPlans = sqliteTable(
 	'meal_plans',
 	{
@@ -259,10 +228,8 @@ export const mealPlanEntries = sqliteTable(
 	(table) => [uniqueIndex('meal_plan_entries_plan_day_idx').on(table.mealPlanId, table.dayOfWeek)]
 );
 
-// The week's shopping list. Generated rows mirror what the plan needs after pantry
-// stock (`item_key` = normalized name + unit group); manual rows use `manual:<id>` keys and are
-// never touched by regeneration. The `pantry_*` columns record what ticking an item did to the
-// pantry so un-ticking can undo exactly that.
+// `item_key` is normalized name + unit group, or `manual:<id>` for rows regeneration never touches.
+// The `pantry_*` columns let un-ticking undo exactly what ticking did.
 export const shoppingListItems = sqliteTable(
 	'shopping_list_items',
 	{

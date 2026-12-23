@@ -2,43 +2,34 @@
 @import 'tw-animate-css';
 @import './lib/styles/fridge-theme.css';
 
-/* Use .dark class for dark mode instead of prefers-color-scheme media query */
 @variant dark (&:where(.dark, .dark *));
 
-/* shadcn-svelte's components style bits-ui open/closed states with data-open / data-closed;
-   bits-ui marks them with data-state, so map the variants onto it. */
+/* bits-ui marks state with data-state; shadcn-svelte styles data-open / data-closed, so map one
+   onto the other. */
 @custom-variant data-open (&:where([data-state='open'], [data-open]:not([data-open='false'])));
 @custom-variant data-closed (&:where([data-state='closed'], [data-closed]:not([data-closed='false'])));
 
-/* ── Type: printed board parts vs. things written in marker ──────────────── */
 @theme {
 	--font-sans: 'Atkinson Hyperlegible Next', system-ui, -apple-system, sans-serif;
 	--font-marker: 'Shantell Sans', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
 }
 
-/* ── World tokens ────────────────────────────────────────────────────────── */
 :root {
-	/* The fridge door the board hangs on */
 	--door: oklch(93.5% 0.004 250deg);
-	/* Board laminate and its printed rules */
 	--board: var(--color-surface-50);
 	--rule: oklch(89% 0.012 250deg);
 	--rule-strong: oklch(80% 0.014 252deg);
-	/* Aluminium frame */
 	--frame: oklch(82% 0.008 250deg);
 	--frame-lo: oklch(68% 0.01 252deg);
-	/* Marker inks */
 	--ink: var(--color-surface-950);
 	--ink-soft: var(--color-surface-600);
 	--ink-faint: var(--color-surface-500);
 	--marker-blue: var(--color-primary-500);
 	--marker-red: var(--color-tertiary-500);
 	--marker-green: var(--color-secondary-600);
-	/* Card stock and magnet tiles */
 	--card: oklch(100% 0 0deg);
 	--tile: oklch(100% 0 0deg);
 	--shadow-ink: 225deg 12% 30%;
-	/* Behind an open dialog or recipe sheet: the door, dimmed */
 	--scrim: color-mix(in oklch, var(--door) 35%, oklch(10% 0.01 260deg / 0.55));
 
 	--ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -46,7 +37,6 @@
 }
 
 .dark {
-	/* Black stainless door, black glass board, liquid-chalk markers */
 	--door: oklch(13% 0.004 260deg);
 	--board: var(--color-surface-950);
 	--rule: oklch(26% 0.01 260deg);
@@ -64,7 +54,6 @@
 	--shadow-ink: 230deg 30% 2%;
 }
 
-/* ── Base ─────────────────────────────────────────────────────────────────── */
 @layer base {
 	:root {
 		color-scheme: light;
@@ -79,7 +68,6 @@
 		background-color: var(--color-surface-50-950);
 	}
 
-	/* Disabled controls fade back and stop taking clicks */
 	*:disabled {
 		box-shadow: none;
 		cursor: not-allowed;
@@ -110,9 +98,8 @@ body {
 	color: var(--ink);
 }
 
-/* Installed on iOS, the status bar is black-translucent: always white text over the page. This strip
-   sits behind it so the text stays readable on the white board and over content scrolling under it.
-   The layouts pad their tops by the same inset; elsewhere the inset is 0 and the strip has no height. */
+/* Installed on iOS, the status bar text is always white over the page; this strip keeps it
+   readable. */
 body::before {
 	content: '';
 	position: fixed;
@@ -154,7 +141,6 @@ p {
 	font-variant-numeric: tabular-nums;
 }
 
-/* Read-only and disabled fields stay legible */
 .input:disabled,
 .select:disabled,
 .textarea:disabled {
@@ -167,7 +153,6 @@ p {
 	background-color: var(--board);
 }
 
-/* ── Marker writing ──────────────────────────────────────────────────────── */
 .marker {
 	font-family: var(--font-marker);
 	font-weight: 600;
@@ -190,7 +175,6 @@ p {
 	color: var(--ink-faint);
 }
 
-/* ── The board: laminate inside an aluminium frame ───────────────────────── */
 .board {
 	position: relative;
 	background: var(--board);
@@ -208,12 +192,10 @@ p {
 	}
 }
 
-/* Printed rule between rows */
 .ruled > * + * {
 	border-top: 1px solid var(--rule);
 }
 
-/* ── Controls: magnet buttons ────────────────────────────────────────────── */
 .act {
 	--act-bg: var(--marker-blue);
 	--act-fg: oklch(99% 0 0deg);
@@ -248,7 +230,6 @@ p {
 	--act-bg: var(--marker-red);
 }
 
-/* Outlined: drawn on the board in marker */
 .act-quiet {
 	color: var(--ink);
 	font-weight: 600;
@@ -266,7 +247,6 @@ p {
 	cursor: not-allowed;
 }
 
-/* Text action, underlined like a marker stroke */
 .act-text {
 	font-weight: 600;
 	text-decoration: underline;
@@ -283,7 +263,6 @@ p {
 	cursor: not-allowed;
 }
 
-/* ── Fridge magnets ──────────────────────────────────────────────────────── */
 .magnet {
 	--magnet: var(--marker-red);
 	display: inline-block;
@@ -300,7 +279,6 @@ p {
 	--magnet: var(--marker-green);
 }
 
-/* Index card: white stock held to the board by a magnet; red marker head rule */
 .index-card {
 	position: relative;
 	background: var(--card);
@@ -320,7 +298,6 @@ p {
 	translate: -50% 0;
 }
 
-/* Magnetic word tile for pantry ingredients */
 .tile {
 	--tilt: 0deg;
 	background: var(--tile);
@@ -350,7 +327,6 @@ p {
 	text-decoration-thickness: 1.5px;
 }
 
-/* ── The red marker ring around today ────────────────────────────────────── */
 .today-ring path {
 	fill: none;
 	stroke: var(--marker-red);
@@ -358,7 +334,6 @@ p {
 	stroke-linecap: round;
 	vector-effect: non-scaling-stroke;
 }
-/* Drawn left to right, like a quick marker stroke around the row */
 .today-ring {
 	clip-path: inset(-10% 100% -10% -2%);
 	animation: ring-draw 760ms var(--ease-expo) 260ms forwards;
@@ -370,7 +345,6 @@ p {
 	}
 }
 
-/* ── Placement: things are stuck on, not floated in ──────────────────────── */
 @keyframes stick {
 	0% {
 		transform: translateY(-10px) scale(1.025);
@@ -387,7 +361,6 @@ p {
 	animation: stick 420ms var(--ease-expo) both;
 }
 
-/* Marker being written: ghost line while suggestions are on their way */
 @keyframes writing {
 	0% {
 		background-position: 100% 0;

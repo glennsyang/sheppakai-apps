@@ -4,7 +4,6 @@ import { variables } from './env';
 
 type Name = keyof typeof variables;
 
-/** Runs one variable's validator the way SvelteKit does at startup. */
 function validate(name: Name, value: string | undefined) {
 	const result = variables[name].schema['~standard'].validate(value);
 	if (result instanceof Promise) throw new Error('async validator');
@@ -17,9 +16,6 @@ function valueOf(name: Name, value: string | undefined) {
 	return result.value;
 }
 
-// MARKET_DATA_PROVIDERS, the daily call limits and MAX_TRACKED_SECURITIES are the App settings'
-// defaults: these check the env values; `#lib/server/app-settings.test.ts` checks a saved value
-// overriding them.
 describe('invest env variables', () => {
 	it('defaults the market data providers to fake only', () => {
 		expect(valueOf('MARKET_DATA_PROVIDERS', undefined)).toEqual(['fake']);

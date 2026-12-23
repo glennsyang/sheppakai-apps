@@ -8,7 +8,7 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
 	const weekStartDate = currentWeek();
-	// Server-local guess at today; the page corrects it to the browser's own clock.
+	// A server-local guess; the page corrects it to the browser's clock.
 	const todayIndex = weekdayIndex(new Date());
 
 	try {

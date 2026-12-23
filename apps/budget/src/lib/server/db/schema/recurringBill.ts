@@ -7,9 +7,8 @@ import billPrice from './billPrice';
 import user from './user';
 
 /**
- * A recurring bill's identity. `amount` and `cadence` hold the *current* values; the history
- * that dashboard totals read lives in `bill_prices`, and paid state per period lives in
- * `bill_payments`. Write all three through `#lib/server/db/writes/recurring-bills.ts`.
+ * `amount` and `cadence` are the current values; history is in `bill_prices`. Write through
+ * `#lib/server/db/writes/recurring-bills.ts`.
  */
 const recurringBill = sqliteTable('recurring_bills', {
 	id: text('id').primaryKey().$defaultFn(generateId),
@@ -19,7 +18,7 @@ const recurringBill = sqliteTable('recurring_bills', {
 	amount: real('amount').notNull(),
 	dueDay: integer('due_day'),
 	dueMonth: integer('due_month'),
-	/** Soft delete: set when the bill is removed, so past months keep counting it. */
+	/** Soft delete, so past months keep counting it. */
 	endedAt: integer('ended_at', { mode: 'timestamp' }),
 	userId: text('user_id')
 		.notNull()

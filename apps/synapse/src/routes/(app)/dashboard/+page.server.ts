@@ -40,12 +40,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	const today = getTodayString();
 	const ranges = buildDateRanges(today);
-	// The dashboard's Log Food dialog posts to /fitness; it reads mealEstimateEnabled from page data.
 	const mealLogging = {
 		mealForm: await superValidate(zod4(logMealSchema)),
 		mealEstimateEnabled: isMealEstimateEnabled()
 	};
-	// The Family Worship card's "We did it" dialog posts to /family-worship.
 	const sessionForm = await superValidate(zod4(sessionSchema));
 
 	try {

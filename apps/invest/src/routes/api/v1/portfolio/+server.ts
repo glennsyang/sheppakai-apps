@@ -9,7 +9,6 @@ export const GET: RequestHandler = readRoute({
 	failure: 'Failed to load the portfolio',
 	read: async ({ userId }) => {
 		const valuation = await valuationForUser(userId, todayInAppTimeZone());
-		// `today…` is the valuation's name for the glossary's Daily change.
 		const { todayCad, todayPct, ...portfolio } = valuation.portfolio;
 		return {
 			...portfolio,

@@ -29,8 +29,7 @@
 	const { form, errors, enhance, submitting } = superForm(jobForm, {
 		resetForm: true,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: superforms clears the store on submit and only
-			// repopulates it after onUpdate has run, so the store is always undefined here.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type === 'success') {
 				open = false;
 				toast.success(form.message.text);

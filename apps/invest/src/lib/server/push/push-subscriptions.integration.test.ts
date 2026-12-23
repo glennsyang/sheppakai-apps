@@ -2,8 +2,6 @@ import {
 	createDrizzlePushSubscriptionStore,
 	type PushSubscriptionStore
 } from '@sheppakai/shared/web-push';
-// Wiring: the shared push subscription store over this app's real table and migrations. The
-// store's own behaviour is tested in packages/shared (web-push-store.test.ts).
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 

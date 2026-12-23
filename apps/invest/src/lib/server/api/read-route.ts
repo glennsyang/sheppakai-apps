@@ -9,16 +9,9 @@ import { requireApiKey } from './require-api-key';
 
 type ReadEvent = { request: Request; url: URL; params: { id?: string } };
 
-/**
- * A `GET /api/v1/*` handler: checks the key for `scope`, validates the query string, then answers
- * what `read` returns for the key's owner. `undefined` from `read` is a 404 saying `notFound`;
- * a thrown `ApiWriteError` answers as itself; anything else thrown is logged and answers `failure`
- * with a 500.
- */
 export function readRoute<Query = Record<string, never>>(options: {
 	scope: ApiScope;
 	query?: z.ZodType<Query>;
-	/** Shown to the caller and logged; a sentence without its full stop. */
 	failure: string;
 	notFound?: string;
 	read: (context: { userId: string; id: string; query: Query }) => unknown;

@@ -1,9 +1,4 @@
-// Shared auth route paths; this app only adds where users land after sign-in.
 export * from '@sheppakai/shared/auth-routes';
 
-/**
- * Where authenticated users land after signing in. This app's authenticated home
- * lives at `/` (`(app)/+page.svelte`); the other apps use `/dashboard` because
- * they have a dedicated dashboard route.
- */
+/** The authenticated home is `/` here, unlike the other apps' `/dashboard`. */
 export const POST_LOGIN_ROUTE = '/';

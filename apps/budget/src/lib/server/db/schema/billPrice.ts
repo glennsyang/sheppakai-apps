@@ -5,8 +5,8 @@ import { generateId } from '../utils';
 import recurringBill from './recurringBill';
 
 /**
- * The amount and cadence a recurring bill had over a run of months. `effectiveFrom` and
- * `effectiveTo` are inclusive `YYYY-MM` keys; `effectiveTo` is null while the price is open.
+ * `effectiveFrom` and `effectiveTo` are inclusive `YYYY-MM` keys; a null `effectiveTo` is the open
+ * price.
  */
 const billPrice = sqliteTable(
 	'bill_prices',

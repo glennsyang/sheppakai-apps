@@ -1,5 +1,3 @@
-// Runs the Expense write module against an in-memory SQLite database. The Budget alert is stubbed
-// here (it has its own tests); these check what lands in the table and when the alert runs.
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,8 +38,6 @@ function storedExpense(id: string) {
 beforeEach(() => {
 	db = createTestDb();
 	state.db = db;
-	// Snapshot the stored amount when the alert context is built, so the test can tell whether
-	// it was read before or after the update.
 	state.buildUpdateContext.mockImplementation(async (id) => ({
 		amountWhenRead: storedExpense(id)?.amount
 	}));

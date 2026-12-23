@@ -1,9 +1,7 @@
 import { z } from 'zod';
 
-// Build-time placeholders. `vite build` runs without secrets, so each guarded variable
-// accepts anything while building and falls back to its placeholder. At runtime the
-// placeholder is rejected, so a deploy that is missing a secret fails at startup instead
-// of running with a known dummy value.
+// `vite build` runs without secrets, so placeholders are accepted while building and rejected at
+// runtime: a missing secret fails at startup.
 export const DUMMY_ENV = {
 	DATABASE_URL: 'file:///tmp/build.db',
 	BETTER_AUTH_SECRET: 'build_time_dummy_secret_min_32_chars_long',
@@ -12,16 +10,11 @@ export const DUMMY_ENV = {
 	BREVO_FROM_ADDRESS: 'noreply@example.com',
 	ADMIN_USER_IDS: 'dummy_admin_id',
 	CRON_SECRET: 'build_time_dummy_cron_secret_min_32_chars',
-	// mealplanner's AI keys
 	ANTHROPIC_API_KEY: 'build_time_dummy_anthropic_key',
 	GEMINI_API_KEY: 'build_time_dummy_gemini_key'
 } as const;
 
-/**
- * Valid, non-placeholder values for every required variable, used by Vitest. SvelteKit 3
- * validates env when the config resolves (via Vite's `loadEnv`), so CI, which has no `.env`,
- * needs these before any test imports `$app/env/private`.
- */
+/** SvelteKit validates env when the config resolves, and CI has no `.env`. */
 export const TEST_ENV = {
 	DATABASE_URL: ':memory:',
 	BETTER_AUTH_SECRET: 'test_secret_at_least_32_characters_long',
@@ -33,10 +26,6 @@ export const TEST_ENV = {
 	CRON_SECRET: 'test_cron_secret_at_least_32_characters'
 } as const;
 
-/**
- * Call at the top of an app's `vite.config.ts`. Under Vitest, fills `process.env` with
- * `TEST_ENV` (plus app-only `extra` values) so SvelteKit's env validation passes.
- */
 export function applyTestEnv(extra: Record<string, string> = {}) {
 	if (!process.env.VITEST) return;
 	for (const [key, value] of Object.entries({ ...TEST_ENV, ...extra })) {
@@ -44,7 +33,6 @@ export function applyTestEnv(extra: Record<string, string> = {}) {
 	}
 }
 
-/** True when `timeZone` is an IANA zone this runtime's tzdata knows (e.g. `America/Vancouver`). */
 export function isValidTimeZone(timeZone: string): boolean {
 	try {
 		return new Intl.DateTimeFormat('en-US', { timeZone }).resolvedOptions().timeZone !== '';
@@ -53,11 +41,7 @@ export function isValidTimeZone(timeZone: string): boolean {
 	}
 }
 
-/**
- * `building ? placeholder : runtime schema that rejects the placeholder`. The refine runs
- * whenever the app is not building: in dev, in tests and in production. Exported for
- * app-only secrets that need the same guard (its placeholder goes in `DUMMY_ENV`).
- */
+/** Exported for app-only secrets; their placeholder goes in `DUMMY_ENV`. */
 export function guarded<T extends z.ZodType<string>>(
 	building: boolean,
 	name: keyof typeof DUMMY_ENV,
@@ -71,11 +55,6 @@ export function guarded<T extends z.ZodType<string>>(
 			});
 }
 
-/**
- * The env entries every app shares, for spreading into each app's `defineEnvVars({...})`
- * in `src/env.ts`. App-only variables (CRON_SECRET, SENTRY_DSN, the other alert URLs, AI
- * keys) stay in the app.
- */
 export function sharedEnvVars(building: boolean) {
 	return {
 		DATABASE_URL: {
@@ -88,7 +67,7 @@ export function sharedEnvVars(building: boolean) {
 		},
 		BETTER_AUTH_BASE_URL: {
 			description: 'Base URL for Better Auth callbacks and password reset redirects',
-			// The placeholder is a real local URL, so it isn't refined away: dev uses it.
+			// A real local URL that dev uses, so it isn't rejected at runtime.
 			schema: building ? z.string().catch(DUMMY_ENV.BETTER_AUTH_BASE_URL) : z.url()
 		},
 		BREVO_API_KEY: {
@@ -114,9 +93,8 @@ export function sharedEnvVars(building: boolean) {
 			description:
 				'Ntfy.sh URL for authentication and security alert push notifications. Defaults to a ' +
 				'non-resolving .invalid host so alerts are disabled (not sent anywhere) until set.',
-			// RFC 6761 reserved TLD — guaranteed not to resolve. Each app's sendAuthAlerts
-			// skips any `.invalid` host, so an unconfigured deployment fails closed instead of
-			// POSTing alert text to a live third-party domain.
+			// A reserved TLD that never resolves, so an unconfigured deployment can't post alerts to a
+			// live domain.
 			schema: z.url().default('https://auth-alerts.invalid')
 		},
 		FLY_APP_NAME: {
@@ -137,8 +115,8 @@ export function sharedEnvVars(building: boolean) {
 			description:
 				'IANA time zone for app dates, "today" and reminder times, on the server and in the ' +
 				'browser. Defaults to America/Vancouver.',
-			// Public because date utilities run in the browser too. Dynamic, not static: static
-			// public values are inlined at `vite build`, which never sees fly.toml [env].
+			// Dynamic, not static: static public values are inlined at `vite build`, which never sees
+			// fly.toml [env].
 			public: true,
 			schema: z
 				.string()
@@ -148,13 +126,12 @@ export function sharedEnvVars(building: boolean) {
 	};
 }
 
-/** Shared with `verifyCronAuthorization`, so a secret that passes env validation also passes the cron check. */
+/**
+ * Shared with `verifyCronAuthorization`, so a secret that passes env validation also passes the
+ * cron check.
+ */
 export const MIN_CRON_SECRET_LENGTH = 32;
 
-/**
- * `CRON_SECRET`, for the apps with `/api/cron/*` routes. Spread it into
- * `defineEnvVars` next to `sharedEnvVars`. The same value is also a GitHub Actions secret.
- */
 export function cronSecretEnvVar(building: boolean) {
 	return {
 		CRON_SECRET: {

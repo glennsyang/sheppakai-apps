@@ -6,7 +6,7 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 
-// SvelteKit validates env at config time; give Vitest valid values (CI has no .env).
+// SvelteKit validates env at config time, and CI has no .env.
 applyTestEnv();
 
 export default defineConfig({
@@ -20,28 +20,18 @@ export default defineConfig({
 		sveltekit({
 			preprocess: vitePreprocess(),
 			adapter: adapter(),
-			// Nonce-based CSP. SvelteKit generates a per-request nonce, injects it into the
-			// inline <script>/<style> it emits during SSR, and sets the Content-Security-Policy
-			// header itself — hooks.server.ts must NOT set that header. Shared strategy and
-			// the per-app allowance table live in docs/CSP.md (repo root).
+			// SvelteKit sets the Content-Security-Policy header itself; hooks.server.ts must not. See
+			// docs/CSP.md.
 			csp: {
 				mode: 'nonce',
 				directives: {
 					'default-src': ['self'],
-					// No unsafe-eval: layerchart/d3-scale/d3-shape do not use Function()/eval();
-					// the nonce covers SvelteKit-injected scripts and the dark-mode pre-paint script
-					// in app.html (mode-watcher's own head script is disabled — it can't get the nonce).
-					// sveltekit-superforms -> arktype (@ark/util) fires a one-shot
-					// `new Function("return false")()` CSP probe on first import — CSP blocks it
-					// (expected), ArkType catches it and runs jitless
-					// for the session. The console warning is benign; do NOT add 'unsafe-eval'.
+					// Superforms → arktype probes `new Function` once on first import. The block is expected
+					// (arktype catches it); do NOT add 'unsafe-eval'.
 					'script-src': ['self'],
-					// <style> elements: nonce covers SSR-injected ones. unsafe-inline retained for
-					// chart-style.svelte, which injects <style> at runtime after SSR (no nonce
-					// available). fonts.googleapis.com: Google Fonts stylesheet loaded in app.html.
+					// chart-style.svelte injects <style> at runtime, where no nonce is available.
 					'style-src-elem': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
-					// style="" attributes: unsafe-inline for runtime-computed CSS custom properties
-					// (bits-ui, chart colour vars) that cannot be hashed ahead of time.
+					// Dynamic custom properties (bits-ui, chart colours) can't be hashed.
 					'style-src-attr': ['unsafe-inline'],
 					'img-src': ['self', 'data:'],
 					'font-src': ['self', 'https://fonts.gstatic.com'],

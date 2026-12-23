@@ -10,7 +10,6 @@ type WorkoutReminderCandidate = {
 	user: typeof user.$inferSelect;
 };
 
-/** Email + push for each enabled Workout Reminder once its time has passed today. */
 export const workoutReminderJob: NotificationJob<WorkoutReminderCandidate> = {
 	type: 'workout_reminder',
 	label: 'workout reminders',

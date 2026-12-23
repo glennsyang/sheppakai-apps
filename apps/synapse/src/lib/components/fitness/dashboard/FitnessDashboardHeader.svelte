@@ -37,7 +37,6 @@
 		goalForm: SuperValidated<Infer<typeof setGoalWeightSchema>>;
 		calorieForm: SuperValidated<Infer<typeof setCalorieTargetSchema>>;
 		reminderForm: SuperValidated<Infer<typeof workoutReminderSchema>>;
-		/** Opens the full activity history (workouts, weight, meals). */
 		onOpenHistory: () => void;
 	}
 

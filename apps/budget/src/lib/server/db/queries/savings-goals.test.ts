@@ -1,4 +1,3 @@
-// Runs the real Savings Goal queries against an in-memory SQLite database.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { savingsGoal } from '../schema';

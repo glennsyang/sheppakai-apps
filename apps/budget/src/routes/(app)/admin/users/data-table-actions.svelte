@@ -35,7 +35,7 @@
 	const setPasswordFormData = setPasswordFormContext.get();
 	const banUserFormData = banUserFormContext.get();
 
-	// Per-user form IDs, so table rows don't share superForm state
+	// Per-user form IDs, so table rows don't share superForm state.
 	const {
 		form: setRoleForm,
 		errors: setRoleErrors,
@@ -46,8 +46,7 @@
 		id: `setUserRole-${user.id}`,
 		resetForm: true,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: superforms clears the store on submit and only
-			// repopulates it after onUpdate has run, so the store is always undefined here.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type === 'success') {
 				openSetRoleDialog = false;
 				toast.success(form.message.text);

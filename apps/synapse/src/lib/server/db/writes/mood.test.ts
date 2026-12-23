@@ -8,7 +8,6 @@ import { upsertMood } from './mood';
 
 type Db = Parameters<typeof upsertMood>[2];
 
-/** `returnedId: null` echoes the inserted id back (a fresh row); a string simulates a conflict. */
 function makeDb(returnedId: string | null = null) {
 	let insertedId = '';
 	const returning = vi.fn<() => Promise<unknown[]>>(async () => [{ id: returnedId ?? insertedId }]);

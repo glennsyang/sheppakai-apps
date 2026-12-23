@@ -18,12 +18,8 @@ import { checkTrackedCap, heldSecurityIds } from './tracked-cap';
 import { trackedApartFromHoldings } from './tracked-securities';
 import { type Refusal, refuse, type SavedResult } from './write-result';
 
-// Creating, editing and deleting a Transaction. Each write that touches a Buy, Sell or Dividend
-// works out the Holdings before and after its change and is refused, with a reason, when the
-// change would take a Holding below zero at any point in date order, leave a Dividend with no Buy
-// on or before its date in its Account, or start tracking one Security too many. A Cash
-// transaction (Deposit, Withdrawal, Cash correction) never touches Holdings, and Cash is never
-// checked (ADR 0003): below zero is shown, not refused.
+// Every write that touches a Buy, Sell or Dividend is checked against the Holdings it leaves. Cash
+// is never checked (ADR 0003): below zero is shown, not refused.
 
 type InputBase = Pick<TransactionValues, 'date' | 'accountId' | 'fxRate'> & {
 	securityId: string;
@@ -31,9 +27,8 @@ type InputBase = Pick<TransactionValues, 'date' | 'accountId' | 'fxRate'> & {
 };
 
 /**
- * A Transaction as its form posts it: decimal strings not yet canonical, blanks allowed. A Cash
- * transaction's `amount` is a Deposit's or Withdrawal's size, or the Cash a Cash correction sets;
- * left out when editing a Cash correction, it keeps the difference already stored.
+ * A Cash correction's `amount` is the Cash it sets; left out on an edit, the stored difference is
+ * kept.
  */
 export type TransactionInput =
 	| (InputBase & { type: TradeType; quantity: string; price: string; commission: string })
@@ -51,8 +46,7 @@ export type TransactionChange =
 	| { kind: 'update'; id: string; values: TransactionInput }
 	| { kind: 'delete'; id: string };
 
-// Stands in for the id of a Transaction not yet inserted, while its change is checked. A real id
-// is a UUID, so this can never collide.
+// Stands in for the id of a Transaction not yet inserted; real ids are UUIDs, so it can't collide.
 const NEW_ID = '\u0000new';
 
 function canonical(input: string, dp: number) {
@@ -86,20 +80,14 @@ type CashInput = Extract<TransactionInput, { type: CashTransactionType }>;
 const isCashInput = (input: TransactionInput): input is CashInput =>
 	isCashTransactionType(input.type);
 
-/** Which form edits a type: a Buy and a Sell share one; every other type has its own. */
 const formOf = (type: TransactionType) => (type === 'buy' || type === 'sell' ? 'trade' : type);
 
-/**
- * Refuses an edit that changes a Transaction's kind: a Dividend can't become a Buy or Sell, nor
- * the reverse, and a Cash transaction stays the type it was entered as.
- */
 export function refuseTypeChange(from: TransactionType, to: TransactionType): Refusal | undefined {
 	return formOf(from) === formOf(to)
 		? undefined
 		: refuse(409, changeOfKindText(from, to), 'type_change');
 }
 
-/** Why an edit can't change a Transaction's kind: `buy or sell` for the Buy/Sell form. */
 function changeOfKindText(from: TransactionType, to: TransactionType) {
 	const kinds = new Set([formOf(from), formOf(to)]);
 	if (kinds.has('trade') && kinds.has('dividend')) {
@@ -110,12 +98,6 @@ function changeOfKindText(from: TransactionType, to: TransactionType) {
 	return `A ${name(from)} can't become a ${name(to)}. Delete it and add a new one.`;
 }
 
-/**
- * A Cash transaction's values: a Deposit's or Withdrawal's amount as posted, or for a Cash
- * correction the difference between the Cash it sets and the Cash just before it (`at`, its place
- * in date order; `existing` is left out of the count). A `Refusal` when there's no Cash to
- * correct then.
- */
 function resolveCashValues(
 	db: SyncDb,
 	userId: string,
@@ -135,7 +117,6 @@ function resolveCashValues(
 		commission: '0',
 		amount: input.amount === undefined ? '0' : canonical(input.amount, AMOUNT_DP),
 		withholdingTax: '0',
-		// In the Account's base currency, so never converted.
 		fxRate: '1',
 		note: input.note === '' ? null : input.note
 	};
@@ -173,11 +154,10 @@ function resolveCashValues(
 			'cash_not_countable'
 		);
 	}
-	// Full precision, never exponent notation, so Cash right after it is exactly the amount typed.
+	// Never exponent notation, so Cash right after it is exactly the amount typed.
 	return { ...values, amount: dec(values.amount).minus(before).toFixed() };
 }
 
-/** Checks the posted Account and Security and makes the values canonical; a `Refusal` if not. */
 function resolveValues(
 	db: SyncDb,
 	userId: string,
@@ -218,11 +198,7 @@ function resolveValues(
 	};
 }
 
-/**
- * Whether the user already has a Transaction with the same Account, Security, type, date, and
- * quantity and price or amount. Cash corrections never count: setting Cash to the same amount
- * twice is harmless.
- */
+/** Cash corrections never count: setting Cash to the same amount twice is harmless. */
 function isDuplicate(db: SyncDb, userId: string, values: TransactionValues): boolean {
 	return (
 		values.type !== 'cash_correction' &&
@@ -235,11 +211,7 @@ function isDuplicate(db: SyncDb, userId: string, values: TransactionValues): boo
 	);
 }
 
-/**
- * Applies `change` for the user if it keeps every Holding at or above zero and under the cap.
- * `refuseDuplicate` also refuses creating one identical to a stored Transaction, for callers that
- * may send the same one twice.
- */
+/** `refuseDuplicate` is for callers that may send the same one twice. */
 export function writeTransaction(
 	userId: string,
 	change: TransactionChange,
@@ -298,7 +270,6 @@ export function writeTransaction(
 	});
 }
 
-/** A stored or new row as Holdings derivation sees it; `undefined` for a Cash transaction. */
 function asHoldingTransaction(
 	row:
 		| (Omit<TransactionValues, 'note' | 'withholdingTax'> & { id: string; entryOrder: number })
@@ -321,11 +292,6 @@ function asHoldingTransaction(
 	};
 }
 
-/**
- * Refuses replacing the `replaced` Transactions with the `replacements` (either
- * may be empty) when that takes a Holding below zero, leaves a Dividend with no prior Buy, or
- * breaks the Tracked securities cap; `undefined` when it's allowed.
- */
 export function checkHoldings(
 	db: SyncDb,
 	userId: string,
@@ -333,7 +299,7 @@ export function checkHoldings(
 	replacements: HoldingTransaction[],
 	maxTracked: number
 ): Refusal | undefined {
-	// Every user's Transactions: the cap counts Securities held anywhere.
+	// Every user's: the cap counts Securities held anywhere.
 	const before = transactionQueries.allForDerivation(db);
 	const replacedIds = new Set(replaced.map((t) => t.id));
 	const after = [...before.filter((t) => !replacedIds.has(t.id)), ...replacements];
@@ -352,8 +318,7 @@ export function checkHoldings(
 		return refuse(409, noPriorBuyText(db, userId, derived.noPriorBuy), 'no_prior_buy');
 	}
 
-	// Securities with an armed Alert or on the Watchlist stay tracked whatever this change does
-	// to Holdings.
+	// Tracked whatever this change does to Holdings.
 	const others = trackedApartFromHoldings(db);
 	const cap = checkTrackedCap({
 		before: new Set([...heldSecurityIds(before, splits), ...others]),

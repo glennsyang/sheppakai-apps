@@ -1,13 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	// One ruled settings group: title, optional muted line, one action at the right.
 	interface Props {
-		/** Heading id, so the section is labelled by its title. */
 		id: string;
 		title: string;
 		description?: string;
-		/** Right-aligned control beside the title, such as an Edit button. */
 		action?: Snippet;
 		children?: Snippet;
 	}

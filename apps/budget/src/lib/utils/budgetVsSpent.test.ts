@@ -104,7 +104,6 @@ describe('budgetVsSpentStats', () => {
 		);
 
 		expect(stats.averageSpent).toBe(1500);
-		// Average Total Budgeted over the same two months is 1300, so the average is over budget
 		expect(stats.averageTone).toBe('over');
 	});
 

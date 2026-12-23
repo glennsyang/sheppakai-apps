@@ -12,7 +12,6 @@
 		chartTitle: string;
 		chartDescription?: string;
 		chartData?: MonthlySpentChartData[];
-		/** Category identity colour for the within-budget portion. */
 		color?: string;
 	}
 

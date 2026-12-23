@@ -33,8 +33,6 @@ function post(fields: Record<string, string>) {
 	});
 }
 
-// The action behaviour itself is tested in @sheppakai/shared/profile-actions; these check
-// this app's wiring (its auth instance and password-changed email).
 describe('profile actions — wiring', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -73,7 +71,7 @@ describe('profile actions — wiring', () => {
 	});
 });
 
-// `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 describe('profile load', () => {
 	const loadEvent = () =>
 		({
@@ -109,7 +107,6 @@ describe('profile load', () => {
 			{
 				id: 'pk-2',
 				name: null,
-				// Apple Passwords' AAGUID
 				aaguid: 'fbfc3007-154e-4ecc-8c0b-6e020557d7bd',
 				createdAt: null
 			}

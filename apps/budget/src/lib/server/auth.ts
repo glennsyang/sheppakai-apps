@@ -25,8 +25,6 @@ import { sendAuthAlerts } from './notifications';
 
 export const allowedEmails = parseAllowedEmails(ALLOWED_EMAILS);
 
-// Shared config (invite-only, allowlist gates, hashed tokens, HIBP, rate limits) lives in
-// @sheppakai/shared/auth-config; this app adds the API-key plugin behind /api/v1.
 export const auth = createAppAuth({
 	appName: 'Sheppakai Budget',
 	cookiePrefix: 'sheppakai_budget',
@@ -58,8 +56,5 @@ export const auth = createAppAuth({
 	plugins: [createApiKeyPlugin()]
 });
 
-// Session shapes with every plugin's additional fields folded in (the `admin` plugin adds
-// `role` / `banned` / …). Used for `App.Locals`, so the app has one source of truth for the
-// authenticated-user type.
 export type SessionUser = typeof auth.$Infer.Session.user;
 export type SessionData = typeof auth.$Infer.Session.session;

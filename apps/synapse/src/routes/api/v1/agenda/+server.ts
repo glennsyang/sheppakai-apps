@@ -10,7 +10,6 @@ import { getTodayString } from '#lib/utils/date.js';
 
 import type { RequestHandler } from './$types';
 
-/** One day's agenda, in display order, with each item's completion state. */
 export const GET: RequestHandler = async ({ request, url }) => {
 	const auth = await requireApiKey(request, 'agenda:read');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);

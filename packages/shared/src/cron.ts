@@ -59,13 +59,11 @@ export function verifyCronAuthorization(
 	return { authorized: true };
 }
 
-/** Sentry Cron Monitoring config; see `docs/SENTRY.md` ("Cron monitors"). */
 export type CronMonitor = {
-	/** Sentry monitor slug, e.g. `<app>-<job>`. */
 	slug: string;
 	/**
-	 * Crontab in UTC (or in a `plan`'s time zone). Must match the `cron:` line in the app's
-	 * `.github/workflows/*-cron.yml`, unless a `plan` gives each call its own schedule.
+	 * UTC unless a `plan` sets a time zone. Must match the `cron:` line in
+	 * `.github/workflows/*-cron.yml`, unless a `plan` sets each call's schedule.
 	 */
 	schedule: string;
 	/** Minutes a check-in may be late before Sentry reports a miss. */
@@ -74,30 +72,20 @@ export type CronMonitor = {
 	maxRuntime?: number;
 };
 
-/** A monitor schedule for one call: a crontab in `timezone` (default `Etc/UTC`). */
 type CronSchedule = { schedule?: string; timezone?: string };
 
 /**
- * What one authorized call does, decided before the job runs: `skip` answers 200 with `result`
- * and sends no check-in, unless `checkIn` asks for one `ok` check-in on that schedule (a slot
- * whose work already ran). Otherwise the job runs, checking in with this call's `schedule` and
- * `timezone` when given (Sentry upserts the monitor, so a changed schedule carries through).
+ * `skip` sends no check-in, unless `checkIn` asks for one `ok` (a slot whose work already ran).
+ * Sentry upserts the monitor, so a changed schedule carries through.
  */
 export type CronPlan =
 	| { skip: true; result: unknown; checkIn?: CronSchedule }
 	| ({ skip: false } & CronSchedule);
 
-/**
- * Builds a cron `POST` handler: rejects anything not carrying `Bearer <secret>`, then runs
- * the job and answers `{ success, timestamp, result? }`, or a logged 500 if it throws.
- * With `monitor` set, authorized production runs report check-ins to Sentry Cron Monitoring;
- * a 401 sends none, so an unauthorized call surfaces as a missed run. With `plan` set, each
- * authorized call first asks it whether to run (see `CronPlan`); a plan that throws is a 500.
- */
+/** A 401 sends no check-in, so an unauthorized call surfaces as a missed run. */
 export function createCronHandler(options: {
-	/** The app's `CRON_SECRET`; a missing, blank or short secret fails closed. */
+	/** A missing, blank or short secret fails closed. */
 	secret: string | undefined;
-	/** Human-readable job name for the start/finish/failure log lines. */
 	name: string;
 	run: () => Promise<unknown>;
 	plan?: (request: Request) => Promise<CronPlan>;
@@ -110,9 +98,8 @@ export function createCronHandler(options: {
 }): (event: { request: Request }) => Promise<Response> {
 	const { secret, name, run, plan, monitor, logger } = options;
 
-	/** The monitor config for a call; undefined when no check-in may be sent. */
 	const monitorConfig = ({ schedule = monitor?.schedule, timezone = 'Etc/UTC' }: CronSchedule) => {
-		// Same dev rule as @sheppakai/logger's IS_DEV: local runs must not pollute the monitors.
+		// Local runs must not pollute the monitors.
 		if (!monitor || !schedule || process.env.NODE_ENV !== 'production') return undefined;
 		return {
 			slug: monitor.slug,

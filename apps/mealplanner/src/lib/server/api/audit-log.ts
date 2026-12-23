@@ -1,7 +1,6 @@
 import { createListApiAuditEntries, createRecordApiWrite } from '@sheppakai/shared/api-audit-log';
 import { desc, inArray } from 'drizzle-orm';
 
-// The shared API audit log, reading and writing this app's `api_audit_log` table.
 import { getDb } from '#lib/server/db/index.js';
 import { apiAuditLog, apiKey } from '#lib/server/db/schema/index.js';
 import { logger } from '#lib/server/logger.js';

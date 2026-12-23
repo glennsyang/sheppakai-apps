@@ -20,19 +20,13 @@ import {
 	type SecurityChoice
 } from './plan';
 
-// Brokerage import (glossary): `previewImport` plans an uploaded Wealthsimple export against
-// what's recorded; `confirmImport` plans it again and applies it in one database transaction, so
-// every guard (duplicates, below zero, a Dividend with no prior Buy, the Tracked securities cap)
-// is checked against the records as they are when it's saved. The export's text is never stored.
-// Securities picked in the preview come through the shared picker (`pickSecurity`), which adds
-// and Backfills a new one as soon as it's picked.
+// `confirmImport` plans again and applies in one database transaction, so every guard runs against
+// the records as they are at save time. The export's text is never stored.
 
 export type { ImportPlan } from './plan';
 
-/** A link the user picked in the preview for a Wealthsimple account not linked yet. */
 type ChosenLink = { externalAccountId: string; accountId: string };
 
-/** What the user chose in the preview: account links, Securities for symbols, keep or skip. */
 export type ImportChoices = {
 	links: ChosenLink[];
 	securities: SecurityChoice[];
@@ -41,10 +35,8 @@ export type ImportChoices = {
 
 type ImportOptions = { maxTracked: number };
 
-/** What was done: rows added, rows already recorded, rows skipped. */
 type ImportCounts = { added: number; recorded: number; skipped: number };
 
-/** The user's records as the plan needs them, with the user's choices from the preview. */
 function loadSnapshot(
 	db: SyncDb,
 	userId: string,
@@ -58,8 +50,7 @@ function loadSnapshot(
 		decisions: choices.decisions,
 		accounts: investmentAccountQueries.listByUserId(userId),
 		securities: securityQueries.all(db),
-		// Every user's: an Account belongs to one user, so another's never matches, and the cap
-		// counts Securities held anywhere.
+		// Every user's: the Tracked securities cap counts Securities held anywhere.
 		transactions: transactionQueries.allForDerivation(db),
 		cashTransactions: transactionQueries.depositsAndWithdrawalsByUserId(db, userId),
 		splits: splitQueries.applied(db),
@@ -68,7 +59,6 @@ function loadSnapshot(
 	};
 }
 
-/** The preview of `text`, or why it can't be read. */
 export function previewImport(
 	userId: string,
 	text: string,
@@ -79,9 +69,8 @@ export function previewImport(
 }
 
 /**
- * Saves the plan's kept rows and its links, inside the caller's database transaction, unless a
- * row's account is still unlinked, a kept row is flagged as breaking a rule, or the rows together
- * break a Holdings guard or the Tracked securities cap; then nothing is saved.
+ * Runs inside the caller's transaction. Saves nothing if any kept row is unlinked, flagged or
+ * breaks a guard.
  */
 function applyImport(
 	db: SyncDb,
@@ -94,7 +83,6 @@ function applyImport(
 		return refuse(409, `Choose the account to import Wealthsimple's ${unlinked.name} into.`);
 	}
 
-	// Every kept row, Deposits and Withdrawals included, in import order.
 	const kept = keptRows(plan.rows);
 	const flagged = kept.find(({ row }) => row.flag !== null);
 	if (flagged) return refuse(409, `Skip the row of ${flagged.row.date} first: ${flagged.row.flag}`);
@@ -125,7 +113,6 @@ function applyImport(
 	};
 }
 
-/** Plans `text` again and applies it, all in one database transaction. */
 export function confirmImport(
 	userId: string,
 	text: string,

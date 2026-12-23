@@ -11,8 +11,7 @@ const dashboardSectionPreference = sqliteTable(
 		userId: text('user_id')
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
-		// Presence of a row means this section is hidden for this user (opt-out model),
-		// so sections added later default to visible with no backfill needed.
+		// A row means hidden, so sections added later default to visible.
 		sectionKey: text('section_key').notNull(),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()

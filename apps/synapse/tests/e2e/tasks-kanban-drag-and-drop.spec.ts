@@ -87,7 +87,6 @@ test.describe('tasks kanban drag and drop', () => {
 	});
 });
 
-/** Posts to a SvelteKit form action the way `use:enhance` does, so the result comes back as JSON. */
 function postFormAction(page: Page, path: string, form: Record<string, string>) {
 	const baseURL = test.info().project.use.baseURL ?? '';
 	return page.request.post(path, {

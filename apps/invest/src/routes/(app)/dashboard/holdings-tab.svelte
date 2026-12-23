@@ -13,15 +13,8 @@
 
 	import type { PageData } from './$types';
 
-	// The Holdings, set like a timetable. Each Account keeps one hue on its chip and column
-	// group; picking an Account recedes the others rather than hiding them; notes are reference
-	// marks († ‡ §) with a printed key at the foot. A CAD / native toggle for Value and Today, and
-	// sortable columns. Three widths:
-	// - lg and up: a Security per row and each Account a column group (Qty, Value, Return of that
-	//   Holding), then Close, Value and Today across all Accounts. Return stays per Holding: each
-	//   Account has its own average cost, so it is never added up across Accounts.
-	// - sm to lg: one row per Holding, every figure in a column.
-	// - phones: one line per Holding with what it is worth and how it moved today.
+	// Return stays per Holding: each Account has its own average cost, so it is never added up across
+	// Accounts.
 
 	let {
 		valuation,
@@ -29,9 +22,7 @@
 		firedSecurityIds
 	}: {
 		valuation: NonNullable<PageData['valuation']>;
-		/** Securities with an armed Alert: their rows show a bell. */
 		armedSecurityIds: string[];
-		/** Securities whose Alert fired at the latest Daily update: their rows are marked †. */
 		firedSecurityIds: string[];
 	} = $props();
 
@@ -46,10 +37,6 @@
 	let native = $state(false);
 	let sort = $state<{ key: SortKey; descending: boolean }>({ key: 'value', descending: true });
 
-	/**
-	 * The decimal a column sorts on: Value and Today follow the CAD / native toggle, like the
-	 * figures shown. `null` (awaiting price, no daily change) sorts last.
-	 */
 	const sortValue: Record<Exclude<SortKey, 'security'>, (r: Row) => string | null> = {
 		value: (r) => (native ? r.valueNative : r.valueCad),
 		today: (r) => (native ? r.todayPctNative : r.todayPctCad),
@@ -73,14 +60,11 @@
 	const receded = (r: Row) => accountFilter !== null && r.accountId !== accountFilter;
 	const awaiting = (r: Row) => r.latestClose === null || r.valueCad === null;
 
-	// Only the marks some row carries get a line in the key.
 	let marks = $derived({
 		fired: rows.some((r) => firedSecurityIds.includes(r.securityId)),
 		awaiting: rows.some(awaiting),
 		stale: rows.some((r) => r.latestClose?.stale)
 	});
-
-	// --- The timetable (lg and up): one line per Security, Accounts as column groups ---
 
 	type Line = {
 		securityId: string;
@@ -94,7 +78,7 @@
 		todayPct: string | null;
 	};
 
-	/** Adds the figures up; `null` when any is (awaiting price or USD/CAD), so a total never reads low. */
+	/** `null` when any is, so a total never reads low. */
 	function total(values: (string | null)[]): string | null {
 		if (values.some((v) => v === null)) return null;
 		return values.reduce((sum, v) => sum.plus(v ?? '0'), dec(0)).toString();
@@ -109,7 +93,6 @@
 			const first = held[0];
 			const value = total(held.map((r) => (native ? r.valueNative : r.valueCad)));
 			const today = total(held.map((r) => (native ? r.todayNative : r.todayCad)));
-			// One Holding: its own daily change. Several: today's change against yesterday's value.
 			const single = held.length === 1 ? (native ? first.todayPctNative : first.todayPctCad) : null;
 			const yesterday = value !== null && today !== null ? dec(value).minus(today) : null;
 			const todayPct =
@@ -397,8 +380,6 @@
 	</div>
 {:else}
 	<div class="space-y-3">
-		<!-- Phones: the toggle sits above, so the chips get the full width and the next one bleeds
-			off the edge, showing the row scrolls. -->
 		<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
 			<div
 				class="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"

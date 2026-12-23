@@ -1,7 +1,3 @@
-// Every write route and Security search against a migrated database: the scope it asks for, what
-// it saves and answers, each refusal's reason, and that a key never reaches another user's
-// records. The key check, invalid JSON, audit log and 500s are covered once in
-// `#lib/server/api/write-route.test.ts`.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
@@ -81,10 +77,6 @@ const INVALID = { status: 400, error: { code: 'validation_failed' } };
 const db = () => state.db as ReturnType<typeof createTestDb>;
 const OTHER = { id: 'user-b', name: 'Bea', email: 'bea@example.com' };
 
-/**
- * Ada: 10 SHOP at 100 CAD in her TFSA, which has Cash from Nov 1, and an empty RRSP. Bea: one of
- * each record.
- */
 function seed() {
 	state.db = createTestDb();
 	db().insert(schema.user).values(OTHER).run();

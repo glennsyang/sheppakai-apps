@@ -2,8 +2,6 @@ import { z } from 'zod';
 
 import { windowCleaningJobSchema } from '#lib/formSchemas/index.js';
 
-// Reuses the field rules the job form action already validates against. `id` is
-// server-generated, never accepted from the client.
 export const apiCreateWindowCleaningJobSchema = windowCleaningJobSchema.omit({ id: true });
 
 export const apiWindowCleaningJobListQuerySchema = z

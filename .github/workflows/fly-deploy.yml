@@ -1,8 +1,3 @@
-# See https://fly.io/docs/app-guides/continuous-deployment-with-github-actions/
-#
-# Each app's FLY_API_TOKEN lives in a GitHub environment named after the app, so a job only
-# ever sees its own app's deploy token.
-
 name: Fly Deploy
 
 on:
@@ -43,7 +38,6 @@ jobs:
         with:
           filters: .github/filters.yml
 
-      # Keep only the apps/<app> keys: `apps` names the Fly apps, `projects` their paths.
       - name: Resolve apps
         id: apps
         env:
@@ -80,8 +74,6 @@ jobs:
 
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
 
-      # Build context is the repo root so the image can see the workspace lockfile and packages/.
-      # One root Dockerfile serves every app; APP picks the apps/<folder> to build.
       - name: Deploy to Fly.io
         run: >
           flyctl deploy . --remote-only

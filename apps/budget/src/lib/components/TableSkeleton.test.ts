@@ -11,7 +11,6 @@ describe('TableSkeleton', () => {
 	it('renders a header row plus the requested body rows', () => {
 		const html = render(TableSkeleton, { props: { rows: 3, columns: 4 } }).body;
 
-		// (3 body rows + 1 header row) * 4 columns
 		expect(countSkeletons(html)).toBe(16);
 	});
 

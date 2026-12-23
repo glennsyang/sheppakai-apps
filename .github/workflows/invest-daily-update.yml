@@ -2,17 +2,13 @@ name: Invest Daily Update
 
 on:
   schedule:
-    # Every hour at :05, weekends included (a weekend run catches up a failed Friday). The
-    # endpoint runs the Daily update only on the first trigger at or after the Daily update time
-    # (Admin → Settings, in APP_TIME_ZONE) on a day with no run yet; the rest answer a 200 no-op.
-    # The Sentry monitor's schedule comes from that saved time, not from this line.
+    # Hourly because the endpoint decides when to run (Daily update time in Admin → Settings);
+    # other triggers are a no-op.
     - cron: '5 * * * *'
   workflow_dispatch: # Runs it now, whatever the time; counts as that day's run
 
 permissions: {}
 
-# One trigger at a time: a manual run waits for a scheduled one still going (and vice versa), never
-# cancelling it. The endpoint also refuses to start a run while one is in progress.
 concurrency:
   group: invest-daily-update
   cancel-in-progress: false
@@ -24,7 +20,6 @@ jobs:
     with:
       environment: invest
       path: /api/cron/daily-update
-      # A manual run is forced; a scheduled one leaves the timing to the endpoint.
       body: ${{ github.event_name == 'workflow_dispatch' && '{"force":true}' || '' }}
       # A run the provider cut short (rate limit or a refused API key) fails the workflow.
       jq-check: '.result.stoppedBy == null'

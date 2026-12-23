@@ -6,7 +6,6 @@ import { logger } from '#lib/server/logger.js';
 
 import type { RequestHandler } from './$types';
 
-/** Active topics in Topic Queue order (front first). */
 export const GET: RequestHandler = async ({ request }) => {
 	const auth = await requireApiKey(request, 'family-worship:read');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);

@@ -3,24 +3,8 @@ import { error, fail, redirect } from '@sveltejs/kit';
 
 import { SIGN_IN_ROUTE } from './auth-routes';
 
-/**
- * An authenticated user as populated on `event.locals` by `hooks.server.ts`.
- */
 type AuthenticatedUser = NonNullable<App.Locals['user']>;
 
-/**
- * Authorization wrapper for SvelteKit actions.
- * Ensures the user is authenticated before executing the action handler.
- *
- * @example
- * export const actions = {
- *   create: requireAuth(async (event, user) => {
- *     // user is guaranteed to be defined here
- *     const userId = user.id;
- *     // ... rest of logic
- *   })
- * };
- */
 export function requireAuth<
 	T,
 	Params extends Partial<Record<string, string>> = Partial<Record<string, string>>
@@ -35,18 +19,7 @@ export function requireAuth<
 	};
 }
 
-/**
- * Returns the authenticated user from locals, or throws a redirect to SIGN_IN_ROUTE.
- * Use in load functions inside the (app) route group where the layout already
- * guarantees authentication — this gives a type-narrowed user without non-null
- * assertions.
- *
- * @example
- * export const load: PageServerLoad = async ({ locals }) => {
- *   const user = getUser(locals);
- *   // user.id is typed as string, no ! required
- * };
- */
+/** For load functions under the (app) guard: narrows the type without non-null assertions. */
 export function getUser(locals: App.Locals): AuthenticatedUser {
 	if (!locals.user) {
 		throw redirect(302, SIGN_IN_ROUTE);
@@ -57,20 +30,10 @@ export function getUser(locals: App.Locals): AuthenticatedUser {
 type RoleFields = { id: string; role?: string | null };
 
 /**
- * Admin checks bound to an app's `ADMIN_USER_IDS`. An admin is anyone listed there or
- * carrying `role === 'admin'` — the same rule the better-auth `admin` plugin applies
- * (`adminUserIds` + `adminRoles`), so an admin bootstrapped by id is never 403'd by the
- * app's own guards. Each app builds these once in `#lib/server/actions/auth-guard`.
- *
- * @param getAdminUserIds - returns the comma-separated `ADMIN_USER_IDS` env value. Read
- *   lazily, so importing the guards never touches the env (route tests that mock
- *   `$app/env/private` without it keep working).
+ * The same rule the better-auth `admin` plugin applies, so an admin bootstrapped by id is never
+ * 403'd. `getAdminUserIds` is read lazily, so importing the guards never touches the env.
  */
 export function createAdminGuards(getAdminUserIds: () => string) {
-	/**
-	 * Whether `ADMIN_USER_IDS` lists this user, so they are an admin whatever their stored
-	 * `role`. Admin pages use it to show such users as admins and to lock their role control.
-	 */
 	function isEnvAdmin(user: { id: string }): boolean {
 		return getAdminUserIds()
 			.split(',')
@@ -81,17 +44,7 @@ export function createAdminGuards(getAdminUserIds: () => string) {
 		return user.role === 'admin' || isEnvAdmin(user);
 	}
 
-	/**
-	 * Authorization wrapper for SvelteKit actions. Returns `fail(401)` when
-	 * unauthenticated, `fail(403)` when authenticated but not an admin.
-	 *
-	 * @example
-	 * export const actions = {
-	 *   restore: requireAdmin(async (event, user) => {
-	 *     // user is guaranteed to be an authenticated admin here
-	 *   })
-	 * };
-	 */
+	/** For actions; returns `fail(401)` or `fail(403)`. */
 	function requireAdmin<
 		T,
 		Params extends Partial<Record<string, string>> = Partial<Record<string, string>>
@@ -109,11 +62,7 @@ export function createAdminGuards(getAdminUserIds: () => string) {
 		};
 	}
 
-	/**
-	 * Load-function guard: redirects to SIGN_IN_ROUTE when unauthenticated (as `getUser`
-	 * does), throws `error(403)` when authenticated but not an admin, and returns the
-	 * narrowed user otherwise.
-	 */
+	/** For load functions; redirects when signed out, throws `error(403)` when not an admin. */
 	function assertAdmin(locals: App.Locals): AuthenticatedUser {
 		const user = getUser(locals);
 		if (!isAdminUser(user)) {

@@ -52,7 +52,6 @@ export const updateTaskSchema = z.object({
 	state: TaskStateEnum.optional()
 });
 
-/** Posted by the kanban board when a task changes column. */
 export const updateTaskStateSchema = z.object({
 	id: z.uuid(),
 	state: TaskStateEnum

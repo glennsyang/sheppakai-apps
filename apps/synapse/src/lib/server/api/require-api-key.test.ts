@@ -1,5 +1,3 @@
-// The check itself is tested in @sheppakai/shared/api-key. This covers the app wiring:
-// this app's auth, ALLOWED_EMAILS, ADMIN_USER_IDS and owner lookup.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockState = vi.hoisted(() => ({

@@ -47,7 +47,6 @@ export const POST: RequestHandler = async ({ request, url }) => {
 		},
 		async () =>
 			toApiRecipe(
-				// Recipes written through the API are the caller's own, never model output.
 				await saveRecipe(auth.userId, {
 					...fields,
 					ingredientsJson: ingredients,

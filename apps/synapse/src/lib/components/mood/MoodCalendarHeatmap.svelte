@@ -15,7 +15,6 @@
 
 	interface Props {
 		calendarLogs: CalendarLog[];
-		/** ISO date string for today — used to compute the calendar grid */
 		today: string;
 	}
 
@@ -29,10 +28,9 @@
 		const firstDay = new Date(year, month, 1);
 		const lastDay = new Date(year, month + 1, 0);
 
-		// Monday-based offset for first day: Mon=0…Sun=6
+		// Monday-based offset: Mon=0…Sun=6.
 		const startOffset = (firstDay.getDay() + 6) % 7;
 
-		// Build flat array of cell objects (null = padding before month starts)
 		type Cell = { date: string; label: number } | null;
 		const cells: Cell[] = [];
 

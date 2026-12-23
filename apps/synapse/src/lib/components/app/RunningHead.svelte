@@ -16,7 +16,6 @@
 
 	const section = $derived(items.find((i) => i.url && page.url.pathname.startsWith(i.url)));
 
-	// Detail pages (journal/abc, tasks/new) get a trail back to their section.
 	const detail = $derived.by(() => {
 		const segments = page.url.pathname.split('/').filter(Boolean);
 		if (segments.length < 2) return null;
@@ -37,7 +36,6 @@
 	});
 </script>
 
-<!-- The running head printed across the top of every planner page. -->
 <header
 	class="text-muted-foreground flex h-11 items-center gap-3 border-b px-4 text-xs md:px-8"
 	style={section ? `--pen: oklch(var(--color-${section.pen}))` : undefined}

@@ -1,9 +1,5 @@
-// The Workout write module: the Log Workout form actions and `/api/v1/workouts` are thin adapters
-// over `createWorkout`, `updateWorkout` and `getWorkout`. A Workout's exercises are only kept for
-// Strength workouts, and an update that sends exercises replaces all of them.
-//
-// The better-sqlite3 driver runs transaction callbacks synchronously, so every query inside a
-// transaction uses its sync execution method (`.get()` / `.run()`) rather than `await`.
+// Exercises are only kept for Strength workouts, and an update that sends any replaces all.
+// better-sqlite3 transaction callbacks are synchronous: use `.get()` / `.run()` inside them.
 import { and, eq } from 'drizzle-orm';
 
 import type { getDb } from '#lib/server/db/index.js';
@@ -39,10 +35,7 @@ export type WorkoutFields = {
 	exercises: ExerciseFields[];
 };
 
-/**
- * Fields left `undefined` keep their stored value; `null` clears a nullable one. `exercises`, when
- * given, replaces every exercise.
- */
+/** `undefined` keeps the stored value; `null` clears a nullable one. */
 type WorkoutPatch = Partial<WorkoutFields>;
 
 function insertExercises(
@@ -66,7 +59,6 @@ function insertExercises(
 	if (rows.length > 0) db.insert(workoutExercises).values(rows).run();
 }
 
-/** The user's own Workout with its exercises, or `null`. */
 export function getWorkout(db: DbClient, userId: string, workoutId: string): Workout | null {
 	const workout = db
 		.select()
@@ -105,7 +97,6 @@ export function createWorkout(
 	});
 }
 
-/** Updates the user's own Workout; `null` when they have no Workout with that id. */
 export function updateWorkout(
 	db: Db,
 	userId: string,

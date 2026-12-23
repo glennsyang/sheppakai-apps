@@ -5,11 +5,8 @@ import { generateId } from '../utils';
 import security from './security';
 import user from './user';
 
-// A glossary **Alert**: the Security's close at or above, or at or below, `price`. `price` is in
-// the share terms of `price_date` (the day it was set) and is split-adjusted when checked and
-// shown. The Daily update checks an armed Alert against every close after `last_checked_date`
-// and fires it on the first that meets it, recording `fired_date` and `fired_close` (raw, never
-// adjusted) and `fired_at` (the start of that run, so the dashboard shows what the latest run fired).
+// `price` is in the share terms of `price_date`; `fired_close` is raw. `fired_at` is the start of
+// the run that fired it.
 const alert = sqliteTable(
 	'alert',
 	{

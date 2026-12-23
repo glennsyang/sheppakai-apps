@@ -7,7 +7,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 
-	// The sign-in load can stall on a Fly cold start; show it's working.
+	// The sign-in load can stall on a Fly cold start.
 	const signingIn = $derived(navigating.to?.url.pathname === SIGN_IN_ROUTE);
 
 	const areas = [

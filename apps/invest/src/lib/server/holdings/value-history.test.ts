@@ -60,7 +60,7 @@ describe('buildValueHistory', () => {
 							['2026-11-04', '33']
 						])
 					],
-					// No VFV close on 11-04 (a stale day): it keeps its 11-03 close.
+					// No VFV close on 11-04: it keeps its 11-03 close.
 					[
 						'vfv',
 						closes([
@@ -155,8 +155,7 @@ describe('buildValueHistory', () => {
 		);
 
 		expect(history.daily).toEqual([
-			// Cost steps only on buys and sells: VFV and VTI count from the day they're bought.
-			// VFV has no close and VTI no USD/CAD yet: Value leaves them out, and the point says so.
+			// VFV has no close and VTI no USD/CAD yet, so Value leaves them out and Cost doesn't.
 			{ date: '2026-11-02', value: 30, cost: 180, partial: true },
 			{ date: '2026-11-03', value: 203.4, cost: 180 }
 		]);
@@ -183,7 +182,7 @@ describe('buildValueHistory', () => {
 			})
 		);
 
-		// Sold out on 11-04: nothing is held, so 0 is the true value.
+		// Sold out on 11-04: 0 is the true value.
 		expect(history.daily).toEqual([
 			{ date: '2026-11-03', value: 71.4, cost: 50 },
 			{ date: '2026-11-04', value: 0, cost: 0 }
@@ -330,7 +329,7 @@ describe('buildValueHistory', () => {
 		});
 
 		it('divides a close from before the ex-date by the ratio when it stands in for a later date', () => {
-			// VFV has a close on the ex-date; XEQT doesn't, so its pre-split 100 stands in as 50.
+			// XEQT has no close on the ex-date, so its pre-split 100 stands in as 50.
 			const history = buildValueHistory(
 				input({
 					transactions: [

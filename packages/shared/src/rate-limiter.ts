@@ -7,15 +7,8 @@ import type { SuperValidated } from 'sveltekit-superforms/server';
 type MessageOptions = NonNullable<Parameters<typeof message>[2]>;
 
 /**
- * One limiter per auth action (call this once per route, at module scope), so a
- * burst on one action never locks out another. `IPUA` mirrors the 5-req/min figure
- * already used by better-auth's own `rateLimit` config in `./auth-config` for a single
- * browser identity; `IP` is a looser net that also catches distributed attempts
- * from behind a shared/NAT IP without tripping on a single legitimate user.
- *
- * Both keys use `event.getClientAddress()`, which only returns the real client IP in
- * prod because fly.toml sets `ADDRESS_HEADER=Fly-Client-IP`; without it every
- * request shares the Fly proxy's IP and one bucket.
+ * Call once per route at module scope, so a burst on one action never locks out another. Needs
+ * fly.toml's `ADDRESS_HEADER`; without it every request shares one bucket.
  */
 export function createAuthRateLimiter(): RetryAfterRateLimiter {
 	return new RetryAfterRateLimiter({
@@ -24,7 +17,6 @@ export function createAuthRateLimiter(): RetryAfterRateLimiter {
 	});
 }
 
-/** The 429 response for a rate-limited auth action, in the same shape as `invalidAuthForm`. */
 export function rateLimitedMessage<TForm extends Record<string, unknown>>(
 	form: SuperValidated<TForm>,
 	retryAfterSeconds: number
@@ -51,10 +43,7 @@ class UserIdRateLimiter implements RateLimiterPlugin<{ userId: string }> {
 	}
 }
 
-/**
- * One limiter per authenticated action (call this once per route, at module scope),
- * keyed by `user.id` rather than IP.
- */
+/** Call once per route at module scope. */
 export function createUserRateLimiter(
 	rate: Rate | Rate[]
 ): RetryAfterRateLimiter<{ userId: string }> {

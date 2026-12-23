@@ -64,8 +64,8 @@
 		dialogOpen = true;
 	}
 
-	// The band's "Add transaction" links here with ?add=trade: open the dialog, then drop the
-	// parameter so a reload doesn't open it again. Needs the router, so it waits for mount.
+	// Drop ?add=trade after opening so a reload doesn't open it again. `onMount`: this needs the
+	// router.
 	onMount(() => {
 		if (page.url.searchParams.get('add') !== 'trade' || data.accounts.length === 0) return;
 		startAdd();

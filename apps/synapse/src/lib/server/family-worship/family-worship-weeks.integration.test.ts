@@ -1,5 +1,3 @@
-// Planned Weeks, Family Worship Sessions and Skipped Weeks, run through the Family Worship module
-// against the app's real schema and migrations in in-memory SQLite.
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -32,7 +30,7 @@ import {
 } from './family-worship';
 
 const OTHER_USER = { id: 'user-2', name: 'Other', email: 'other@example.com' };
-// Tuesday 24 Nov 2026, 1:00 PM Vancouver (UTC-7). This week starts Monday 23 Nov.
+// Tuesday 1:00 PM in Vancouver (UTC-7). This week starts Monday 23 Nov.
 const NOW = new Date('2026-11-24T20:00:00Z');
 const TODAY = '2026-11-24';
 const W0 = '2026-11-23';
@@ -96,7 +94,7 @@ describe('weeks', () => {
 
 	it('counts a session for the week of its app-time date, across the Sunday-Monday midnight', () => {
 		const a = topic('Prayer');
-		// 06:30 UTC Monday is still 23:30 Sunday in Vancouver (UTC-7).
+		// Still 23:30 Sunday in Vancouver.
 		const lateSunday = new Date('2026-11-30T06:30:00Z');
 		const earlyMonday = new Date('2026-11-30T07:30:00Z');
 
@@ -581,7 +579,6 @@ describe('rescheduling weeks', () => {
 });
 
 describe('overdue weeks', () => {
-	// The Usual Weekday is Wednesday 25 Nov unless a test changes it.
 	const THU = '2026-11-26';
 	const overdue = (today: string) => getOverdueWeek(db, me, today);
 
@@ -631,7 +628,7 @@ describe('overdue weeks', () => {
 	});
 
 	it("doesn't count weeks before the current one", () => {
-		// Last week's Wednesday passed unlogged: on Monday it is only unlogged, not overdue.
+		// On Monday, last week's Wednesday is only unlogged, not overdue.
 		expect(overdue(W1)).toBeNull();
 		expect(overdue(LAST_WEEK)).toBeNull();
 	});
@@ -640,7 +637,6 @@ describe('overdue weeks', () => {
 		await setUsualWeekday(db, me, 0);
 
 		expect(overdue(W1)).toMatchObject({ weekStart: W0, date: '2026-11-29' });
-		// By Tuesday last week is just unlogged.
 		expect(overdue('2026-12-01')).toBeNull();
 	});
 });
@@ -782,7 +778,6 @@ describe('records are per user', () => {
 			reason: 'not_found'
 		});
 
-		// Their week having a session doesn't block mine.
 		expect(log(TODAY, mine.id).ok).toBe(true);
 		expect(getHistory(db, me).flatMap((m) => m.entries)).toHaveLength(1);
 		expect(getWeekOf(db, OTHER_USER.id, TODAY).session?.topicTitle).toBe('Kindness');

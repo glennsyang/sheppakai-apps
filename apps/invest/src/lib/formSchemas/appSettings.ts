@@ -17,8 +17,8 @@ import { MARKET_DATA_PROVIDER_NAMES } from '#lib/market-data-providers.js';
 const WHOLE = 'Enter a whole number of at least 1';
 
 /**
- * A daily call limit or the cap: a whole number of at least 1, no maximum. A refine, not `.int()`:
- * superforms reads an integer field with `parseInt`, which would take "2.5" as 2.
+ * A refine, not `.int()`: superforms reads an integer field with `parseInt`, which would take "2.5"
+ * as 2.
  */
 const atLeastOne = z
 	.number({ error: WHOLE })
@@ -27,7 +27,6 @@ const atLeastOne = z
 
 const HOUR = `Choose ${formatHour(EARLIEST_DAILY_UPDATE_HOUR)} or later: today’s closes aren’t posted until a couple of hours after the US close`;
 
-/** The Daily update time: a whole hour from 6 pm to 11 pm (`APP_TIME_ZONE`). */
 const dailyUpdateHour = z
 	.number({ error: HOUR })
 	.min(EARLIEST_DAILY_UPDATE_HOUR, HOUR)
@@ -36,12 +35,6 @@ const dailyUpdateHour = z
 
 const AI_PROVIDER = 'Choose an AI analysis provider';
 
-/**
- * Admin → Settings (glossary **App settings**). Each setting has a "Use default" box, saved as
- * null (the env value). `marketDataProviders` is the enabled providers in the order to try them;
- * the provider rules (at least one, `alphavantage` not first, an API key for each) run on save in
- * `saveAppSettings`, which has the keys, as does Claude's need for one.
- */
 export const appSettingsSchema = z
 	.object({
 		marketDataProvidersUseDefault: z.boolean(),
@@ -60,7 +53,6 @@ export const appSettingsSchema = z
 		aiAnalysisProvider: z.enum(AI_ANALYSIS_PROVIDERS, { error: AI_PROVIDER }).optional()
 	} satisfies Record<AppSettingKey | UseDefaultField, z.ZodType>)
 	.superRefine((data, ctx) => {
-		// The value is needed only when its "Use default" box is off.
 		for (const key of NUMBER_SETTING_KEYS) {
 			if (!data[useDefaultField(key)] && data[key] === undefined) {
 				ctx.addIssue({ code: 'custom', path: [key], message: WHOLE });

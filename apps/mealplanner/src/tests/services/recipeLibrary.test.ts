@@ -1,4 +1,3 @@
-// Recipe library services (search, rating, cook log) against the real migrations in memory.
 import { fileURLToPath } from 'node:url';
 
 import Database from 'better-sqlite3';

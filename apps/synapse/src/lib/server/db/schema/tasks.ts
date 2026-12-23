@@ -4,10 +4,6 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * Tasks
- * Kanban-focused task items with priority, state, and tags
- */
 export const tasks = sqliteTable(
 	'tasks',
 	{
@@ -18,7 +14,7 @@ export const tasks = sqliteTable(
 		taskNumber: integer('task_number').notNull().unique(),
 		title: text('title').notNull(),
 		description: text('description'),
-		dueDate: text('due_date'), // Optional YYYY-MM-DD
+		dueDate: text('due_date'), // YYYY-MM-DD
 		state: text('state', { enum: ['new', 'in_progress', 'on_hold', 'blocked', 'done'] })
 			.notNull()
 			.default('new'),

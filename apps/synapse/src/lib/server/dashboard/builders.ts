@@ -21,8 +21,6 @@ import { getWorkoutLabel } from '#lib/utils/workout.js';
 import type { KeepUpItem } from './agenda-stats';
 import type { QueryData } from './queries';
 
-/** Pure helpers that shape the dashboard query results into the page's data. */
-
 type ActivityItem = {
 	type: 'journal' | 'workout' | 'meditation' | 'task' | 'visit';
 	id: string;
@@ -39,8 +37,7 @@ type VisitHealthResult = {
 	names: Record<VisitHealthBucket, string[]>;
 };
 
-// Keyed by every non-exempt status so adding a VisitStatus fails to compile until it
-// is assigned a bucket.
+// Keyed by every non-exempt status so a new VisitStatus fails to compile until it has a bucket.
 const STATUS_KEY_MAP: Record<Exclude<VisitStatus, 'exempt'>, VisitHealthBucket> = {
 	red: 'critical',
 	yellow: 'overdue',
@@ -56,7 +53,6 @@ function getDayLabel(date: string, today: string, tomorrow: string): string {
 }
 
 type UpcomingVisitRow = { personId: string; personName: string; date: string };
-/** A group member whose Next Visit falls in the upcoming window. */
 export type UpcomingNextVisitRow = {
 	personId: string;
 	personName: string;
@@ -69,7 +65,6 @@ export function buildUpcomingVisits(
 	today: string
 ): { dayLabel: string; names: string[]; isToday: boolean }[] {
 	const tomorrow = addDaysToDateString(today, 1);
-	// Outer key: date string. Inner key: personId → personName (O(1) dedup).
 	const map = new Map<string, Map<string, string>>();
 
 	for (const v of byDateRaw) {
@@ -93,7 +88,6 @@ export function buildUpcomingVisits(
 		}));
 }
 
-/** Counts and names per health bucket; Exempt members are left out. */
 export function buildVisitHealth(
 	members: { person: { name: string }; status: VisitStatus }[]
 ): VisitHealthResult {
@@ -336,15 +330,11 @@ export function emptyDashboardReturn() {
 	};
 }
 
-/** The topic a week would be logged with: its planned topic, or else the suggestion. */
 function weekTopic(week: PlannedWeekView) {
 	return week.plannedTopic ?? week.suggestion;
 }
 
-/**
- * This week's Family Worship, for the dashboard card. `overdueWeek` is the week `getOverdueWeek`
- * found, if any: this week, or on a Monday, last week.
- */
+/** `overdueWeek` is this week or, on a Monday, last week. */
 export function buildFamilyWorshipCard(
 	week: PlannedWeekView,
 	today: string,
@@ -383,10 +373,7 @@ export function buildFamilyWorshipCard(
 
 const MAIN_MEALS: readonly MealType[] = ['breakfast', 'lunch', 'dinner'];
 
-/**
- * Today's meals for the dashboard: breakfast, lunch and dinner always (so a missing one shows),
- * snacks only once one is logged.
- */
+/** Breakfast, lunch and dinner always, so a missing one shows; snacks only once logged. */
 export function buildTodayMeals(
 	meals: QueryData['todayMealsRaw'],
 	calorieTarget: QueryData['calorieTargetRaw']

@@ -4,6 +4,6 @@
 	let { children } = $props();
 </script>
 
-<!-- Head script disabled: app.html runs a nonced copy so CSP doesn't block it. -->
+<!-- app.html runs a nonced copy so CSP doesn't block it. -->
 <ModeWatcher disableHeadScriptInjection />
 {@render children()}

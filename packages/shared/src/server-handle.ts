@@ -6,7 +6,6 @@ import { isUserAccessAllowed } from './auth-allowlist';
 import { SIGN_IN_ROUTE } from './auth-routes';
 import { redactSensitivePath } from './sensitive-path';
 
-/** The slice of `@sheppakai/logger` the request pipeline uses. */
 export interface RequestLogger {
 	child(context: Record<string, unknown>): RequestLogger;
 	info(message: string, meta?: Record<string, unknown>): void;
@@ -24,7 +23,6 @@ type SessionLookup = {
 	};
 } | null;
 
-/** Each app's Better Auth instance, narrowed to what the handle calls. */
 export type ServerHandleAuth = Parameters<typeof svelteKitHandler>[0]['auth'] & {
 	api: {
 		getSession(context: { headers: Headers }): Promise<SessionLookup>;
@@ -36,28 +34,20 @@ interface ServerHandleOptions {
 	auth: ServerHandleAuth;
 	logger: RequestLogger;
 	allowedEmails: Set<string>;
-	/** `dev` from `$app/env`, passed in because this package can't import it. */
 	dev: boolean;
-	/** `building` from `$app/env`. */
 	building: boolean;
 	/**
-	 * Route-id prefixes (e.g. `'/(app)'`) that require a signed-in user. Anonymous requests
-	 * to a matching route are redirected to sign-in here, before any load or action runs.
+	 * Route-id prefixes, e.g. `'/(app)'`. Anonymous requests are redirected before any load or action
+	 * runs.
 	 */
 	protectedRoutes?: readonly string[];
 }
 
-/** True when `routeId` is `prefix` itself or a route nested under it. */
 function isProtectedRoute(routeId: string | null, prefixes: readonly string[]): boolean {
 	if (!routeId) return false;
 	return prefixes.some((prefix) => routeId === prefix || routeId.startsWith(`${prefix}/`));
 }
 
-/**
- * The request pipeline every app runs after `Sentry.sentryHandle()`: request ID and
- * request logging, the Better Auth session (re-checked against the allowlist), and the
- * security headers.
- */
 export function createServerHandle(options: ServerHandleOptions): Handle {
 	const { auth, logger, allowedEmails, dev, building, protectedRoutes = [] } = options;
 
@@ -68,7 +58,6 @@ export function createServerHandle(options: ServerHandleOptions): Handle {
 
 		const requestId = crypto.randomUUID();
 		event.locals.requestId = requestId;
-		// Signed out until the session below says otherwise; `App.Locals` types these as `| null`.
 		event.locals.user = null;
 		event.locals.session = null;
 
@@ -88,9 +77,8 @@ export function createServerHandle(options: ServerHandleOptions): Handle {
 			headers: event.request.headers
 		});
 
-		// The allowlist and ban are otherwise only checked when a session is created, so a
-		// user removed from ALLOWED_EMAILS (or banned) would keep a self-extending session.
-		// Re-check on every request.
+		// Otherwise only checked when a session is created, so a banned or removed user would keep a
+		// self-extending session.
 		if (session && !isUserAccessAllowed(session.user, allowedEmails)) {
 			requestLogger.warn('Session rejected', {
 				userId: session.user.id,
@@ -118,11 +106,8 @@ export function createServerHandle(options: ServerHandleOptions): Handle {
 			requestLogger = requestLogger.child({ userId: session.user.id });
 		}
 
-		// Fail-closed auth gate. A layout load is not a reliable guard on its own: a
-		// `__data.json?x-sveltekit-invalidated=…` request can mark the layout as "skip", so
-		// only the page load runs. Checking here covers page, data and form-action requests
-		// alike. SvelteKit turns the thrown redirect into the right response for each (a 303,
-		// or a `{ type: 'redirect' }` JSON body for data and enhanced-form requests).
+		// A layout load is no reliable guard: `__data.json?x-sveltekit-invalidated=…` can skip it and
+		// run only the page load.
 		if (!event.locals.user && isProtectedRoute(event.route.id, protectedRoutes)) {
 			requestLogger.info('Unauthenticated request to protected route', {
 				routeId: event.route.id,
@@ -142,8 +127,7 @@ export function createServerHandle(options: ServerHandleOptions): Handle {
 		response.headers.set('X-Content-Type-Options', 'nosniff');
 		response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 		response.headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
-		// Cut the `window.opener` link to cross-origin windows (reverse tabnabbing, cross-window
-		// leaks), and stop other origins from loading our responses as no-cors subresources.
+		// Prevents reverse tabnabbing, and no-cors loading of our responses from other origins.
 		response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
 		response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
 		response.headers.set('X-Request-ID', requestId);
@@ -155,26 +139,16 @@ export function createServerHandle(options: ServerHandleOptions): Handle {
 			);
 		}
 
-		// Content-Security-Policy is managed via the `csp` option of `sveltekit()` in each app's vite.config.ts
-		// (nonce mode). SvelteKit generates a per-request nonce, injects it into the inline
-		// scripts/styles it produces, and sets the CSP header automatically. Do NOT set
-		// Content-Security-Policy here — it would override the nonce-bearing header SvelteKit
-		// emits. See docs/CSP.md (repo root) for the shared strategy and per-app allowances.
+		// Do NOT set Content-Security-Policy here: it would override SvelteKit's nonce-bearing header.
+		// See docs/CSP.md.
 
 		return response;
 	};
 }
 
 /**
- * Global error handler with structured logging.
- *
- * SvelteKit 3 routes every error through here, tagged by `kind`. Only `'unknown'` errors
- * (thrown by our code or its dependencies) are logged; `'app'` errors from `error(...)` and
- * `'framework'` errors such as 404s are expected and keep their status and safe message.
- *
- * Note: logger.error() already forwards to Sentry (captureException) internally in
- * production, so this is intentionally NOT wrapped in Sentry.handleErrorWithSentry() —
- * doing so would double-report every unhandled error.
+ * Only `'unknown'` errors are logged; the other kinds are expected. Not wrapped in
+ * Sentry.handleErrorWithSentry(): logger.error() already reports to Sentry.
  */
 export function createHandleError(options: {
 	logger: RequestLogger;

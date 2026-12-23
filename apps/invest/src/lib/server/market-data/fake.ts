@@ -2,10 +2,6 @@ import type { SecurityKey } from '#lib/securities.js';
 
 import type { MarketDataAdapter, ProviderSearchResult, ProviderSplit } from './types';
 
-// The in-memory Market data provider for local dev and tests (`fake` in `MARKET_DATA_PROVIDERS`,
-// the default). Everything is derived from the inputs, so the same call always gets the same answer
-// and nothing touches the network.
-
 const LISTINGS: ProviderSearchResult[] = [
 	{
 		ticker: 'SHOP',
@@ -99,7 +95,7 @@ const SPLITS: Record<string, ProviderSplit[]> = {
 	'SHOP.US': [{ exDate: '2022-06-29', numerator: 10, denominator: 1 }]
 };
 
-/** A stable 32-bit hash (FNV-1a), so prices depend only on their inputs. */
+/** FNV-1a, so prices depend only on their inputs. */
 function hash(text: string): number {
 	let h = 0x811c9dc5;
 	for (const char of text) {
@@ -109,7 +105,6 @@ function hash(text: string): number {
 	return h >>> 0;
 }
 
-/** Every `YYYY-MM-DD` from `from` to `to`, inclusive. */
 function* days(from: string, to: string): Generator<{ date: string; weekday: number }> {
 	const end = Date.parse(`${to}T00:00:00Z`);
 	for (let t = Date.parse(`${from}T00:00:00Z`); t <= end; t += 86_400_000) {
@@ -118,10 +113,7 @@ function* days(from: string, to: string): Generator<{ date: string; weekday: num
 	}
 }
 
-/**
- * Like EODHD's free plan, history goes back one year before `to`, so a Backfill from a far-off
- * floor gets a year of rows.
- */
+/** Like EODHD's free plan, history goes back only one year. */
 function offered(from: string, to: string): string {
 	const yearBefore = new Date(Date.parse(`${to}T00:00:00Z`) - 365 * 86_400_000)
 		.toISOString()
@@ -129,7 +121,6 @@ function offered(from: string, to: string): string {
 	return from > yearBefore ? from : yearBefore;
 }
 
-/** `units` ten-thousandths (or millionths, with `places` 6) as a decimal string. */
 function decimal(units: number, places: number): string {
 	const scale = 10 ** places;
 	return `${Math.floor(units / scale)}.${String(units % scale).padStart(places, '0')}`;
@@ -151,7 +142,6 @@ export function createFakeAdapter(): MarketDataAdapter {
 		},
 
 		async getCloses(security, from, to) {
-			// A base price of $20–$320, moving up to ±5% a day around it.
 			const base = 200_000 + (hash(key(security)) % 3_000_000);
 			const closes = [];
 			for (const { date, weekday } of days(offered(from, to), to)) {
@@ -165,7 +155,6 @@ export function createFakeAdapter(): MarketDataAdapter {
 		async getFxRates(_base, _quote, from, to) {
 			const rates = [...days(offered(from, to), to)].map(({ date }) => ({
 				date,
-				// 1.30–1.40 CAD per USD.
 				rate: decimal(1_300_000 + (hash(`USDCAD:${date}`) % 100_000), 6)
 			}));
 			return { kind: 'ok', value: rates };

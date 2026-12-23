@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	// The signed-out screens: a small board on the fridge door with the wordmark at its top.
 	let { children }: { children: Snippet } = $props();
 </script>
 

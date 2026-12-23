@@ -8,7 +8,6 @@ import type { SyncDb } from './transactions';
 type Baseline = { baselineDate: string; baselineClose: string };
 
 export const watchlistQueries = {
-	/** Securities on any user's Watchlist (the Tracked securities cap counts them all). */
 	securityIds: (db: SyncDb = getDb()): Set<string> =>
 		new Set(
 			db
@@ -32,7 +31,6 @@ export const watchlistQueries = {
 			.where(and(eq(watchlistEntry.userId, userId), eq(watchlistEntry.securityId, securityId)))
 			.get(),
 
-	/** Inserts an entry and answers its id. */
 	insert: (
 		db: SyncDb,
 		values: {
@@ -67,7 +65,6 @@ export const watchlistQueries = {
 			.run();
 	},
 
-	/** Entries of any user still waiting for their baseline close. */
 	withoutBaseline: (db: SyncDb = getDb()) =>
 		db
 			.select({
@@ -83,7 +80,6 @@ export const watchlistQueries = {
 		db.update(watchlistEntry).set(withUpdatedAt(baseline)).where(eq(watchlistEntry.id, id)).run();
 	},
 
-	/** The user's entries with their Security, by ticker. */
 	listForUser: (userId: string) =>
 		getDb()
 			.select({

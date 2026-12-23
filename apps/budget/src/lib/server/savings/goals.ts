@@ -17,15 +17,9 @@ import type { Contribution, SavingsGoalStatus } from '#lib/types.js';
 import { formatDateForStorage, getAppTodayDate } from '#lib/utils/dates.js';
 
 /**
- * The Savings Goal module: the one place for Savings Goal progress and the Goal Status rules.
- * The `/savings/goals` page, the dashboard and `/api/v1/savings/goals` all call it.
- *
- * - Completed is automatic: a goal whose Contributions reach its target is Completed, and goes
- *   back to Active when they drop below it. Archived goals are left alone.
- * - Only a Completed goal can be archived.
- * - An Archived goal takes no Contribution writes; a goal with Contributions can't be deleted.
- *
- * Refusals throw `ApiWriteError`, so the API and the form banner answer with the same text.
+ * Goal Status rules live only here: Completed is automatic (and reverts if Contributions drop),
+ * only a Completed goal can be archived, an Archived goal takes no Contributions, and a goal with
+ * Contributions can't be deleted.
  */
 
 type SavingsGoalInput = {
@@ -36,7 +30,6 @@ type SavingsGoalInput = {
 	status?: SavingsGoalStatus;
 };
 
-/** The Goal Status a goal should have, given what it asked for and its progress. */
 export function statusForProgress(
 	status: SavingsGoalStatus,
 	currentAmount: number,
@@ -48,7 +41,6 @@ export function statusForProgress(
 	return status === 'paused' ? 'paused' : 'active';
 }
 
-/** Every non-archived goal with its progress and projected finish date. */
 export async function goalsWithProgress(): Promise<SavingsGoalWithEta[]> {
 	const goals = await savingsGoalQueries.findAll();
 	const includedGoals = goals.filter((g) => g.status !== 'archived');
@@ -113,7 +105,6 @@ async function setStatus(goalId: string, status: SavingsGoalStatus): Promise<voi
 		.where(eq(savingsGoal.id, goalId));
 }
 
-/** Brings a goal's status in line with its progress; returns the status it ends with. */
 async function syncGoalStatus(goalId: string): Promise<SavingsGoalStatus> {
 	const goal = await findGoal(goalId);
 	const next = statusForProgress(goal.status, await contributionTotal(goalId), goal.targetAmount);
@@ -138,7 +129,7 @@ function toGoalRow(input: SavingsGoalInput) {
 
 export async function createGoal(input: SavingsGoalInput, userId: string): Promise<void> {
 	const requested = input.status ?? 'active';
-	// A new goal has no progress yet, so it can't start Completed or Archived
+	// A new goal has no progress yet, so it can't start Completed or Archived.
 	if (requested === 'archived') assertArchivable('active');
 	await getDb()
 		.insert(savingsGoal)
@@ -178,13 +169,11 @@ export async function deleteGoal(id: string): Promise<void> {
 	await getDb().delete(savingsGoal).where(eq(savingsGoal.id, id));
 }
 
-/** Returns an Archived goal to everyday views: Completed if its target is reached, else Active. */
 export async function unarchiveGoal(id: string): Promise<void> {
 	const goal = await findGoal(id);
 	await setStatus(id, statusForProgress('active', await contributionTotal(id), goal.targetAmount));
 }
 
-/** Refuses a Contribution write to a missing or Archived goal. */
 async function assertOpenGoal(goalId: string): Promise<void> {
 	const goal = await findGoal(goalId);
 	if (goal.status === 'archived') {

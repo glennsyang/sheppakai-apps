@@ -7,10 +7,6 @@
 
 	import LogSessionDialog from './LogSessionDialog.svelte';
 
-	/**
-	 * The edit and delete dialogs for a session, for pages outside /family-worship. Bind `editing`
-	 * or `deleting` to a session to open the matching dialog.
-	 */
 	interface Props {
 		formData: SuperValidated<Infer<typeof updateSessionSchema>>;
 		topics: TopicRef[];

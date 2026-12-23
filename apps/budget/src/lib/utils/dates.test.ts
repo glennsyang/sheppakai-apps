@@ -512,7 +512,7 @@ describe('Date Utilities - App Time Zone Storage', () => {
 		});
 
 		it('uses the app-time-zone date when UTC has already rolled into the next month', () => {
-			// 2026-03-01T03:00:00Z is still Feb 28 in the app time zone
+			// Still Feb 28 in the app time zone.
 			const reference = new Date('2026-03-01T03:00:00Z');
 
 			expect(getMonthProgress(2, 2026, reference)).toMatchObject({
@@ -622,12 +622,12 @@ describe('Date Utilities - App Time Zone Storage', () => {
 		});
 
 		it('uses the app-time-zone month when UTC has already rolled over', () => {
-			// 2026-03-01 03:00 UTC is still Feb 28 in the app time zone
+			// Still Feb 28 in the app time zone.
 			expect(calculateMonthsSinceJanuary(2026, new Date('2026-03-01T03:00:00Z'))).toBe(1);
 		});
 
 		it('uses the app-time-zone year when UTC has already reached New Year', () => {
-			// 2027-01-01 03:00 UTC is still Dec 31, 2026 in the app time zone
+			// Still Dec 31, 2026 in the app time zone.
 			expect(calculateMonthsSinceJanuary(2026, new Date('2027-01-01T03:00:00Z'))).toBe(11);
 		});
 	});
@@ -686,7 +686,7 @@ describe('Date Utilities - App Time Zone Storage', () => {
 		});
 
 		it("uses the app-time-zone date on New Year's Eve when UTC has already rolled over", () => {
-			// 2027-01-01T03:00:00Z is still Dec 31, 2026 in the app time zone
+			// Still Dec 31, 2026 in the app time zone.
 			const reference = new Date('2027-01-01T03:00:00Z');
 
 			expect(getYearProgress(2026, reference)).toMatchObject({
@@ -728,7 +728,7 @@ describe('getYearOptions', () => {
 	});
 
 	it('uses the app-time-zone year, not UTC, on New Year’s Eve', () => {
-		// 2027-01-01 03:00 UTC is still Dec 31, 2026 in the app time zone.
+		// Still Dec 31, 2026 in the app time zone.
 		expect(getYearOptions(undefined, 2025, new Date('2027-01-01T03:00:00Z'))).toEqual([2026, 2025]);
 	});
 
@@ -741,7 +741,7 @@ describe('getYearOptions', () => {
 });
 
 describe('APP_TIME_ZONE', () => {
-	// 00:30 on Dec 1 in BC (UTC-7 year-round from Nov 2026); still 23:30 Nov 30 in Los Angeles.
+	// 00:30 on Dec 1 in BC; still Nov 30 in Los Angeles.
 	const instant = new Date('2026-12-01T07:30:00Z');
 
 	afterEach(() => {
@@ -770,7 +770,7 @@ describe('month keys', () => {
 	});
 
 	it('uses the app time zone for the current month', () => {
-		// 2026-12-01 03:00 UTC is still November 30 in the app time zone
+		// Still November 30 in the app time zone.
 		expect(currentMonthKey(new Date('2026-12-01T03:00:00Z'))).toBe('2026-11');
 	});
 

@@ -15,7 +15,6 @@
 
 	interface Props extends Omit<BaseModalProps<z.infer<typeof expenseSchema>>, 'initialData'> {
 		initialData?: Partial<z.infer<typeof expenseSchema>>;
-		/** Pre-filled copy of an existing expense, saved as a new one. */
 		isDuplicating?: boolean;
 		categories: Category[];
 		expenseForm: SuperValidated<z.infer<typeof expenseSchema>>;
@@ -36,8 +35,7 @@
 	const { form, errors, enhance, submitting } = superForm(expenseForm, {
 		resetForm: true,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: superforms clears the store on submit and only
-			// repopulates it after onUpdate has run, so the store is always undefined here.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type === 'success') {
 				open = false;
 				toast.success(form.message.text);

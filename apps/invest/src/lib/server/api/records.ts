@@ -7,8 +7,6 @@ import { cashByAccountForUser } from '../holdings/index';
 import { transactionsForUser } from '../transactions-list';
 import { watchlistForUser } from '../watchlist';
 
-// One record as the list routes show it: what `GET …/{id}` and every write answer.
-
 export const accountRecord = (userId: string, id: string) =>
 	cashByAccountForUser(userId).find((account) => account.id === id);
 

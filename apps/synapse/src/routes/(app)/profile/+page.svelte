@@ -209,11 +209,10 @@
 		isEditingMorningDigest = false;
 	}
 
-	// ── Passkeys ────────────────────────────────────────────────────────────
 	type Passkey = PageProps['data']['passkeys'][number];
 
-	// `null` until the browser check runs, so the server render doesn't flash the
-	// "doesn't support passkeys" note before hydration.
+	// `null` until the browser check runs, so the server render doesn't flash the "not supported"
+	// note.
 	let passkeySupported = $state<boolean | null>(null);
 	let addingPasskey = $state(false);
 	let passkeyStatus = $state<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -226,7 +225,6 @@
 		return passkey.name ?? passkey.provider ?? 'Unnamed passkey';
 	}
 
-	// Browser-only: WebAuthn isn't available during SSR.
 	$effect(() => {
 		passkeySupported = isPasskeySupported();
 	});
@@ -336,7 +334,6 @@
 	</div>
 
 	<div class="grid items-start gap-x-12 gap-y-12 lg:grid-cols-2">
-		<!-- Account: who you are and how you sign in -->
 		<div class="min-w-0">
 			<h2 class="ruled mb-5 pb-2 text-2xl font-black tracking-tight">Account</h2>
 			<div class="space-y-9">
@@ -600,7 +597,6 @@
 			</div>
 		</div>
 
-		<!-- Preferences: how Synapse behaves and reaches you -->
 		<div class="lg:border-rule min-w-0 lg:border-l lg:pl-12">
 			<h2 class="ruled mb-5 pb-2 text-2xl font-black tracking-tight">Preferences</h2>
 			<div class="space-y-9">
@@ -970,7 +966,6 @@
 </Dialog.Root>
 
 <style>
-	/* Read-only settings, ruled like planner entries: label left, value right. */
 	.settings-rows > div {
 		display: grid;
 		grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);

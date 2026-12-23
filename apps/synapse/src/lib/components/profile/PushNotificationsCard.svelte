@@ -8,9 +8,7 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 
 	interface Props {
-		/** The app's VAPID public key; `null` when push is not configured (card hidden). */
 		vapidPublicKey: string | null;
-		/** Endpoints of the user's devices with notifications on, from the server. */
 		pushEndpoints: string[];
 	}
 
@@ -45,7 +43,6 @@
 				</div>
 			{/if}
 
-			<!-- Submitted by turnOn() once the browser has subscribed (JSON, no inputs). -->
 			<form
 				method="POST"
 				action="?/subscribePush"

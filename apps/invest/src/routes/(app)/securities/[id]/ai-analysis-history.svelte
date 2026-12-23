@@ -7,8 +7,8 @@
 	import { formatMoney } from '#lib/decimal.js';
 	import { formatLocalTimestamp } from '#lib/utils/dates.js';
 
-	// The close and Target price are those the AI analysis used, in that day's share terms: unlike
-	// the rest of the page, a later Split doesn't change them.
+	// Prices are in the share terms of the analysis's own day: unlike the rest of the page, a later
+	// Split doesn't change them.
 
 	let { analyses, currency }: { analyses: AiAnalysis[]; currency: string } = $props();
 

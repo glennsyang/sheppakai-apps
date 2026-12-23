@@ -16,9 +16,8 @@
 
 	let { data }: { data: PageData } = $props();
 
-	// Track what the user switched *off* rather than what's on: every pantry item is
-	// selected by default (including ones added later), and the user's choices survive
-	// load invalidations instead of being reset by an effect.
+	// Tracks what's switched *off*, so items added later default to selected and choices survive a
+	// reload.
 	let deselected = $state<Set<string>>(new Set());
 	const selectedItems = $derived(
 		new Set(data.pantryItems.map((i) => i.name).filter((name) => !deselected.has(name)))
@@ -73,7 +72,6 @@
 		drawerSuggestion = suggestion;
 	}
 
-	// The planner page picks the suggestion up from sessionStorage and opens its day picker.
 	function handleSaveToPlanner(suggestion: Suggestion) {
 		sessionStorage.setItem('pendingSuggestion', JSON.stringify(suggestion));
 		goto('/planner');

@@ -9,12 +9,12 @@
 
 	import type { AdminUser } from './types';
 
-	// One form per user: the parent renders this inside `{#key user.id}`, because the data table
-	// keys rows by index and would otherwise hand this instance a different user after a sort.
+	// Render inside `{#key user.id}`: the data table keys rows by index, so a sort would hand this
+	// instance a different user.
 	let { user, disabled = false }: { user: AdminUser; disabled?: boolean } = $props();
 
-	// An ADMIN_USER_IDS admin is an admin whatever `role` says: show that, and lock the select
-	// so an unchanged save can't look like a demotion.
+	// An ADMIN_USER_IDS admin is an admin whatever `role` says; lock the select so an unchanged save
+	// can't look like a demotion.
 	const savedRole = $derived((user.envAdmin ? 'admin' : (user.role ?? 'user')) as UserRole);
 
 	// svelte-ignore state_referenced_locally — superForm is intentionally initialized once from props
@@ -28,10 +28,10 @@
 		{
 			id: `set-role-${initial.userId}`,
 			validators: zod4Client(setRoleSchema),
-			// Keep the picked role after a save; a reset would flash back to the initial one.
+			// A reset would flash back to the initial role.
 			resetForm: false,
 			onUpdate({ form: result }) {
-				// Read result.message, not $message: the store is only repopulated after onUpdate.
+				// `$message` is still cleared at this point; read result.message.
 				if (result.message) toast[result.message.type](result.message.text);
 				else if (!result.valid) toast.error('Failed to change role');
 			},
@@ -45,12 +45,10 @@
 		}
 	);
 
-	/** Show the last saved role again after a failed change. */
 	function revert() {
 		$form.role = savedRole;
 	}
 
-	// Follow the saved role when the user list reloads (e.g. after another row action).
 	// Tracks only `savedRole`: tracking the store too would undo a pick before it posts.
 	$effect(() => {
 		const role = savedRole;

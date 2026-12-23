@@ -9,7 +9,6 @@ type NotifierDeps = {
 	pushSender: Pick<PushSender, 'sendToUser'>;
 };
 
-/** Email through Brevo; push to the recipient's own devices through the Push Sender. */
 export function createProductionNotifier(deps: NotifierDeps): Notifier {
 	return {
 		email: (message) => deps.mailer.send(message),

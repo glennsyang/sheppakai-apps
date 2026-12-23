@@ -45,7 +45,6 @@ function fakeEvent(
 	} as unknown as RequestEvent;
 }
 
-/** Runs the handle and returns the redirect it threw, or `undefined` if it resolved. */
 async function thrownRedirect(promise: Response | Promise<Response>) {
 	try {
 		await promise;
@@ -212,8 +211,8 @@ describe('createServerHandle', () => {
 				protectedRoutes: ['/(app)']
 			});
 
-		// The leak this gate closes: `/savings/__data.json?x-sveltekit-invalidated=001` makes
-		// SvelteKit skip the `(app)` layout load (the old only guard) and run the page load.
+		// A `__data.json?x-sveltekit-invalidated=…` request skips the `(app)` layout load, and with it
+		// any guard there.
 		it('redirects an anonymous __data.json request before any load runs', async () => {
 			const event = fakeEvent('/savings/__data.json', {
 				routeId: '/(app)/savings',

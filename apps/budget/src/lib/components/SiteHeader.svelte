@@ -12,7 +12,6 @@
 
 	let { sidebarData }: Props = $props();
 
-	// Section and page title from the nav: "Receipts / Fuel", or just "Dashboard".
 	const sections: [string | null, { title: string; url?: string }[]][] = $derived([
 		[null, sidebarData.navMain],
 		['Savings', sidebarData.navSavings],

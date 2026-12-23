@@ -4,9 +4,8 @@ import { dailyUpdateRunQueries, priceQueries } from './db/queries';
 import { logger } from './logger';
 
 /**
- * The publication stamp in the app band: when the last Daily update finished, how it went, and
- * the newest close date it stored on any Market. `null` before the first run; `undefined` if it
- * can't be read, so the band leaves the stamp out rather than claim no update has run.
+ * `null` before the first run; `undefined` if it can't be read, so the band doesn't claim no update
+ * has run.
  */
 export function publication(): Publication | null | undefined {
 	try {

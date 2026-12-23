@@ -4,10 +4,6 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * Weight Entries
- * Weight tracking records for trend analysis
- */
 export const weightEntries = sqliteTable(
 	'weight_entries',
 	{
@@ -16,7 +12,7 @@ export const weightEntries = sqliteTable(
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		date: text('date').notNull(), // YYYY-MM-DD
-		time: text('time'), // Optional HH:MM
+		time: text('time'), // HH:MM
 		weightLbs: integer('weight_lbs').notNull(),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()
@@ -35,10 +31,6 @@ export const weightEntriesRelations = relations(weightEntries, ({ one }) => ({
 	})
 }));
 
-/**
- * Goal Weights
- * Target weight goals for users
- */
 export const goalWeights = sqliteTable('goal_weights', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	userId: text('user_id')
@@ -62,10 +54,6 @@ export const goalWeightsRelations = relations(goalWeights, ({ one }) => ({
 	})
 }));
 
-/**
- * Workout Logs
- * Exercise session records
- */
 export const workoutLogs = sqliteTable(
 	'workout_logs',
 	{
@@ -74,12 +62,12 @@ export const workoutLogs = sqliteTable(
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		date: text('date').notNull(), // YYYY-MM-DD
-		time: text('time'), // Optional HH:MM
+		time: text('time'), // HH:MM
 		type: text('type', {
 			enum: ['strength', 'cardio', 'hiit', 'walk', 'stretch', 'other']
 		}).notNull(),
 		durationMinutes: integer('duration_minutes'),
-		steps: integer('steps'), // For walk workouts
+		steps: integer('steps'),
 		notes: text('notes'),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()
@@ -99,10 +87,6 @@ export const workoutLogsRelations = relations(workoutLogs, ({ one, many }) => ({
 	exercises: many(workoutExercises)
 }));
 
-/**
- * Workout Exercises
- * Individual exercises within a strength workout
- */
 export const workoutExercises = sqliteTable(
 	'workout_exercises',
 	{
@@ -131,10 +115,6 @@ export const workoutExercisesRelations = relations(workoutExercises, ({ one }) =
 	})
 }));
 
-/**
- * Meal Logs
- * Meal records with calorie tracking
- */
 export const mealLogs = sqliteTable(
 	'meal_logs',
 	{
@@ -163,10 +143,6 @@ export const mealLogsRelations = relations(mealLogs, ({ one }) => ({
 	})
 }));
 
-/**
- * Daily Calorie Targets
- * Daily calorie goals for users
- */
 export const dailyCalorieTargets = sqliteTable('daily_calorie_targets', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	userId: text('user_id')
@@ -190,10 +166,6 @@ export const dailyCalorieTargetsRelations = relations(dailyCalorieTargets, ({ on
 	})
 }));
 
-/**
- * Workout Reminders
- * Scheduled workout reminder notifications
- */
 export const workoutReminders = sqliteTable(
 	'workout_reminders',
 	{

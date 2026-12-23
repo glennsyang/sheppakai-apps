@@ -17,11 +17,6 @@ export type WindowCleaningJobInput = {
 	notes?: string;
 };
 
-/**
- * The single write path for Jobs: the `/window-cleaning` form actions and
- * `/api/v1/window-cleaning/jobs`.
- */
-
 function toWindowCleaningJobRow(input: WindowCleaningJobInput) {
 	return {
 		customerId: input.customerId,
@@ -64,7 +59,6 @@ export async function deleteWindowCleaningJob(id: string): Promise<void> {
 	await getDb().delete(windowCleaningJob).where(eq(windowCleaningJob.id, id));
 }
 
-/** Records when the job's invoice email went out. */
 export async function markWindowCleaningJobInvoiced(id: string, sentAt: Date): Promise<void> {
 	await getDb()
 		.update(windowCleaningJob)

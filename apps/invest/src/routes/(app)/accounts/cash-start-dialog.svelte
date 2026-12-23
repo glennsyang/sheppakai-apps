@@ -12,13 +12,9 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { setCashStartSchema } from '#lib/formSchemas/index.js';
 
-	// Sets or moves an Account's cash start (glossary **Cash start**): Cash is counted from this
-	// date and opening amount. A new one starts today.
 	interface Props {
 		open: boolean;
-		/** The Account whose cash start is being set; `null` until one is picked. */
 		account: Account | null;
-		/** `YYYY-MM-DD` in the app time zone, the date a new cash start defaults to. */
 		today: string;
 	}
 
@@ -30,10 +26,10 @@
 	const { form, errors, message, enhance, submitting } = superForm(defaults(blank, validators), {
 		id: 'setCashStart',
 		validators,
-		// An edit form: keep what was typed if the server refuses it.
+		// Keep what was typed if the server refuses it.
 		resetForm: false,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type !== 'success') return;
 			toast.success(form.message.text);
 			open = false;
@@ -43,7 +39,6 @@
 		}
 	});
 
-	// Seed the form each time the dialog opens on an Account.
 	$effect(() => {
 		if (open && account) {
 			$form = {

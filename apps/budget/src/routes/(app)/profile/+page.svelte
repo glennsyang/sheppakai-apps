@@ -76,7 +76,6 @@
 		isEditingPassword = false;
 	}
 
-	// ── Passkeys ────────────────────────────────────────────────────────────
 	type Passkey = PageProps['data']['passkeys'][number];
 
 	const addedFormat = new Intl.DateTimeFormat(undefined, {
@@ -85,8 +84,8 @@
 		year: 'numeric'
 	});
 
-	// `null` until the browser check runs, so the server render doesn't flash the
-	// "doesn't support passkeys" note before hydration.
+	// `null` until the browser check runs, so the server render doesn't flash the "not supported"
+	// note.
 	let passkeySupported = $state<boolean | null>(null);
 	let addingPasskey = $state(false);
 	let passkeyStatus = $state<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -99,7 +98,6 @@
 		return passkey.name ?? passkey.provider ?? 'Unnamed passkey';
 	}
 
-	// Browser-only: WebAuthn isn't available during SSR.
 	$effect(() => {
 		passkeySupported = isPasskeySupported();
 	});
@@ -147,7 +145,6 @@
 	{/if}
 
 	<div class="grid items-start gap-4 lg:grid-cols-2">
-		<!-- Account: who you are and how you sign in with a password -->
 		<div class="flex min-w-0 flex-col gap-4">
 			<SettingsSection
 				id="account-heading"
@@ -325,7 +322,6 @@
 			</SettingsSection>
 		</div>
 
-		<!-- Devices: per-device sign-in and alerts -->
 		<div class="flex min-w-0 flex-col gap-4">
 			<SettingsSection
 				id="passkeys-heading"

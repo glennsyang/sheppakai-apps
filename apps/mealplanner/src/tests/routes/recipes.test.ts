@@ -69,7 +69,6 @@ function ctx(fields: Record<string, string | Blob>, opts: { user?: boolean; id?:
 	} as never;
 }
 
-/** The superforms message on an action's returned `{ form }`, success or failure. */
 function messageOf(result: unknown): { type: string; text: string } | undefined {
 	const r = result as { form?: { message?: unknown }; data?: { form?: { message?: unknown } } };
 	return (r.form?.message ?? r.data?.form?.message) as { type: string; text: string } | undefined;

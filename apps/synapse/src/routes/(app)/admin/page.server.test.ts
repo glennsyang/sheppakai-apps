@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockGetDb = vi.hoisted(() => vi.fn<() => unknown>());
 const mockFindMany = vi.hoisted(() => vi.fn<(args: unknown) => Promise<unknown[]>>(async () => []));
 
-// Stand-in for db.select().from().leftJoin().orderBy(), which resolves to no rows.
 function selectChain(): unknown {
 	const chain = {
 		from: () => chain,
@@ -160,8 +159,6 @@ async function runAction(
 	return (await actions[name]({ locals, url, request } as never)) as ActionResult;
 }
 
-// The user-management behaviour itself is tested in @sheppakai/shared/admin-user-actions;
-// these check this app's wiring (guard, API-key hook, welcome email, Fly app name).
 describe('admin user-management actions — wiring', () => {
 	beforeEach(() => {
 		for (const fn of Object.values(mockAdminApi)) fn.mockReset();

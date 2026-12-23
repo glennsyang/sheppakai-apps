@@ -191,7 +191,6 @@
 							<Button href="/visits/people/new">Add Your First Group Member</Button>
 						</div>
 					{:else}
-						<!-- A ruled register: one line per person, like a planner's address page. -->
 						<div
 							class="text-muted-foreground border-foreground hidden grid-cols-[minmax(0,1.3fr)_7rem_minmax(0,1.4fr)_minmax(0,1fr)_8rem] gap-4 border-b-2 pb-1.5 text-xs font-bold tracking-[0.12em] uppercase md:grid"
 						>

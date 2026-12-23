@@ -1,15 +1,12 @@
 name: Semgrep Security Scan
 
 on:
-  # Run on pull requests
   pull_request:
 
-  # Run on pushes to main
   push:
     branches:
       - main
 
-  # Allow manual trigger
   workflow_dispatch:
 
 permissions:
@@ -21,7 +18,7 @@ jobs:
     name: Semgrep SAST Scan
     runs-on: ubuntu-latest
 
-    # Skip any PR created by dependabot to avoid permission issues
+    # Dependabot PRs lack the permissions this needs.
     if: (github.actor != 'dependabot[bot]')
 
     steps:
@@ -36,7 +33,6 @@ jobs:
           python-version: '3.12'
 
       # Hash-locked so a compromised PyPI release can't run with security-events: write.
-      # Regenerate with the command in the lockfile header; Dependabot (pip) bumps it.
       - name: Install Semgrep
         run: pip install --require-hashes --no-deps -r .github/semgrep/requirements.txt
 
@@ -57,7 +53,7 @@ jobs:
         with:
           sarif_file: semgrep.sarif
 
-      # Scan above is non-blocking so the SARIF always uploads; gate on ERROR severity here.
+      # The scan is non-blocking so the SARIF always uploads; this step is the gate.
       - name: Fail on ERROR-severity findings
         run: |
           count=$(jq '[.runs[].results[] | select(.level == "error")] | length' semgrep.sarif)

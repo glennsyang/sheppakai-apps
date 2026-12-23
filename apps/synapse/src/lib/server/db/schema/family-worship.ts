@@ -4,11 +4,7 @@ import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqli
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * Family Worship Topics
- * The catalog of things to study. Active topics form the Topic Queue, ordered by
- * `queuePosition`; an Archived Topic has no queue position.
- */
+/** Active topics are ordered by `queuePosition`; an Archived Topic has none. */
 export const familyWorshipTopics = sqliteTable(
 	'family_worship_topics',
 	{
@@ -41,10 +37,7 @@ export const familyWorshipTopicsRelations = relations(familyWorshipTopics, ({ on
 	})
 }));
 
-/**
- * Family Worship Settings
- * Per-user Usual Weekday (0 = Sunday … 6 = Saturday). A user without a row gets Wednesday.
- */
+/** 0 = Sunday … 6 = Saturday. A user without a row gets Wednesday. */
 export const familyWorshipSettings = sqliteTable('family_worship_settings', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	userId: text('user_id')
@@ -67,15 +60,10 @@ export const familyWorshipSettingsRelations = relations(familyWorshipSettings, (
 	})
 }));
 
-// Topic references below use the default NO ACTION rather than RESTRICT: both refuse deleting a
-// topic that is still referenced, but NO ACTION is checked at the end of the statement, so deleting
-// a user (which cascades to their topics and their weeks together) still succeeds.
+// NO ACTION, not RESTRICT: it is checked at the end of the statement, so deleting a user can
+// cascade to their topics and weeks together.
 
-/**
- * Family Worship Planned Weeks
- * The topic chosen for a week. A week is identified by its Monday (`weekStart`, YYYY-MM-DD in
- * Pacific time) and has at most one Planned Week.
- */
+/** `weekStart` is the week's Monday (YYYY-MM-DD, Pacific). */
 export const familyWorshipPlannedWeeks = sqliteTable(
 	'family_worship_planned_weeks',
 	{
@@ -111,11 +99,6 @@ export const familyWorshipPlannedWeeksRelations = relations(
 	})
 );
 
-/**
- * Family Worship Sessions
- * One time family worship was held: the date, the one topic covered and an optional note. It
- * counts for the week its date falls in (`weekStart`), and a week has at most one.
- */
 export const familyWorshipSessions = sqliteTable(
 	'family_worship_sessions',
 	{
@@ -150,10 +133,6 @@ export const familyWorshipSessionsRelations = relations(familyWorshipSessions, (
 	})
 }));
 
-/**
- * Family Worship Skipped Weeks
- * A week deliberately marked as having no family worship, with an optional reason.
- */
 export const familyWorshipSkippedWeeks = sqliteTable(
 	'family_worship_skipped_weeks',
 	{
@@ -183,10 +162,8 @@ export const familyWorshipSkippedWeeksRelations = relations(
 );
 
 /**
- * Family Worship Rescheduled Weeks
- * A week moved to another day of that same week (`date`, YYYY-MM-DD Pacific, inside
- * `weekStart` … `weekStart + 6`). The Usual Weekday is unchanged. Kept apart from Planned Weeks so
- * a week can be rescheduled without a topic.
+ * `date` is inside the week. Separate from Planned Weeks so a week can be rescheduled without a
+ * topic.
  */
 export const familyWorshipRescheduledWeeks = sqliteTable(
 	'family_worship_rescheduled_weeks',

@@ -3,10 +3,7 @@ import { z } from 'zod';
 import { AMOUNT_DP, dec, FX_RATE_DP, parseDecimal, PRICE_DP, QUANTITY_DP } from '../decimal';
 import { CASH_TRANSACTION_TYPES, TRADE_TYPES, TRANSACTION_NOTE_MAX } from '../transactions';
 
-/**
- * A plain decimal string with at most `dp` places, kept as a string (never a float). `positive`
- * refuses zero; a blank `optional` field passes as `''` and is stored as zero.
- */
+/** Kept as a string, never a float. */
 export function decimalField(
 	label: string,
 	dp: number,
@@ -37,8 +34,7 @@ export const isoDate = z
 	.trim()
 	.refine((value) => {
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-		// An impossible month is an Invalid Date (toISOString would throw); an impossible day
-		// rolls over into the next month.
+		// An impossible month is an Invalid Date; an impossible day rolls over into the next month.
 		const parsed = new Date(`${value}T00:00:00Z`);
 		return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
 	}, 'Enter a date');
@@ -52,7 +48,6 @@ const transactionId = z.string().min(1, 'Transaction ID is required');
 const accountId = z.string().min(1, 'Choose an account');
 const securityId = z.string().min(1, 'Pick a security');
 
-/** A Buy or Sell. */
 export const createTransactionSchema = z.object({
 	type: z.enum(TRADE_TYPES, { error: 'Choose buy or sell' }),
 	date: isoDate,
@@ -67,7 +62,6 @@ export const createTransactionSchema = z.object({
 
 export const updateTransactionSchema = createTransactionSchema.extend({ id: transactionId });
 
-/** A Dividend: the net amount received on its payment date, and any withholding tax (info only). */
 export const createDividendSchema = z.object({
 	date: isoDate,
 	accountId,
@@ -84,12 +78,11 @@ const cashTransactionFields = z.object({
 	type: z.enum(CASH_TRANSACTION_TYPES, { error: 'Choose add, remove or set cash' }),
 	date: isoDate,
 	accountId,
-	// A Deposit's or Withdrawal's size, or the Cash a Cash correction sets (zero allowed).
 	amount: decimalField('amount', AMOUNT_DP, { positive: false }),
 	note
 });
 
-/** Only a Cash correction may be zero: "Set cash to $0" is real, adding or removing $0 isn't. */
+/** "Set cash to $0" is real; adding or removing $0 isn't. */
 function refineCashAmount(
 	value: { type: string; amount: string },
 	ctx: z.RefinementCtx<{ type: string; amount: string }>
@@ -104,10 +97,6 @@ function refineCashAmount(
 	}
 }
 
-/**
- * Add cash (Deposit), Remove cash (Withdrawal) or Set cash to (Cash correction): a dated amount in
- * the Account's base currency.
- */
 export const createCashTransactionSchema = cashTransactionFields.superRefine(refineCashAmount);
 
 export const updateCashTransactionSchema = cashTransactionFields

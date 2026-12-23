@@ -4,10 +4,6 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { generateId } from '../utils';
 import { user } from './auth';
 
-/**
- * People
- * People to track visits for
- */
 export const people = sqliteTable(
 	'people',
 	{
@@ -38,11 +34,7 @@ export const peopleRelations = relations(people, ({ one, many }) => ({
 	visits: many(visits)
 }));
 
-/**
- * Visits
- * Visit records with companions. A group member's Next Visit lives on
- * `people.scheduledVisitDate`, not on the visit.
- */
+/** A group member's Next Visit lives on `people.scheduledVisitDate`, not on the visit. */
 export const visits = sqliteTable(
 	'visits',
 	{
@@ -81,10 +73,6 @@ export const visitsRelations = relations(visits, ({ one }) => ({
 	})
 }));
 
-/**
- * Visit Status Settings
- * Per-user thresholds for visit status transitions.
- */
 export const visitStatusSettings = sqliteTable('visit_status_settings', {
 	id: text('id').primaryKey().$defaultFn(generateId),
 	userId: text('user_id')

@@ -1,5 +1,4 @@
-// schema.org `Recipe` JSON-LD → import result. Most recipe sites publish it for search
-// engines, so it's tried before spending an AI call on the page.
+// Most recipe sites publish this for search engines, so try it before spending an AI call.
 import { isRecord } from '@sheppakai/shared/guards';
 
 import { type RecipeImportResult, recipeImportResultSchema } from '#lib/schemas/recipes.js';
@@ -16,7 +15,6 @@ function isRecipeType(type: unknown): boolean {
 	return types.some((t) => typeof t === 'string' && /(^|[/:])Recipe$/.test(t));
 }
 
-/** Depth-first search for the first Recipe node: top level, arrays, `@graph`, `mainEntity`. */
 function findRecipeNode(node: unknown, depth = 0): Record<string, unknown> | null {
 	if (depth > MAX_DEPTH) return null;
 	if (Array.isArray(node)) {
@@ -53,8 +51,6 @@ function text(value: unknown): string {
 	if (Array.isArray(value)) return text(value[0]);
 	return '';
 }
-
-// ─── Ingredients ──────────────────────────────────────────────────────────────
 
 const FRACTIONS = '½¼¾⅓⅔⅛⅜⅝⅞';
 const QUANTITY = new RegExp(
@@ -95,7 +91,6 @@ const UNITS = [
 ];
 const UNIT = new RegExp(`^(${UNITS.join('|')})\\.?(?=\\s|$)\\s*`, 'i');
 
-/** "2 1/2 cups plain flour" → { quantity: '2 1/2', unit: 'cups', name: 'plain flour' }. */
 export function parseIngredientLine(line: string): {
 	quantity: string;
 	unit: string;
@@ -112,13 +107,9 @@ export function parseIngredientLine(line: string): {
 	return { quantity: quantity[1].trim(), unit: unit?.[1] ?? '', name: rest.replace(/^of\s+/i, '') };
 }
 
-// ─── Instructions ─────────────────────────────────────────────────────────────
-
-/** Flatten string | HowToStep | HowToSection | ItemList (and arrays of them) into steps. */
 function instructionSteps(value: unknown, depth = 0): string[] {
 	if (depth > MAX_DEPTH) return [];
 	if (typeof value === 'string') {
-		// One string holding every step: split on line breaks or list markup.
 		return value
 			.split(/\n+|<\/?(?:li|p|br)\b[^>]*>/i)
 			.map(stripTags)
@@ -133,9 +124,6 @@ function instructionSteps(value: unknown, depth = 0): string[] {
 	return step ? [step] : [];
 }
 
-// ─── Times and yield ──────────────────────────────────────────────────────────
-
-/** ISO 8601 duration ("PT1H30M", "P0DT45M") → whole minutes, or null. */
 export function isoDurationMinutes(value: unknown): number | null {
 	if (typeof value !== 'string') return null;
 	const match =
@@ -156,7 +144,6 @@ function totalMinutes(node: Record<string, unknown>): number | null {
 	return prep === null && cook === null ? null : (prep ?? 0) + (cook ?? 0);
 }
 
-/** recipeYield ("4", "Serves 4-6", 4, ["4", "4 servings"]) → the first whole number, or null. */
 function servingsFrom(value: unknown): number | null {
 	if (typeof value === 'number') return value;
 	if (Array.isArray(value)) {
@@ -171,9 +158,6 @@ function servingsFrom(value: unknown): number | null {
 	return match ? Number(match[0]) : null;
 }
 
-// ─── Entry point ──────────────────────────────────────────────────────────────
-
-/** The page's first schema.org Recipe as an import result, or null if it has none usable. */
 export function findJsonLdRecipe(html: string): RecipeImportResult | null {
 	for (const [, raw] of html.matchAll(JSON_LD_SCRIPT)) {
 		const node = findRecipeNode(parseJsonLdBlock(raw));

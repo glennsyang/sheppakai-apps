@@ -7,7 +7,6 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-	/* Rail Timetable: cool table paper, ink, a rail-green band, signal red for reference marks. */
 	--radius: 0.25rem;
 	--background: oklch(0.974 0.004 150);
 	--foreground: oklch(0.205 0.008 165);
@@ -35,7 +34,6 @@
 	--band-foreground: oklch(0.975 0.006 150);
 	--band-muted: oklch(0.8 0.035 165);
 	--band-accent: oklch(0.37 0.055 170);
-	/* The Account wheel: each Account takes one hue, everywhere it appears. */
 	--chart-1: oklch(0.52 0.085 175);
 	--chart-2: oklch(0.64 0.12 75);
 	--chart-3: oklch(0.5 0.12 275);
@@ -62,7 +60,6 @@
 }
 
 .dark {
-	/* The night timetable: same rules, the paper turned dark green-black. */
 	--background: oklch(0.165 0.008 170);
 	--foreground: oklch(0.935 0.008 150);
 	--card: oklch(0.2 0.013 170);
@@ -193,12 +190,10 @@
 	}
 }
 
-/* Smooth scrolling for iOS devices */
 .table-scroll-container {
 	-webkit-overflow-scrolling: touch;
 }
 
-/* Timetable voice: condensed caps for labels and column heads. */
 @utility label-caps {
 	font-stretch: 72%;
 	font-weight: 650;
@@ -208,16 +203,13 @@
 	text-transform: uppercase;
 }
 
-/* Reference marks († ‡ §) and their printed key. */
 @utility ref-mark {
 	color: var(--mark);
 	font-weight: 700;
 	font-variant-numeric: normal;
 }
 
-/* Every table reads as a timetable: condensed caps column heads over an ink rule, hairline rows.
-   Tabs read like the band's nav: condensed caps with an ink underline on the current one.
-   Unlayered so they win over the shadcn components' own utilities, which stay untouched. */
+/* Unlayered so these win over the shadcn components' own utilities. */
 [data-slot='table-header'] [data-slot='table-row'] {
 	border-bottom-color: var(--rule);
 }
@@ -266,7 +258,6 @@
 	box-shadow: none;
 }
 
-/* Auth pages: the form sits on the paper under a 2px ink rule, like a page head, not in a card. */
 .auth-sheet [data-slot='card'] {
 	gap: 1.25rem;
 	padding-block: 1rem 0;

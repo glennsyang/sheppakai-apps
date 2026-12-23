@@ -1,14 +1,6 @@
-// The Family Worship module: the one place that owns Topics, the Topic Queue order and the Usual
-// Weekday. The Family Worship route actions are thin adapters over it.
-//
-// The Topic Queue is a per-user integer order (`queuePosition`, 0-based) over active topics.
-// Creating and restoring append to the back; archiving takes a topic out of the order and closes
-// the gap; reordering rewrites every position in one transaction.
-//
-// The better-sqlite3 driver runs transaction callbacks synchronously, so every query inside a
-// transaction uses its sync execution method (`.all()` / `.get()` / `.run()`) rather than `await`.
-// Writes that read the queue first run as IMMEDIATE transactions so two connections can't read
-// the same back-of-queue position.
+// `queuePosition` is 0-based over active topics. better-sqlite3 transaction callbacks are
+// synchronous: use `.all()` / `.get()` / `.run()` inside them. Writes that read the queue first run
+// as IMMEDIATE transactions, so two connections can't read the same back-of-queue position.
 import { and, asc, desc, eq, gt, gte, lte, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -70,7 +62,6 @@ function toTopic(row: TopicRow): Topic {
 	};
 }
 
-/** The user's active topics: the ones in the Topic Queue. */
 function activeOf(userId: string) {
 	return and(eq(familyWorshipTopics.userId, userId), eq(familyWorshipTopics.isArchived, false));
 }
@@ -86,7 +77,6 @@ function nextQueuePosition(db: DbClient, userId: string): number {
 	return (row?.max ?? -1) + 1;
 }
 
-/** Adds a topic to the back of the user's Topic Queue. */
 export function createTopic(
 	db: Db,
 	userId: string,
@@ -113,7 +103,6 @@ export function createTopic(
 	}, IMMEDIATE);
 }
 
-/** The user's active topics in Topic Queue order. */
 export function getTopicQueue(db: Db, userId: string): Topic[] {
 	return db
 		.select()
@@ -146,9 +135,8 @@ function writeQueueOrder(db: DbClient, userId: string, topicIds: string[], now: 
 }
 
 /**
- * Rewrites the Topic Queue to `orderedTopicIds`. The list must name exactly the user's active
- * topics; anything else (a topic added, archived or restored in another tab) is refused as
- * `stale_queue` and the queue is left unchanged.
+ * Refused as `stale_queue` unless the list names exactly the active topics (one may have changed in
+ * another tab).
  */
 export function reorderTopicQueue(
 	db: Db,
@@ -180,7 +168,6 @@ function findOwnedTopic(db: DbClient, userId: string, topicId: string): TopicRow
 	return db.select().from(familyWorshipTopics).where(ownedTopic(userId, topicId)).get();
 }
 
-/** Hides a topic, takes it out of the Topic Queue and clears its unstudied Planned Weeks. */
 export function archiveTopic(
 	db: Db,
 	userId: string,
@@ -196,9 +183,8 @@ export function archiveTopic(
 			.set({ isArchived: true, archivedAt: now, queuePosition: null, updatedAt: now })
 			.where(ownedTopic(userId, topicId))
 			.run();
-		// An archived topic leaves the rotation: the weeks it was planned for (and not yet studied)
-		// go back to suggestions. A session can't be logged for an archived topic, so keeping those
-		// plans would make "We did it" fail. Weeks with a session keep their plan as history.
+		// A session can't be logged for an archived topic, so keeping these plans would make "We did
+		// it" fail. Weeks with a session keep their plan as history.
 		tx.delete(familyWorshipPlannedWeeks)
 			.where(
 				and(
@@ -213,7 +199,6 @@ export function archiveTopic(
 	}, IMMEDIATE);
 }
 
-/** Brings an Archived Topic back, at the back of the Topic Queue. */
 export function restoreTopic(
 	db: Db,
 	userId: string,
@@ -238,7 +223,6 @@ export function restoreTopic(
 	}, IMMEDIATE);
 }
 
-/** The user's Archived Topics, most recently archived first. */
 export function getArchivedTopics(db: Db, userId: string): Topic[] {
 	return db
 		.select()
@@ -249,12 +233,11 @@ export function getArchivedTopics(db: Db, userId: string): Topic[] {
 		.map(toTopic);
 }
 
-/** Fields left `undefined` keep their stored value; `null` clears a nullable one. */
+/** `undefined` keeps the stored value; `null` clears a nullable one. */
 type TopicPatch = Partial<TopicFields>;
 
 type TopicUpdateResult = { ok: true; topic: Topic } | { ok: false; reason: 'not_found' };
 
-/** Edits a topic's fields. Its place in the Topic Queue (or its archived state) is unchanged. */
 export function updateTopic(
 	db: Db,
 	userId: string,
@@ -285,7 +268,6 @@ export function updateTopic(
 
 type TopicDeleteResult = { ok: true } | { ok: false; reason: 'not_found' | 'has_sessions' };
 
-/** Whether any Family Worship Session covers the topic. */
 function topicHasSessions(db: DbClient, topicId: string): boolean {
 	const row = db
 		.select({ id: familyWorshipSessions.id })
@@ -296,11 +278,7 @@ function topicHasSessions(db: DbClient, topicId: string): boolean {
 	return row !== undefined;
 }
 
-/**
- * Deletes a topic that has never been studied. A topic with sessions is refused as
- * `has_sessions`: it can only be archived, so its history is kept. Planned Weeks that hold it are
- * removed with it: an unstudied plan is no history.
- */
+/** A studied topic can only be archived, so its history is kept. */
 export function deleteTopic(
 	db: Db,
 	userId: string,
@@ -326,7 +304,6 @@ export function deleteTopic(
 	}, IMMEDIATE);
 }
 
-/** The day of the week the user normally holds Family Worship; Wednesday without a saved row. */
 export async function getUsualWeekday(db: Db, userId: string): Promise<number> {
 	const row = await db.query.familyWorshipSettings.findFirst({
 		where: eq(familyWorshipSettings.userId, userId),
@@ -339,26 +316,14 @@ export async function setUsualWeekday(db: Db, userId: string, usualWeekday: numb
 	await upsertUserSettings(familyWorshipSettings, userId, { usualWeekday }, db);
 }
 
-// ---------------------------------------------------------------------------------------------
-// Planned Weeks, Family Worship Sessions and Skipped Weeks
-//
-// A week is identified by its Monday in Pacific time (`weekStart`, YYYY-MM-DD). The date a week
-// shows is its Scheduled Day: the day it was rescheduled to, if any, otherwise its Usual Weekday.
-// A session belongs to the week its date falls in.
-//
-// Queue rules:
-// - Planning a topic sends it to the back of the Topic Queue.
-// - A planned topic that isn't studied (its week is cleared or skipped, or a different topic is
-//   logged) goes back to the front, unless the same topic is planned in a later week.
-// - The suggestion for an empty week is computed on read and never stored.
-// ---------------------------------------------------------------------------------------------
+// A week is identified by its Monday (`weekStart`, Pacific). Planning a topic sends it to the back
+// of the queue; one that isn't studied goes back to the front, unless a later week still has it
+// planned. Suggestions are computed on read, never stored.
 
-/** The Monday (Pacific calendar) of the week a YYYY-MM-DD date falls in. */
 export function weekStartOf(date: string): string {
 	return getStartOfWeek(date);
 }
 
-/** A week's Usual Weekday date (0 = Sunday … 6 = Saturday). */
 function weekDateFor(weekStart: string, usualWeekday: number): string {
 	return addDaysToDateString(weekStart, (usualWeekday + 6) % 7);
 }
@@ -396,10 +361,7 @@ function moveInQueue(
 	writeQueueOrder(db, userId, to === 'front' ? [topicId, ...rest] : [...rest, topicId], now);
 }
 
-/**
- * A planned topic wasn't studied in `weekStart`: back to the front of the queue, unless a later
- * week still has it planned (so a multi-week series isn't pushed ahead twice).
- */
+/** Unless a later week still has it planned, so a multi-week series isn't pushed ahead twice. */
 function returnUnstudied(
 	db: DbClient,
 	userId: string,
@@ -449,7 +411,6 @@ function findSkip(db: DbClient, userId: string, weekStart: string) {
 	return db.select().from(familyWorshipSkippedWeeks).where(skippedIn(userId, weekStart)).get();
 }
 
-/** The user's Rescheduled Weeks' dates in `[from, to]`, keyed by `weekStart`. */
 function rescheduledDates(
 	db: DbClient,
 	userId: string,
@@ -472,10 +433,6 @@ function rescheduledDates(
 	return new Map(rows.map((row) => [row.weekStart, row.date]));
 }
 
-/**
- * Makes `weekStart`'s Planned Week hold `topicId`. A newly planned topic goes to the back of the
- * queue; a topic it replaces goes through `returnUnstudied`.
- */
 function setPlan(
 	db: DbClient,
 	userId: string,
@@ -501,18 +458,14 @@ function setPlan(
 }
 
 type PlanOptions = {
-	/** Today's date (YYYY-MM-DD, Pacific). */
 	today: string;
-	/** This week plus this many minus one upcoming weeks. */
 	weeks?: number;
-	/** How many past weeks to look back over for unlogged weeks. */
 	lookbackWeeks?: number;
 };
 
 /**
- * This week and the upcoming weeks, plus recent past weeks that are unlogged (no session and not
- * skipped) so they can be logged late. Each empty current or upcoming week gets its own suggestion:
- * the next active topic, in queue order, that isn't already planned in a current or upcoming week.
+ * Past weeks appear only while unlogged. Each empty week's suggestion is the next active topic not
+ * already planned.
  */
 export function getPlan(
 	db: Db,
@@ -586,8 +539,7 @@ export function getPlan(
 		rows.push({
 			weekStart,
 			date: scheduledDate,
-			// An override left on what is now the Usual Weekday (after the Usual Weekday changed)
-			// isn't a move.
+			// An override left on what is now the Usual Weekday isn't a move.
 			rescheduled: scheduledDate !== usualDate,
 			isCurrent: weekStart === thisWeek,
 			isPast,
@@ -600,18 +552,13 @@ export function getPlan(
 	return rows;
 }
 
-/**
- * The row of the plan for the week `date` falls in, with its Scheduled Day as `date` (for the
- * dashboard card, the Morning Digest, the reminders and the reschedule API). `isCurrent` and
- * `isPast` are relative to `date`, so the row always reads as the current week.
- */
+/** `isCurrent` and `isPast` are relative to `date`, so the row always reads as the current week. */
 export function getWeekOf(db: Db, userId: string, date: string): PlannedWeekView {
 	const [row] = getPlan(db, userId, { today: date, weeks: 1, lookbackWeeks: 0 });
 	if (!row) throw new Error(`getPlan returned no row for the week of ${date}`);
 	return row;
 }
 
-/** A week whose Scheduled Day is before `today` with no session and no skip. */
 function isWeekOverdue(
 	week: Pick<PlannedWeekView, 'date' | 'session' | 'skip'>,
 	today: string
@@ -620,10 +567,8 @@ function isWeekOverdue(
 }
 
 /**
- * The week that is overdue on `today`, or `null`. Only the week holding the study day counts: this
- * week, or on a Monday, last week when its Scheduled Day was yesterday (the week the Logging
- * Reminder checks). Earlier weeks are just unlogged. The one place the dashboard card, the Family
- * Worship page and the Morning Digest get it from.
+ * Only this week counts or, on a Monday, last week when its Scheduled Day was yesterday. Earlier
+ * weeks are just unlogged.
  */
 export function getOverdueWeek(db: Db, userId: string, today: string): PlannedWeekView | null {
 	const thisWeek = getWeekOf(db, userId, today);
@@ -677,7 +622,6 @@ export type WeekResult =
 				| 'date_outside_week';
 	  };
 
-/** Plans `topicId` (an active topic) for a week, replacing any topic already planned there. */
 export function planWeek(
 	db: Db,
 	userId: string,
@@ -696,7 +640,6 @@ export function planWeek(
 	}, IMMEDIATE);
 }
 
-/** Clears a week's plan; its topic goes back to the front of the queue. */
 export function clearWeek(
 	db: Db,
 	userId: string,
@@ -715,7 +658,6 @@ export function clearWeek(
 	}, IMMEDIATE);
 }
 
-/** Marks a week as having no family worship. Its planned topic goes back to the front. */
 export function skipWeek(
 	db: Db,
 	userId: string,
@@ -748,7 +690,6 @@ export function skipWeek(
 	}, IMMEDIATE);
 }
 
-/** Undoes a skip. */
 export function unskipWeek(db: Db, userId: string, weekStart: string): WeekResult {
 	if (!isWeekStart(weekStart)) return { ok: false, reason: 'invalid_week' };
 	db.delete(familyWorshipSkippedWeeks).where(skippedIn(userId, weekStart)).run();
@@ -756,9 +697,7 @@ export function unskipWeek(db: Db, userId: string, weekStart: string): WeekResul
 }
 
 /**
- * Moves one week to `date`, another day of that same week (past days included); the Usual Weekday
- * is unchanged. Moving it to its Usual Weekday removes the override. A week with a session keeps
- * the session's date, so it can't be rescheduled.
+ * Moving it to its Usual Weekday removes the override. A week with a session can't be rescheduled.
  */
 export function rescheduleWeek(
 	db: Db,
@@ -789,7 +728,6 @@ export function rescheduleWeek(
 	}, IMMEDIATE);
 }
 
-/** Puts a Rescheduled Week back on its Usual Weekday. */
 export function clearReschedule(db: Db, userId: string, weekStart: string): WeekResult {
 	if (!isWeekStart(weekStart)) return { ok: false, reason: 'invalid_week' };
 	db.delete(familyWorshipRescheduledWeeks).where(rescheduledIn(userId, weekStart)).run();
@@ -797,7 +735,6 @@ export function clearReschedule(db: Db, userId: string, weekStart: string): Week
 }
 
 type SessionFields = {
-	/** YYYY-MM-DD (Pacific). */
 	date: string;
 	topicId: string;
 	note: string | null;
@@ -806,9 +743,8 @@ type SessionFields = {
 type LogSessionInput = SessionFields & {
 	/** Logging into a Skipped Week removes the skip, but only when confirmed. */
 	confirmUnskip?: boolean;
-	/** Plan the same topic for the following week. */
 	continueNextWeek?: boolean;
-	/** When next week already holds a different topic: replace it, or push the plan back. */
+	/** When next week already holds another topic: replace it, or push later plans back a week. */
 	nextWeekConflict?: 'replace' | 'shift';
 };
 
@@ -823,9 +759,8 @@ export type LogSessionResult =
 	| { ok: false; reason: 'next_week_skipped' | 'next_week_has_session' };
 
 /**
- * Moves every Planned Week from `fromWeek` on back one week. Weeks with a session keep their plan;
- * Skipped Weeks and weeks with a session are stepped over. Works from the latest week back, so a
- * plan always moves into a week that has just been vacated.
+ * Works from the latest week back, so a plan always moves into a week that has just been vacated.
+ * Skipped Weeks and weeks with a session are stepped over.
  */
 function shiftPlansFrom(db: DbClient, userId: string, fromWeek: string, now: Date): void {
 	const blocked = new Set([
@@ -876,7 +811,6 @@ function shiftPlansFrom(db: DbClient, userId: string, fromWeek: string, now: Dat
 	}
 }
 
-/** Checks shared by logging and editing a session; `null` when the write may go ahead. */
 function sessionWriteFailure(
 	db: DbClient,
 	userId: string,
@@ -911,10 +845,7 @@ function sessionWriteFailure(
 	return null;
 }
 
-/**
- * Logs a Family Worship Session. The session wins over the plan: its week's Planned Week is set to
- * the session's topic. The topic stays active and in the queue.
- */
+/** The session wins over the plan: its week's Planned Week is set to the session's topic. */
 export function logSession(
 	db: Db,
 	userId: string,
@@ -969,10 +900,7 @@ export function logSession(
 
 export type UpdateSessionResult = { ok: true } | SessionFailure;
 
-/**
- * Edits a session's date, topic or note. Its (possibly new) week's plan is set to its topic; the
- * week it moved out of keeps its plan.
- */
+/** The week it moved out of keeps its plan. */
 export function updateSession(
 	db: Db,
 	userId: string,
@@ -1013,7 +941,6 @@ export function updateSession(
 	}, IMMEDIATE);
 }
 
-/** Deletes a session logged by mistake. The week's plan is left as it is. */
 export function deleteSession(db: Db, userId: string, sessionId: string): TopicResult {
 	const deleted = db
 		.delete(familyWorshipSessions)
@@ -1023,13 +950,11 @@ export function deleteSession(db: Db, userId: string, sessionId: string): TopicR
 	return deleted ? { ok: true } : { ok: false, reason: 'not_found' };
 }
 
-/** One session, or `null` when it isn't the user's. */
 export function getSession(db: Db, userId: string, sessionId: string): SessionEntry | null {
 	const [row] = sessionsWithTitles(db, userId, [eq(familyWorshipSessions.id, sessionId)]);
 	return row ? toSessionEntry(row) : null;
 }
 
-/** Sessions newest first, optionally only one topic's, up to `limit`. */
 export function listSessions(
 	db: Db,
 	userId: string,
@@ -1047,7 +972,6 @@ type TopicHistory = {
 	lastDate: string | null;
 };
 
-/** Every session that covered a topic, newest first. `null` when the topic isn't the user's. */
 export function getTopicHistory(db: Db, userId: string, topicId: string): TopicHistory | null {
 	const topic = findOwnedTopic(db, userId, topicId);
 	if (!topic) return null;
@@ -1068,10 +992,6 @@ type HistoryEntry =
 
 type HistoryMonth = { month: string; entries: HistoryEntry[] };
 
-/**
- * Sessions and Skipped Weeks, newest first, grouped by month (`YYYY-MM`). Filtering by topic shows
- * only that topic's sessions.
- */
 export function getHistory(
 	db: Db,
 	userId: string,

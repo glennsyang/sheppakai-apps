@@ -1,10 +1,8 @@
 export type AiProvider = 'gemini' | 'claude';
 
 /**
- * The provider answered 200 but with no text to parse: Gemini filtered or truncated its own
- * answer (e.g. `finishReason: RECITATION`, `SAFETY`, `MAX_TOKENS`) or blocked the prompt
- * (`blockReason`), or Claude ended its turn without any. Callers can fall back to another
- * provider on this error.
+ * The provider answered 200 with no text (filtered, truncated or blocked). Callers can fall back to
+ * another provider.
  */
 export class AiNoOutputError extends Error {
 	constructor(

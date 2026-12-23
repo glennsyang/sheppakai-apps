@@ -28,8 +28,8 @@
 		hiddenFields
 	}: Props = $props();
 
-	// Daily Agenda actions answer with their own `agendaAction` payload (see the exception in
-	// docs/ERROR_HANDLING_POLICY.md); everything else carries a superforms message.
+	// Daily Agenda actions answer with `agendaAction` (see docs/ERROR_HANDLING_POLICY.md); everything
+	// else carries a superforms message.
 	type AgendaActionData = { agendaAction?: { text?: string } };
 
 	function getResultMessage(result: ActionResult): App.Superforms.Message {
@@ -68,7 +68,7 @@
 						toast.error(resultMessage.text);
 					}
 
-					// Stay on this page even when the action lives on another route (SvelteKit 3 navigates by default).
+					// SvelteKit 3 navigates to the action's route by default.
 					await update({ navigate: false });
 				};
 			}}

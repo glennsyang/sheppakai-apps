@@ -2,9 +2,6 @@ import { z } from 'zod';
 
 import { isValidAppDateTime } from '#lib/utils/date.js';
 
-/**
- * Allowed mood tags for meditation routines
- */
 export const MOOD_TAGS = ['Anxious', 'Low Energy', 'Focused', 'Pre-Sleep', 'General'] as const;
 
 export const createRoutineSchema = z.object({
@@ -50,7 +47,6 @@ export const editSessionSchema = z.object({
 	notes: z.string().optional()
 });
 
-/** Posted by `ConfirmDialog` as a hidden field. */
 export const deleteSessionSchema = z.object({
 	session_id: z.string().min(1, 'Session ID is required')
 });

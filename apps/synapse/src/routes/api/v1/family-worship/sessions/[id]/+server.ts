@@ -10,7 +10,6 @@ import { getSession, updateSession } from '#lib/server/family-worship/family-wor
 
 import type { RequestHandler } from './$types';
 
-/** Edits a session's date, topic or note; fields left out keep their value. */
 export const PATCH: RequestHandler = async ({ request, params, url }) => {
 	const auth = await requireApiKey(request, 'family-worship:write');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);

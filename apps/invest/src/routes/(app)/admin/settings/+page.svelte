@@ -59,14 +59,12 @@
 		$form.marketDataProviders = [...$form.marketDataProviders, name];
 	}
 
-	// The cap the save would put in effect, to warn before lowering it below the tracked count.
 	let capAfterSave = $derived(
 		$form.maxTrackedSecuritiesUseDefault
 			? data.defaults.maxTrackedSecurities
 			: ($form.maxTrackedSecurities ?? data.defaults.maxTrackedSecurities)
 	);
 
-	// The hour shown: the default while "Use default" is on, else the one picked.
 	let hourShown = $derived(
 		$form.dailyUpdateHourUseDefault
 			? data.defaults.dailyUpdateHour

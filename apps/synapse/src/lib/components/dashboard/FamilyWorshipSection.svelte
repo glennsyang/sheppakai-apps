@@ -22,7 +22,6 @@
 	let { card, sessionForm, topics, today }: Props = $props();
 
 	let dialogOpen = $state(false);
-	// "We did it" logs today in this week; "Log it" logs the overdue week's missed day.
 	let logDefaults = $state<LogDefaults>();
 
 	function openLog(defaults: LogDefaults) {

@@ -1,6 +1,4 @@
-// Minimal stand-ins for the types each app gets from its own src/app.d.ts and from
-// `svelte-kit sync`, so this package type-checks on its own. Apps never load this file;
-// their own declarations apply there.
+// Lets this package type-check on its own; apps use their own declarations.
 declare global {
 	namespace App {
 		interface Locals {

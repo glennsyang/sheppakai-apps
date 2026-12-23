@@ -1,5 +1,3 @@
-// Runs the shared push subscription store against a real (in-memory) SQLite table. Each app
-// keeps a thin test against its own schema and migrations.
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';

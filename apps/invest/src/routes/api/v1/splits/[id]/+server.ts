@@ -8,7 +8,7 @@ import { refuse } from '#lib/server/write-result.js';
 
 import type { RequestHandler } from './$types';
 
-// Editing a provider Split answers the user's own Split that replaces it, with a new id.
+// Editing a provider Split answers the user's own replacement, with a new id.
 export const PATCH: RequestHandler = writeRoute({
 	scope: 'securities:write',
 	body: apiUpdateSplit,

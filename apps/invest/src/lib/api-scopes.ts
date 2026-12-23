@@ -1,11 +1,6 @@
 /**
- * This app's full set of permissions an external API key can be granted. Kept as a flat
- * `resource:action` string so it's easy to render as UI checkboxes and store on a
- * superforms schema, while still mapping cleanly onto the `{ resource: string[] }`
- * permissions record the better-auth API key plugin expects.
- *
- * Add a scope only together with the routes that check it: a key can hold a scope before it does
- * anything, and would silently gain that access when the routes ship.
+ * Add a scope only together with the routes that check it: existing keys would silently gain access
+ * when the routes ship.
  */
 export const API_SCOPES = [
 	'accounts:read',

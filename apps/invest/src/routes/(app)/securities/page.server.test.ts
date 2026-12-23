@@ -55,7 +55,7 @@ function useMarketData(adapter: MarketDataAdapter = createFakeAdapter(), dailyLi
 	state.marketData = createMarketData({ adapter, dailyLimit, counter: providerCallCountQueries });
 }
 
-// `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 function runLoad() {
 	const event = {
 		locals: { user: TEST_USER },

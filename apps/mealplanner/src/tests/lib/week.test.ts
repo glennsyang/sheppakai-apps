@@ -14,10 +14,9 @@ describe('currentWeek', () => {
 	});
 
 	it('keeps local midnight on its own day instead of shifting to UTC', () => {
-		// Monday 00:00 local is still Sunday in UTC for any zone east of UTC; the week must
-		// still start on this Monday, not the one before.
+		// Still Sunday in UTC for any zone east of UTC.
 		expect(currentWeek(new Date(2026, 10, 23, 0, 0, 0))).toBe('2026-11-23');
-		// Sunday 23:59:59 local is Monday in UTC for any zone west of UTC; still last week.
+		// Already Monday in UTC for any zone west of UTC.
 		expect(currentWeek(new Date(2026, 10, 22, 23, 59, 59))).toBe('2026-11-16');
 	});
 

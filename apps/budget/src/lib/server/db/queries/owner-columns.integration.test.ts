@@ -1,7 +1,4 @@
-// Page loads serialize each record's owner (`user`) to the browser, so the query objects must
-// select only the owner's id and name, never the whole user row (GHSA-85gf-p2pm-vh7r). Runs the
-// real queries against an in-memory SQLite database so the selected columns are what Drizzle
-// actually returns, not what a mock was told to return.
+// Owner rows reach the browser, so queries must select only id and name (GHSA-85gf-p2pm-vh7r).
 import { fileURLToPath } from 'node:url';
 
 import Database from 'better-sqlite3';

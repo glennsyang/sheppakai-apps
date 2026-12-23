@@ -7,11 +7,6 @@ import { withUpdatedAt } from '#lib/server/db/utils.js';
 import type { Contribution } from '#lib/types.js';
 import { formatDateForStorage } from '#lib/utils/dates.js';
 
-/**
- * The single write path for Contributions: the `/savings/goals` form actions and
- * `/api/v1/savings/goals/[id]/contributions`.
- */
-
 export type ContributionInput = {
 	amount: number;
 	date: string;

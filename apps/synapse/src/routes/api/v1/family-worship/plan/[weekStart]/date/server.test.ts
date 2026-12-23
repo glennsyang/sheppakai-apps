@@ -1,5 +1,3 @@
-// PUT / DELETE /api/v1/family-worship/plan/{weekStart}/date against the real Family Worship
-// module and migrations in in-memory SQLite. Only the API-key check and the audit log are stubbed.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Db } from '#lib/server/notification-jobs/run-job.js';

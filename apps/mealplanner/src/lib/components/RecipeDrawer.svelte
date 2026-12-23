@@ -11,17 +11,13 @@
 	interface Props {
 		suggestion: Suggestion | null;
 		onClose: () => void;
-		/** Omitted when the recipe is already on the board. */
 		onSaveToPlanner?: (suggestion: Suggestion) => void;
-		/** The saved recipe behind `suggestion`; when set, the drawer can edit it via `/recipes/[id]?/update`. */
 		recipeId?: string;
-		/** Called after an edit is saved. */
 		onSaved?: () => Promise<void> | void;
 	}
 
 	let { suggestion, onClose, onSaveToPlanner, recipeId, onSaved }: Props = $props();
 
-	// Edit mode drops back to reading whenever a different recipe opens.
 	let editing = $derived.by(() => {
 		void suggestion;
 		return false;
@@ -36,7 +32,6 @@
 		await onSaved?.();
 	}
 
-	// Ingredients ticked off while cooking; cleared whenever a different recipe opens.
 	const gathered = $derived.by(() => {
 		void suggestion;
 		return new SvelteSet<number>();
@@ -171,7 +166,6 @@
 </Modal>
 
 <style>
-	/* Index-card head rule in red marker */
 	.head {
 		border-bottom: 1.5px solid var(--marker-red);
 	}

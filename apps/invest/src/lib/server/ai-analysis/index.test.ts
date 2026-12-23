@@ -27,7 +27,6 @@ function db() {
 
 const savedRows = () => db().select().from(schema.aiAnalysis).all();
 
-/** Watches SHOP with a $120 target and answers the entry's id. */
 function watchShop(note = ''): string {
 	const result = writeWatch(
 		TEST_USER.id,
@@ -288,8 +287,7 @@ describe('runAiAnalysis', () => {
 
 	it('sends the close, target and baseline in today’s share terms, and saves the same', async () => {
 		const id = watchShop();
-		// 2-for-1 today, after the latest close: the $120 target, $150 baseline and $156 close are
-		// now $60, $75 and $78.
+		// 2-for-1 today, after the latest close, so every price halves.
 		db()
 			.insert(schema.securitySplit)
 			.values({
@@ -369,7 +367,7 @@ describe('runAiAnalysis', () => {
 
 	it('measures the 1-year change from a history that starts within a week of a year ago', async () => {
 		const id = watchShop();
-		// A Backfill offers one year, and a year ago can be a weekend or holiday.
+		// A year ago can be a weekend or holiday.
 		priceQueries.upsertCloses('shop', [{ date: '2025-12-08', close: '120' }]);
 		const analyst = createFakeAnalyst();
 
@@ -504,7 +502,6 @@ describe('reading saved AI analyses', () => {
 	const saveProvider = (aiAnalysisProvider: 'off' | 'fake') =>
 		saveAppSettings({ ...NOTHING_SAVED, aiAnalysisProvider }, TEST_USER.id);
 
-	/** Runs one that answers `stance`, even when that day already has one. */
 	const analyzeAs = (entryId: string, stance: Stance, today: string, userId = TEST_USER.id) => {
 		const fake = createFakeAnalyst();
 		const analyst: Analyst = {
@@ -514,7 +511,6 @@ describe('reading saved AI analyses', () => {
 		return runAiAnalysis(userId, entryId, { analyst, today, runAgain: true });
 	};
 
-	/** Watches a second Security, ZEA, for `userId` and answers the entry's id. */
 	function watchZea(userId = TEST_USER.id): string {
 		db()
 			.insert(schema.security)

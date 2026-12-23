@@ -6,7 +6,6 @@ import type { SyncDb } from './transactions';
 type Brokerage = (typeof brokerageAccountLink.brokerage.enumValues)[number];
 
 export const brokerageAccountLinkQueries = {
-	/** The user's links from a brokerage's account ids to their Accounts. */
 	listForUser: (db: SyncDb, userId: string, brokerage: Brokerage) =>
 		db
 			.select({
@@ -19,7 +18,6 @@ export const brokerageAccountLinkQueries = {
 			)
 			.all(),
 
-	/** Links a brokerage account id to an Account; an existing link is kept as it is. */
 	insert: (
 		db: SyncDb,
 		userId: string,

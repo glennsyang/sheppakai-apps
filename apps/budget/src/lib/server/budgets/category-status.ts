@@ -7,7 +7,6 @@ import { getDb } from '../db';
 import { budget, category, expense } from '../db/schema';
 import { dateInRange } from '../db/utils';
 
-/** Spent at or above this share of a Budget is `near`. */
 const NEAR_BUDGET_RATIO = 0.9;
 
 type BudgetInput = { categoryId: string; categoryName: string; amount: number };
@@ -18,7 +17,6 @@ type SpendInput = {
 	excludedFromBudget?: boolean;
 };
 
-/** The one Over Budget rule. A Budget of zero or less is never over or near. */
 export function classifyCategoryStatus(budgeted: number, spent: number): CategoryStatusState {
 	if (budgeted <= 0) return spent > 0 ? 'unbudgeted' : 'empty';
 	if (spent > budgeted) return 'over';
@@ -44,7 +42,6 @@ function toCategoryStatus(
 	};
 }
 
-/** Riskiest first: over (largest overBy first), then highest % used, then name. */
 function compareRisk(a: CategoryStatus, b: CategoryStatus): number {
 	const aOver = a.state === 'over';
 	const bOver = b.state === 'over';
@@ -54,10 +51,6 @@ function compareRisk(a: CategoryStatus, b: CategoryStatus): number {
 	return a.categoryName.localeCompare(b.categoryName);
 }
 
-/**
- * One status per Category with a Budget or counted spend in the period, riskiest first.
- * Excluded Expenses are dropped here, so callers can pass a month's expenses unfiltered.
- */
 export function buildCategoryStatuses(
 	budgets: BudgetInput[],
 	spend: SpendInput[]
@@ -72,8 +65,6 @@ export function buildCategoryStatuses(
 		return existing;
 	};
 
-	// One Budget per Category per month is enforced by a unique index; summing is only
-	// how rows are folded in, not a duplicate rule.
 	for (const b of budgets) row(b.categoryId, b.categoryName).budgeted += b.amount;
 	for (const s of spend) {
 		if (s.excludedFromBudget) continue;
@@ -85,7 +76,6 @@ export function buildCategoryStatuses(
 		.toSorted(compareRisk);
 }
 
-/** Budget/Expense rows as loaded by the query objects (category relation attached). */
 type RowWithCategory = { amount: number; category: { id: string; name: string } | null };
 
 export function toBudgetInputs(rows: RowWithCategory[]): BudgetInput[] {
@@ -116,7 +106,6 @@ export function toSpendInputs(
 type PeriodOptions = {
 	month: number;
 	year: number;
-	/** Last day (YYYY-MM-DD) of spend to count; defaults to the month's last day. */
 	through?: string;
 	categoryId?: string;
 };
@@ -158,14 +147,12 @@ async function loadPeriod({ month, year, through, categoryId }: PeriodOptions) {
 	return buildCategoryStatuses(budgets, spend);
 }
 
-/** Every Category with a Budget or counted spend in the month, riskiest first. */
 export function getCategoryStatuses(
 	options: Omit<PeriodOptions, 'categoryId'>
 ): Promise<CategoryStatus[]> {
 	return loadPeriod(options);
 }
 
-/** One Category's status for the month, or null when it has neither a Budget nor spend. */
 export async function getCategoryStatus(
 	categoryId: string,
 	month: number,

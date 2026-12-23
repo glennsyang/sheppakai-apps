@@ -5,7 +5,6 @@
 
 	interface Props {
 		chartData: TimeRangeInOutData[];
-		/** e.g. "May - Oct 2026" — the table covers only these months. */
 		rangeLabel: string;
 	}
 
@@ -20,7 +19,6 @@
 		return `${amount > 0 ? '+' : amount < 0 ? '−' : ''}${formatCurrency(Math.abs(amount))}`;
 	}
 
-	/** Spent vs budgeted, as text so the signal isn't colour alone. */
 	function budgetDelta(budgeted: number, spent: number) {
 		if (budgeted <= 0) return { over: false, label: '—' };
 		const diff = spent - budgeted;

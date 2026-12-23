@@ -22,7 +22,6 @@ export const updateAccountSchema = createAccountSchema.extend({ id: accountId })
 
 export const deleteAccountSchema = z.object({ id: accountId });
 
-/** An Account's cash start: the date Cash is counted from and its opening amount (base currency). */
 export const setCashStartSchema = z.object({
 	id: accountId,
 	date: isoDate,

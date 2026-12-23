@@ -19,14 +19,14 @@ const answerSchema = z.object({
 	reasonsAgainst: z.array(text),
 	targetPriceView: text,
 	whatWouldChangeThis: z.array(text),
-	// Shown as links, and a web page Claude read may have chosen them: never `javascript:`.
+	// Claude may have read these on any web page: never allow `javascript:`.
 	sources: z.array(z.object({ title: text, url: z.url({ protocol: /^https?$/ }) }))
 });
 
 const string = { type: 'string' };
 const strings = { type: 'array', items: string };
 
-/** `answerSchema` for Claude, by hand: the API refuses some of what Zod would generate. */
+/** By hand: the API refuses some of what Zod would generate. */
 const OUTPUT_SCHEMA = {
 	type: 'object',
 	additionalProperties: false,
@@ -51,7 +51,7 @@ const OUTPUT_SCHEMA = {
 	} satisfies Record<keyof typeof answerSchema.shape, object>
 };
 
-/** The real analyst: Claude with web search. A run takes 30–90 seconds and costs money. */
+/** A run takes 30–90 seconds and costs money. */
 export function createClaudeAnalyst(apiKey: string | undefined): Analyst {
 	return {
 		model: MODEL,

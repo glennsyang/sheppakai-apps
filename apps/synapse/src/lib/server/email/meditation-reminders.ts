@@ -11,7 +11,6 @@ type MeditationReminderCandidate = {
 	user: typeof user.$inferSelect;
 };
 
-/** Email + push for each enabled meditation schedule once its time has passed today. */
 export const meditationReminderJob: NotificationJob<MeditationReminderCandidate> = {
 	type: 'meditation_reminder',
 	label: 'meditation reminders',

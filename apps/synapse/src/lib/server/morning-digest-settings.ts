@@ -34,7 +34,6 @@ export async function getMorningDigestSettingsForUser(
 	return toSettings(settings);
 }
 
-/** Settings for each user id; users without a saved row get the defaults (on, 06:00). */
 export async function getMorningDigestSettingsByUserIds(
 	userIds: string[],
 	db = getDb()

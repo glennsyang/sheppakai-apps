@@ -5,7 +5,6 @@
 
 	import { Button } from '#lib/components/ui/button/index.js';
 
-	// On the rail-green band, pass the band's colours in `class`.
 	let { class: className = 'text-muted-foreground' }: { class?: string } = $props();
 </script>
 

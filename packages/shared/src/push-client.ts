@@ -1,15 +1,8 @@
-// Browser-only helpers for the Profile page's Push Notifications section (ADR 0001). The page
-// reads this device's state, subscribes through the Push API, then posts the subscription to
-// the `subscribePush` action (./push-actions) through a hidden superForm. `./push-device.svelte`
-// wires these into the state each app's section renders.
-
-/** What the Profile page shows for this device. */
 export type PushSupport = 'supported' | 'unsupported' | 'needs-home-screen';
 
 export interface PushEnvironment {
 	userAgent: string;
 	maxTouchPoints: number;
-	/** Running as an installed (Home Screen) app. */
 	standalone: boolean;
 	hasServiceWorker: boolean;
 	hasPushManager: boolean;
@@ -21,7 +14,7 @@ function isIos({ userAgent, maxTouchPoints }: PushEnvironment): boolean {
 	return /iPad|iPhone|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
 }
 
-/** iOS (16.4+) only offers Web Push to apps added to the Home Screen, never to a Safari tab. */
+/** iOS only offers Web Push to apps added to the Home Screen, never to a Safari tab. */
 export function detectPushSupport(env: PushEnvironment): PushSupport {
 	if (isIos(env) && !env.standalone) return 'needs-home-screen';
 	return env.hasServiceWorker && env.hasPushManager && env.hasNotification
@@ -30,9 +23,8 @@ export function detectPushSupport(env: PushEnvironment): PushSupport {
 }
 
 /**
- * Where the browser check stands: `loading` until it runs (so the server render doesn't flash
- * a state), `blocked` once the user denied the permission prompt (only browser settings can
- * undo it), `ready` when this device can subscribe.
+ * `loading` until the browser check runs, so the server render doesn't flash a state. `blocked` can
+ * only be undone in browser settings.
  */
 export type PushDeviceSupport =
 	| 'loading'
@@ -41,12 +33,11 @@ export type PushDeviceSupport =
 	| 'blocked'
 	| 'ready';
 
-/** What the Profile page's Push Notifications section shows for this device. */
 export type PushDeviceState = Exclude<PushDeviceSupport, 'ready'> | 'off' | 'on';
 
 /**
- * On only when this browser has a subscription the server also has: after the row was removed
- * elsewhere (sign-out, an expired endpoint), the device shows off and "Turn on" re-registers it.
+ * On only when the server has this subscription too: if its row was removed elsewhere, "Turn on"
+ * re-registers it.
  */
 export function pushDeviceState(
 	support: PushDeviceSupport,
@@ -71,16 +62,12 @@ export function currentPushSupport(): PushSupport {
 	});
 }
 
-/**
- * This device's current push subscription, or `null`. Uses `getRegistration()` rather than
- * `ready`, which never settles when no service worker is registered.
- */
+/** Not `ready`, which never settles when no service worker is registered. */
 export async function getPushSubscription(): Promise<PushSubscription | null> {
 	const registration = await navigator.serviceWorker.getRegistration();
 	return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
-/** The fields `subscribePush` expects. */
 export interface PushSubscriptionFields {
 	endpoint: string;
 	p256dh: string;
@@ -104,10 +91,7 @@ export class PushPermissionDeniedError extends Error {
 	}
 }
 
-/**
- * Asks for permission (must run from a tap) and subscribes this device with the app's VAPID
- * public key. Reuses an existing subscription.
- */
+/** Must run from a tap (permission prompt). */
 export async function subscribeThisDevice(vapidPublicKey: string): Promise<PushSubscriptionFields> {
 	const permission = await Notification.requestPermission();
 	if (permission !== 'granted') throw new PushPermissionDeniedError();

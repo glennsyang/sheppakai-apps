@@ -41,8 +41,6 @@ import { actions, load } from './+page.server';
 
 const USER = { id: 'user-1', name: 'Alice', email: 'alice@example.com', role: 'user' };
 
-// The action behaviour itself is tested in @sheppakai/shared/profile-actions; these check
-// this app's wiring (its auth instance and password-changed email).
 describe('profile actions — wiring', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -85,7 +83,6 @@ describe('profile actions — wiring', () => {
 	});
 });
 
-// `load` is auto-wrapped by @sentry/sveltekit, which reads `event.request` / `event.route`.
 describe('profile load — passkeys', () => {
 	const loadEvent = () =>
 		({
@@ -107,7 +104,6 @@ describe('profile load — passkeys', () => {
 	it("lists the user's passkeys with their provider and date, using the request's session", async () => {
 		api.listPasskeys.mockResolvedValue([
 			{ id: 'pk-1', name: 'iPhone', aaguid: null, createdAt: '2026-11-11T10:00:00.000Z' },
-			// Apple Passwords' AAGUID
 			{ id: 'pk-2', name: null, aaguid: 'fbfc3007-154e-4ecc-8c0b-6e020557d7bd', createdAt: null }
 		]);
 

@@ -2,10 +2,6 @@ import { z } from 'zod';
 
 const taskTagsSchema = z.array(z.string());
 
-/**
- * Parses a task's stored JSON tags string, returning null for missing,
- * malformed, or non-array data instead of throwing.
- */
 export function parseTaskTags(rawTags: string | null | undefined): string[] | null {
 	if (!rawTags) {
 		return null;

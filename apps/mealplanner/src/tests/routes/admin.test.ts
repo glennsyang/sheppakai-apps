@@ -49,7 +49,7 @@ const ctx = (user: unknown, fields: Record<string, string>) =>
 		locals: { user }
 	}) as never;
 
-// `load` is auto-wrapped by @sentry/sveltekit, which reads `event.url` / `event.route`.
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 const loadCtx = (user: unknown = ADMIN) =>
 	({
 		request: new Request('https://example.com/admin'),
@@ -112,8 +112,6 @@ describe('admin load', () => {
 	});
 });
 
-// The user-management behaviour itself is tested in @sheppakai/shared/admin-user-actions;
-// these check this app's wiring (guard, welcome email links, Fly app name).
 describe('admin actions — wiring', () => {
 	it.each([
 		'setRole',

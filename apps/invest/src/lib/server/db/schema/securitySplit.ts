@@ -4,11 +4,8 @@ import { SPLIT_SOURCES, SPLIT_STATUSES } from '../../../splits';
 import { generateId } from '../utils';
 import security from './security';
 
-// A glossary **Split** (or consolidation) of a Security: from `ex_date`, `numerator` new shares for
-// every `denominator` old ones, as decimal strings. Belongs to the Security, not to any Account.
-// Only `applied` rows change Holdings. Rows are never deleted for a provider Split: the user's
-// dismiss, edit or delete leaves it `dismissed`, so the Daily update, which skips any ex-date a
-// row already has, doesn't bring it back.
+// From `ex_date`, `numerator` new shares for every `denominator` old ones. Never delete a provider
+// Split's row: leave it `dismissed`, or the Daily update brings it back.
 const securitySplit = sqliteTable(
 	'security_split',
 	{

@@ -1,15 +1,9 @@
-// Email-allowlist gates for Better Auth, shared by every app. Each app wraps
-// `createAllowlistBeforeHook` to pass in its own `sendAuthAlerts`.
-
 import { BASE_ERROR_CODES } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 
 const GUARDED_PATHS = new Set(['/sign-up/email', '/sign-in/email']);
 
-/**
- * Parse the comma-separated `ALLOWED_EMAILS` env value into a normalised set.
- * Matching is exact after trim + lowercase — never a substring match.
- */
+/** Exact match after trim + lowercase, never a substring. */
 export function parseAllowedEmails(raw: string): Set<string> {
 	return new Set(
 		raw
@@ -19,14 +13,12 @@ export function parseAllowedEmails(raw: string): Set<string> {
 	);
 }
 
-/** Exact, case-insensitive membership check against a set built by `parseAllowedEmails`. */
 export function isEmailAllowed(allowedEmails: Set<string>, email: string): boolean {
 	return allowedEmails.has(email.trim().toLowerCase());
 }
 
 /**
- * The `fly secrets set` command an admin runs to allowlist `email`. `fly secrets set`
- * replaces the whole value, so the command carries the current list plus the new email.
+ * `fly secrets set` replaces the whole value, so this carries the current list plus the new email.
  */
 export function buildAllowlistCommand(
 	allowedEmails: Set<string>,
@@ -40,9 +32,8 @@ export function buildAllowlistCommand(
 type BanFields = { banned?: boolean | null; banExpires?: Date | string | null };
 
 /**
- * Whether a ban is currently in force. Mirrors the better-auth `admin` plugin: a ban with
- * a `banExpires` in the past is treated as lifted (the plugin clears the flag lazily, on
- * the user's next sign-in, so the row can still read `banned: true` until then).
+ * The plugin clears an expired ban only on the next sign-in, so the row can still read `banned:
+ * true`.
  */
 export function isBanActive(user: BanFields, now: Date = new Date()): boolean {
 	if (!user.banned) {
@@ -52,10 +43,8 @@ export function isBanActive(user: BanFields, now: Date = new Date()): boolean {
 }
 
 /**
- * Use-time access check for an already-authenticated user (session or API key owner).
- * The sign-in / session-create gates below only run when a session is created, so this
- * is what revokes access for someone later removed from `ALLOWED_EMAILS` or banned.
- * A ban with a `banExpires` in the past no longer counts, matching the admin plugin.
+ * The gates below only run when a session is created; this revokes access for someone banned or
+ * removed from `ALLOWED_EMAILS` later.
  */
 export function isUserAccessAllowed(
 	user: { email: string } & BanFields,
@@ -64,25 +53,16 @@ export function isUserAccessAllowed(
 	return isEmailAllowed(allowedEmails, user.email) && !isBanActive(user);
 }
 
-/** Posts an operator alert (each app's `sendAuthAlerts`). Must not throw. */
+/** Must not throw. */
 type SendAlert = (message: string, title: string, priority: number) => unknown;
 
 const DEFAULT_ALERT_WINDOW_MS = 5 * 60 * 1000;
-// Hashed on every rejection so it costs the same as a real password check. A fixed value,
-// not the submitted password, because before-hooks run ahead of the body's length limits.
+// Fixed, not the submitted password: before-hooks run ahead of the body's length limits.
 const TIMING_DUMMY_PASSWORD = 'allowlist-timing-dummy-password';
 
 /**
- * `hooks.before` gate for Better Auth: only emails in `allowedEmails` may reach
- * `/sign-in/email` (or `/sign-up/email`, which is also disabled outright via
- * `emailAndPassword.disableSignUp`). Anything else is rejected with the exact
- * error Better Auth throws for a wrong password, so a blocked email can't be told
- * apart from a bad credential, and raises an auth alert. The rejection also runs one
- * password hash, matching Better Auth's own unknown-email path, so response time
- * can't reveal which emails are allowlisted either.
- *
- * Alerts are debounced to one per `alertWindowMs`; attempts inside the window are
- * counted and reported with the next alert, so a flood can't spam the operator.
+ * A blocked email gets the same error and the same password-hash cost as a wrong password, so
+ * neither reveals the allowlist. Alerts are debounced so a flood can't spam the operator.
  */
 export function createAllowlistBeforeHook(
 	appName: string,
@@ -123,11 +103,8 @@ export function createAllowlistBeforeHook(
 }
 
 /**
- * `databaseHooks.session.create.before` gate: refuses to create a session for any
- * user whose email isn't allowlisted. The before-hook above only covers
- * `/sign-in/email`; this also closes every other session-creating flow — notably
- * verify-email's `autoSignInAfterVerification`, which an unverified,
- * non-allowlisted account could otherwise use to get signed in.
+ * Closes the session-creating flows the before-hook doesn't see, notably verify-email's
+ * `autoSignInAfterVerification`.
  */
 export function createAllowlistSessionGuard(
 	allowedEmails: Set<string>,

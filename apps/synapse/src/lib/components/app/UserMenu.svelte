@@ -10,7 +10,6 @@
 
 	interface Props {
 		user: User;
-		/** Show the Admin link here (mobile, where it has no tab). Pass `data.isAdmin`. */
 		showAdmin?: boolean;
 		side?: 'right' | 'bottom';
 		class?: string;

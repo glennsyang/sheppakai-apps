@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: '' }));
 vi.mock('#lib/server/auth/index.js', () => ({ auth: { api: {} } }));
-// The store and the actions' behaviour are tested in @sheppakai/shared/api-key-admin.
 vi.mock('#lib/server/api/api-key-store.js', () => ({
 	apiKeyStore: { listAllWithOwner: mocks.listAllWithOwner, deleteById: mocks.deleteById }
 }));

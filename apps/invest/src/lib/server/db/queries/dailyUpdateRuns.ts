@@ -11,13 +11,11 @@ export const dailyUpdateRunQueries = {
 		finishedAt: Date;
 		outcome: DailyUpdateOutcome;
 		failedSeries: number;
-		/** Defaults to none. */
 		failures?: FailedSeries[];
 	}): void => {
 		getDb().insert(dailyUpdateRun).values(run).run();
 	},
 
-	/** The run that finished last, or `undefined` before the first one. */
 	latest: (): DailyUpdateRun | undefined =>
 		getDb()
 			.select({
@@ -30,7 +28,6 @@ export const dailyUpdateRunQueries = {
 			.limit(1)
 			.get(),
 
-	/** Deletes the runs that started before `cutoff`. */
 	pruneBefore: (cutoff: Date): void => {
 		getDb().delete(dailyUpdateRun).where(lt(dailyUpdateRun.startedAt, cutoff)).run();
 	}

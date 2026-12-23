@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Regenerates the PWA icons, favicon and iOS launch screens from the SVG sources in
-# static/icons/src. Needs rsvg-convert and ImageMagick 7 (`brew install librsvg imagemagick`).
-# Prints the apple-touch-startup-image <link> tags for src/app.html.
+# Needs rsvg-convert and ImageMagick 7 (`brew install librsvg imagemagick`). Prints the <link> tags
+# for src/app.html.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -21,5 +20,4 @@ trap 'rm -rf "$tmp"' EXIT
 for s in 16 32 48; do render icon.svg "$s" "$tmp/fav-$s.png"; done
 magick "$tmp/fav-16.png" "$tmp/fav-32.png" "$tmp/fav-48.png" static/favicon.ico
 
-# iOS launch screens (prints the <link> tags for src/app.html).
 ../../scripts/generate-ios-splash.sh . "$bg" "$src/icon.svg"

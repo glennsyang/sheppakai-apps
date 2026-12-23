@@ -13,9 +13,8 @@ import type { Expense } from '#lib/types.js';
 import { formatDateForStorage } from '#lib/utils/dates.js';
 
 /**
- * The single write path for Expenses. The form actions (`/expenses`, the receipt pages)
- * and `/api/v1/expenses` all go through here, so the Budget threshold alert runs whichever way
- * an Expense is saved.
+ * The single write path for Expenses, so the Budget threshold alert runs whichever way one is
+ * saved.
  */
 
 export type ExpenseInput = {
@@ -40,7 +39,6 @@ function toExpenseRow(input: ExpenseInput) {
 	};
 }
 
-/** Insert an Expense, then check whether it tipped its category over a Budget threshold. */
 export async function createExpense(input: ExpenseInput, userId: string): Promise<Expense> {
 	const [inserted] = await getDb()
 		.insert(expense)
@@ -56,10 +54,7 @@ export async function createExpense(input: ExpenseInput, userId: string): Promis
 	return withRelations;
 }
 
-/**
- * Update an Expense, then check the Budget threshold. The alert compares against the Expense as
- * it was before the update, so it is read first.
- */
+/** Read before the update: the alert compares against the old Expense. */
 export async function updateExpense(id: string, input: ExpenseInput): Promise<void> {
 	const alertContext = await buildExpenseBudgetAlertUpdateContext(id);
 	const row = withUpdatedAt(toExpenseRow(input));

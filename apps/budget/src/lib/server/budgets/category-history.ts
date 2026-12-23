@@ -1,12 +1,6 @@
 import type { Budget } from '#lib/types.js';
 import { padMonth } from '#lib/utils/dates.js';
 
-/**
- * Category History: what a Category spent and was budgeted in the months before a given
- * month. Owns the one definition of Monthly Average (see GLOSSARY.md) and the Preset
- * amounts built on it.
- */
-
 type MonthEntry = { month: string; year: string; date: Date };
 type MonthKey = { month: string; year: string };
 
@@ -20,16 +14,12 @@ export type PresetAmounts = {
 
 type CategoryMonthTotal = { categoryId: string; month: string; year: string; total: number };
 
-/** Preset amounts look back over this many full months before the selected month. */
 export const PRESET_WINDOW_MONTHS = 12;
 
 const roundToCents = (n: number) => Math.round(n * 100) / 100;
 const keyOf = ({ month, year }: MonthKey) => `${year}-${month}`;
 
-/**
- * `count` months ending at (and including) `month`/`year`, oldest first. Dates sit at noon
- * UTC so they stay on the right calendar day once serialized to a browser in the app time zone.
- */
+/** Noon UTC keeps each date on the right calendar day in the browser's zone. */
 export function monthWindow(month: number, year: number, count: number): MonthEntry[] {
 	const months: MonthEntry[] = [];
 	for (let i = count - 1; i >= 0; i--) {
@@ -49,9 +39,8 @@ export function previousMonth(month: number, year: number): MonthKey {
 }
 
 /**
- * The one Monthly Average. Takes one counted-spend total per full month, oldest first.
- * Months before the first month with spend are dropped, so a new Category isn't diluted;
- * empty months after that count as zero. Rounded to cents; 0 when nothing was spent.
+ * Months before the first spend are dropped so a new Category isn't diluted; later empty months
+ * count as zero.
  */
 export function monthlyAverage(monthTotals: number[]): number {
 	const first = monthTotals.findIndex((total) => total !== 0);
@@ -60,17 +49,11 @@ export function monthlyAverage(monthTotals: number[]): number {
 	return roundToCents(counted.reduce((sum, total) => sum + total, 0) / counted.length);
 }
 
-/** Number of months from the first month with spend to the end of the window. */
 export function monthsWithHistory(monthTotals: number[]): number {
 	const first = monthTotals.findIndex((total) => total !== 0);
 	return first === -1 ? 0 : monthTotals.length - first;
 }
 
-/**
- * Preset amounts per Category for the selected month: last month's spend and Budget, and
- * the Monthly Average over the full months before it. The selected month never counts.
- * `expenseTotals` must already leave out Excluded Expenses.
- */
 export function buildCategoryHistory({
 	month,
 	year,
@@ -117,10 +100,7 @@ export function buildCategoryHistory({
 	return history;
 }
 
-/**
- * Which Preset a Budget used. A stored `presetType` wins; a legacy Budget without one is
- * matched against the Preset amounts, falling back to custom. No Budget → null.
- */
+/** Legacy Budgets have no `presetType`, so match them against the Preset amounts. */
 export function suggestPreset(
 	budget: Pick<Budget, 'amount' | 'presetType'> | undefined,
 	amounts: PresetAmounts
@@ -136,11 +116,6 @@ export function suggestPreset(
 	return null;
 }
 
-/**
- * Monthly Average of dated amounts (Expenses or Income) over the completed months of `year`
- * (January up to `completedMonths`). Rows in the current or later months, and Excluded
- * Expenses, don't count. Null when no month has completed or nothing was recorded.
- */
 export function completedMonthsAverage(
 	expenses: Array<{ date: string; amount: number; excludedFromBudget?: boolean | null }>,
 	year: number,

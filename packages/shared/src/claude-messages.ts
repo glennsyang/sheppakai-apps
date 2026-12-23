@@ -1,4 +1,3 @@
-// The Claude Messages API wire format, for the shared modules that ask Claude for JSON.
 import { AiNoOutputError } from './ai-provider';
 import { isRecord } from './guards';
 
@@ -11,7 +10,7 @@ export type ClaudeRequest = {
 	maxTokens: number;
 	effort: 'low' | 'medium';
 	system?: string;
-	/** Standard JSON Schema; every object needs `additionalProperties: false`. */
+	/** Every object needs `additionalProperties: false`. */
 	schema: object;
 	tools?: object[];
 	messages: { role: 'user' | 'assistant'; content: unknown[] }[];
@@ -20,7 +19,6 @@ export type ClaudeRequest = {
 
 export type ClaudeReply = { stopReason: unknown; content: unknown[] };
 
-/** Sends one Messages request. Throws a plain `Error` for transport and provider failures. */
 export async function sendToClaude({
 	apiKey,
 	model,
@@ -68,7 +66,6 @@ export async function sendToClaude({
 	};
 }
 
-/** The JSON a finished reply answers with, unvalidated. */
 export function parseClaudeJson({ stopReason, content }: ClaudeReply): unknown {
 	// A refusal or a max_tokens cut-off may not match the schema.
 	if (stopReason !== 'end_turn') throw new Error(`Claude stopped with ${String(stopReason)}`);

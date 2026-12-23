@@ -19,7 +19,6 @@ export const savingsGoalQueries = {
 		});
 	},
 
-	// Find archived goals only (admin use)
 	findArchived: async () => {
 		return baseBuilder.findAll({
 			where: eq(savingsGoal.status, 'archived'),

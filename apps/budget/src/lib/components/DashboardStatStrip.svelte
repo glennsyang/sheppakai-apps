@@ -7,12 +7,9 @@
 		subtext?: string;
 		tooltip?: string;
 		tone?: StatTone;
-		/** 0–100+ fill for a thin meter under the value. */
 		meter?: number;
 		trend?: { direction: 'up' | 'down' | 'flat'; label: string };
-		/** Makes the stat a button (e.g. to open a drill-down sheet). */
 		onclick?: () => void;
-		/** Accessible name for the button when `onclick` is set. */
 		actionLabel?: string;
 	}
 </script>
@@ -55,7 +52,6 @@
 			>
 				<dt class="text-muted-foreground flex items-center gap-1 text-xs">
 					{#if stat.onclick}
-						<!-- Stretched button: the whole cell is clickable, tooltip stays reachable above it. -->
 						<button
 							type="button"
 							class="focus-visible:ring-ring flex min-w-0 cursor-pointer items-center gap-1 rounded-sm after:absolute after:inset-0 focus-visible:ring-2 focus-visible:outline-none"

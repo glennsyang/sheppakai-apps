@@ -65,8 +65,6 @@ const LISTED = { id: 'u-2', name: 'Listed', email: 'listed@example.com' };
 const run = (name: keyof typeof actions, fields: Record<string, string>, locals = adminLocals) =>
 	runAction(actions[name], actionEvent('/admin/users', name, fields, { locals }));
 
-// The user-management behaviour itself is tested in @sheppakai/shared/admin-user-actions;
-// these check this app's wiring (guard, API-key hook, welcome email, Fly app name).
 describe('admin users actions — wiring', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();

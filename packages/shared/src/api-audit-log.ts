@@ -7,14 +7,8 @@ export type ApiAuditEntry = {
 	statusCode: number;
 };
 
-/**
- * Returns `recordApiWrite(entry)`, which records which API key performed a write and what
- * happened, for traceability of external/programmatic activity. A logging failure never
- * breaks the actual API response: an audit-log write failure is logged and swallowed
- * rather than surfaced to the caller.
- */
+/** A logging failure is swallowed: it must never break the API response. */
 export function createRecordApiWrite(deps: {
-	/** Inserts one row into the app's `api_audit_log` table. */
 	insert: (entry: ApiAuditEntry) => Promise<unknown>;
 	logger: { error(message: string, error?: unknown): void };
 }) {
@@ -29,7 +23,6 @@ export function createRecordApiWrite(deps: {
 	};
 }
 
-/** One audit-log row as the admin API-logs table renders it. */
 export type AdminApiLogEntry = {
 	id: string;
 	apiKeyId: string;
@@ -46,18 +39,10 @@ export type AdminApiLogEntry = {
 
 type ApiAuditLogRow = Omit<AdminApiLogEntry, 'apiKeyName' | 'apiKeyExists'>;
 
-/** How many of the newest audit-log rows the admin API-logs table loads. */
 export const API_AUDIT_LOG_LIMIT = 500;
 
-/**
- * Returns `listApiAuditEntries()`, which reads the newest `API_AUDIT_LOG_LIMIT` audit-log rows
- * and resolves each entry's API key name. Errors propagate so each load keeps its own error
- * handling.
- */
 export function createListApiAuditEntries<Row extends ApiAuditLogRow>(deps: {
-	/** The newest `limit` audit-log rows, newest first, with their `user`. */
 	findEntries: (limit: number) => Promise<Row[]>;
-	/** The `apiKey` rows (id and name) matching the given ids. */
 	findKeyNames: (ids: string[]) => Promise<{ id: string; name: string | null }[]>;
 }) {
 	const { findEntries, findKeyNames } = deps;
@@ -67,8 +52,7 @@ export function createListApiAuditEntries<Row extends ApiAuditLogRow>(deps: {
 	> {
 		const entries = await findEntries(API_AUDIT_LOG_LIMIT);
 
-		// apiKeyId has no FK to apiKey.id (by design, so the trail survives key revocation), so
-		// resolve names via a separate lookup rather than a join, and tolerate ids with no match.
+		// No FK to apiKey.id (the trail survives key revocation), so tolerate ids with no match.
 		const apiKeyIds = [...new Set(entries.map((entry) => entry.apiKeyId))];
 		const apiKeys = apiKeyIds.length > 0 ? await findKeyNames(apiKeyIds) : [];
 		const apiKeyNamesById = new Map(apiKeys.map((key) => [key.id, key.name]));

@@ -10,7 +10,6 @@ import { skipWeek } from '#lib/server/family-worship/family-worship.js';
 
 import type { RequestHandler } from './$types';
 
-/** Marks a week as a Skipped Week (or updates its reason). Its planned topic returns to the queue. */
 export const POST: RequestHandler = async ({ request, url }) => {
 	const auth = await requireApiKey(request, 'family-worship:write');
 	if (!auth.ok) return apiError(auth.code, auth.message, auth.status);

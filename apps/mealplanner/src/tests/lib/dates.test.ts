@@ -5,7 +5,7 @@ import { weekStartDateSchema } from '../../lib/schemas/mealPlan';
 
 describe('dates helpers', () => {
 	it('formats with local components, not UTC', () => {
-		// Local midnight — toISOString() would shift this to the previous day east of UTC.
+		// toISOString() would shift this to the previous day east of UTC.
 		expect(toLocalIsoDate(new Date(2026, 9, 5))).toBe('2026-10-05');
 	});
 

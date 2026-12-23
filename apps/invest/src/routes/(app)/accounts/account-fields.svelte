@@ -11,10 +11,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 
-	// The name, type and base-currency fields shared by the add and edit dialogs. Type and
-	// currency always hold a value: a new Account starts as TFSA / CAD.
 	interface Props {
-		/** Prefix for the inputs' ids, unique per dialog. */
 		idPrefix: string;
 		name: string;
 		type: AccountType;

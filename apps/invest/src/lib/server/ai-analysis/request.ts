@@ -13,15 +13,13 @@ const CAD_DP = 2;
 const cents = (value: string) => dec(value).round(CAD_DP).toString();
 const centsOrNull = (value: string | null) => (value === null ? null : cents(value));
 
-/** What the analyst is asked about one of the user's Watchlist entries, as of `today`. */
 export async function analystRequest(
 	userId: string,
 	entry: WatchlistRow,
 	today: string
 ): Promise<AnalystRequest> {
 	const splits = splitQueries.applied(getDb()).filter((s) => s.securityId === entry.securityId);
-	// Today's share terms, not the latest close's as the Watchlist tab shows them: Holdings'
-	// quantities and average costs already count a Split since that close.
+	// Today's share terms, not the latest close's: Holdings already count a Split since that close.
 	const inTodaysTerms = (close: string | null, date: string | null) =>
 		close === null || date === null
 			? null

@@ -1,7 +1,4 @@
-// Test-only: the Household push wired like production (real Push Sender, real subscription
-// store over the test database) with a fake transport that records what each device received.
-// Point `#lib/server/push/index.js` at it from the test file:
-//
+// Test-only. Point `#lib/server/push/index.js` at it from the test file:
 //   const state = vi.hoisted(() => ({ db: undefined as unknown, pushes: [] as SentPush[] }));
 //   vi.mock('#lib/server/push/index.js', async () =>
 //     (await import('#lib/server/push/test-push.js')).testPushModule(() => state.db, state.pushes));
@@ -15,7 +12,6 @@ import { pushSubscription } from '../db/schema';
 import type { TestDb } from '../db/test-db';
 import { createHouseholdPush, listHouseholdMemberIds } from './household';
 
-/** One push a device received: its endpoint and the decoded payload. */
 export interface SentPush {
 	endpoint: string;
 	payload: { title: string; body: string; url: string; tag?: string };

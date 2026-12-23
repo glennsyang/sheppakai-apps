@@ -1,7 +1,6 @@
 import { apiDate, apiListLimit, withPairedDateRange } from '@sheppakai/shared/api-query';
 import { z } from 'zod';
 
-// Same rules as the Fitness page's `logWeightSchema`, minus the form coercion: the API takes JSON.
 export const apiCreateWeighInSchema = z.object({
 	date: apiDate,
 	time: z

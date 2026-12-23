@@ -21,17 +21,12 @@
 	} from '#lib/formSchemas/index.js';
 	import type { Security } from '#lib/securities.js';
 
-	// Adds a Security (picked from those stored, or found with the shared picker) to the
-	// Watchlist, with an optional target price and note. "Also alert me" arms a matching
-	// *close at or below* Alert at the target price in the same step.
-
 	interface Props {
 		open: boolean;
 		watchForm: SuperValidated<z.infer<typeof createWatchSchema>>;
 		searchForm: SuperValidated<z.infer<typeof searchSecuritiesSchema>>;
 		callsLeft: number | null;
 		securities: Security[];
-		/** Securities already on the watchlist: left out of the choices. */
 		watchedIds: string[];
 	}
 
@@ -51,7 +46,7 @@
 		// Picking a Security reloads the page's data, which must not wipe what has been typed.
 		resetForm: false,
 		onUpdate: ({ form }) => {
-			// Read form.message, not $message: the store is only repopulated after onUpdate.
+			// `$message` is still cleared at this point; read form.message.
 			if (form.message?.type === 'error' || !form.message) return;
 			toast[form.message.type](form.message.text);
 			open = false;
@@ -61,12 +56,11 @@
 		}
 	});
 
-	// Start blank each time the dialog opens.
 	$effect(() => {
 		if (open) untrack(() => reset());
 	});
 
-	// Picked Securities not yet in `securities` (the page's data reloads just after a pick).
+	// Picked Securities not yet in `securities`, which reloads just after a pick.
 	let picked = $state<Security[]>([]);
 	let choices = $derived(
 		[...securities, ...picked.filter((p) => !securities.some((s) => s.id === p.id))].filter(

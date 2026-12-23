@@ -10,7 +10,6 @@ import { alertNotifier } from '#lib/server/notifications/index.js';
 
 import type { RequestHandler } from './$types';
 
-/** Whether the body is `{ "force": true }` (a manual workflow run); anything else isn't forced. */
 async function isForced(request: Request): Promise<boolean> {
 	try {
 		const body: unknown = await request.json();
@@ -20,13 +19,8 @@ async function isForced(request: Request): Promise<boolean> {
 	}
 }
 
-// The Daily update, POSTed every hour by `.github/workflows/invest-daily-update.yml`. A trigger runs
-// it only at or after the Daily update time (an App setting, in APP_TIME_ZONE) on a day with no run
-// yet, or when forced; any other trigger is a 200 no-op (`result.skipped`) with no check-in. It
-// owns the Sentry account's one cron monitor (docs/SENTRY.md), whose schedule each check-in builds
-// from the saved hour. A run cut short by the provider still answers 200 with its summary; the
-// workflow's jq-check fails on `stoppedBy`, so that shows up as a failed workflow, and an
-// authFailed is reported to Sentry from the run itself.
+// A trigger that isn't due is a 200 no-op. A run cut short by the provider also answers 200; the
+// workflow's jq-check fails on `stoppedBy`.
 export const POST: RequestHandler = createCronHandler({
 	secret: CRON_SECRET,
 	name: 'daily update',
@@ -37,7 +31,7 @@ export const POST: RequestHandler = createCronHandler({
 		),
 	monitor: {
 		slug: 'invest-daily-update',
-		// Unused: every run's plan gives the saved hour's schedule, in APP_TIME_ZONE.
+		// Unused: every run's plan gives the saved hour's schedule.
 		schedule: dailyUpdateCron(DEFAULT_DAILY_UPDATE_HOUR),
 		checkinMargin: 30,
 		// One provider call at a time, each timing out at 15 s, for at most ~20 calls.

@@ -3,7 +3,6 @@ import type { Component } from 'svelte';
 import type { WorkoutType } from './schemas/fitness';
 import type { SessionUser } from './server/auth';
 
-/** The signed-in user, as `locals.user` holds it. */
 export type User = SessionUser;
 
 export type SidebarNav = {
@@ -12,13 +11,10 @@ export type SidebarNav = {
 		description: string;
 		url?: string;
 		icon?: Component;
-		/** Pen colour: the --color-<pen> triplet this section writes in. */
 		pen: 'teal' | 'blue' | 'green' | 'orange' | 'purple' | 'pink' | 'brown';
-		/** Label short enough for an index tab. */
 		short: string;
 		items?: { title: string; url: string }[];
 		adminOnly?: boolean;
-		/** On phones, listed under the More tab instead of getting a tab of its own. */
 		mobileMore?: boolean;
 	}[];
 };
@@ -37,7 +33,6 @@ type JournalEntry = {
 	updatedAt: Date;
 };
 
-/** Journal entry as the list page receives it: a preview instead of the full content. */
 export type JournalListEntry = Pick<JournalEntry, 'id' | 'date' | 'location' | 'weather'> & {
 	excerpt: string;
 	truncated: boolean;

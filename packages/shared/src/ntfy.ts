@@ -1,10 +1,7 @@
 export interface NtfyOptions {
 	title: string;
-	/** 1-5 (5 is max/urgent). */
 	priority?: number;
-	/** Comma-separated ntfy emoji tags. */
 	tags?: string;
-	/** URL opened when the notification is tapped (ntfy `Click` header). */
 	click?: string;
 	logger: {
 		info(message: string, meta?: Record<string, unknown>): void;
@@ -12,14 +9,7 @@ export interface NtfyOptions {
 	};
 }
 
-/**
- * POSTs an ntfy.sh push notification. Best-effort: a delivery failure is logged and
- * swallowed (returns `false`) so it never breaks the flow that triggered it.
- *
- * Fails closed: an unset alerts URL defaults to a non-resolving `.invalid` host (see
- * ./env). That is detected here and the request skipped entirely, since alert bodies
- * are operator-only and must never be POSTed to a placeholder domain.
- */
+/** Never throws. Skips the `.invalid` placeholder host: alert bodies are operator-only. */
 export async function sendNtfy(
 	url: string,
 	message: string,

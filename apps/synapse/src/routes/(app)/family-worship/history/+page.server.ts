@@ -28,7 +28,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			today,
 			topicId,
 			activeTopics,
-			// Every topic can be filtered on, archived ones included: their history is kept.
 			filterTopics: [...activeTopics, ...archivedTopics].sort((a, b) =>
 				a.title.localeCompare(b.title)
 			),

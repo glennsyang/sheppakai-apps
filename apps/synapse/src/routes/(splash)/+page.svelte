@@ -6,10 +6,9 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 
-	// The sign-in load can stall on a Fly cold start; show it's working.
+	// The sign-in load can stall on a Fly cold start.
 	const signingIn = $derived(navigating.to?.url.pathname === SIGN_IN_ROUTE);
 
-	// The index tabs a new planner arrives with, one per section.
 	const tabs = [
 		{ label: 'Today', pen: 'teal' },
 		{ label: 'Journal', pen: 'blue' },
@@ -49,7 +48,6 @@
 	</header>
 
 	<main class="flex grow items-center justify-center px-4 pb-16">
-		<!-- A planner, closed: the sheet peeks out with its tabs down the edge. -->
 		<div class="relative w-full max-w-xl">
 			<ul class="absolute top-8 left-full hidden flex-col gap-1.5 sm:flex" aria-hidden="true">
 				{#each tabs as tab (tab.label)}

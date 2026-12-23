@@ -1,5 +1,3 @@
-// Runs the Task module against the app's real schema and migrations in in-memory SQLite, plus one
-// file-backed test that races two real connections.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -105,8 +103,8 @@ describe('createTask', () => {
 			return realTransaction(fn, config);
 		});
 
-		// A unique conflict should not happen under the immediate transaction, but if one does
-		// the create retries with a freshly read number.
+		// Shouldn't happen under the immediate transaction, but if it does the create retries with a
+		// fresh number.
 		const result = createTask(db, TEST_USER.id, fields('B'));
 		spy.mockRestore();
 
@@ -314,8 +312,7 @@ describe('two connections to one database file', () => {
 			.values({ ...TEST_USER, createdAt: T0, updatedAt: T0 })
 			.run();
 
-		// Connection B tries to create its task at the moment connection A reads the max Task
-		// Number, i.e. after A's transaction has begun and before A inserts.
+		// B creates its task after A's transaction has begun and before A inserts.
 		let otherCreate: ReturnType<typeof createTask> | Error | undefined;
 		const mineDb = open(file, (query) => {
 			if (otherCreate === undefined && query.includes('max("task_number")')) {

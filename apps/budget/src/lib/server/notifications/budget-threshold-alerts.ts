@@ -26,7 +26,6 @@ type ExpenseBudgetAlertUpdateContext = {
 	previousExpense: ExpenseBudgetAlertRecord | null;
 };
 
-/** Alert view of the Category Status rule: only `over` and `near` are alert-worthy. */
 export function getBudgetThresholdState(
 	spentAmount: number,
 	budgetAmount: number
@@ -82,7 +81,6 @@ function formatPercentage(spentAmount: number, budgetAmount: number): number {
 	return Math.round((spentAmount / budgetAmount) * 100);
 }
 
-/** The Budget page, on the alert's month, with its Category selected. */
 function categoryUrl(categoryId: string, month: number, year: number): string {
 	const query = new URLSearchParams({
 		month: padMonth(String(month)),
@@ -106,7 +104,7 @@ function buildBudgetThresholdNotification(params: {
 	const spent = formatCurrency(params.spentAmount);
 	const budgetAmount = formatCurrency(params.budgetAmount);
 	const url = categoryUrl(params.categoryId, params.month, params.year);
-	// One notification per Category and month on a device: "over" replaces the earlier "near".
+	// A shared tag, so "over" replaces the earlier "near" on a device.
 	const tag = `budget-alert-${params.categoryId}-${params.year}-${padMonth(String(params.month))}`;
 
 	if (params.alertType === 'over') {
@@ -128,8 +126,8 @@ function buildBudgetThresholdNotification(params: {
 }
 
 /**
- * `previousSpentFrom` turns the month's current spend into what it was before this write, so the
- * alert fires only on the transition into near/over.
+ * `previousSpentFrom` recovers the spend before this write, so the alert fires only on the
+ * transition.
  */
 async function maybeSendBudgetThresholdAlert(params: {
 	categoryId: string;
@@ -137,7 +135,6 @@ async function maybeSendBudgetThresholdAlert(params: {
 	year: number;
 	previousSpentFrom: (currentSpentAmount: number) => number;
 }): Promise<void> {
-	// Budgets belong to the Household, so the status matches them whoever created them.
 	const status = await getCategoryStatus(params.categoryId, params.month, params.year);
 
 	if (!status || status.budgeted <= 0) {
@@ -181,7 +178,6 @@ async function maybeSendBudgetThresholdAlert(params: {
 		year: params.year
 	});
 
-	// Every Household member's devices, whoever wrote the Expense. Never throws.
 	const result = await householdPush.sendToHousehold(notification);
 
 	logger.info('Sent budget threshold alert', {

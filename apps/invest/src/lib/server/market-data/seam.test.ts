@@ -22,7 +22,6 @@ function ok<T>(value: T): Promise<MarketDataResult<T>> {
 	return Promise.resolve({ kind: 'ok', value });
 }
 
-/** An adapter where every operation answers `ok` with nothing, unless overridden. */
 function stubAdapter(overrides: Partial<MarketDataAdapter> = {}): MarketDataAdapter {
 	return {
 		search: () => ok([]),
@@ -46,7 +45,6 @@ function seam(adapter: MarketDataAdapter, dailyLimit = 20) {
 
 const SHOP = { ticker: 'SHOP', market: 'TSX' } as const;
 
-/** One call of each operation, so every test can run against all four. */
 const operations = {
 	search: (m: ReturnType<typeof seam>) => m.search('shop'),
 	getCloses: (m: ReturnType<typeof seam>) => m.getCloses(SHOP, '2026-11-01', '2026-12-01'),
@@ -188,7 +186,6 @@ describe('several providers', () => {
 			getSplits: failing(kind)
 		});
 
-	/** An adapter answering `ok` with `[tag]`-shaped values, and counting its calls. */
 	function serving(tag: string) {
 		const calls: string[] = [];
 		const adapter: MarketDataAdapter = {

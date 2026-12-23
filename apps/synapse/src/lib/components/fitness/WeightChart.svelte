@@ -75,7 +75,7 @@
 							labelPlacement="top-right"
 							props={{
 								line: {
-									// override the container's `[&_.lc-line]:stroke-border/50` grid styling
+									// Overrides the container's `[&_.lc-line]:stroke-border/50` grid styling.
 									class: 'stroke-muted-foreground! [stroke-dasharray:6_4]',
 									strokeWidth: 1.5
 								},

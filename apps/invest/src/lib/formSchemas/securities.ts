@@ -12,7 +12,6 @@ export const searchSecuritiesSchema = z.object({
 		.max(SECURITY_QUERY_MAX, `Keep it to ${SECURITY_QUERY_MAX} characters or fewer`)
 });
 
-/** A search result posted back by the picker. Market, currency and type are checked again here. */
 export const pickSecuritySchema = z.object({
 	// Upper-cased so `shop` and `SHOP` can't become two Securities (ADR 0002).
 	ticker: z.string().trim().toUpperCase().min(1).max(20),

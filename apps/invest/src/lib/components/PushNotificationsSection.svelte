@@ -8,11 +8,8 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 
 	interface Props {
-		/** The app's VAPID public key (the page hides this section when push is off). */
 		vapidPublicKey: string;
-		/** Endpoints of the user's devices with notifications on, from the server. */
 		pushEndpoints: string[];
-		/** Set when the server couldn't list the user's devices. */
 		loadError?: string;
 	}
 
@@ -37,7 +34,6 @@
 			<FormMessage type={device.status.type} text={device.status.text} />
 		{/if}
 
-		<!-- Submitted by turnOn() once the browser has subscribed (JSON, no inputs). -->
 		<form method="POST" action="?/subscribePush" class="hidden" use:device.subscribeEnhance></form>
 
 		{#if device.state === 'loading'}

@@ -9,7 +9,6 @@
 
 	import WeekActionForm from './WeekActionForm.svelte';
 
-	/** One week of the plan: its topic (or the suggestion), its session or its skip. */
 	interface Props {
 		week: PlannedWeekView;
 		topics: { id: string; title: string }[];
@@ -17,7 +16,6 @@
 		onEditSession: (session: SessionEntry) => void;
 		onSkip: (week: PlannedWeekView) => void;
 		onReschedule: (week: PlannedWeekView) => void;
-		/** The week's Scheduled Day has passed unlogged (see `getOverdueWeek`). */
 		overdue?: boolean;
 	}
 
@@ -35,7 +33,7 @@
 	// The week's own Monday, so the label doesn't change when the week is moved.
 	const weekLabel = $derived(formatDateMedium(week.weekStart));
 	const canPlan = $derived(!week.session && !week.skip);
-	// Sessions can't be dated in the future, so only this week and past weeks can be logged.
+	// Sessions can't be dated in the future.
 	const canLog = $derived(canPlan && (week.isPast || week.isCurrent));
 
 	let pickerForm = $state<HTMLFormElement>();
