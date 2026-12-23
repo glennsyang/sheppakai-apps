@@ -10,7 +10,8 @@ const state = vi.hoisted(() => ({
 // The cap tests below count to 6, whatever MAX_TRACKED_SECURITIES the environment sets.
 vi.mock('$app/env/private', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
-	MAX_TRACKED_SECURITIES: 6
+	MAX_TRACKED_SECURITIES: 6,
+	AI_ANALYSIS_PROVIDER: 'fake'
 }));
 vi.mock('#lib/server/db/index.js', () => ({ getDb: () => state.db }));
 vi.mock('#lib/server/market-data/index.js', () => ({ getMarketData: () => state.marketData }));

@@ -65,13 +65,15 @@ do: `marketDataProviders()` logs an error and uses the env values instead.
 `ALPHA_VANTAGE_DAILY_CALL_LIMIT` and `MAX_TRACKED_SECURITIES` are only defaults. The single-row
 `app_settings` table (migration 0015, one nullable column each, plus `updated_at` / `updated_by`)
 overrides them; null means "use the env value". The table also holds `daily_update_hour` (migration
-0016), the Daily update time, which has no env variable: null means 8 pm. Never import those four
-from `$app/env/private`: read them through `src/lib/server/app-settings.ts` (`getAppSettings()`,
-`maxTrackedSecurities()`, `marketDataProviders()`, `dailyUpdateHour()`). Admin → Settings
-(`/admin/settings`, superforms, admin-only) saves them with `saveAppSettings`, which refuses
-(nothing saved) when the providers break a rule, the message shown on the providers field. A cap
-below the tracked count saves with a `warning`; nothing is removed. `getMarketData()` rebuilds the
-seam when the effective providers or limits change.
+0016), the Daily update time, which has no env variable: null means 8 pm, and `ai_analysis_provider`
+(migration 0020; null means `AI_ANALYSIS_PROVIDER`). Never import those five from
+`$app/env/private`: read them through `src/lib/server/app-settings.ts` (`getAppSettings()`,
+`maxTrackedSecurities()`, `marketDataProviders()`, `dailyUpdateHour()`, `aiAnalysisProvider()`).
+Admin → Settings (`/admin/settings`, superforms, admin-only) saves them with `saveAppSettings`,
+which refuses (nothing saved) when the providers break a rule or the AI analysis provider is
+`claude` with no `ANTHROPIC_API_KEY`, the message shown on that setting's field. A cap below the
+tracked count saves with a `warning`; nothing is removed. `getMarketData()` rebuilds the seam when
+the effective providers or limits change.
 
 ---
 
@@ -227,9 +229,10 @@ seam when the effective providers or limits change.
 - `claude.ts` asks Claude through `@sheppakai/shared/ai-research` (web search, 120 s timeout) with
   the prompts in `prompt.ts`. An answer that fails its Zod schema, a source link that isn't http(s)
   included, is a failure; a source its searches never returned is dropped.
-- The provider is `AI_ANALYSIS_PROVIDER` (`off | fake | claude`; prod `off`), read only through
-  `aiAnalysisProvider()` in `app-settings.ts`, which answers `off` and logs an error for `claude`
-  with no `ANTHROPIC_API_KEY`. Off hides Analyze.
+- The **AI analysis provider** (`off | fake | claude`) is an App setting, by default
+  `AI_ANALYSIS_PROVIDER` (prod `off`), read only through `aiAnalysisProvider()` in
+  `app-settings.ts`, which answers `off` and logs an error for `claude` with no `ANTHROPIC_API_KEY`
+  or when the App settings can't be read. Off hides Analyze and keeps the saved rows.
 - Dashboard: the Watchlist row's Analyze form posts `?/analyze`, whose answer carries `analysis`
   beside `{ form }` for `ai-analysis-dialog.svelte`, which shows the close and Target price used and
   a Run again button.

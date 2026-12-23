@@ -1,0 +1,1 @@
+ALTER TABLE `app_settings` ADD `ai_analysis_provider` text;
