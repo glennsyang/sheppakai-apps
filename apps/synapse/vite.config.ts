@@ -69,6 +69,7 @@ export default defineConfig({
 		}
 	},
 	test: {
+		setupFiles: ['@sheppakai/shared/vitest-setup'],
 		include: ['src/**/*.{test,spec}.{js,ts}'],
 		coverage: {
 			provider: 'v8',
