@@ -174,6 +174,23 @@ describe('loadMonthlyDashboard', () => {
 		]);
 	});
 
+	describe('a future month on the last evening of this one in the app time zone', () => {
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it('leaves the month that has not started out of the charts', async () => {
+			// 8 pm on Mar 31 in Vancouver, already April in UTC.
+			vi.useFakeTimers({ now: new Date('2027-04-01T03:00:00Z'), toFake: ['Date'] });
+
+			const result = await loadMonthlyDashboard(
+				new URL('https://example.com/dashboard?month=4&year=2027')
+			);
+
+			expect(result.monthlyInOutData.at(-1)?.monthKey).toBe('2027-03');
+		});
+	});
+
 	describe('current month', () => {
 		beforeEach(() => {
 			vi.useFakeTimers({ now: new Date('2026-10-15T19:00:00Z'), toFake: ['Date'] });

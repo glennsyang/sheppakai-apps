@@ -1,4 +1,5 @@
 import { BREVO_API_KEY, BREVO_FROM_ADDRESS } from '$app/env/private';
+import { APP_TIME_ZONE } from '$app/env/public';
 import {
 	createAuthEmails,
 	createMailer,
@@ -27,6 +28,7 @@ export const {
 } = createAuthEmails({
 	mailer,
 	appName: 'Synapse',
+	timeZone: APP_TIME_ZONE,
 	footer: SYNAPSE_EMAIL_FOOTER,
 	theme: SYNAPSE_EMAIL_THEME
 });

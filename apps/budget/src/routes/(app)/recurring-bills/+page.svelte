@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_TIME_ZONE } from '$app/env/public';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 
 	import type { RecurringBill } from '#lib';
@@ -21,6 +22,7 @@
 
 	let openModal = $state<boolean>(false);
 	const unpaidAsOf = new Intl.DateTimeFormat('en-US', {
+		timeZone: APP_TIME_ZONE,
 		month: 'short',
 		day: 'numeric'
 	}).format(new Date());
