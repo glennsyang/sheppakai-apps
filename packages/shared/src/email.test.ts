@@ -152,7 +152,12 @@ describe('createMailer', () => {
 
 describe('createAuthEmails', () => {
 	const mailer = { send: vi.fn<(options: SendEmailOptions) => Promise<void>>() };
-	const emails = createAuthEmails({ mailer, appName: 'Test App', footer: 'Test App - Footer' });
+	const emails = createAuthEmails({
+		mailer,
+		appName: 'Test App',
+		timeZone: 'America/Vancouver',
+		footer: 'Test App - Footer'
+	});
 	const sent = () => mailer.send.mock.calls[0][0];
 
 	beforeEach(() => {
@@ -219,6 +224,29 @@ describe('createAuthEmails', () => {
 		expect(sent().html).toContain('every passkey on your account was removed');
 	});
 
+	it('shows when it happened in the app time zone, with the zone named', async () => {
+		// 8 pm on Jun 30 in Vancouver, already Jul 1 in UTC.
+		const moment = new Date('2026-07-01T03:00:00Z');
+		const when = /<strong>When:<\/strong> Jun 30, 2026, 8:00\sPM (PDT|GMT-7)</;
+
+		await emails.sendPasswordChangedEmail({
+			to: 'user@example.com',
+			name: 'User',
+			changedAt: moment
+		});
+		expect(sent().html).toMatch(when);
+
+		mailer.send.mockClear();
+		await emails.sendPasskeyAddedEmail({
+			to: 'user@example.com',
+			name: 'User',
+			deviceName: null,
+			addedAt: moment,
+			profileUrl: 'https://app.example.com/profile'
+		});
+		expect(sent().html).toMatch(when);
+	});
+
 	it('sends the passkey-added email with the escaped device name and a Profile link', async () => {
 		await emails.sendPasskeyAddedEmail({
 			to: 'user@example.com',
@@ -256,7 +284,10 @@ describe('createAuthEmails', () => {
 	});
 
 	it('defaults the footer to the app name', async () => {
-		await createAuthEmails({ mailer, appName: 'Solo' }).sendNewUserEmail('a@b.c', 'A');
+		await createAuthEmails({ mailer, appName: 'Solo', timeZone: 'UTC' }).sendNewUserEmail(
+			'a@b.c',
+			'A'
+		);
 
 		expect(sent().html).toContain('<p>Solo</p>');
 	});
@@ -271,6 +302,7 @@ describe('createAuthEmails', () => {
 		const themed = createAuthEmails({
 			mailer,
 			appName: 'Themed',
+			timeZone: 'UTC',
 			theme: {
 				headerAccent: '#111111 0%, #222222 100%',
 				buttonAccent: '#333333 0%, #444444 100%',

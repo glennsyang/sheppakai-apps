@@ -31,6 +31,7 @@ import {
 import { goalsWithProgress as loadGoalsWithProgress } from '#lib/server/savings/goals.js';
 import { monthNames } from '#lib/utils.js';
 import {
+	currentMonthKey,
 	filterByDateRange,
 	getAppTodayDate,
 	getCalendarYearMonthsRange,
@@ -171,10 +172,10 @@ export async function loadMonthlyDashboard(url: URL) {
 
 	for (let i = 5; i >= 0; i--) {
 		const targetDate = new Date(year, month - 1 - i, 1);
-		if (targetDate > today) continue;
-
 		const targetMonth = targetDate.getMonth() + 1;
 		const targetYear = targetDate.getFullYear();
+		if (toMonthKey(targetMonth, targetYear) > currentMonthKey(today)) continue;
+
 		const { startDate: monthStart, endDate: monthEnd } = getMonthDateRange(targetMonth, targetYear);
 		historicalMonths.push({ targetMonth, targetYear, monthStart, monthEnd });
 		chartEnd = monthEnd;
