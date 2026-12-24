@@ -117,7 +117,7 @@ src/
 │       │   ├── suggester.ts     # createSuggester({ models, now }): history → prompt → model → filter
 │       │   ├── prompts.ts       # system prompts, user prompts, output schemas
 │       │   └── history.ts       # Recently Cooked / Favorites / Disliked from the DB; repeat filter
-│       ├── week.ts              # currentWeek(today?), resolveWeekStartDate(url) for ?week=
+│       ├── week.ts              # currentWeek(now?), resolveWeekStartDate(url) for ?week=
 │       ├── recipe-import/       # URL + photo import: safe-fetch (SSRF guard), json-ld, html-text, ai-extract
 │       └── services/
 │           ├── pantry.ts
@@ -397,11 +397,11 @@ pnpm db:studio              # Drizzle visual browser
    inputs. Zod v4's email regex uses character classes incompatible with the browser's HTML
    `pattern` attribute `v` flag.
 
-2. **`currentWeek()`** (`#lib/server/week.ts`) — Uses local date components (`.getFullYear()`,
-   `.getMonth()`, `.getDate()`) instead of `.toISOString()` to avoid UTC offset shifting the date
-   across midnight. Local means the process's time zone (UTC on Fly): this app does not read
-   `APP_TIME_ZONE`. Every route gets the current week from here, never from `services/mealPlan.ts`.
-   Route tests pin the clock with `vi.setSystemTime` rather than mocking it.
+2. **`currentWeek()`** (`#lib/server/week.ts`) — The Monday of the current week in `APP_TIME_ZONE`,
+   via `todayInAppTimeZone()` (`#lib/dates.ts`). Never derive the week from a bare `new Date()` on
+   the server: Fly runs in UTC, so Sunday afternoon Pacific time would already be next week. Every
+   route gets the current week from here, never from `services/mealPlan.ts`. Route tests pin the
+   clock with `vi.setSystemTime` rather than mocking it.
 
 3. **Auth redirects** — `auth.api.signInEmail` / `signUpEmail` may internally throw SvelteKit
    redirects. Always `if (isRedirect(err)) throw err` inside auth catch blocks.
