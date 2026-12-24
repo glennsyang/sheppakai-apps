@@ -12,7 +12,7 @@ auth'd app.
 | ---------- | ------------------------------------------------------------ |
 | Framework  | SvelteKit + TypeScript                                       |
 | Database   | SQLite via Drizzle ORM (`better-sqlite3`)                    |
-| Auth       | better-auth v1 + `@better-auth/api-key` + `admin` plugin     |
+| Auth       | better-auth v1 + passkeys + API keys + `admin` plugin        |
 | UI         | shadcn-svelte (bits-ui) + Tailwind CSS v4                    |
 | Charts     | `layerchart` + `d3-scale`/`d3-shape` (not a table-chart lib) |
 | Data table | `@tanstack/svelte-table`                                     |
@@ -62,8 +62,8 @@ This repo already has a shared helper for the repeated "list page + form + serve
 
 - **`createCrudActions()`** in `src/lib/server/actions/crud-helpers.ts` — generic
   create/update/delete actions given a Zod schema, a Drizzle table, an entity name, and optional
-  `transformCreate`/`transformUpdate` hooks. Handles superforms validation, audit fields
-  (`withAuditFieldsForCreate/Update`), and consistent success/error messages (`CrudMessages`).
+  `transformCreate`/`transformUpdate` hooks. Handles superforms validation, `userId` on create,
+  `updatedAt` on update (`withUpdatedAt`), and consistent success/error messages (`CrudMessages`).
 - **`createWriteActions()`** (and `writeCreateAction`/`writeUpdateAction`/`writeDeleteAction`) in
   the same file — the form envelope only, for entities with a **write module** in
   `src/lib/server/db/writes/` (Expense, Income, Contribution, Job). The write module owns row
@@ -107,10 +107,11 @@ This repo already has a shared helper for the repeated "list page + form + serve
 - Auth-adjacent helpers: `src/lib/server/actions/auth-guard.ts` (`requireAuth`, `isAdminUser`,
   `assertAdmin` — from `@sheppakai/shared/auth-guard`), `src/lib/server/actions/admin-guard.ts`
   (`adminFormAction`, from `createAdminFormAction` in `@sheppakai/shared/admin-form-action`) for
-  admin form actions. The `(app)` route group is guarded in `src/routes/(app)/+layout.server.ts`.
-  Sign-in is gated to `ALLOWED_EMAILS` by `createAppAuth` in `@sheppakai/shared/auth-config`. The
-  `api/cron` routes use `createCronHandler` from `@sheppakai/shared/cron` (separate auth path, not
-  session-based).
+  admin form actions. The `(app)` route group is guarded in `src/hooks.server.ts`
+  (`protectedRoutes: ['/(app)']` on `createServerHandle`); the `(app)` layout load redirects only as
+  a backup. Sign-in is gated to `ALLOWED_EMAILS` by `createAppAuth` in
+  `@sheppakai/shared/auth-config`. The `api/cron` routes use `createCronHandler` from
+  `@sheppakai/shared/cron` (separate auth path, not session-based).
 
 ---
 
@@ -120,18 +121,21 @@ This repo already has a shared helper for the repeated "list page + form + serve
   features, not demo data — treat them as first-class, not throwaway.
 - **Receipt scanning** (`src/lib/server/receipt-scan/`): the **Scan receipt** button on `/expenses`
   posts a photo to `?/scanReceipt`, which sends it to Gemini or Claude (`RECEIPT_SCAN_PROVIDER`)
-  over plain `fetch` (no SDKs) and returns the fields to prefill `ExpenseModal`. Nothing saves until
-  the user confirms. Both providers implement `ReceiptExtractor` and are validated by the same
-  `receiptScanResultSchema`; add a provider by adding one file plus an entry in `providers` in
-  `index.ts`. Photos are never stored.
+  through `extractJson` (`@sheppakai/shared/ai-vision`, plain `fetch`, no SDKs) and returns the
+  fields to prefill `ExpenseModal`. Nothing saves until the user confirms. Both providers' output is
+  validated by the same `receiptScanResultSchema`. Photos are never stored.
+- **Budget threshold alerts** (`src/lib/server/notifications/budget-threshold-alerts.ts`): an
+  Expense write that moves a budget to near or over its limit sends a Push Notification to every
+  Household member through `householdPush` (`src/lib/server/push/`). Push is off until both VAPID
+  keys are set.
 - **Sentry** is wired in `hooks.server.ts` via `sentryHandle()` in the `handle` sequence, with
   `handleError` intentionally left unwrapped (the structured logger already forwards to Sentry) —
   read `docs/SENTRY.md` at the repo root (the cross-app single source of truth) before changing
   this.
 - CSP is nonce-based (`vite.config.ts`, `csp.mode: 'nonce'`) with specific `unsafe-inline`
   carve-outs for `layerchart`/bits-ui runtime style injection — read `docs/CSP.md` at the repo root
-  (the cross-app single source of truth) and the comments in `vite.config.ts` before touching CSP,
-  the directives are deliberate, not defaults.
+  (the cross-app single source of truth) before touching CSP, the directives are deliberate, not
+  defaults.
 
 ---
 

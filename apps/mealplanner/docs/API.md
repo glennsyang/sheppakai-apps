@@ -1,9 +1,9 @@
 # External API (`/api/v1`)
 
 A small JSON API for driving Meal Planner from outside the web UI. Authentication, the response
-envelope, error codes, CORS and what's out of scope are shared with budget and synapse and
-documented in [docs/API_CONVENTIONS.md](../../../docs/API_CONVENTIONS.md). This file covers what's
-specific to mealplanner.
+envelope, error codes, CORS and what's out of scope are shared by every app and documented in
+[docs/API_CONVENTIONS.md](../../../docs/API_CONVENTIONS.md). This file covers what's specific to
+mealplanner.
 
 ## Keys
 

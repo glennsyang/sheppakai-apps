@@ -72,7 +72,7 @@ Repo facts that change how you review:
 
 5. **SSRF**: URLs built from user input, user-chosen host/protocol/path, proxy-like forwarding. Require allowlists, strict URL parsing, protocol restrictions, blocks on localhost/link-local/private/Fly-internal (`.internal`, `fdaa::/16`) ranges, and timeout/redirect limits.
 
-6. **Server/client boundary**: no server-only values or modules reach client code. Check returned `load` data and serialized page props for tokens, hashes, other users' data, or whole DB rows when the page needs only a few fields. Check `$env/static/public` / `$env/dynamic/public` / `PUBLIC_*` for anything secret. Check `+page.ts` / `+layout.ts` (universal loads) for code that should be server-only.
+6. **Server/client boundary**: no server-only values or modules reach client code. Check returned `load` data and serialized page props for tokens, hashes, other users' data, or whole DB rows when the page needs only a few fields. Check the variables marked `public: true` in `src/env.ts` and `packages/shared/src/env.ts` (read through `$app/env/public`) for anything secret. Check `+page.ts` / `+layout.ts` (universal loads) for code that should be server-only.
 
 ### B. Authentication and session
 
@@ -84,7 +84,7 @@ Repo facts that change how you review:
    - `ALLOWED_EMAILS` bypass: case differences, surrounding whitespace, Unicode lookalikes, plus-addressing, and every entry path (email sign-up, OAuth, passkey, admin-created users, email change).
    - Passkeys: registering a new passkey requires a fresh or re-verified session, so a stolen session cookie can't add a persistent credential.
 
-9. **CSRF**: SvelteKit's `csrf.checkOrigin` is not disabled, and `csrf.trustedOrigins` / better-auth `trustedOrigins` are exact origins, not wildcards. Any `+server.ts` POST/PUT/PATCH/DELETE route that accepts cookie auth and a form content type (`application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`) is CSRF-reachable unless it also requires a bearer token or checks origin itself.
+9. **CSRF**: SvelteKit 3 always checks the origin (`csrf.checkOrigin` was removed), so confirm `csrf.trustedOrigins` / better-auth `trustedOrigins` list exact origins, not wildcards. Any `+server.ts` POST/PUT/PATCH/DELETE route that accepts cookie auth and a form content type (`application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`) is CSRF-reachable unless it also requires a bearer token or checks origin itself.
 
 10. **Open redirects**: every `redirect()` whose target comes from input (`redirectTo`, `callbackURL`, `next`, `returnTo`, `Referer`) must accept only same-origin relative paths. Reject `//evil.com`, `/\evil.com`, `https:` URLs and encoded variants. This includes better-auth `callbackURL` values passed from the client.
 
@@ -172,10 +172,10 @@ If exploitability depends on live state you can't see from static files ("is thi
    - `rg -n '\{@html' $TARGETS`
    - `rg -n 'sql\.raw|sql\x60' $TARGETS`
    - `rg -n 'redirect\(' $TARGETS --glob '*.server.ts' --glob '+server.ts'`
-   - `rg -n '\$env/(static|dynamic)/public|PUBLIC_' $TARGETS`
+   - `rg -n '\$app/env/public|public: true' $TARGETS`
    - `rg -n 'console\.(log|error|warn)' $TARGETS`
    - `rg -n 'fetch\(' $TARGETS --glob '*.server.ts' --glob '+server.ts' --glob 'src/lib/server/**'`
-   - `rg -n 'csrf|checkOrigin|trustedOrigins' $TARGETS`
+   - `rg -n 'csrf|trustedOrigins' $TARGETS`
    - `rg -n 'formData\(\)|request\.json\(\)' $TARGETS`
 3. **Threat-oriented review**: work through focus areas A–F for everything in scope. Skip areas the scope doesn't touch, and list them as skipped in the report.
 4. **Automated checks**: match each check to the scope, and include the relevant output:

@@ -2,16 +2,17 @@
 
 pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace packages. Each app has its own `CLAUDE.md` with app-specific guidance; this file holds what applies to all of them.
 
-| Path               | What it is                                                                 |
-| ------------------ | -------------------------------------------------------------------------- |
-| `apps/budget`      | Household budget and side-business bookkeeping                             |
-| `apps/invest`      | Personal investment tracker (TSX/US holdings valued in CAD)                |
-| `apps/mealplanner` | Pantry-driven dinner planning (Gemini + Claude suggestions)                |
-| `apps/synapse`     | Personal life management (tasks, journal, fitness, meditation, visits)     |
-| `packages/logger`  | Structured logger (`@sheppakai/logger`)                                    |
-| `packages/shared`  | Server/client modules shared by all four apps (`@sheppakai/shared/<mod>`)  |
-| `scripts/`         | Repo-level scripts (`check-redirect-throws.mjs`, `migrate.js`, `start.sh`) |
-| `docs/`            | Cross-app policies: auth, API, CSP, Sentry, errors, env, backups           |
+| Path               | What it is                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `apps/budget`      | Household budget and side-business bookkeeping                                                       |
+| `apps/invest`      | Personal investment tracker (TSX/US holdings valued in CAD)                                          |
+| `apps/mealplanner` | Pantry-driven dinner planning (Gemini + Claude suggestions)                                          |
+| `apps/synapse`     | Personal life management (tasks, journal, fitness, meditation, family worship, visits)               |
+| `packages/logger`  | Structured logger (`@sheppakai/logger`)                                                              |
+| `packages/shared`  | Server/client modules shared by all four apps (`@sheppakai/shared/<mod>`)                            |
+| `scripts/`         | Repo-level scripts (`check-redirect-throws.mjs`, `migrate.js`, `start.sh`, `generate-ios-splash.sh`) |
+| `config/`          | Base oxlint, oxfmt and lint-staged config that the apps extend                                       |
+| `docs/`            | Cross-app policies: auth, API, CSP, Sentry, errors, env, backups                                     |
 
 ---
 
@@ -22,7 +23,7 @@ pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace
 - **Dependency versions come from the `catalog:`** in `pnpm-workspace.yaml`. Notable majors: sveltekit-superforms **v3**, Zod **v4**, Vitest **v5**, Tailwind CSS v4, better-auth v1.
 - **Lint** (`pnpm lint` in each app) = oxlint + `fallow dead-code`. Format with oxfmt (`pnpm fmt`). `pnpm check:all` = fmt + lint + test.
 - **Redirect throws**: `scripts/check-redirect-throws.mjs` (repo root) enforces `throw redirect(...)` in SvelteKit server files. It is **not** part of `lint`: run it with `pnpm check:redirect-throws` in an app; lint-staged also runs it on staged server files at commit time.
-- **Git hooks** (lefthook): pre-commit runs lint-staged; pre-push runs Vitest for apps/packages changed since `origin/main`.
+- **Git hooks** (lefthook): pre-commit runs lint-staged; pre-push runs Vitest for apps/packages changed since `origin/main`, plus Synapse's Playwright specs when `apps/synapse/**` changed.
 - Never use `console.log` — use the app's logger (`#lib/server/logger`, backed by `@sheppakai/logger`).
 - Always `if (isRedirect(err)) throw err` when catching around auth calls or anything that may redirect.
 - Load and action error handling follows `docs/ERROR_HANDLING_POLICY.md`.
@@ -35,7 +36,7 @@ pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace
 
 ### Prefer `packages/shared` over app-local copies
 
-Before writing server code that every app needs, check `packages/shared/src/`. Shared modules include `admin-user-actions`, `profile-actions`, `api-key-admin`, `admin-form-action` (`createAdminFormAction`), `auth-route-actions`, `auth-config` (`createAppAuth`, which also enforces `ALLOWED_EMAILS`), `auth-guard`, `auth-form-handler`, `server-handle` (security headers), `cron`, `healthz`, `rate-limiter`, `timestamps`, `email` and `api-response`. Web Push (ADR 0001) is shared too: `web-push` (`createPushSetup`, `createDrizzlePushSubscriptionStore`, the Push Sender), `push-actions` (Profile actions), `push-device` (the Profile section's device state and turn on / test / turn off flow, as a `.svelte.ts` class), `push-client`, `push-schemas` and `push-service-worker`. Apps import them as `@sheppakai/shared/<module>`; some apps bind them in a thin local wrapper (e.g. budget's `src/lib/server/actions/admin-guard.ts`). Extend the shared module rather than forking a local copy.
+Before writing server code that every app needs, check `packages/shared/src/`. Shared modules include `admin-user-actions`, `profile-actions`, `api-key-admin`, `admin-form-action` (`createAdminFormAction`), `auth-route-actions`, `auth-config` (`createAppAuth`, which also enforces `ALLOWED_EMAILS`), `auth-guard`, `auth-form-handler`, `server-handle` (security headers), `cron`, `healthz`, `rate-limiter`, `timestamps`, `email`, `api-response`, `ai-vision` (`extractJson`, one structured Gemini or Claude call) and `ai-research` (Claude with web search). Web Push (ADR 0001) is shared too: `web-push` (`createPushSetup`, `createDrizzlePushSubscriptionStore`, the Push Sender), `push-actions` (Profile actions), `push-device` (the Profile section's device state and turn on / test / turn off flow, as a `.svelte.ts` class), `push-client`, `push-schemas` and `push-service-worker`. Apps import them as `@sheppakai/shared/<module>`; some apps bind them in a thin local wrapper (e.g. budget's `src/lib/server/actions/admin-guard.ts`). Extend the shared module rather than forking a local copy.
 
 ### DB column naming differs per app
 

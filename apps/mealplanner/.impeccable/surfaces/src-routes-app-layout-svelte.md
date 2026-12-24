@@ -18,8 +18,8 @@ Scope: whole-app redesign — shell, Home (tonight), Planner, Suggest, Pantry, r
 variations, Profile, Admin, auth flows. Visitor mode: **Operate.** Two people, one shared kitchen.
 Scenes: phone at the stove, laptop on Sunday, low-energy "what's for dinner?". Keep: recipe drawer
 pattern (side sheet), streaming one-by-one suggestion reveal. Must not feel like a generic SaaS
-dashboard. Binding: Skeleton UI + Tailwind v4 stay; light + dark mode stay. Build path: code-led (no
-image generation).
+dashboard. Binding: shadcn-svelte + Tailwind v4 stay; light + dark mode stay. Build path: code-led
+(no image generation).
 
 ## Direction contract
 

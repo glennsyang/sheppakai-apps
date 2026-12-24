@@ -19,7 +19,8 @@ They open it in three situations:
 
 - **Quick phone glance**: portfolio value, today's change, and whether an alert fired.
 - **Desktop review**: sitting down to go through holdings, total return, dividends and charts.
-- **Data entry after trades**: entering a buy, sell or dividend by hand right after it happens.
+- **Data entry after trades**: entering a buy, sell or dividend by hand right after it happens, or
+  importing a Wealthsimple activity export.
 
 ## Product Purpose
 
@@ -37,10 +38,13 @@ Success: the owner trusts the numbers enough to stop checking each brokerage sep
 
 ## Operating Context
 
-- Transactions are entered by hand; Holdings are always derived from them, never entered.
+- Transactions are entered by hand or imported; Holdings and Cash are always derived from them,
+  never entered.
 - A Daily update runs each evening at the Daily update time (8 pm unless an admin sets it), pulling
-  closes, USD/CAD and splits. Pages never call the market data provider, except Security search.
-- Alerts arrive by email and push (ntfy); the dashboard shows the ones that fired at the latest run.
+  closes, USD/CAD and splits. Pages never call the market data provider, except to search for and
+  add a Security.
+- Alerts arrive by email and Push Notification (Web Push); the dashboard shows the ones that fired
+  at the latest run.
 - Terminology is fixed by `GLOSSARY.md` (Account, Portfolio, Security, Holding, Split, Pending
   split, Reporting currency, Native currency, FX rate, Cost, Average cost, Realized gain, Total
   return, Watchlist, Alert). UI copy uses those words and avoids the listed alternatives.
@@ -48,8 +52,11 @@ Success: the owner trusts the numbers enough to stop checking each brokerage sep
 ## Capabilities and Constraints
 
 - Pages: Dashboard (tiles, Holdings table, Portfolio value chart, Dividends tab, Watchlist tab,
-  fired alerts, pending splits), Accounts, Transactions, Securities list and Security page, Alerts,
-  Profile, Admin.
+  fired alerts, pending splits), Accounts (with Cash), Transactions, Brokerage import, Securities
+  list and Security page, Alerts, Profile, Admin (users, API keys and logs, App settings).
+- What could I buy: how many shares an Account's Cash covers. AI analysis: Claude researches a
+  Watchlist entry on request, within a daily limit; an admin can turn it off.
+- External API under `src/routes/api/v1`, for the owner's own tools.
 - Markets: TSX and US only; currencies CAD and USD; stocks and ETFs only.
 - Money is exact decimals; cents only for display. A foreign holding shows return in its native
   currency (price only) and in CAD.

@@ -17,10 +17,11 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 | Context       | Glossary                       | ADRs                         |
 | ------------- | ------------------------------ | ---------------------------- |
 | `budget`      | `apps/budget/GLOSSARY.md`      | `apps/budget/docs/adr/`      |
+| `invest`      | `apps/invest/GLOSSARY.md`      | `apps/invest/docs/adr/`      |
 | `mealplanner` | `apps/mealplanner/GLOSSARY.md` | `apps/mealplanner/docs/adr/` |
 | `synapse`     | `apps/synapse/GLOSSARY.md`     | `apps/synapse/docs/adr/`     |
 
-`GLOSSARY-MAP.md` at the repo root lists these once `/domain-modeling` creates it. Decisions that span apps or touch `packages/*` go in the root `docs/adr/`.
+`GLOSSARY-MAP.md` at the repo root lists these. Only `invest` has app-scoped ADRs so far; the other `docs/adr/` folders appear when an app gets its first one. Decisions that span apps or touch `packages/*` go in the root `docs/adr/`.
 
 ## File structure
 
@@ -45,6 +46,9 @@ Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
     ├── budget/
     │   ├── GLOSSARY.md
     │   └── docs/adr/                  ← context-specific decisions
+    ├── invest/
+    │   ├── GLOSSARY.md
+    │   └── docs/adr/
     ├── mealplanner/
     │   ├── GLOSSARY.md
     │   └── docs/adr/

@@ -1,7 +1,7 @@
 # External API (`/api/v1`)
 
 A small JSON API for driving Synapse from outside the web UI. Authentication, the response envelope,
-error codes, CORS and what's out of scope are shared with budget and documented in
+error codes, CORS and what's out of scope are shared by every app and documented in
 [docs/API_CONVENTIONS.md](../../../docs/API_CONVENTIONS.md). This file covers what's specific to
 synapse.
 
@@ -10,6 +10,7 @@ synapse.
 - Created and revoked by an admin from **Admin → API Keys** (`/admin`).
 - **Admin → API Logs** (`/admin`) shows the audit trail (who made each write, with which key, and
   what happened), so you can review external activity in the UI.
+- Dates are calendar days in the app time zone (`APP_TIME_ZONE`, Pacific by default).
 - Records are per user: a key only sees and changes its own user's records. Any other id returns
   `404`.
 
@@ -384,4 +385,5 @@ Topics are managed in the web UI: there's no API to create, archive, reorder or 
 ## Out of scope
 
 Beyond the [shared list](../../../docs/API_CONVENTIONS.md#out-of-scope): there are no delete
-endpoints, apart from clearing a Family Worship week's plan. Delete records from the web UI.
+endpoints, apart from clearing a Family Worship week's plan or its rescheduled date. Delete records
+from the web UI.

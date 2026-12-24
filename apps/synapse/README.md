@@ -10,13 +10,18 @@ people who want a focused space to write, organize, and reflect without juggling
 
 ## Features
 
-- Secure authentication and account management
+- Invite-only sign-in with a password or passkey
 - Daily journaling with rich entry details
 - Kanban-style task management with priorities and due dates
-- Fitness and nutrition tracking with progress visuals
+- Fitness and nutrition tracking with progress visuals, and AI calorie estimates from a photo or
+  description
 - Meditation routine planning and session logging
+- Family worship planning: a topic queue, planned weeks and logged sessions
 - Visit tracking with reminders and relationship recency cues
-- Responsive interface for desktop and mobile
+- Email and push reminders, plus an optional morning digest that pulls tonight's dinner from Meal
+  Planner and upcoming bills from Budget
+- Scoped API keys for a JSON API (see [API.md](./docs/API.md))
+- Installable PWA, responsive on desktop and mobile
 
 ## Tech Stack
 
@@ -35,12 +40,13 @@ people who want a focused space to write, organize, and reflect without juggling
 - Better Auth
 - Drizzle ORM
 - SQLite (better-sqlite3)
-- Brevo
+- Brevo (email) and Web Push
+- Gemini or Claude for calorie estimates
 
 ### Tooling
 
 - TypeScript
-- Vitest
+- Vitest and Playwright
 - oxlint
 - oxfmt
 - lint-staged
@@ -58,13 +64,11 @@ Synapse demonstrates:
 
 ## Running Locally
 
-If you want to explore the project locally:
-
-1. Clone the repository.
-2. Install dependencies with pnpm (`pnpm install` from the repo root).
-3. Start the development server.
-
-For setup specifics, see repository files and scripts.
+1. From the repo root, run `pnpm install`.
+2. From `apps/synapse`, run `cp .env.example .env` and fill in the values. See
+   [ENVIRONMENT.md](./docs/ENVIRONMENT.md).
+3. Run `pnpm db:migrate`.
+4. Run `pnpm dev`, then open http://localhost:5173.
 
 ## Status
 

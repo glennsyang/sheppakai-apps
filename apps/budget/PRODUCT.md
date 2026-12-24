@@ -33,28 +33,31 @@ budgeting app.
 
 - Phone: installed PWA (`static/manifest.json`, portrait, standalone) for in-the-moment logging.
 - Desktop: weekly and monthly review of budgets, expenses, and trends.
-- Automated weekly summary emails (Brevo) bring the user back to review.
+- Automated weekly summary emails (Brevo) bring the user back to review. Push notifications warn
+  both household members when a budget is near its limit or over it.
+- A photo of a receipt prefills the expense form (Gemini or Claude). Nothing saves until the user
+  confirms, and photos are never stored.
 - External API under `src/routes/api/v1`, with scoped, revocable API keys for driving the app from
   outside tools.
 - Admin area: users, API keys and logs, archived goals, deleted-customer recovery.
 
 ## Capabilities and Constraints
 
-- Stack already exists: SvelteKit 2 / Svelte 5, Tailwind v4, shadcn-svelte (bits-ui), layerchart,
+- Stack already exists: SvelteKit 3 / Svelte 5, Tailwind v4, shadcn-svelte (bits-ui), layerchart,
   SQLite/Drizzle, better-auth. Deployed on fly.io (`iad`).
 - Light and dark themes are both supported (`mode-watcher`).
 - Strict nonce-based CSP with deliberate carve-outs (`docs/CSP.md` at the repo root). Visual work
   must not require new inline script or style sources without review.
-- Email verification is required. Sign-up is open, but the real audience is the household.
+- Invite-only: an admin creates accounts and sign-in is limited to `ALLOWED_EMAILS`. Email
+  verification is required; passkeys are an optional second way to sign in.
 - Window-cleaning and receipts are first-class business records, not throwaway features.
 - Terminology in use: Expenses, Budget, Categories, Recurring bills, Income, Savings / Goals,
   Receipts (Fuel, Business), Window Cleaning (Customers, Jobs).
 
 ## Brand Commitments
 
-- Name: **Sheppakai Budget** (manifest short name "Budget"). The landing page currently says "Budget
-  Tracker", which is inconsistent. Resolve it toward the product name.
-- No logo, voice guide, or visual identity has been committed yet.
+- Name: **Sheppakai Budget** (manifest short name "Budget").
+- Visual identity: `DESIGN.md`. No voice guide exists.
 
 ## Evidence on Hand
 

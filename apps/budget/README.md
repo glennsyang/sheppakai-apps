@@ -7,11 +7,13 @@ decisions.
 
 ## Features ✨
 
-- **Authentication** — Invite-only (admin-created accounts, `ALLOWED_EMAILS` allowlist), sign in,
-  sign out, email verification, and password reset
+- **Authentication** — Invite-only (admin-created accounts, `ALLOWED_EMAILS` allowlist), sign in
+  with a password or passkey, sign out, email verification, and password reset
 - **Dashboard** — Visual overview of income, expenses, and budget progress
-- **Budget Management** — Set monthly budgets per category, see over-budget alerts
-- **Expenses** — Filterable expense table by date and category
+- **Budget Management** — Set monthly budgets per category, with push notifications when a budget is
+  near its limit or over it
+- **Expenses** — Filterable expense table by date and category; scan a receipt photo to prefill the
+  form (Gemini or Claude)
 - **Income Tracking** — Log and manage multiple income sources
 - **Savings Goals** — Create and track savings goals with contribution history
 - **Recurring Bills** — Configure and auto-reset recurring monthly bills
@@ -30,16 +32,17 @@ decisions.
 
 | Layer          | Technology              |
 | -------------- | ----------------------- |
-| Framework      | SvelteKit 2 / Svelte 5  |
+| Framework      | SvelteKit 3 / Svelte 5  |
 | Styling        | Tailwind CSS 4          |
 | UI Components  | bits-ui / shadcn-svelte |
 | Forms          | Superforms + Zod        |
 | Database       | SQLite via Drizzle ORM  |
 | Authentication | Better Auth             |
 | Email          | Brevo                   |
+| Push           | Web Push (VAPID)        |
 | Charts         | Layerchart (D3-based)   |
 | Monitoring     | Sentry                  |
-| Testing        | Vitest + Playwright     |
+| Testing        | Vitest                  |
 | Linting        | Oxlint + Oxfmt          |
 
 ## What This Project Demonstrates
@@ -98,7 +101,7 @@ Run these from `apps/budget`:
 pnpm fmt              # Format code with Oxfmt
 pnpm lint             # Run Oxlint and static analysis checks
 pnpm check:all        # Format, lint, and test in one pass
-pnpm db:generate      # Generate Drizzle schema types
+pnpm db:generate      # Generate a migration from schema changes
 pnpm db:migrate       # Run database migrations
 pnpm db:studio        # Open Drizzle Studio (database browser)
 pnpm test             # Run unit tests

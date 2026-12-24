@@ -7,34 +7,37 @@ suggestions, and slot meals into a Monday–Sunday weekly planner.
 
 ## Features
 
-- **AI meal suggestions** — Claude (Anthropic) and Gemini (Google) suggest practical dinner recipes
-  based on what's in your pantry
+- **AI dinner suggestions** — Practical dinners with full recipes, based on what's in your pantry
+  and what you've cooked and rated. Gemini answers first, Claude is the fallback
 - **Recipe variations** — Generate alternative versions of any dish
-- **Pantry management** — Track ingredients with optional quantities and units
-- **Weekly planner** — Assign recipes to specific days of the week
-- **Streaming suggestions** — Real-time recipe generation for a faster experience
-- **Secure auth** — Email/password login via better-auth with rate limiting and IP tracking
-- **Dark mode** — Detected from system preference or `localStorage`
+- **Recipe library** — Search, edit, rate and log cooked recipes; import one from a URL or a photo
+- **Pantry** — Track ingredients with optional quantities and units
+- **Weekly planner** — One dinner per day, Monday to Sunday
+- **Shopping list** — Built from the week's plan minus the pantry; ticking an item restocks it
+- **Shared household** — Both users see and edit the same pantry, recipes, plan and list
+- **Invite-only sign-in** — Email and password or passkey, with an email allowlist and rate limiting
+- **External API** — Scoped API keys for driving the app from outside (see [API.md](docs/API.md))
+- **PWA and dark mode** — Installable on a phone; follows the system theme until you pick one
 
 ---
 
 ## Tech Stack
 
-| Concern         | Choice                                                       |
-| --------------- | ------------------------------------------------------------ |
-| Framework       | SvelteKit `^2.50.2` + TypeScript (strict)                    |
-| UI Components   | Svelte `^5.55.8` (runes only)                                |
-| Database        | SQLite via Drizzle ORM `^0.45.2` (better-sqlite3 `^12.10.0`) |
-| Auth            | better-auth `^1.6.11` (email + password)                     |
-| AI — Meals      | `@google/genai ^2.4.0` — `gemini-2.5-flash-preview`          |
-| AI — Variations | `@anthropic-ai/sdk ^0.96.0` — `claude-sonnet-4-6`            |
-| UI Styling      | shadcn-svelte (bits-ui) + Tailwind CSS `^4.2.1`              |
-| Animations      | Svelte 5 transitions + `@formkit/auto-animate ^0.9.0`        |
-| Forms           | sveltekit-superforms `^2.30.1` + Zod `^4.4.3`                |
-| Error Tracking  | Sentry `^10.53.1`                                            |
-| Testing         | Vitest `^4.1.6`                                              |
-| Linting         | oxlint `^1.65.0` + oxfmt `^0.50.0`                           |
-| Deployment      | fly.io (Node 22, SQLite on persistent volume)                |
+Versions are pinned in the `catalog:` section of the root `pnpm-workspace.yaml`.
+
+| Concern        | Choice                                                                           |
+| -------------- | -------------------------------------------------------------------------------- |
+| Framework      | SvelteKit 3, Svelte 5 (runes only), TypeScript (strict)                          |
+| Database       | SQLite via Drizzle ORM (better-sqlite3)                                          |
+| Auth           | better-auth v1 (email + password, passkeys)                                      |
+| AI             | Gemini and Claude over plain `fetch`; model ids in `src/lib/server/ai/models.ts` |
+| UI             | shadcn-svelte (bits-ui) + Tailwind CSS v4                                        |
+| Animations     | Svelte 5 transitions + `@formkit/auto-animate`                                   |
+| Forms          | sveltekit-superforms v3 + Zod v4                                                 |
+| Error tracking | Sentry                                                                           |
+| Testing        | Vitest                                                                           |
+| Linting        | oxlint, oxfmt, `fallow dead-code`                                                |
+| Deployment     | fly.io (Node 22, SQLite on persistent volume)                                    |
 
 ---
 
@@ -99,58 +102,51 @@ pnpm db:studio      # Drizzle visual browser
 
 ```
 src/
-├── hooks.server.ts              # Session middleware, security headers, CSP
-├── app.css                      # Tailwind v4, tw-animate-css, fridge theme, world classes
-├── app.html                     # Pre-paint dark-mode script, fonts
+├── hooks.server.ts      # Sentry, session, auth gate, security headers (shared createServerHandle)
+├── env.ts               # Every environment variable, validated
+├── app.css, app.html    # Tailwind v4 and theme; pre-paint dark-mode script
 ├── lib/
-│   ├── logger.ts                # App-wide logger (never use console.log)
-│   ├── types.ts                 # Shared TypeScript interfaces
-│   ├── auth-client.ts           # Client-side better-auth
-│   ├── schemas/                 # Zod v4 schemas (auth, pantry, mealPlan)
-│   ├── components/              # Svelte 5 UI components
+│   ├── schemas/         # Zod v4 schemas, one file per domain
+│   ├── components/      # Svelte 5 components (ui/ is shadcn-svelte)
 │   └── server/
-│       ├── db/
-│       │   ├── schema.ts        # All Drizzle tables (auth + app)
-│       │   └── index.ts         # Drizzle client (WAL mode)
-│       ├── auth/index.ts        # betterAuth instance
-│       ├── ai/                # createAiEndpoint, model IDs, prompt safety
-│       ├── suggestions/         # suggest(): pantry Suggestions + Variations (Gemini, Claude fallback)
-│       └── services/
-│           ├── pantry.ts
-│           ├── recipes.ts
-│           └── mealPlan.ts
+│       ├── db/          # Drizzle schema, client, migrations
+│       ├── ai/          # AI endpoint wrapper, model ids, prompt safety
+│       ├── suggestions/ # suggest(): pantry Suggestions and Variations
+│       ├── recipe-import/ # Import from a URL or a photo
+│       ├── services/    # pantry, recipes, recipe cooks, meal plan, shopping list
+│       └── api/         # /api/v1 keys, audit log and request schemas
 ├── routes/
-│   ├── (auth)/                  # sign-in, sign-out, password reset, email verification
-│   ├── (app)/                   # Protected: auth guard in +layout.server.ts
-│   │   ├── pantry/
-│   │   ├── suggest/
-│   │   └── planner/
-│   ├── api/auth/[...all]/       # better-auth handler
-│   ├── api/suggest/             # GET ?items=… → meal suggestions (Gemini)
-│   ├── api/variations/          # GET ?meal=… → dish variations (Claude)
-│   └── api/healthz/             # Health check
-└── tests/
-    ├── logger.test.ts
-    ├── schemas/auth.test.ts
-    └── services/pantry.test.ts, mealPlan.test.ts
+│   ├── (auth)/          # sign-in, sign-out, password reset, email verification
+│   ├── (app)/           # Tonight, planner, shopping, suggest, recipes, pantry, profile, admin
+│   └── api/             # auth, healthz, suggest and variations (POST), v1
+├── service-worker/      # PWA wake screen; no offline cache
+└── tests/               # Vitest suites
 ```
+
+[`CLAUDE.md`](CLAUDE.md) describes the modules in more detail.
 
 ---
 
 ## Database Schema
 
-| Table               | Purpose                                   |
-| ------------------- | ----------------------------------------- |
-| `user`              | User accounts (better-auth)               |
-| `session`           | Active sessions (better-auth)             |
-| `account`           | OAuth accounts (better-auth)              |
-| `verification`      | Email verification tokens (better-auth)   |
-| `pantry_items`      | Pantry inventory per user                 |
-| `recipes`           | Saved recipes (AI-generated or custom)    |
-| `meal_plans`        | Weekly meal plans (one per user per week) |
-| `meal_plan_entries` | Recipe-to-day assignments within a plan   |
+| Table                 | Purpose                                           |
+| --------------------- | ------------------------------------------------- |
+| `user`                | User accounts (better-auth)                       |
+| `session`             | Active sessions (better-auth)                     |
+| `account`             | Password credentials (better-auth)                |
+| `verification`        | Email verification and reset tokens (better-auth) |
+| `rate_limit`          | Auth rate-limit counters (better-auth)            |
+| `passkey`             | Registered passkeys (better-auth)                 |
+| `apikey`              | External API keys, hashed (better-auth)           |
+| `api_audit_log`       | External API writes                               |
+| `pantry_items`        | The household's pantry                            |
+| `recipes`             | Saved recipes (AI-generated, imported or custom)  |
+| `recipe_cooks`        | When each recipe was cooked                       |
+| `meal_plans`          | Weekly meal plans, shared by the household        |
+| `meal_plan_entries`   | Recipe-to-day assignments within a plan           |
+| `shopping_list_items` | The week's shopping list                          |
 
-All app tables use UUID text primary keys and `created_at` / `updated_at` audit columns.
+App tables use UUID text primary keys and `created_at` / `updated_at` audit columns.
 
 ---
 
@@ -164,19 +160,21 @@ fly secrets set \
   ANTHROPIC_API_KEY=... \
   GEMINI_API_KEY=... \
   BREVO_API_KEY=... \
-  BREVO_FROM_ADDRESS=...
-
-# Deploy
-fly deploy
+  BREVO_FROM_ADDRESS=... \
+  ADMIN_USER_IDS=... \
+  ALLOWED_EMAILS=... \
+  DATABASE_URL=...
 ```
 
-`DATABASE_URL` is a Fly secret, and `NODE_ENV` is set in the repo-root `Dockerfile`. See
-[`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) for the full variable reference, including build-time
-and CI-only vars.
+`.github/workflows/fly-deploy.yml` builds the root `Dockerfile` and deploys when the app's code
+changes on `main`.
+
+`NODE_ENV` is set in the repo-root `Dockerfile`. See [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md)
+for the full variable reference, including build-time and CI-only vars.
 
 SQLite is stored on a persistent volume mounted at `/data/db.sqlite`. Migrations run automatically
-on boot — `scripts/start.sh` applies any committed, unapplied migrations via `scripts/migrate.js`
-before the server starts, so a normal `fly deploy` is enough.
+on boot — the repo-root `scripts/start.sh` applies any committed, unapplied migrations via
+`scripts/migrate.js` before the server starts.
 
 ---
 
@@ -185,8 +183,8 @@ before the server starts, so a normal `fly deploy` is enough.
 1. **Superforms + Zod v4 email inputs** — Never spread `{...$constraints}` on `type="email"` inputs.
    Zod v4's email regex is incompatible with the browser's HTML `pattern` attribute `v` flag.
 
-2. **`getMondayOfCurrentWeek()`** — Uses local date components instead of `.toISOString()` to avoid
-   UTC offset shifting the date across midnight.
+2. **`currentWeek()`** (`src/lib/server/week.ts`) — Uses local date components instead of
+   `.toISOString()` to avoid UTC offset shifting the date across midnight.
 
 3. **Auth redirects** — `auth.api.signInEmail` / `signUpEmail` may internally throw SvelteKit
    redirects. Always `if (isRedirect(err)) throw err` inside auth catch blocks.

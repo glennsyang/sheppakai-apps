@@ -168,14 +168,15 @@ has run; a `$message` read inside `onUpdate` is always `undefined`. See
 Note also that `message(form, ..., { status >= 400 })` sets `form.valid = false`, so `form.valid` is a
 usable success check — but prefer `form.message?.type === 'success'`, which is explicit.
 
-A few budget components submit with plain `use:enhance` from `$app/forms` rather than a `superForm`
-instance, because they render no fields of their own: `ConfirmModal`, `PresetBudgetCard`,
-`UpcomingBillsCard`, and the recurring table's `paid-toggle` / `data-table-actions`. They read the
+Some components submit with plain `use:enhance` from `$app/forms` rather than a `superForm`
+instance, because they render no fields of their own (budget's `ConfirmModal`, `PresetBudgetCard`
+and the recurring bills table's `paid-toggle`, for example). They read the
 banner out of the raw `ActionResult` via `actionMessage()` in `@sheppakai/shared/action-message`, which
 is the only place that unwraps a result by hand.
 
-Most of invest's non-auth actions go through `handleDomainAction`
-(`src/lib/server/actions/domain-action.ts`), the same error boundary for app actions. Its wrapper
+budget, invest and mealplanner have `handleDomainAction`
+(`src/lib/server/actions/domain-action.ts`), the same error boundary for non-auth app actions: it
+rethrows redirects, logs, and answers with the success or failure `message(...)`. invest's wrapper
 `handleGuardedWrite` (`guarded-write.ts`) answers a refused write (below zero, the tracked cap, a row
 that no longer exists) with the refusal's own status and reason.
 
@@ -188,12 +189,11 @@ Success messages for CRUD actions come from `getCrudMessage()` in
 `src/lib/server/actions/messages.ts`, so the server owns the wording and pages render
 `form.message.text` verbatim rather than duplicating it.
 
-`createDeleteAction` in `src/lib/server/actions/crud-helpers.ts` validates against `idSchema`
+`writeDeleteAction` in `src/lib/server/actions/crud-helpers.ts` validates against `idSchema`
 (`src/lib/formSchemas/common.ts`) rather than taking a per-caller schema. Every delete in the app
 takes an id and nothing else, so one code path covers them all — and a validated form is what lets a
-delete answer with a renderable message instead of a bare `fail(...)`. `deleteCustomer` in
-`src/routes/(app)/window-cleaning/+page.server.ts` follows the same shape by hand, because it
-soft-deletes and so cannot use `deleteAction`.
+delete answer with a renderable message instead of a bare `fail(...)`. The write is passed in, so
+`deleteCustomer` in `src/routes/(app)/window-cleaning/+page.server.ts` uses it with a soft delete.
 
 ## Exceptions
 
@@ -204,7 +204,8 @@ soft-deletes and so cannot use `deleteAction`.
   by each app's `src/lib/server/actions/auth-guard.ts`) returns `fail(401 | 403, { error })`
   because its wrappers run before any `superValidate` and so have no form to carry a message.
   It is shared by all four apps, so it is not bent to one app's contract. The 401 is
-  defence-in-depth: `src/routes/(app)/+layout.server.ts` already redirects unauthenticated users, so
+  defence-in-depth: `createServerHandle` (`protectedRoutes: ['/(app)']` in `src/hooks.server.ts`)
+  already turns unauthenticated users away, and the `(app)` layout load redirects as a backup, so
   the path is reachable only when a session expires between page load and submit, and
   `actionMessage()` keeps its `data.error` fallback for it.
   Contrast `createAdminFormAction` (`packages/shared/src/admin-form-action.ts`, bound as
