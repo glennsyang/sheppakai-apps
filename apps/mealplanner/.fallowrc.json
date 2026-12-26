@@ -14,6 +14,7 @@
 	"ignoreDependencies": [
 		"@formkit/auto-animate",
 		"@getbrevo/brevo",
+		"@lucide/svelte",
 		"@sveltejs/kit",
 		"@tailwindcss/vite",
 		"@tanstack/svelte-table",

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import ShieldIcon from '@lucide/svelte/icons/shield';
 	import { isPasskeySupported, passkeyErrorMessage } from '@sheppakai/shared/passkey-client';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
@@ -7,7 +8,6 @@
 	import { FORGOT_PASSWORD_ROUTE, POST_LOGIN_ROUTE } from '#lib/auth-routes.js';
 	import AuthFormMessage from '#lib/components/AuthFormMessage.svelte';
 	import AuthShell from '#lib/components/AuthShell.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -161,7 +161,7 @@
 					<Spinner aria-hidden="true" />
 					Waiting for your device…
 				{:else}
-					<Icon name="shield" />
+					<ShieldIcon size={18} />
 					Sign in with a passkey
 				{/if}
 			</Button>

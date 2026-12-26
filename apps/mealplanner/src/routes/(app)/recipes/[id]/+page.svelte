@@ -1,11 +1,19 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import CalendarIcon from '@lucide/svelte/icons/calendar';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ClockIcon from '@lucide/svelte/icons/clock';
+	import LinkIcon from '@lucide/svelte/icons/link';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import StarIcon from '@lucide/svelte/icons/star';
+	import UsersIcon from '@lucide/svelte/icons/users';
+	import XIcon from '@lucide/svelte/icons/x';
 	import { actionMessage } from '@sheppakai/shared/action-message';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 
 	import AuthFormMessage from '#lib/components/AuthFormMessage.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import RecipeForm from '#lib/components/RecipeForm.svelte';
 	import { Alert } from '#lib/components/ui/alert/index.js';
@@ -77,7 +85,7 @@
 
 <div class="mx-auto max-w-3xl px-5 pt-8 pb-12 sm:px-10 sm:pt-12">
 	<a href="/recipes" class="ink-soft inline-flex items-center gap-1 text-sm font-semibold">
-		<Icon name="left" size={16} /> Recipes
+		<ChevronLeftIcon size={16} /> Recipes
 	</a>
 
 	{#if data.loadError || !recipe}
@@ -93,11 +101,11 @@
 				<div class="ink-soft mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
 					{#if recipe.prepTimeMinutes}
 						<span class="tabular inline-flex items-center gap-1.5">
-							<Icon name="clock" size={16} />{recipe.prepTimeMinutes} min
+							<ClockIcon size={16} />{recipe.prepTimeMinutes} min
 						</span>
 					{/if}
 					<span class="tabular inline-flex items-center gap-1.5">
-						<Icon name="servings" size={16} />Serves {recipe.servings}
+						<UsersIcon size={16} />Serves {recipe.servings}
 					</span>
 					{#if recipe.sourceUrl}
 						<a
@@ -106,7 +114,7 @@
 							rel="noopener noreferrer nofollow"
 							class="inline-flex items-center gap-1.5 underline"
 						>
-							<Icon name="link" size={16} />{new URL(recipe.sourceUrl).hostname}
+							<LinkIcon size={16} />{new URL(recipe.sourceUrl).hostname}
 						</a>
 					{/if}
 				</div>
@@ -114,10 +122,10 @@
 			{#if !editing}
 				<div class="flex gap-2">
 					<Button variant="outline" size="sm" onclick={() => (editing = true)}>
-						<Icon name="pencil" size={16} /> Edit
+						<PencilIcon size={16} /> Edit
 					</Button>
 					<Button variant="tonal-destructive" size="sm" onclick={() => (confirmingDelete = true)}>
-						<Icon name="x" size={16} /> Delete
+						<XIcon size={16} /> Delete
 					</Button>
 				</div>
 			{/if}
@@ -157,7 +165,7 @@
 						aria-label={recipe.rating === star ? `Clear rating` : `Rate ${star} of 5`}
 						aria-pressed={recipe.rating === star}
 					>
-						<Icon name="star" size={24} class={filled ? 'fill-current' : ''} />
+						<StarIcon size={24} class={filled ? 'fill-current' : ''} />
 					</button>
 				{/each}
 				<span class="ink-soft ml-2 text-sm">
@@ -236,7 +244,7 @@
 						</NativeSelect>
 					</Label>
 					<Button type="submit" variant="secondary" class="col-span-2 sm:col-span-1">
-						<Icon name="calendar" /> Add
+						<CalendarIcon size={18} /> Add
 					</Button>
 				</form>
 				<p class="ink-soft mt-2 text-sm">
@@ -267,7 +275,7 @@
 						/>
 					</Label>
 					<Button type="submit" disabled={$cookSubmitting}>
-						<Icon name="check" />
+						<CheckIcon size={18} />
 						{$cookSubmitting ? 'Logging…' : 'Log it'}
 					</Button>
 				</form>
@@ -295,7 +303,7 @@
 										class="ink-soft p-1"
 										aria-label="Remove the {formatCookedOn(cook.cookedOn)} entry"
 									>
-										<Icon name="x" size={16} />
+										<XIcon size={16} />
 									</button>
 								</form>
 							</li>
