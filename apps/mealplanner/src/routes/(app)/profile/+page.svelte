@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { isPasskeySupported, passkeyErrorMessage } from '@sheppakai/shared/passkey-client';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 
 	import { actionFailureText } from '#lib/action-result.js';
-	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -327,7 +327,7 @@
 							<Spinner aria-hidden="true" />
 							Waiting for your device…
 						{:else}
-							<Icon name="plus" />
+							<PlusIcon size={18} />
 							Add a passkey
 						{/if}
 					</Button>

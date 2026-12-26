@@ -1,8 +1,12 @@
 <script lang="ts">
+	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import InfoIcon from '@lucide/svelte/icons/info';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import OctagonXIcon from '@lucide/svelte/icons/octagon-x';
+	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { mode } from 'mode-watcher';
 	import { Toaster as Sonner, type ToasterProps as SonnerProps } from 'svelte-sonner';
 
-	import Icon from '#lib/components/Icon.svelte';
 
 	let { ...restProps }: SonnerProps = $props();
 </script>
@@ -14,18 +18,18 @@
 	{...restProps}
 >
 	{#snippet loadingIcon()}
-		<Icon name="loader" size={16} class="animate-spin" />
+		<LoaderCircleIcon size={16} class="animate-spin" />
 	{/snippet}
 	{#snippet successIcon()}
-		<Icon name="success" size={16} />
+		<CircleCheckIcon size={16} />
 	{/snippet}
 	{#snippet errorIcon()}
-		<Icon name="error" size={16} />
+		<OctagonXIcon size={16} />
 	{/snippet}
 	{#snippet infoIcon()}
-		<Icon name="info" size={16} />
+		<InfoIcon size={16} />
 	{/snippet}
 	{#snippet warningIcon()}
-		<Icon name="warning" size={16} />
+		<TriangleAlertIcon size={16} />
 	{/snippet}
 </Sonner>

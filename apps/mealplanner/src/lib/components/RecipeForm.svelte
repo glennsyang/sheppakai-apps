@@ -1,9 +1,11 @@
 <script lang="ts">
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import XIcon from '@lucide/svelte/icons/x';
 	import type { SuperForm } from 'sveltekit-superforms';
 	import type { z } from 'zod';
 
 	import AuthFormMessage from '#lib/components/AuthFormMessage.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -162,13 +164,13 @@
 					aria-label="Remove ingredient {i + 1}"
 					onclick={() => removeIngredient(i)}
 				>
-					<Icon name="x" size={16} />
+					<XIcon size={16} />
 				</Button>
 			</div>
 		{/each}
 		{#if $errors.ingredientsJson}<p class="ink-red text-sm">{$errors.ingredientsJson}</p>{/if}
 		<Button type="button" variant="link" onclick={addIngredient}>
-			<Icon name="plus" size={16} /> Add ingredient
+			<PlusIcon size={16} /> Add ingredient
 		</Button>
 	</fieldset>
 
@@ -185,19 +187,19 @@
 					aria-label="Remove step {i + 1}"
 					onclick={() => removeStep(i)}
 				>
-					<Icon name="x" size={16} />
+					<XIcon size={16} />
 				</Button>
 			</div>
 		{/each}
 		{#if $errors.instructionsJson}<p class="ink-red text-sm">{$errors.instructionsJson}</p>{/if}
 		<Button type="button" variant="link" onclick={addStep}>
-			<Icon name="plus" size={16} /> Add step
+			<PlusIcon size={16} /> Add step
 		</Button>
 	</fieldset>
 
 	<div class="flex flex-wrap gap-3">
 		<Button type="submit" disabled={$submitting} class="px-5 py-2.5">
-			<Icon name="check" />
+			<CheckIcon size={18} />
 			{$submitting ? 'Saving…' : submitLabel}
 		</Button>
 		{#if onCancel}

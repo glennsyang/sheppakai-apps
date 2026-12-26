@@ -1,7 +1,12 @@
 <script lang="ts">
+	import CalendarIcon from '@lucide/svelte/icons/calendar';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import ClockIcon from '@lucide/svelte/icons/clock';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import UsersIcon from '@lucide/svelte/icons/users';
+	import XIcon from '@lucide/svelte/icons/x';
 	import { SvelteSet } from 'svelte/reactivity';
 
-	import Icon from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Suggestion } from '#lib/types.js';
 
@@ -57,21 +62,21 @@
 				</h2>
 				<div class="ink-soft flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
 					<span class="tabular inline-flex items-center gap-1.5">
-						<Icon name="clock" size={16} />{suggestion.prepTimeMinutes} min
+						<ClockIcon size={16} />{suggestion.prepTimeMinutes} min
 					</span>
 					<span class="tabular inline-flex items-center gap-1.5">
-						<Icon name="servings" size={16} />Serves {suggestion.servings}
+						<UsersIcon size={16} />Serves {suggestion.servings}
 					</span>
 				</div>
 			</div>
 			<div class="flex shrink-0 items-center gap-1">
 				{#if recipeId && !editing}
 					<button type="button" onclick={startEditing} class="close" aria-label="Edit recipe">
-						<Icon name="pencil" size={18} />
+						<PencilIcon size={18} />
 					</button>
 				{/if}
 				<button type="button" onclick={onClose} class="close" aria-label="Close recipe">
-					<Icon name="x" size={20} />
+					<XIcon size={20} />
 				</button>
 			</div>
 		</div>
@@ -100,7 +105,7 @@
 						<p class="marker ink-faint text-lg">Written in by hand. There's no recipe on file.</p>
 						{#if recipeId}
 							<Button type="button" onclick={startEditing} variant="outline" class="px-4 py-2">
-								<Icon name="pencil" size={16} />
+								<PencilIcon size={16} />
 								Add the recipe
 							</Button>
 						{/if}
@@ -125,7 +130,7 @@
 										onclick={() => toggleGathered(i)}
 									>
 										<span class="tick" aria-hidden="true">
-											{#if gathered.has(i)}<Icon name="check" size={14} />{/if}
+											{#if gathered.has(i)}<CheckIcon size={14} />{/if}
 										</span>
 										<span class="qty tabular">{ing.quantity} {ing.unit}</span>
 										<span class="name">{ing.name}</span>
@@ -156,7 +161,7 @@
 			{#if onSaveToPlanner}
 				<div class="foot px-6 py-4 sm:px-8">
 					<Button type="button" onclick={() => onSaveToPlanner(suggestion)} class="w-full py-3">
-						<Icon name="calendar" />
+						<CalendarIcon size={18} />
 						Put it on the week
 					</Button>
 				</div>
