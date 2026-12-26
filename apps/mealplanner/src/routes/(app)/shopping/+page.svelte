@@ -10,7 +10,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import { addWeeks, getMondayOf } from '#lib/dates.js';
+	import { addWeeks, getMondayOf, todayInAppTimeZone } from '#lib/dates.js';
 	import { addShoppingItemSchema } from '#lib/schemas/shopping.js';
 	import { AISLES, formatAmount } from '#lib/shopping.js';
 	import type { ShoppingListItem } from '#lib/types.js';
@@ -48,7 +48,7 @@
 			.filter((group) => group.items.length > 0)
 	);
 	const remaining = $derived(data.items.filter((i) => !isChecked(i)).length);
-	const isCurrentWeek = $derived(data.weekStartDate === getMondayOf(new Date()));
+	const isCurrentWeek = $derived(data.weekStartDate === getMondayOf(todayInAppTimeZone()));
 
 	// Keep the add form on the week being shown after week navigation.
 	$effect(() => {

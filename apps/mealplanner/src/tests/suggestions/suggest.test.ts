@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as schema from '../../lib/server/db/schema';
 
 vi.mock('$app/env/private', () => ({ ANTHROPIC_API_KEY: 'test', GEMINI_API_KEY: 'test' }));
+vi.mock('$app/env/public', () => ({ APP_TIME_ZONE: 'America/Vancouver' }));
 vi.mock('#lib/server/logger.js', () => ({
 	logger: {
 		debug: vi.fn<() => void>(),
@@ -27,8 +28,8 @@ const { createSuggester } = await import('#lib/server/suggestions/index.js');
 type SuggestionModels = import('#lib/server/suggestions/index.js').SuggestionModels;
 type SuggestionRequest = import('#lib/server/suggestions/index.js').SuggestionRequest;
 
-// Local noon so date math can't cross midnight.
-const TODAY = new Date(2026, 10, 16, 12);
+// 5 pm on Nov 16 in Vancouver, already Nov 17 in UTC.
+const NOW = new Date('2026-11-17T01:00:00Z');
 
 function dish(name: string) {
 	return {
@@ -55,7 +56,7 @@ function fakeModels(gemini: unknown, claude: unknown = answer('From Claude')) {
 }
 
 function suggester(models: SuggestionModels) {
-	return createSuggester({ models, now: () => TODAY });
+	return createSuggester({ models, now: () => NOW });
 }
 
 async function save(name: string, rating: number | null = null) {

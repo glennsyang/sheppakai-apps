@@ -1,3 +1,5 @@
+import { APP_TIME_ZONE } from '$app/env/public';
+
 // Local date components only: `toISOString()` converts to UTC and can shift a local-midnight date
 // to another day.
 
@@ -8,6 +10,22 @@ export function toLocalIsoDate(date: Date): string {
 	const month = String(date.getMonth() + 1).padStart(2, '0');
 	const day = String(date.getDate()).padStart(2, '0');
 	return `${year}-${month}-${day}`;
+}
+
+/**
+ * Local midnight on the calendar day it is in `APP_TIME_ZONE`, so the other helpers here work on it.
+ * The server runs in UTC, where the next day starts in the afternoon or evening Pacific time.
+ */
+export function todayInAppTimeZone(now: Date = new Date()): Date {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone: APP_TIME_ZONE,
+		year: 'numeric',
+		month: 'numeric',
+		day: 'numeric'
+	}).formatToParts(now);
+	const part = (type: Intl.DateTimeFormatPartTypes) =>
+		Number(parts.find((p) => p.type === type)?.value);
+	return new Date(part('year'), part('month') - 1, part('day'));
 }
 
 export function parseIsoDate(value: string): Date | null {

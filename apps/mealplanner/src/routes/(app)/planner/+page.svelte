@@ -16,7 +16,7 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import VariationsPanel from '#lib/components/VariationsPanel.svelte';
 	import WeeklyPlanner from '#lib/components/WeeklyPlanner.svelte';
-	import { addWeeks, getMondayOf } from '#lib/dates.js';
+	import { addWeeks, getMondayOf, todayInAppTimeZone } from '#lib/dates.js';
 	import { recipeAsSuggestion } from '#lib/recipes.js';
 	import {
 		addCustomMealSchema,
@@ -52,7 +52,7 @@
 	let stuckDay = $state<number | null>(null);
 
 	const today = trackToday(() => data.weekStartDate);
-	const isCurrentWeek = $derived(data.weekStartDate === getMondayOf(new Date()));
+	const isCurrentWeek = $derived(data.weekStartDate === getMondayOf(todayInAppTimeZone()));
 	const takenDays = $derived(new Map(entries.map((e) => [e.entry.dayOfWeek, e.recipe.name])));
 
 	let actionError = $state<string | null>(null);

@@ -1,4 +1,5 @@
 import { BREVO_API_KEY, BREVO_FROM_ADDRESS } from '$app/env/private';
+import { APP_TIME_ZONE } from '$app/env/public';
 import {
 	createAuthEmails,
 	createMailer,
@@ -33,7 +34,13 @@ export const {
 	sendPasswordChangedEmail,
 	sendPasskeyAddedEmail,
 	sendNewUserEmail
-} = createAuthEmails({ mailer, theme: EMAIL_THEME, appName: 'Sheppakai Invest', footer: FOOTER });
+} = createAuthEmails({
+	mailer,
+	theme: EMAIL_THEME,
+	appName: 'Sheppakai Invest',
+	timeZone: APP_TIME_ZONE,
+	footer: FOOTER
+});
 
 function layout(title: string, heading: string, body: string): string {
 	return renderEmailLayout({

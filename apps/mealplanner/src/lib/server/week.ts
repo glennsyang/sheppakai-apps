@@ -1,11 +1,11 @@
 import { redirect } from '@sveltejs/kit';
 
-import { getMondayOf, parseIsoDate } from '#lib/dates.js';
+import { getMondayOf, parseIsoDate, todayInAppTimeZone } from '#lib/dates.js';
 import { weekStartDateSchema } from '#lib/schemas/mealPlan.js';
 
-/** Local date components, so a local-midnight date never shifts a day via UTC. */
-export function currentWeek(today: Date = new Date()): string {
-	return getMondayOf(today);
+/** The Monday of the week it is in `APP_TIME_ZONE`. */
+export function currentWeek(now: Date = new Date()): string {
+	return getMondayOf(todayInAppTimeZone(now));
 }
 
 /** Anything but a Monday redirects, so arbitrary strings never become meal-plan keys. */

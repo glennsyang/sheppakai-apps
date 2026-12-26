@@ -1,4 +1,4 @@
-import { weekdayIndex } from '#lib/dates.js';
+import { todayInAppTimeZone, weekdayIndex } from '#lib/dates.js';
 import { logger } from '#lib/server/logger.js';
 import { getMealPlanWithEntries } from '#lib/server/services/mealPlan.js';
 import { listPantryItems } from '#lib/server/services/pantry.js';
@@ -8,8 +8,8 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
 	const weekStartDate = currentWeek();
-	// A server-local guess; the page corrects it to the browser's clock.
-	const todayIndex = weekdayIndex(new Date());
+	// A guess in the app's time zone; the page corrects it to the browser's clock.
+	const todayIndex = weekdayIndex(todayInAppTimeZone());
 
 	try {
 		const [entries, pantryItems] = await Promise.all([

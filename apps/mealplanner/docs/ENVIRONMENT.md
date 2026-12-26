@@ -25,7 +25,7 @@ Fly app: `sheppakai-mealplanner`. Validated in [`src/env.ts`](../src/env.ts) unl
 | `ADDRESS_HEADER`       | No       | `fly.toml` `[env]`       | `Fly-Client-IP`. Not in `env.ts`.                                                                                                                                       |
 | `SENTRY_DSN`           | No       | Default in `env.ts`      | Public.                                                                                                                                                                 |
 | `LOG_LEVEL`            | No       | Not set                  | Declared in the shared env entries; read by `packages/logger` from `process.env`.                                                                                       |
-| `APP_TIME_ZONE`        | No       | Default in shared env    | Validated, but nothing in this app reads it: the current week uses the server's local date, then the browser's.                                                         |
+| `APP_TIME_ZONE`        | No       | Default in shared env    | `America/Vancouver`. Decides the current week and the server's "today".                                                                                                 |
 | `FLY_APP_NAME`         | No       | Set automatically by Fly | Used in the `fly secrets set … -a <app>` hint shown after creating a user.                                                                                              |
 
 ## GitHub Actions secrets

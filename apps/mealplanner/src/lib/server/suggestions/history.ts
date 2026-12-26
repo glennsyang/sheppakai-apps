@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, lte, max, notInArray } from 'drizzle-orm';
 
-import { toLocalIsoDate } from '#lib/dates.js';
+import { todayInAppTimeZone, toLocalIsoDate } from '#lib/dates.js';
 import { sanitizePromptText } from '#lib/server/ai/promptSafety.js';
 import { getDb } from '#lib/server/db/index.js';
 import { recipeCooks, recipes } from '#lib/server/db/schema/index.js';
@@ -22,13 +22,10 @@ export interface SuggestionHistory {
 	disliked: string[];
 }
 
-export function loadHistory(today: Date, options: { favorites: boolean }): SuggestionHistory {
+export function loadHistory(now: Date, options: { favorites: boolean }): SuggestionHistory {
 	const db = getDb();
-	const cutoff = new Date(
-		today.getFullYear(),
-		today.getMonth(),
-		today.getDate() - RECENT_COOK_WINDOW_DAYS
-	);
+	const cutoff = todayInAppTimeZone(now);
+	cutoff.setDate(cutoff.getDate() - RECENT_COOK_WINDOW_DAYS);
 	const cutoffIso = toLocalIsoDate(cutoff);
 
 	const lastCooked = max(recipeCooks.cookedOn);

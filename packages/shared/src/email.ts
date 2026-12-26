@@ -153,6 +153,8 @@ export interface PasskeyAddedEmailPayload {
 export interface AuthEmailsOptions {
 	mailer: Mailer;
 	appName: string;
+	/** For the times in security emails: the server's own zone is UTC. */
+	timeZone: string;
 	footer?: string;
 	theme?: EmailTheme;
 }
@@ -161,6 +163,7 @@ export interface AuthEmailsOptions {
 export function createAuthEmails({
 	mailer,
 	appName,
+	timeZone,
 	footer = appName,
 	theme = DEFAULT_THEME
 }: AuthEmailsOptions) {
@@ -169,6 +172,16 @@ export function createAuthEmails({
 	const layout = (title: string, heading: string, body: string) =>
 		renderEmailLayout({ title, heading, body, footer, accent: theme.headerAccent });
 	const buttonStyle = emailButtonStyle(theme.buttonAccent);
+	const formatMoment = (moment: Date) =>
+		moment.toLocaleString('en-US', {
+			timeZone,
+			month: 'short',
+			day: 'numeric',
+			year: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit',
+			timeZoneName: 'short'
+		});
 
 	async function sendVerificationEmail(to: string, name: string, verificationUrl: string) {
 		await mailer.send({
@@ -225,7 +238,7 @@ export function createAuthEmails({
 	}
 
 	async function sendPasswordChangedEmail(payload: PasswordChangedEmailPayload) {
-		const changedAtText = escapeHtml(payload.changedAt.toLocaleString());
+		const changedAtText = escapeHtml(formatMoment(payload.changedAt));
 		const ipAddress = escapeHtml(payload.ipAddress || 'Unavailable');
 		const userAgent = escapeHtml(payload.userAgent || 'Unavailable');
 		const source = escapeHtml(payload.source || 'Account settings');
@@ -262,7 +275,7 @@ export function createAuthEmails({
 	}
 
 	async function sendPasskeyAddedEmail(payload: PasskeyAddedEmailPayload) {
-		const addedAtText = escapeHtml(payload.addedAt.toLocaleString());
+		const addedAtText = escapeHtml(formatMoment(payload.addedAt));
 		const deviceName = escapeHtml(payload.deviceName || 'Unnamed passkey');
 
 		await mailer.send({
