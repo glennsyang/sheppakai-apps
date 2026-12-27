@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { autoAnimate } from '@formkit/auto-animate';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
+	import XIcon from '@lucide/svelte/icons/x';
 	import { fromAction } from 'svelte/attachments';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 
 	import AuthFormMessage from '#lib/components/AuthFormMessage.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -81,7 +83,7 @@
 				<Input type="text" name="unit" bind:value={$form.unit} class="text-lg" placeholder="lb" />
 			</Label>
 			<Button type="submit" disabled={$submitting} class="col-span-2 py-3 sm:col-span-1">
-				<Icon name="plus" />
+				<PlusIcon size={18} />
 				{$submitting ? 'Adding…' : 'Add'}
 			</Button>
 		</div>
@@ -130,7 +132,7 @@
 					>
 						<input type="hidden" name="id" value={item.id} />
 						<button type="submit" class="take-off" aria-label="Remove {item.name}">
-							<Icon name="x" size={16} />
+							<XIcon size={16} />
 						</button>
 					</form>
 				</li>
@@ -138,7 +140,7 @@
 		</ul>
 
 		<Button href="/suggest" class="mt-10 px-5 py-2.5">
-			<Icon name="sparkles" />
+			<SparklesIcon size={18} />
 			Get dinner ideas
 		</Button>
 	{/if}

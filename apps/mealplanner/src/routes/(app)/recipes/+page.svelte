@@ -1,5 +1,9 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
+	import ClockIcon from '@lucide/svelte/icons/clock';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import SearchIcon from '@lucide/svelte/icons/search';
+	import StarIcon from '@lucide/svelte/icons/star';
+
 	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -27,7 +31,7 @@
 			</p>
 		</div>
 		<Button href="/recipes/new" class="px-5 py-2.5">
-			<Icon name="plus" />
+			<PlusIcon size={18} />
 			Add recipe
 		</Button>
 	</div>
@@ -43,7 +47,7 @@
 			placeholder="Search by name or ingredient"
 		/>
 		<Button type="submit" variant="outline" aria-label="Search">
-			<Icon name="search" />
+			<SearchIcon size={18} />
 		</Button>
 	</form>
 
@@ -71,12 +75,12 @@
 									class="ink-blue inline-flex items-center gap-1"
 									aria-label="{recipe.rating} of 5 stars"
 								>
-									<Icon name="star" size={14} class="fill-current" />{recipe.rating}
+									<StarIcon size={14} class="fill-current" />{recipe.rating}
 								</span>
 							{/if}
 							{#if recipe.prepTimeMinutes}
 								<span class="tabular inline-flex items-center gap-1">
-									<Icon name="clock" size={14} />{recipe.prepTimeMinutes} min
+									<ClockIcon size={14} />{recipe.prepTimeMinutes} min
 								</span>
 							{/if}
 							<span>

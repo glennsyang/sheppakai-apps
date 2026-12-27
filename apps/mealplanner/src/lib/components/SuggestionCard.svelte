@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import BookOpenIcon from '@lucide/svelte/icons/book-open';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import ClockIcon from '@lucide/svelte/icons/clock';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import UsersIcon from '@lucide/svelte/icons/users';
 
 	import { actionFailureText } from '#lib/action-result.js';
-	import Icon from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Suggestion } from '#lib/types.js';
 
@@ -39,10 +43,10 @@
 		<h3 class="text-[1.3rem] leading-snug font-bold tracking-tight">{suggestion.name}</h3>
 		<div class="ink-soft mt-2 flex gap-4 text-sm font-semibold">
 			<span class="tabular inline-flex items-center gap-1.5">
-				<Icon name="clock" size={15} />{suggestion.prepTimeMinutes} min
+				<ClockIcon size={15} />{suggestion.prepTimeMinutes} min
 			</span>
 			<span class="tabular inline-flex items-center gap-1.5">
-				<Icon name="servings" size={15} />Serves {suggestion.servings}
+				<UsersIcon size={15} />Serves {suggestion.servings}
 			</span>
 		</div>
 	</header>
@@ -74,7 +78,7 @@
 				variant="outline"
 				class="text-[0.95rem]"
 			>
-				<Icon name="book" size={16} />
+				<BookOpenIcon size={16} />
 				Recipe
 			</Button>
 		</div>
@@ -82,7 +86,7 @@
 		{#if saved}
 			<div class="flex flex-wrap items-center gap-x-3" role="status">
 				<Button href="/recipes/{saved.recipeId}" variant="link" class="px-0 text-[0.95rem]">
-					<Icon name="check" size={16} />
+					<CheckIcon size={16} />
 					In your Library
 				</Button>
 				<span class="ink-soft text-sm font-semibold">
@@ -118,7 +122,7 @@
 				<input type="hidden" name="prepTimeMinutes" value={suggestion.prepTimeMinutes} />
 				<input type="hidden" name="servings" value={suggestion.servings} />
 				<Button type="submit" variant="link" disabled={saving} class="px-0 text-[0.95rem]">
-					<Icon name="plus" size={16} />
+					<PlusIcon size={16} />
 					{saving ? 'Saving…' : 'Save to Library'}
 				</Button>
 			</form>

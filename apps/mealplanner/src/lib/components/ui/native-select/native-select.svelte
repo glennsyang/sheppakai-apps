@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLSelectAttributes } from 'svelte/elements';
 
@@ -36,6 +36,6 @@
 		class="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2"
 		data-slot="native-select-icon"
 	>
-		<Icon name="down" size={16} />
+		<ChevronDownIcon size={16} />
 	</span>
 </div>

@@ -1,11 +1,20 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import BookOpenIcon from '@lucide/svelte/icons/book-open';
+	import CalendarIcon from '@lucide/svelte/icons/calendar';
+	import HouseIcon from '@lucide/svelte/icons/house';
+	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
+	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import MoonIcon from '@lucide/svelte/icons/moon';
+	import ShieldIcon from '@lucide/svelte/icons/shield';
+	import ShoppingBasketIcon from '@lucide/svelte/icons/shopping-basket';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
+	import SunIcon from '@lucide/svelte/icons/sun';
 	import { mode, toggleMode } from 'mode-watcher';
 	import type { Snippet } from 'svelte';
 
 	import { SIGN_OUT_ROUTE } from '#lib/auth-routes.js';
-	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 
 	import type { LayoutData } from './$types';
@@ -16,13 +25,13 @@
 	const isDark = $derived(mode.current === 'dark');
 	const isAdmin = $derived(data.isAdmin);
 
-	const navLinks: { href: string; label: string; icon: IconName }[] = [
-		{ href: '/', label: 'Tonight', icon: 'home' },
-		{ href: '/planner', label: 'Week', icon: 'calendar' },
-		{ href: '/shopping', label: 'List', icon: 'list' },
-		{ href: '/suggest', label: 'Suggest', icon: 'sparkles' },
-		{ href: '/recipes', label: 'Recipes', icon: 'book' },
-		{ href: '/pantry', label: 'Pantry', icon: 'basket' }
+	const navLinks: { href: string; label: string; icon: typeof HouseIcon }[] = [
+		{ href: '/', label: 'Tonight', icon: HouseIcon },
+		{ href: '/planner', label: 'Week', icon: CalendarIcon },
+		{ href: '/shopping', label: 'List', icon: ListChecksIcon },
+		{ href: '/suggest', label: 'Suggest', icon: SparklesIcon },
+		{ href: '/recipes', label: 'Recipes', icon: BookOpenIcon },
+		{ href: '/pantry', label: 'Pantry', icon: ShoppingBasketIcon }
 	];
 
 	function isActive(href: string): boolean {
@@ -60,7 +69,7 @@
 					aria-label="Admin"
 					aria-current={isActive('/admin') ? 'page' : undefined}
 				>
-					<Icon name="shield" />
+					<ShieldIcon size={18} />
 				</a>
 			{/if}
 			<button
@@ -69,7 +78,11 @@
 				aria-label={isDark ? 'Switch to the white board' : 'Switch to the black glass board'}
 				class="door-btn"
 			>
-				<Icon name={isDark ? 'sun' : 'moon'} />
+				{#if isDark}
+					<SunIcon size={18} />
+				{:else}
+					<MoonIcon size={18} />
+				{/if}
 			</button>
 			<a
 				href="/profile"
@@ -86,7 +99,7 @@
 				aria-label="Sign out"
 				title="Sign out"
 			>
-				<Icon name="logout" />
+				<LogOutIcon size={18} />
 			</button>
 		</div>
 	</header>
@@ -99,13 +112,13 @@
 					class="tray-link"
 					aria-current={isActive(link.href) ? 'page' : undefined}
 				>
-					<Icon name={link.icon} size={17} />
+					<link.icon size={17} />
 					{link.label}
 				</a>
 			{/each}
 			{#if isAdmin}
 				<a href="/admin" class="tray-link" aria-current={isActive('/admin') ? 'page' : undefined}>
-					<Icon name="shield" size={17} />
+					<ShieldIcon size={17} />
 					Admin
 				</a>
 			{/if}
@@ -122,7 +135,7 @@
 				class="tray-bar-link"
 				aria-current={isActive(link.href) ? 'page' : undefined}
 			>
-				<Icon name={link.icon} size={22} />
+				<link.icon size={22} />
 				<span>{link.label}</span>
 			</a>
 		{/each}

@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import XIcon from '@lucide/svelte/icons/x';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 
 	import { actionFailureText } from '#lib/action-result.js';
 	import AuthFormMessage from '#lib/components/AuthFormMessage.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -83,13 +87,13 @@
 				class="week-step"
 				aria-label="Previous week"
 			>
-				<Icon name="left" size={20} />
+				<ChevronLeftIcon size={20} />
 			</a>
 			<span class="marker tabular min-w-[9.5rem] text-center text-lg" aria-live="polite">
 				{weekLabel(data.weekStartDate)}
 			</span>
 			<a href="?week={addWeeks(data.weekStartDate, 1)}" class="week-step" aria-label="Next week">
-				<Icon name="right" size={20} />
+				<ChevronRightIcon size={20} />
 			</a>
 		</nav>
 	</div>
@@ -159,7 +163,7 @@
 										aria-label="{item.name}{checked ? ', bought' : ''}"
 									>
 										<span class="box" aria-hidden="true">
-											{#if checked}<Icon name="check" size={18} />{/if}
+											{#if checked}<CheckIcon size={18} />{/if}
 										</span>
 										<span class="name min-w-0 flex-1 truncate text-lg font-semibold">
 											{item.name}
@@ -184,7 +188,7 @@
 									>
 										<input type="hidden" name="id" value={item.id} />
 										<button type="submit" class="take-off" aria-label="Remove {item.name}">
-											<Icon name="x" size={16} />
+											<XIcon size={16} />
 										</button>
 									</form>
 								{/if}
@@ -234,7 +238,7 @@
 				<Input type="text" name="unit" bind:value={$form.unit} class="text-lg" placeholder="pack" />
 			</Label>
 			<Button type="submit" disabled={$submitting} class="col-span-2 py-3 sm:col-span-1">
-				<Icon name="plus" />
+				<PlusIcon size={18} />
 				{$submitting ? 'Adding…' : 'Add'}
 			</Button>
 		</div>

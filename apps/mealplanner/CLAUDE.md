@@ -244,10 +244,9 @@ One module for every **Suggestion**: `suggest(request)` in `src/lib/server/sugge
 - Components live in `src/lib/components/ui/` (added with
   `pnpm dlx shadcn-svelte@latest add <name>`, config in `components.json`) and are owned code —
   restyle them freely. Currently: `alert`, `button`, `dialog`, `input`, `label`, `native-select`,
-  `sheet`, `sonner`, `table`, `textarea`, plus the hand-written `data-table` and `spinner` (wraps
-  `Icon`'s `loader`, same API as the other apps' shadcn Spinner).
-- `cn()` and the prop helper types live in `src/lib/utils.ts`. Icons use the local `Icon.svelte`,
-  not lucide.
+  `sheet`, `sonner`, `table`, `textarea`, `spinner`, plus the hand-written `data-table`.
+- `cn()` and the prop helper types live in `src/lib/utils.ts`. Icons come from
+  `@lucide/svelte/icons/<name>`, as in the other apps.
 - Theme: the `fridge` palette and shadcn semantic tokens (`--background`, `--primary`,
   `--destructive`, `--input`, …) are in `src/lib/styles/fridge-theme.css` (imported from `app.css`),
   mapped onto the world tokens (`--board`, `--ink`, `--marker-*`). World classes (`.board`, `.act`,

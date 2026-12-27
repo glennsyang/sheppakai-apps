@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import { tick } from 'svelte';
 	import { defaults, superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 
 	import { actionFailureText } from '#lib/action-result.js';
 	import AuthFormMessage from '#lib/components/AuthFormMessage.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import RecipeDrawer from '#lib/components/RecipeDrawer.svelte';
 	import { Alert } from '#lib/components/ui/alert/index.js';
@@ -381,13 +384,13 @@
 
 		<nav class="flex items-center gap-1" aria-label="Choose week">
 			<a href={navigateWeek(-1)} class="week-step" aria-label="Previous week">
-				<Icon name="left" size={20} />
+				<ChevronLeftIcon size={20} />
 			</a>
 			<span class="marker tabular min-w-[9.5rem] text-center text-lg" aria-live="polite">
 				{getWeekLabel(data.weekStartDate)}
 			</span>
 			<a href={navigateWeek(1)} class="week-step" aria-label="Next week">
-				<Icon name="right" size={20} />
+				<ChevronRightIcon size={20} />
 			</a>
 		</nav>
 	</div>
@@ -396,7 +399,7 @@
 			href="/shopping?week={data.weekStartDate}"
 			class="act-text ink-blue inline-flex items-center gap-1.5"
 		>
-			<Icon name="list" size={18} />
+			<ListChecksIcon size={18} />
 			Shopping list
 		</a>
 		{#if !isCurrentWeek}
@@ -441,7 +444,7 @@
 
 <div class="foot flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-6 sm:px-10">
 	<Button href="/suggest" class="px-5 py-2.5">
-		<Icon name="sparkles" />
+		<SparklesIcon size={18} />
 		Get dinner ideas
 	</Button>
 	<p class="ink-soft text-sm">

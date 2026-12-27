@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+	import BookOpenIcon from '@lucide/svelte/icons/book-open';
+	import ClockIcon from '@lucide/svelte/icons/clock';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import ShoppingBasketIcon from '@lucide/svelte/icons/shopping-basket';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 
-	import Icon from '#lib/components/Icon.svelte';
 	import RecipeDrawer from '#lib/components/RecipeDrawer.svelte';
 	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -83,12 +88,12 @@
 		{/if}
 		<div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
 			<Button type="button" class="px-6 py-3 text-lg" onclick={() => openRecipe(tonight)}>
-				<Icon name="book" size={20} />
+				<BookOpenIcon size={20} />
 				Open recipe
 			</Button>
 			{#if tonight.recipe.prepTimeMinutes > 0}
 				<span class="ink-soft tabular inline-flex items-center gap-2 font-semibold">
-					<Icon name="clock" />{tonight.recipe.prepTimeMinutes} min
+					<ClockIcon size={18} />{tonight.recipe.prepTimeMinutes} min
 				</span>
 			{/if}
 		</div>
@@ -113,17 +118,17 @@
 		<div class="mt-7 flex flex-wrap items-center gap-3">
 			{#if data.pantryCount > 0}
 				<Button href="/suggest" class="px-6 py-3 text-lg">
-					<Icon name="sparkles" size={20} />
+					<SparklesIcon size={20} />
 					Suggest dinners
 				</Button>
 			{:else}
 				<Button href="/pantry" class="px-6 py-3 text-lg">
-					<Icon name="basket" size={20} />
+					<ShoppingBasketIcon size={20} />
 					Fill the pantry
 				</Button>
 			{/if}
 			<Button href="/planner" variant="outline" class="px-5 py-3 text-lg">
-				<Icon name="pencil" size={18} />
+				<PencilIcon size={18} />
 				Write one in
 			</Button>
 		</div>
@@ -140,7 +145,7 @@
 			{openNights === 0
 				? 'Edit the week'
 				: `${openNights} night${openNights === 1 ? '' : 's'} open`}
-			<Icon name="arrow" size={16} />
+			<ArrowRightIcon size={16} />
 		</a>
 	</div>
 	<WeeklyPlanner

@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { autoAnimate } from '@formkit/auto-animate';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import ShoppingBasketIcon from '@lucide/svelte/icons/shopping-basket';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import { fromAction } from 'svelte/attachments';
 
-	import Icon from '#lib/components/Icon.svelte';
 	import RecipeDrawer from '#lib/components/RecipeDrawer.svelte';
 	import SuggestionCard from '#lib/components/SuggestionCard.svelte';
 	import { Alert } from '#lib/components/ui/alert/index.js';
@@ -101,7 +103,7 @@
 			Ideas come from what's in the kitchen, and the pantry is empty.
 		</p>
 		<Button href="/pantry" class="mt-6 px-5 py-2.5">
-			<Icon name="basket" />
+			<ShoppingBasketIcon size={18} />
 			Fill the pantry
 		</Button>
 	{:else}
@@ -138,10 +140,10 @@
 				class="px-6 py-3 text-lg"
 			>
 				{#if isLoading}
-					<Icon name="loader" size={20} class="animate-spin" />
+					<LoaderCircleIcon size={20} class="animate-spin" />
 					Thinking it over…
 				{:else}
-					<Icon name="sparkles" size={20} />
+					<SparklesIcon size={20} />
 					Suggest dinners
 				{/if}
 			</Button>

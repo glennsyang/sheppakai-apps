@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import CameraIcon from '@lucide/svelte/icons/camera';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import LinkIcon from '@lucide/svelte/icons/link';
 	import { actionMessage } from '@sheppakai/shared/action-message';
 	import { isRecord } from '@sheppakai/shared/guards';
 	import { resizeImage } from '@sheppakai/shared/image-resize';
@@ -8,7 +11,6 @@
 	import type { z } from 'zod';
 
 	import AuthFormMessage from '#lib/components/AuthFormMessage.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import RecipeForm from '#lib/components/RecipeForm.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -90,7 +92,7 @@
 
 <div class="mx-auto max-w-3xl px-5 pt-8 pb-12 sm:px-10 sm:pt-12">
 	<a href="/recipes" class="ink-soft inline-flex items-center gap-1 text-sm font-semibold">
-		<Icon name="left" size={16} /> Recipes
+		<ChevronLeftIcon size={16} /> Recipes
 	</a>
 	<h1 class="mt-3 text-[2rem] leading-tight font-bold tracking-tight sm:text-[2.5rem]">
 		Add a recipe
@@ -118,7 +120,7 @@
 				placeholder="https://…"
 			/>
 			<Button type="submit" variant="outline" disabled={importing !== null}>
-				<Icon name="link" />
+				<LinkIcon size={18} />
 				{importing === 'url' ? 'Reading page…' : 'Import link'}
 			</Button>
 		</form>
@@ -145,7 +147,7 @@
 					disabled={importing !== null}
 					onclick={() => photoInput?.click()}
 				>
-					<Icon name="camera" />
+					<CameraIcon size={18} />
 					{importing === 'photo' ? 'Reading photo…' : 'Import from a photo'}
 				</Button>
 			</form>

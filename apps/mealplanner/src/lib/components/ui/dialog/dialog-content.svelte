@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
+	import XIcon from '@lucide/svelte/icons/x';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
 	import { Dialog as DialogPrimitive } from 'bits-ui';
@@ -39,7 +39,7 @@
 			<DialogPrimitive.Close data-slot="dialog-close">
 				{#snippet child({ props })}
 					<Button variant="ghost" class="absolute top-2 right-2" size="icon" {...props}>
-						<Icon name="x" />
+						<XIcon size={18} />
 						<span class="sr-only">Close</span>
 					</Button>
 				{/snippet}

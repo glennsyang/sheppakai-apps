@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
+	import XIcon from '@lucide/svelte/icons/x';
+
 	import type { Suggestion } from '#lib/types.js';
 
 	import Modal from './Modal.svelte';
@@ -26,7 +27,7 @@
 				</p>
 			</div>
 			<button type="button" onclick={onClose} class="close" aria-label="Close variations">
-				<Icon name="x" size={20} />
+				<XIcon size={20} />
 			</button>
 		</div>
 

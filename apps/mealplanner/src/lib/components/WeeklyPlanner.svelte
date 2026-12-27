@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import EraserIcon from '@lucide/svelte/icons/eraser';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import ShuffleIcon from '@lucide/svelte/icons/shuffle';
 
 	import { actionFailureText } from '#lib/action-result.js';
-	import Icon from '#lib/components/Icon.svelte';
 	import TodayRing from '#lib/components/TodayRing.svelte';
 	import { DAY_LABELS } from '#lib/types.js';
 	import type { MealPlanEntryWithRecipe } from '#lib/types.js';
@@ -114,10 +117,11 @@
 								aria-label="Get AI variations for {entry.recipe.name}"
 								title="Variations"
 							>
-								<Icon
-									name={actions.loadingVariationsDay === i ? 'loader' : 'shuffle'}
-									class={actions.loadingVariationsDay === i ? 'animate-spin' : ''}
-								/>
+								{#if actions.loadingVariationsDay === i}
+									<LoaderCircleIcon size={18} class="animate-spin" />
+								{:else}
+									<ShuffleIcon size={18} />
+								{/if}
 							</button>
 						{/if}
 						<form method="POST" action="?/remove" use:enhance={removeEnhance(entry.entry.id)}>
@@ -129,7 +133,7 @@
 								aria-label="Erase {entry.recipe.name} from {day}"
 								title="Erase"
 							>
-								<Icon name="eraser" />
+								<EraserIcon size={18} />
 							</button>
 						</form>
 					</div>
@@ -143,12 +147,12 @@
 							class="ghost"
 							aria-label="Write in a dinner for {day}"
 						>
-							<Icon name="pencil" size={16} />
+							<PencilIcon size={16} />
 							<span>write one in</span>
 						</button>
 					{:else}
 						<a href="/planner" class="ghost" aria-label="Write in a dinner for {day}">
-							<Icon name="pencil" size={16} />
+							<PencilIcon size={16} />
 							<span>write one in</span>
 						</a>
 					{/if}

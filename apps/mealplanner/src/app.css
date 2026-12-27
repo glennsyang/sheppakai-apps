@@ -55,6 +55,11 @@
 }
 
 @layer base {
+	/* Icons sit beside text in flex rows, where long text would otherwise squash them. */
+	.lucide-icon {
+		flex-shrink: 0;
+	}
+
 	:root {
 		color-scheme: light;
 		scrollbar-width: thin;
