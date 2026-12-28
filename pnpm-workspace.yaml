@@ -48,7 +48,7 @@ catalog:
   lint-staged: ^17.7.1
   mode-watcher: ^1.1.0
   oxfmt: ^0.83.0
-  oxlint: ^1.98.0
+  oxlint: ^1.99.0
   oxlint-tsgolint: ^7.1.2000
   svelte: ^5.63.0
   svelte-check: ^4.8.1
