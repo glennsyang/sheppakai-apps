@@ -11,7 +11,7 @@ audit:
     - GHSA-fc5q-39xc-vjpf
 
 catalog:
-  '@better-auth/api-key': ^1.7.31
+  '@better-auth/api-key': ^1.7.32
   '@better-auth/passkey': 1.7.31 # keep equal to better-auth
   '@getbrevo/brevo': ^6.5.0
   '@internationalized/date': ^3.12.4
