@@ -32,7 +32,10 @@
 <Card.Root>
 	<Card.Header>
 		<Card.Title class="flex items-center gap-2 text-sm font-medium">
-			<span class="size-2 shrink-0 rounded-full" style="background: {color}" aria-hidden="true"
+			<span
+				class="size-2 shrink-0 rounded-full"
+				style="background: {color}"
+				aria-hidden="true"
 			></span>
 			<span class="truncate">{chartTitle}</span>
 		</Card.Title>
@@ -82,7 +85,8 @@
 		</Chart.Container>
 	</Card.Content>
 	<Card.Footer class="text-muted-foreground text-xs">
-		Average <span class="text-foreground ms-1 font-medium tabular-nums">
+		Average
+		<span class="text-foreground ms-1 font-medium tabular-nums">
 			{formatCurrency(averageSpent)}
 		</span>/month
 	</Card.Footer>

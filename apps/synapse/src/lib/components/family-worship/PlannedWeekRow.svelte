@@ -109,7 +109,7 @@
 		{:else if week.suggestion}
 			<p class="text-muted-foreground flex items-start gap-1.5 break-words">
 				<Lightbulb class="text-pen-worship mt-0.5 size-4 shrink-0" aria-hidden="true" />
-				<span><span class="sr-only">Suggestion: </span>{week.suggestion.title}</span>
+				<span><span class="sr-only">Suggestion:</span>{week.suggestion.title}</span>
 			</p>
 		{:else}
 			<p class="text-muted-foreground text-sm">

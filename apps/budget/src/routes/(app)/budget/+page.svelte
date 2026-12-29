@@ -325,7 +325,8 @@
 								{selectedYear}
 								categoryId={selectedCategory.id}
 								onSelect={() =>
-									selectPresetAmount('lastMonthBudget', presetAmounts.lastMonthBudget)}
+									selectPresetAmount('lastMonthBudget', presetAmounts.lastMonthBudget)
+								}
 							/>
 							<PresetBudgetCard
 								title="What I spend on average"
@@ -340,9 +341,11 @@
 							/>
 							<PresetBudgetCard
 								title="Custom amount"
-								amount={selectedBudget && selectedBudget.presetType === 'custom'
-									? selectedBudget.amount
-									: 0}
+								amount={
+									selectedBudget && selectedBudget.presetType === 'custom'
+										? selectedBudget.amount
+										: 0
+								}
 								isSelected={selectedPresetAmount === 'custom'}
 								isCustom={true}
 								isEditing={editingCustomAmount}

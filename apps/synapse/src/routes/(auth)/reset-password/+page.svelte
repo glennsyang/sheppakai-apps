@@ -18,7 +18,9 @@
 	const { form, errors, enhance, message, submitting } = superForm(data.form);
 </script>
 
-<svelte:head><title>Reset Password - Synapse</title></svelte:head>
+<svelte:head>
+	<title>Reset Password - Synapse</title>
+</svelte:head>
 
 {#if data.invalid}
 	<Card.Root class="mx-auto w-full max-w-sm">

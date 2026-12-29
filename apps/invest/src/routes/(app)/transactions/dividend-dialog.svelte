@@ -147,7 +147,8 @@
 								$form.fxRate,
 								chosen?.currency,
 								event.currentTarget.value
-							))}
+							))
+						}
 						aria-invalid={$errors.date ? 'true' : undefined}
 						required
 					/>

@@ -281,9 +281,9 @@
 					<Card.Header>
 						<Card.Title>Preview</Card.Title>
 						<Card.Description>
-							{counts.kept} to import · {counts.near} possibly recorded · {counts.recorded} already recorded
-							· {counts.needsSecurity} needing a security · {counts.skipped} skipped. Rows possibly recorded
-							are skipped unless you tick them.
+							{counts.kept} to import · {counts.near} possibly recorded · {counts.recorded} already
+							recorded · {counts.needsSecurity} needing a security · {counts.skipped} skipped. Rows
+							possibly recorded are skipped unless you tick them.
 						</Card.Description>
 					</Card.Header>
 					<Card.Content>
@@ -314,7 +314,10 @@
 										</Table.Cell>
 										<Table.Cell>
 											{row.symbol || '—'}
-											{#if pickedLabels[row.symbol] && preview.picks.some((p) => p.symbol === row.symbol)}
+											{#if
+												pickedLabels[row.symbol] &&
+												preview.picks.some((p) => p.symbol === row.symbol)
+											}
 												<span class="text-muted-foreground block text-xs">
 													as {pickedLabels[row.symbol]}
 												</span>
@@ -326,8 +329,8 @@
 												<span class="text-muted-foreground block text-xs">{row.reason}</span>
 											{:else if row.status === 'near'}
 												<span class="text-muted-foreground block text-xs">
-													A recorded transaction on {formatLocalTimestamp(row.nearDate)} has the same
-													amount.
+													A recorded transaction on {formatLocalTimestamp(row.nearDate)} has the
+													same amount.
 												</span>
 											{:else if row.status === 'needsSecurity'}
 												{const picked = $derived(pickedFor(row.symbol))}
@@ -367,9 +370,11 @@
 				{#if flagged > 0 && !choicesChanged}
 					<FormMessage
 						type="error"
-						text={flagged === 1
-							? 'A row breaks a rule (shown in red). Skip it, then update the preview.'
-							: `${flagged} rows break a rule (shown in red). Skip them, then update the preview.`}
+						text={
+							flagged === 1
+								? 'A row breaks a rule (shown in red). Skip it, then update the preview.'
+								: `${flagged} rows break a rule (shown in red). Skip them, then update the preview.`
+						}
 					/>
 				{/if}
 

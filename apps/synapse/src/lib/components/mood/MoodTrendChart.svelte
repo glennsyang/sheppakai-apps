@@ -110,7 +110,8 @@
 								value.toLocaleDateString('en-US', {
 									month: 'short',
 									day: 'numeric'
-								})}
+								})
+							}
 							indicator="line"
 						/>
 					{/snippet}

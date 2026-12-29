@@ -81,7 +81,7 @@
 				<span class="text-foreground text-sm font-medium">
 					{formatCurrency(goal.currentAmount)}
 				</span>
-				<span class="text-muted-foreground"> of {formatCurrency(goal.targetAmount)}</span>
+				<span class="text-muted-foreground">of {formatCurrency(goal.targetAmount)}</span>
 			</span>
 			<span class="text-muted-foreground">
 				{#if reached}

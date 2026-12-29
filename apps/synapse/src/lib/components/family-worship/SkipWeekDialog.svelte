@@ -25,8 +25,8 @@
 		<Dialog.Header>
 			<Dialog.Title>Skip this week</Dialog.Title>
 			<Dialog.Description>
-				{week ? `No Family Worship the week of ${week.dateLabel}.` : ''} Any planned topic goes back to
-				the front of the Topic Queue.
+				{week ? `No Family Worship the week of ${week.dateLabel}.` : ''} Any planned topic goes back
+				to the front of the Topic Queue.
 			</Dialog.Description>
 		</Dialog.Header>
 		{#if week}

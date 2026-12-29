@@ -78,7 +78,9 @@
 					{formatMonth(month.month)}
 				</h2>
 				<ul class="divide-rule divide-y">
-					{#each month.entries as entry (entry.kind === 'session' ? entry.id : `skip-${entry.weekStart}`)}
+					{#each
+						month.entries as entry (entry.kind === 'session' ? entry.id : `skip-${entry.weekStart}`)
+					}
 						<li>
 							{#if entry.kind === 'session'}
 								<SessionListItem

@@ -36,7 +36,8 @@
 	class="index-card animate-stick flex flex-col"
 	style="animation-delay: {index * 110}ms; rotate: {tilt}deg"
 >
-	<span class={['magnet', { 'magnet-blue': index % 3 === 1, 'magnet-green': index % 3 === 2 }]}
+	<span
+		class={['magnet', { 'magnet-blue': index % 3 === 1, 'magnet-green': index % 3 === 2 }]}
 	></span>
 
 	<header class="card-head px-5 pt-6 pb-3">
@@ -56,11 +57,9 @@
 		{#if keyIngredients.length > 0}
 			<p class="text-sm leading-relaxed">
 				<span class="marker ink-blue">uses</span>
-				{keyIngredients.map((ing) => ing.name).join(', ')}{#if moreCount > 0}<span
-						class="ink-faint"
-					>
-						, +{moreCount} more
-					</span>{/if}
+				{keyIngredients.map((ing) => ing.name).join(', ')}{#if moreCount > 0}
+					<span class="ink-faint">, +{moreCount} more</span>
+				{/if}
 			</p>
 		{/if}
 

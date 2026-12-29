@@ -276,7 +276,9 @@
 	});
 </script>
 
-<svelte:head><title>Profile</title></svelte:head>
+<svelte:head>
+	<title>Profile</title>
+</svelte:head>
 
 {#snippet editButton(label: string, onclick: () => void, text = 'Edit')}
 	<Button size="sm" variant="ghost" class="text-(--pen)" aria-label={label} {onclick}>
@@ -673,9 +675,9 @@
 											inputmode="decimal"
 											step={$visitSettingsForm.thresholdUnit === 'months' ? '0.01' : '1'}
 											bind:value={$visitSettingsForm.overdueToCriticalValue}
-											aria-invalid={$visitSettingsErrors.overdueToCriticalValue
-												? 'true'
-												: undefined}
+											aria-invalid={
+												$visitSettingsErrors.overdueToCriticalValue ? 'true' : undefined
+											}
 											required
 										/>
 										{@render fieldError($visitSettingsErrors.overdueToCriticalValue)}
@@ -699,7 +701,8 @@
 											(~{convertVisitThresholdFromDays(
 												data.visitThresholds.recentToOverdueDays,
 												'months'
-											)} months)
+											)}
+											months)
 										</span>
 									</dd>
 								</div>
@@ -711,7 +714,8 @@
 											(~{convertVisitThresholdFromDays(
 												data.visitThresholds.overdueToCriticalDays,
 												'months'
-											)} months)
+											)}
+											months)
 										</span>
 									</dd>
 								</div>
@@ -752,9 +756,9 @@
 										step="1"
 										min="1"
 										bind:value={$dashboardGoalSettingsForm.meditationWeeklyGoal}
-										aria-invalid={$dashboardGoalSettingsErrors.meditationWeeklyGoal
-											? 'true'
-											: undefined}
+										aria-invalid={
+											$dashboardGoalSettingsErrors.meditationWeeklyGoal ? 'true' : undefined
+										}
 										required
 									/>
 									{@render fieldError($dashboardGoalSettingsErrors.meditationWeeklyGoal)}
@@ -773,9 +777,9 @@
 											step="1"
 											min="1"
 											bind:value={$dashboardGoalSettingsForm.workoutGreenThreshold}
-											aria-invalid={$dashboardGoalSettingsErrors.workoutGreenThreshold
-												? 'true'
-												: undefined}
+											aria-invalid={
+												$dashboardGoalSettingsErrors.workoutGreenThreshold ? 'true' : undefined
+											}
 											required
 										/>
 										{@render fieldError($dashboardGoalSettingsErrors.workoutGreenThreshold)}
@@ -792,9 +796,9 @@
 											step="1"
 											min="0"
 											bind:value={$dashboardGoalSettingsForm.workoutAmberThreshold}
-											aria-invalid={$dashboardGoalSettingsErrors.workoutAmberThreshold
-												? 'true'
-												: undefined}
+											aria-invalid={
+												$dashboardGoalSettingsErrors.workoutAmberThreshold ? 'true' : undefined
+											}
 											required
 										/>
 										{@render fieldError($dashboardGoalSettingsErrors.workoutAmberThreshold)}
@@ -831,7 +835,8 @@
 										<span class="text-muted-foreground" aria-hidden="true">·</span>
 										<span class="text-pen-warn">
 											{data.dashboardGoals.workoutAmberThreshold}–{data.dashboardGoals
-												.workoutGreenThreshold - 1} amber
+												.workoutGreenThreshold - 1}
+											amber
 										</span>
 										<span class="text-muted-foreground" aria-hidden="true">·</span>
 										<span class="text-destructive">

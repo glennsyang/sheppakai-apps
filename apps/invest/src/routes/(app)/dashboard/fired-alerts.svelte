@@ -21,7 +21,8 @@
 						<span class="font-semibold">${formatMoney(alert.firedClose ?? '0')}</span>
 						<span class="text-muted-foreground text-xs">{alert.currency}</span>,
 						{alert.direction === 'at_or_above' ? 'at or above' : 'at or below'}
-						your ${formatMoney(alert.shownPrice)}{alert.splitAdjusted ? ' (split-adjusted)' : ''} alert.
+						your ${formatMoney(alert.shownPrice)}{alert.splitAdjusted ? ' (split-adjusted)' : ''}
+						alert.
 						<span class="text-muted-foreground">
 							Fired {alert.firedDate ? formatLocalTimestamp(alert.firedDate) : ''} ·
 							<a href="/alerts" class="underline">re-arm on Alerts</a>

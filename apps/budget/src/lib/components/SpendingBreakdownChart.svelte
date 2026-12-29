@@ -49,7 +49,8 @@
 						cornerRadius={3}
 						padAngle={0.015}
 						label={(d) =>
-							`${d.category}: ${formatCurrency(d.amount)} (${((d.amount / categoryTotal) * 100).toFixed(0)}%)`}
+							`${d.category}: ${formatCurrency(d.amount)} (${((d.amount / categoryTotal) * 100).toFixed(0)}%)`
+						}
 						cRange={chartData.map((d) => d.color)}
 						c="color"
 					>

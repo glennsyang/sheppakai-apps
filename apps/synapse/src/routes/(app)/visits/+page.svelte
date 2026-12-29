@@ -232,7 +232,9 @@
 										class="border-rule hover:bg-muted/50 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-b py-3 text-sm transition-colors md:grid-cols-[minmax(0,1.3fr)_7rem_minmax(0,1.4fr)_minmax(0,1fr)_8rem] md:items-center"
 									>
 										<span class="flex min-w-0 items-center gap-2.5 font-black">
-											<span class="size-2.5 shrink-0 rounded-[1px] {statusMark}" aria-hidden="true"
+											<span
+												class="size-2.5 shrink-0 rounded-[1px] {statusMark}"
+												aria-hidden="true"
 											></span>
 											<span class="truncate">{person.name}</span>
 										</span>
@@ -244,7 +246,8 @@
 										<span class="text-muted-foreground col-span-2 min-w-0 md:col-span-1">
 											{#if isScheduledTab && person.nextVisitDate}
 												<span class="text-pen-mind font-bold">
-													Next Visit {formatDateHeuristic(person.nextVisitDate, {
+													Next Visit
+													{formatDateHeuristic(person.nextVisitDate, {
 														fallback: 'short'
 													})}
 												</span>
@@ -261,9 +264,7 @@
 										</span>
 										<span class="text-muted-foreground col-span-2 truncate md:col-span-1">
 											{#if person.lastVisit?.companions && person.lastVisit.companions.length > 0}
-												<span class="md:hidden">With: </span>{person.lastVisit.companions.join(
-													', '
-												)}
+												<span class="md:hidden">With:</span>{person.lastVisit.companions.join(', ')}
 											{/if}
 										</span>
 										<span

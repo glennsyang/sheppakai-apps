@@ -79,11 +79,11 @@
 							></span>
 						</span>
 						<span class="text-muted-foreground w-28 shrink-0 text-right text-xs tabular-nums">
-							{formatCurrency(row.status.spent)}{#if row.status.budgeted > 0}<span
-									class="text-muted-foreground/70"
-								>
+							{formatCurrency(row.status.spent)}{#if row.status.budgeted > 0}
+								<span class="text-muted-foreground/70">
 									&nbsp;/ {formatCurrency(row.status.budgeted)}
-								</span>{/if}
+								</span>
+							{/if}
 						</span>
 					</span>
 

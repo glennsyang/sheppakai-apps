@@ -37,9 +37,11 @@
 		}
 	}
 	title="Delete Session"
-	message={deleting
-		? `Delete the session on ${formatDateMedium(deleting.date)}? The week's plan is kept.`
-		: ''}
+	message={
+		deleting
+			? `Delete the session on ${formatDateMedium(deleting.date)}? The week's plan is kept.`
+			: ''
+	}
 	confirmButtonText="Delete"
 	id={deleting?.id}
 	actionUrl="/family-worship?/deleteSession"

@@ -74,19 +74,21 @@
 			value={insights.remainingToGoal != null ? Math.abs(insights.remainingToGoal).toFixed(1) : '—'}
 			unit={insights.remainingToGoal != null ? 'lbs' : ''}
 			trend={remainingTrend}
-			trendLabel={insights.remainingToGoal && insights.remainingToGoal < 0
-				? 'Past goal weight'
-				: undefined}
+			trendLabel={
+				insights.remainingToGoal && insights.remainingToGoal < 0 ? 'Past goal weight' : undefined
+			}
 		/>
 		<FitnessStatusCard
 			label="Pace"
 			value={weeklyRate != null ? Math.abs(weeklyRate).toFixed(1) : '—'}
 			unit={weeklyRate != null ? 'lbs/wk' : ''}
-			trend={weeklyRate != null && weeklyRate < 0
-				? 'positive'
-				: weeklyRate != null && weeklyRate > 0
-					? 'negative'
-					: 'neutral'}
+			trend={
+				weeklyRate != null && weeklyRate < 0
+					? 'positive'
+					: weeklyRate != null && weeklyRate > 0
+						? 'negative'
+						: 'neutral'
+			}
 			trendLabel={weeksToGoal != null ? `~${weeksToGoal} weeks to goal` : undefined}
 		/>
 	</div>

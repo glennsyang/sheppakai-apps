@@ -192,9 +192,7 @@
 			</div>
 		{/each}
 		{#if $errors.instructionsJson}<p class="ink-red text-sm">{$errors.instructionsJson}</p>{/if}
-		<Button type="button" variant="link" onclick={addStep}>
-			<PlusIcon size={16} /> Add step
-		</Button>
+		<Button type="button" variant="link" onclick={addStep}><PlusIcon size={16} /> Add step</Button>
 	</fieldset>
 
 	<div class="flex flex-wrap gap-3">

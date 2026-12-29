@@ -73,9 +73,8 @@
 			<Dialog.Footer class="items-center sm:justify-between">
 				<p class="text-muted-foreground text-xs">
 					{#if analysis.close !== null && analysis.closeDate !== null}
-						Used the {formatLocalTimestamp(analysis.closeDate)} close of {formatMoney(
-							analysis.close
-						)}
+						Used the {formatLocalTimestamp(analysis.closeDate)} close of
+						{formatMoney(analysis.close)}
 						{run.currency}
 					{:else}
 						Used no close

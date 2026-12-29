@@ -42,9 +42,10 @@
 						<span class="font-bold">Pending split: {split.ticker}</span>
 						<span class="text-muted-foreground text-xs">{split.market}</span>.
 						<span class="text-muted-foreground">
-							The market data provider reports a {formatRatio(split.numerator, split.denominator)}
-							split on {formatLocalTimestamp(split.exDate)}. A ratio like this is often a spin-off,
-							so it has no effect until you accept it.
+							The market data provider reports a
+							{formatRatio(split.numerator, split.denominator)} split on
+							{formatLocalTimestamp(split.exDate)}. A ratio like this is often a spin-off, so it has
+							no effect until you accept it.
 						</span>
 					</p>
 					<div class="flex shrink-0 gap-2">

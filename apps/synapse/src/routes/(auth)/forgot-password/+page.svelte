@@ -22,7 +22,9 @@
 	const { form, errors, enhance, message, submitting } = superForm(data.form);
 </script>
 
-<svelte:head><title>Forgot Password - Synapse</title></svelte:head>
+<svelte:head>
+	<title>Forgot Password - Synapse</title>
+</svelte:head>
 
 <Card.Root class="mx-auto w-full max-w-sm">
 	<Card.Header class="text-center">
@@ -59,7 +61,7 @@
 				</Button>
 
 				<FieldDescription class="text-center">
-					<a href={SIGN_IN_ROUTE}> Back to Sign in </a>
+					<a href={SIGN_IN_ROUTE}>Back to Sign in</a>
 				</FieldDescription>
 			</FieldGroup>
 		</form>

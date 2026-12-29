@@ -69,7 +69,9 @@
 	});
 </script>
 
-<svelte:head><title>Sign In - Synapse</title></svelte:head>
+<svelte:head>
+	<title>Sign In - Synapse</title>
+</svelte:head>
 
 <Card.Root class="mx-auto w-full max-w-sm">
 	<Card.Header class="text-center">
