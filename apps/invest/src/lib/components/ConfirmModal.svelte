@@ -40,7 +40,7 @@
 		<form
 			method="POST"
 			action={actionUrl}
-			use:enhance={() => {
+			{@attach enhance(() => {
 				open = false;
 
 				return async ({ result, update }) => {
@@ -56,7 +56,7 @@
 					// A 404 means the row is already gone: reload so the stale row disappears.
 					if (result.type === 'failure' && result.status === 404) await invalidateAll();
 				};
-			}}
+			})}
 		>
 			<input type="hidden" name={idField} value={id} />
 			<input type="hidden" name="status" value="archived" />

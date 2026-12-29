@@ -137,7 +137,7 @@
 									method="POST"
 									action="?/toggle"
 									class="min-w-0 flex-1"
-									use:enhance={() => {
+									{@attach enhance(() => {
 										pending[item.id] = !checked;
 										return async ({ result, update }) => {
 											if (result.type === 'success') {
@@ -151,7 +151,7 @@
 											await update({ reset: false });
 											delete pending[item.id];
 										};
-									}}
+									})}
 								>
 									<input type="hidden" name="id" value={item.id} />
 									<input type="hidden" name="checked" value={String(!checked)} />
@@ -177,14 +177,13 @@
 									<form
 										method="POST"
 										action="?/removeItem"
-										use:enhance={() =>
-											async ({ result, update }) => {
-												actionError =
-													result.type === 'success'
-														? null
-														: actionFailureText(result, `Could not remove ${item.name}.`);
-												await update({ reset: false });
-											}}
+										{@attach enhance(() => async ({ result, update }) => {
+											actionError =
+												result.type === 'success'
+													? null
+													: actionFailureText(result, `Could not remove ${item.name}.`);
+											await update({ reset: false });
+										})}
 									>
 										<input type="hidden" name="id" value={item.id} />
 										<button type="submit" class="take-off" aria-label="Remove {item.name}">

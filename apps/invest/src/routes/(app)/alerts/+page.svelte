@@ -255,7 +255,7 @@
 										<form
 											method="POST"
 											action="?/rearmAlert"
-											use:enhanceAction={() => rearm(row.id)}
+											{@attach enhanceAction(() => rearm(row.id))}
 										>
 											<input type="hidden" name="id" value={row.id} />
 											<Button type="submit" size="sm" variant="outline" disabled={busy === row.id}>

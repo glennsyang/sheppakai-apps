@@ -24,7 +24,7 @@
 <form
 	method="POST"
 	action={SIGN_OUT_ROUTE}
-	use:enhance={signOutWithPush}
+	{@attach enhance(signOutWithPush)}
 	bind:this={logoutForm}
 	class="hidden"
 ></form>

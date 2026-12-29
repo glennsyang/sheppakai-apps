@@ -148,10 +148,12 @@
 			<form
 				method="POST"
 				action="?/rate"
-				use:enhance={noticeEnhance({
-					success: 'Rating saved.',
-					error: 'Could not save that rating.'
-				})}
+				{@attach enhance(
+					noticeEnhance({
+						success: 'Rating saved.',
+						error: 'Could not save that rating.'
+					})
+				)}
 				class="mt-6 flex items-center gap-1"
 				aria-label="Rating"
 			>
@@ -221,10 +223,12 @@
 				<form
 					method="POST"
 					action="?/addToPlanner"
-					use:enhance={noticeEnhance({
-						success: 'Added to the planner.',
-						error: 'Could not add that to the planner.'
-					})}
+					{@attach enhance(
+						noticeEnhance({
+							success: 'Added to the planner.',
+							error: 'Could not add that to the planner.'
+						})
+					)}
 					class="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
 				>
 					<Label>
@@ -292,10 +296,12 @@
 								<form
 									method="POST"
 									action="?/deleteCook"
-									use:enhance={noticeEnhance({
-										success: 'Entry removed.',
-										error: 'Could not remove that entry.'
-									})}
+									{@attach enhance(
+										noticeEnhance({
+											success: 'Entry removed.',
+											error: 'Could not remove that entry.'
+										})
+									)}
 								>
 									<input type="hidden" name="cookId" value={cook.id} />
 									<button
@@ -329,17 +335,16 @@
 				<form
 					method="POST"
 					action="?/delete"
-					use:enhance={() =>
-						async ({ result, update }) => {
-							if (result.type !== 'redirect') {
-								confirmingDelete = false;
-								notice = actionMessage(result, {
-									success: 'Recipe deleted.',
-									error: 'Could not delete that recipe.'
-								});
-							}
-							await update();
-						}}
+					{@attach enhance(() => async ({ result, update }) => {
+						if (result.type !== 'redirect') {
+							confirmingDelete = false;
+							notice = actionMessage(result, {
+								success: 'Recipe deleted.',
+								error: 'Could not delete that recipe.'
+							});
+						}
+						await update();
+					})}
 					class="flex gap-3"
 				>
 					<Button type="submit" variant="destructive">Delete recipe</Button>

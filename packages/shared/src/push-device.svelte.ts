@@ -23,8 +23,8 @@ interface PushDeviceOptions {
  * Create once during component initialisation (it holds a superForm and an `$effect`). The section
  * must render:
  * - `<form method="POST" action="?/subscribePush" class="hidden" use:device.subscribeEnhance>` (no inputs);
- * - `<form method="POST" action="?/sendTestPush" use:enhance={device.sendTest}>`;
- * - `<form method="POST" action="?/unsubscribePush" use:enhance={device.turnOff}>`
+ * - `<form method="POST" action="?/sendTestPush" {@attach enhance(device.sendTest)}>`;
+ * - `<form method="POST" action="?/unsubscribePush" {@attach enhance(device.turnOff)}>`
  *   with a hidden `endpoint` input set to `device.browserEndpoint`.
  */
 export class PushDevice {

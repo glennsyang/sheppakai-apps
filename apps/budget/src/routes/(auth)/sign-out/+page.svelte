@@ -21,14 +21,14 @@
 	<Card.Content class="flex flex-col gap-2">
 		<form
 			method="POST"
-			use:enhance={() => {
+			{@attach enhance(() => {
 				isSubmitting = true;
 
 				return async ({ update }) => {
 					await update();
 					isSubmitting = false;
 				};
-			}}
+			})}
 		>
 			<Button type="submit" class="w-full" disabled={isSubmitting} aria-busy={isSubmitting}>
 				{#if isSubmitting}

@@ -248,7 +248,7 @@
 							<Table.Cell>
 								<div class="flex justify-end gap-1">
 									{#if aiAnalysisOn}
-										<form method="POST" action="?/analyze" use:enhance={() => analyze(row)}>
+										<form method="POST" action="?/analyze" {@attach enhance(() => analyze(row))}>
 											<input type="hidden" name="id" value={row.id} />
 											<Button type="submit" size="sm" variant="ghost">Analyze</Button>
 										</form>

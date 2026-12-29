@@ -37,7 +37,7 @@
 		<form
 			method="POST"
 			action="?/revokeApiKey"
-			use:enhance={() => {
+			{@attach enhance(() => {
 				isSubmitting = true;
 
 				return async ({ result, update }) => {
@@ -54,7 +54,7 @@
 					isSubmitting = false;
 					openRevokeDialog = false;
 				};
-			}}
+			})}
 		>
 			<input type="hidden" name="id" value={apiKey.id} />
 

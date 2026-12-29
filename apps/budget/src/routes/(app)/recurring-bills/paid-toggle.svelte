@@ -42,7 +42,7 @@
 	<form
 		method="POST"
 		action="?/togglePaid"
-		use:enhance={() => {
+		{@attach enhance(() => {
 			pending = true;
 			optimisticPaid = !recurringBill.paid;
 			return async ({ result, update }) => {
@@ -60,7 +60,7 @@
 				optimisticPaid = null;
 				pending = false;
 			};
-		}}
+		})}
 	>
 		<input type="hidden" name="id" value={recurringBill.id} />
 		<input type="hidden" name="paid" value={recurringBill.paid ? 'false' : 'true'} />

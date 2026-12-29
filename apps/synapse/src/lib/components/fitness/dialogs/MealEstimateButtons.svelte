@@ -62,7 +62,7 @@
 	action={`${actionPath}?/estimateMeal`}
 	enctype="multipart/form-data"
 	class="bg-muted/50 rounded-lg p-3"
-	use:enhance={({ formData }) => {
+	{@attach enhance(({ formData }) => {
 		estimating = true;
 		formData.set('note', note);
 		if (photo) formData.set('photo', photo, 'meal.jpg');
@@ -84,7 +84,7 @@
 				toast.error(type === 'error' ? text : 'Estimating failed.');
 			}
 		};
-	}}
+	})}
 >
 	<p class="text-muted-foreground mb-2 flex items-center gap-1.5 text-xs">
 		<SparklesIcon class="h-3.5 w-3.5" />

@@ -19,7 +19,12 @@
 </script>
 
 {#if confirming}
-	<form method="POST" action="?/revokeApiKey" use:enhance={submit} class="flex items-center gap-1">
+	<form
+		method="POST"
+		action="?/revokeApiKey"
+		{@attach enhance(submit)}
+		class="flex items-center gap-1"
+	>
 		<input type="hidden" name="id" value={id} />
 		<Button type="submit" variant="destructive" size="sm" disabled={busy}>Confirm</Button>
 		<Button

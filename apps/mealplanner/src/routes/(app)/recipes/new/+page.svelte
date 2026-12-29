@@ -107,7 +107,7 @@
 		<form
 			method="POST"
 			action="?/importUrl"
-			use:enhance={importEnhance('url')}
+			{@attach enhance(importEnhance('url'))}
 			class="flex flex-col gap-2 sm:flex-row"
 		>
 			<Input
@@ -131,7 +131,7 @@
 				method="POST"
 				action="?/importPhoto"
 				enctype="multipart/form-data"
-				use:enhance={importEnhance('photo')}
+				{@attach enhance(importEnhance('photo'))}
 			>
 				<!-- No `capture`, so phones offer both the camera and saved photos. -->
 				<input

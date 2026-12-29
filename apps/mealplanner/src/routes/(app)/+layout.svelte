@@ -50,7 +50,13 @@
 
 <Toaster position="bottom-right" richColors />
 
-<form method="POST" action={SIGN_OUT_ROUTE} use:enhance bind:this={logoutForm} hidden></form>
+<form
+	method="POST"
+	action={SIGN_OUT_ROUTE}
+	{@attach enhance()}
+	bind:this={logoutForm}
+	hidden
+></form>
 
 <div class="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
 	<header

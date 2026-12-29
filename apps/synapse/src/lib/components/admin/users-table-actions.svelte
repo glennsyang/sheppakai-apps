@@ -210,7 +210,7 @@
 					<form
 						method="POST"
 						action="?/{activeAction}"
-						use:enhance={() => {
+						{@attach enhance(() => {
 							isSubmitting = true;
 							const { success, error } = dialog;
 
@@ -225,7 +225,7 @@
 								isSubmitting = false;
 								openDialog = false;
 							};
-						}}
+						})}
 					>
 						<input type="hidden" name="userId" value={user.id} />
 						{#if activeAction === 'setRole'}

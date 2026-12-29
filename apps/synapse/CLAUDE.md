@@ -53,8 +53,8 @@ call it bare). Always `if (isRedirect(err)) throw err` when catching around auth
 Load and action error handling: follow `docs/ERROR_HANDLING_POLICY.md` at the repo root. Loads that
 query the DB return a `loadError` (rendered with `LoadErrorAlert`); actions answer with
 `invalidForm(form)` / `message(form, …, { status })`, never a bare `fail(...)` — the Daily Agenda
-actions are the one documented exception. Components that submit with plain `use:enhance` read the
-result through `actionMessage()` (`@sheppakai/shared/action-message`).
+actions are the one documented exception. Components that submit with plain `{@attach enhance(…)}`
+read the result through `actionMessage()` (`@sheppakai/shared/action-message`).
 
 ### Logging
 

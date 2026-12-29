@@ -33,7 +33,7 @@
 	method="POST"
 	action="/family-worship?/{action}"
 	class="contents"
-	use:enhance={() => {
+	{@attach enhance(() => {
 		submitting = true;
 		return async ({ result, update }) => {
 			const resultMessage = actionMessage(result, {
@@ -46,7 +46,7 @@
 			submitting = false;
 			if (resultMessage.type === 'success') onDone?.();
 		};
-	}}
+	})}
 >
 	<input type="hidden" name="weekStart" value={weekStart} />
 	{#each Object.entries(fields) as [name, value] (name)}

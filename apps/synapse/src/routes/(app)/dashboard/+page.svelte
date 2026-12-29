@@ -267,7 +267,7 @@
 									<form
 										method="POST"
 										action="/tasks?/toggleAgendaEntry"
-										use:enhance={() => {
+										{@attach enhance(() => {
 											pending[item.id] = !item.completed;
 											return async ({ result }) => {
 												if (result.type !== 'success') {
@@ -276,7 +276,7 @@
 												await refreshAll();
 												delete pending[item.id];
 											};
-										}}
+										})}
 									>
 										<input type="hidden" name="id" value={item.id} />
 										<input

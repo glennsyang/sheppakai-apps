@@ -27,7 +27,7 @@
 				<form
 					method="POST"
 					action="?/logMeal"
-					use:enhance={() => {
+					{@attach enhance(() => {
 						pending = meal.description;
 
 						return async ({ result, update }) => {
@@ -43,7 +43,7 @@
 							await update({ reset: false });
 							pending = null;
 						};
-					}}
+					})}
 				>
 					<input type="hidden" name="date" value={getTodayString()} />
 					<input type="hidden" name="timeOfDay" value={meal.timeOfDay} />

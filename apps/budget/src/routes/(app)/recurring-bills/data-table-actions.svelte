@@ -28,7 +28,7 @@
 			class="toggle-paid-form"
 			method="POST"
 			action="?/togglePaid"
-			use:enhance={() => {
+			{@attach enhance(() => {
 				togglingPaid = true;
 				return async ({ result, update }) => {
 					if (result.type === 'success') {
@@ -45,7 +45,7 @@
 					await update();
 					togglingPaid = false;
 				};
-			}}
+			})}
 		>
 			<input type="hidden" name="id" value={id} />
 			<input type="hidden" name="paid" value={recurringBill?.paid ? 'false' : 'true'} />

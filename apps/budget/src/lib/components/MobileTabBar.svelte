@@ -232,7 +232,7 @@
 					</button>
 				</li>
 				<li class="col-span-2">
-					<form method="POST" action={SIGN_OUT_ROUTE} use:enhance={signOutWithPush}>
+					<form method="POST" action={SIGN_OUT_ROUTE} {@attach enhance(signOutWithPush)}>
 						<button
 							type="submit"
 							class="focus-visible:ring-ring/50 active:bg-muted flex h-12 w-full items-center gap-3 rounded-[10px] px-3 text-sm outline-none focus-visible:ring-[3px]"

@@ -85,7 +85,7 @@
 						and no target price.
 					{/if}
 				</p>
-				<form method="POST" action="?/analyze" use:enhance={() => onRunAgain(run)}>
+				<form method="POST" action="?/analyze" {@attach enhance(() => onRunAgain(run))}>
 					<input type="hidden" name="id" value={run.entryId} />
 					<input type="hidden" name="runAgain" value="true" />
 					<Button type="submit" size="sm" variant="outline" disabled={run.running}>

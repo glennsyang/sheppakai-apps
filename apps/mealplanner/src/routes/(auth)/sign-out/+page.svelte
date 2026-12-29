@@ -16,7 +16,7 @@
 		<p class="ink-soft mt-1.5 text-lg">The week stays on the board for next time.</p>
 	</div>
 
-	<form method="POST" use:enhance>
+	<form method="POST" {@attach enhance()}>
 		<Button type="submit" class="w-full py-3 text-lg">Sign out</Button>
 	</form>
 

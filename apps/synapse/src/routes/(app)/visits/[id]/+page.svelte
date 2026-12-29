@@ -577,7 +577,7 @@
 				<form
 					method="POST"
 					action="?/cancelScheduledVisit"
-					use:enhance={() => {
+					{@attach enhance(() => {
 						showScheduleVisitDialog = false;
 
 						return async ({ result, update }) => {
@@ -593,7 +593,7 @@
 
 							await update();
 						};
-					}}
+					})}
 				>
 					<Button type="submit" variant="ghost" class="w-full">Clear Next Visit</Button>
 				</form>

@@ -56,7 +56,7 @@
 	method="POST"
 	action="?/scanReceipt"
 	enctype="multipart/form-data"
-	use:enhance={({ formData }) => {
+	{@attach enhance(({ formData }) => {
 		if (photo) formData.set('receipt', photo, 'receipt.jpg');
 
 		return async ({ result }) => {
@@ -76,7 +76,7 @@
 				toast.error(type === 'error' ? text : 'Receipt scanning failed.');
 			}
 		};
-	}}
+	})}
 >
 	<input
 		bind:this={cameraInput}
