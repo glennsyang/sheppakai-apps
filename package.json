@@ -10,6 +10,7 @@
 		"check": "pnpm -r check",
 		"lint": "pnpm -r lint && pnpm check:dead-code",
 		"check:dead-code": "fallow dead-code --format human && fallow architecture --format human",
+		"audit:changes": "fallow audit --base origin/main",
 		"fmt:check": "pnpm -r fmt:check",
 		"test": "pnpm -r test",
 		"build": "pnpm -r build"
