@@ -48,7 +48,7 @@ prices, so it shows how a portfolio is doing without being a trading app.
 
 ### Prerequisites
 
-- **Node.js 22.23.4** (pinned in the root `.node-version`)
+- **Node.js 22.24.0** (pinned in the root `.node-version`)
 - **pnpm 12** (`corepack enable` picks the pinned version)
 
 ### Installation

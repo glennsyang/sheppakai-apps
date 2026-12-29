@@ -20,7 +20,7 @@
 		"lint:fix": "oxlint --fix",
 		"lint:github": "oxlint --format=github",
 		"check:redirect-throws": "node ../../scripts/check-redirect-throws.mjs",
-		"check:dead-code": "fallow dead-code --format human",
+		"check:dead-code": "fallow dead-code --format human && fallow architecture --format human",
 		"check:all": "pnpm run fmt && pnpm run lint && pnpm run test",
 		"test": "pnpm run test:unit -- --run",
 		"test:unit": "vitest",
