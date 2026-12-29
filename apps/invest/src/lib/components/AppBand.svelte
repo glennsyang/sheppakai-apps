@@ -130,7 +130,7 @@
 				bind:this={signOutForm}
 				method="POST"
 				action={SIGN_OUT_ROUTE}
-				use:enhance={signOutWithPush}
+				{@attach enhance(signOutWithPush)}
 				hidden
 			></form>
 		</div>

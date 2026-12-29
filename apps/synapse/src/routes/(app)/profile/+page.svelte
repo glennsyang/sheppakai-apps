@@ -511,22 +511,21 @@
 											method="POST"
 											action="?/renamePasskey"
 											class="flex flex-wrap items-end gap-2"
-											use:enhanceAction={() =>
-												async ({ result, update }) => {
-													if (result.type === 'success') {
-														renamingId = null;
-														passkeyStatus = { type: 'success', text: 'Passkey renamed.' };
-													} else {
-														passkeyStatus = {
-															type: 'error',
-															text: actionMessage(result, {
-																success: 'Passkey renamed.',
-																error: 'Could not rename that passkey. Please try again.'
-															}).text
-														};
-													}
-													await update({ reset: false });
-												}}
+											{@attach enhanceAction(() => async ({ result, update }) => {
+												if (result.type === 'success') {
+													renamingId = null;
+													passkeyStatus = { type: 'success', text: 'Passkey renamed.' };
+												} else {
+													passkeyStatus = {
+														type: 'error',
+														text: actionMessage(result, {
+															success: 'Passkey renamed.',
+															error: 'Could not rename that passkey. Please try again.'
+														}).text
+													};
+												}
+												await update({ reset: false });
+											})}
 										>
 											<input type="hidden" name="id" value={passkey.id} />
 											<Label class="block min-w-48 flex-1">
@@ -938,7 +937,7 @@
 					method="POST"
 					action="?/removePasskey"
 					class="flex gap-2"
-					use:enhanceAction={() => {
+					{@attach enhanceAction(() => {
 						removing = true;
 						return async ({ result, update }) => {
 							removing = false;
@@ -955,7 +954,7 @@
 							removeTarget = null;
 							await update();
 						};
-					}}
+					})}
 				>
 					<input type="hidden" name="id" value={removeTarget.id} />
 					<Button type="submit" variant="destructive" disabled={removing} aria-busy={removing}>

@@ -79,7 +79,7 @@
 		<form
 			method="POST"
 			action={budgetId ? '?/update' : '?/create'}
-			use:enhanceAction={enhanceBudget}
+			{@attach enhanceAction(enhanceBudget)}
 			class="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5"
 		>
 			{@render radio()}
@@ -125,7 +125,11 @@
 		</button>
 	{/if}
 {:else}
-	<form method="POST" action={budgetId ? '?/update' : '?/create'} use:enhanceAction={enhanceBudget}>
+	<form
+		method="POST"
+		action={budgetId ? '?/update' : '?/create'}
+		{@attach enhanceAction(enhanceBudget)}
+	>
 		{#if budgetId}
 			<input type="hidden" name="id" value={budgetId} />
 		{/if}

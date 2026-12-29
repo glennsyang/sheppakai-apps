@@ -52,7 +52,7 @@
 						<form
 							method="POST"
 							action="?/acceptSplit"
-							use:enhance={() => respond(split.id, 'Split accepted.')}
+							{@attach enhance(() => respond(split.id, 'Split accepted.'))}
 						>
 							<input type="hidden" name="id" value={split.id} />
 							<Button type="submit" size="sm" disabled={busy === split.id}>Accept</Button>
@@ -60,7 +60,7 @@
 						<form
 							method="POST"
 							action="?/dismissSplit"
-							use:enhance={() => respond(split.id, 'Split dismissed.')}
+							{@attach enhance(() => respond(split.id, 'Split dismissed.'))}
 						>
 							<input type="hidden" name="id" value={split.id} />
 							<Button type="submit" size="sm" variant="outline" disabled={busy === split.id}>

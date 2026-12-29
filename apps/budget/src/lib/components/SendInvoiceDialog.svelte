@@ -40,7 +40,7 @@
 		<form
 			method="POST"
 			action={actionUrl}
-			use:enhance={() => {
+			{@attach enhance(() => {
 				open = false;
 				const pending = toast.loading('Sending invoice…');
 				return async ({ result, update }) => {
@@ -53,7 +53,7 @@
 					// SvelteKit 3 navigates to the action's route by default.
 					await update({ navigate: false });
 				};
-			}}
+			})}
 		>
 			<input type="hidden" name="id" value={jobId} />
 			<!-- Unbound on purpose: closing the dialog unmounts it, so one job's tick never carries over. -->

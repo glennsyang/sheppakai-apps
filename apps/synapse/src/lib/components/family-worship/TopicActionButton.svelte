@@ -19,7 +19,7 @@
 <form
 	method="POST"
 	action="?/{action}"
-	use:enhance={() => {
+	{@attach enhance(() => {
 		submitting = true;
 		return async ({ result, update }) => {
 			const resultMessage = actionMessage(result, {
@@ -34,7 +34,7 @@
 			await update({ navigate: false });
 			submitting = false;
 		};
-	}}
+	})}
 >
 	<input type="hidden" name="id" value={id} />
 	<Button type="submit" variant="ghost" size="sm" disabled={submitting}>{label}</Button>

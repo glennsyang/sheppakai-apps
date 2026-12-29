@@ -370,19 +370,18 @@
 											method="POST"
 											action="?/renamePasskey"
 											class="flex flex-wrap items-end gap-2"
-											use:enhance={() =>
-												async ({ result, update }) => {
-													if (result.type === 'success') {
-														renamingId = null;
-														passkeyStatus = { type: 'success', text: 'Passkey renamed.' };
-													} else {
-														passkeyStatus = actionMessage(result, {
-															success: 'Passkey renamed.',
-															error: 'Could not rename that passkey. Please try again.'
-														});
-													}
-													await update({ reset: false });
-												}}
+											{@attach enhance(() => async ({ result, update }) => {
+												if (result.type === 'success') {
+													renamingId = null;
+													passkeyStatus = { type: 'success', text: 'Passkey renamed.' };
+												} else {
+													passkeyStatus = actionMessage(result, {
+														success: 'Passkey renamed.',
+														error: 'Could not rename that passkey. Please try again.'
+													});
+												}
+												await update({ reset: false });
+											})}
 										>
 											<input type="hidden" name="id" value={passkey.id} />
 											<Label class="min-w-48 flex-1 flex-col items-start">
@@ -479,7 +478,7 @@
 			<form
 				method="POST"
 				action="?/removePasskey"
-				use:enhance={() => {
+				{@attach enhance(() => {
 					removing = true;
 					return async ({ result, update }) => {
 						removing = false;
@@ -490,7 +489,7 @@
 						removeTarget = null;
 						await update();
 					};
-				}}
+				})}
 			>
 				<input type="hidden" name="id" value={removeTarget.id} />
 				<div class="flex gap-2">

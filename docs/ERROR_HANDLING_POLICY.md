@@ -27,7 +27,7 @@ All four apps follow this policy (#19). New code in any app does too.
 Each app has the same building blocks: `invalidForm` in
 `src/lib/server/actions/form-responses.ts` for validation failures, and
 `actionMessage()` in `@sheppakai/shared/action-message` for components that submit with plain
-`use:enhance`. mealplanner's planner/pantry components also use `actionFailureText()` in
+`{@attach enhance(…)}`. mealplanner's planner/pantry components also use `actionFailureText()` in
 `src/lib/action-result.ts` for the same job. Actions that post no fields of their own (synapse's
 `archivePerson`, `deleteRoutine`, …) validate against `noFieldsSchema` / `idSchema` in
 `src/lib/schemas/common.ts`, so they still have a form to carry a message.
@@ -168,7 +168,7 @@ has run; a `$message` read inside `onUpdate` is always `undefined`. See
 Note also that `message(form, ..., { status >= 400 })` sets `form.valid = false`, so `form.valid` is a
 usable success check — but prefer `form.message?.type === 'success'`, which is explicit.
 
-Some components submit with plain `use:enhance` from `$app/forms` rather than a `superForm`
+Some components submit with plain `{@attach enhance(…)}` from `$app/forms` rather than a `superForm`
 instance, because they render no fields of their own (budget's `ConfirmModal`, `PresetBudgetCard`
 and the recurring bills table's `paid-toggle`, for example). They read the
 banner out of the raw `ActionResult` via `actionMessage()` in `@sheppakai/shared/action-message`, which
