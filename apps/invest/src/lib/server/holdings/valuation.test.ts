@@ -88,6 +88,7 @@ describe('valueHoldings', () => {
 				valueNative: '325',
 				valueCad: '325',
 				todayNative: '5',
+				todayPctNative: '0.015625',
 				todayCad: '5',
 				todayPctCad: '0.015625'
 			})
@@ -328,6 +329,89 @@ describe('valueHoldings', () => {
 		});
 	});
 
+	it('gives no total return while one Holding awaits a price and another USD/CAD, even with sold-out gains', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [
+					holding('vfv', '5', '500'),
+					holding('vti', '10', '2500'),
+					holding('xeqt', '0', '0', { realizedCad: '40', boughtCad: '200' })
+				],
+				securities: new Map([...SECURITIES, ['vfv', { currency: 'CAD', market: 'TSX' }]]),
+				recentCloses: new Map([['vti', [{ date: '2026-12-01', close: '300' }]]])
+			})
+		);
+
+		expect(result.portfolio).toMatchObject({
+			totalReturnCad: null,
+			totalReturnPct: null,
+			awaitingPrice: 1,
+			awaitingUsdCad: 1
+		});
+	});
+
+	it('still gives a total return, and a daily change of 0, once everything is sold', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [holding('xeqt', '0', '0', { realizedCad: '40', boughtCad: '200' })],
+				tradingDates: TRADING_DATES
+			})
+		);
+
+		expect(result.portfolio).toMatchObject({
+			valueCad: null,
+			todayCad: '0',
+			totalReturnCad: '40',
+			totalReturnPct: '0.2'
+		});
+	});
+
+	it('gives a return but no percentage on shares that cost nothing', () => {
+		const result = valueHoldings(
+			input({
+				holdings: [holding('xeqt', '10', '0')],
+				recentCloses: XEQT_CLOSES,
+				tradingDates: TRADING_DATES
+			})
+		);
+
+		expect(result.holdings[0]).toMatchObject({
+			totalReturnNative: { amount: '320', pct: null },
+			totalReturnCad: { amount: '320', pct: null }
+		});
+	});
+
+	it('leaves a Security bought on the latest close date out of the daily change until it has a price', () => {
+		const bought = holding('xeqt', '10', '300');
+		const result = valueHoldings(
+			input({
+				holdings: [bought],
+				holdingsOn: { latest: [bought], previous: [] },
+				tradingDates: TRADING_DATES
+			})
+		);
+
+		expect(result.portfolio).toMatchObject({ todayCad: null, awaitingPrice: 1 });
+	});
+
+	it('measures a USD holding bought on the latest close date against its cost in each currency', () => {
+		const bought = holding('vti', '1', '100', { costCad: '150' });
+		const result = valueHoldings(
+			input({
+				holdings: [bought],
+				holdingsOn: { latest: [bought], previous: [] },
+				recentCloses: new Map([['vti', [{ date: '2026-12-02', close: '110' }]]]),
+				tradingDates: TRADING_DATES,
+				usdCad: [{ date: '2026-12-02', rate: '1.4' }]
+			})
+		);
+
+		expect(result.holdings[0]).toMatchObject({
+			todayNative: '10', // 110 − 100
+			todayCad: '4' // 110 × 1.4 − 150
+		});
+	});
+
 	it('counts shares bought on the latest close date from their price, not from the close before', () => {
 		// It closed at 31 the day before and 32 that day.
 		const bought = holding('xeqt', '100', '3150');
@@ -412,6 +496,19 @@ describe('valueHoldings', () => {
 				valueNative: '2000',
 				todayNative: '0'
 			});
+		});
+
+		it('leaves the close of every other Security as it is', () => {
+			const result = valueHoldings(
+				input({
+					holdings: [holding('xeqt', '10', '300')],
+					recentCloses: new Map([['xeqt', [{ date: '2026-12-01', close: '30' }]]]),
+					tradingDates: TRADING_DATES,
+					splits: [{ ...split, securityId: 'vti' }]
+				})
+			);
+
+			expect(result.holdings[0]).toMatchObject({ valueCad: '300', todayCad: '0' });
 		});
 
 		it('values a split with an ex-date after the latest close at the close in post-split terms', () => {
