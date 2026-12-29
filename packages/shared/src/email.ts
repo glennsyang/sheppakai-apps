@@ -74,12 +74,12 @@ export function renderEmailLayout({
 `;
 }
 
-export interface MailerLogger {
+interface MailerLogger {
 	info(message: string, meta?: Record<string, unknown>): void;
 	error(message: string, error?: unknown, meta?: Record<string, unknown>): void;
 }
 
-export interface MailerOptions {
+interface MailerOptions {
 	apiKey: string;
 	from: string;
 	appName: string;
@@ -126,7 +126,7 @@ export function createMailer({ apiKey, from, appName, logger }: MailerOptions) {
 	};
 }
 
-export type Mailer = ReturnType<typeof createMailer>;
+type Mailer = ReturnType<typeof createMailer>;
 
 export function emailButtonStyle(accent: string): string {
 	return `background: linear-gradient(135deg, ${accent}); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block; font-size: 16px;`;
@@ -150,7 +150,7 @@ export interface PasskeyAddedEmailPayload {
 	profileUrl: string;
 }
 
-export interface AuthEmailsOptions {
+interface AuthEmailsOptions {
 	mailer: Mailer;
 	appName: string;
 	/** For the times in security emails: the server's own zone is UTC. */

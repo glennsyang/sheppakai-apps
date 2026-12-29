@@ -18,7 +18,7 @@ import { pushEndpointSchema } from './push-schemas';
 import { rateLimitedMessage, type createAuthRateLimiter } from './rate-limiter';
 import type { PushSubscriptionStore } from './web-push';
 
-export interface AuthPagesApi {
+interface AuthPagesApi {
 	api: {
 		signInEmail(options: {
 			body: { email: string; password: string };
@@ -34,7 +34,7 @@ export interface AuthPagesApi {
 	};
 }
 
-export interface AuthRouteActionsDeps {
+interface AuthRouteActionsDeps {
 	auth: AuthPagesApi;
 	logger: {
 		info(message: string, meta?: Record<string, unknown>): void;

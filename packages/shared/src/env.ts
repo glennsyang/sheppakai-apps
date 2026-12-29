@@ -15,7 +15,7 @@ export const DUMMY_ENV = {
 } as const;
 
 /** SvelteKit validates env when the config resolves, and CI has no `.env`. */
-export const TEST_ENV = {
+const TEST_ENV = {
 	DATABASE_URL: ':memory:',
 	BETTER_AUTH_SECRET: 'test_secret_at_least_32_characters_long',
 	BETTER_AUTH_BASE_URL: 'http://localhost:5173',
@@ -33,7 +33,7 @@ export function applyTestEnv(extra: Record<string, string> = {}) {
 	}
 }
 
-export function isValidTimeZone(timeZone: string): boolean {
+function isValidTimeZone(timeZone: string): boolean {
 	try {
 		return new Intl.DateTimeFormat('en-US', { timeZone }).resolvedOptions().timeZone !== '';
 	} catch {

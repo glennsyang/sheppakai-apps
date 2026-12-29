@@ -5,7 +5,7 @@ import { parseBearerToken } from './bearer-token';
 
 type ApiKeyAuthSuccess = { ok: true; apiKeyId: string; userId: string };
 type ApiKeyAuthFailure = { ok: false; status: 401 | 429; code: ApiErrorCode; message: string };
-export type ApiKeyAuthResult = ApiKeyAuthSuccess | ApiKeyAuthFailure;
+type ApiKeyAuthResult = ApiKeyAuthSuccess | ApiKeyAuthFailure;
 
 export type ApiKeyOwner = {
 	id: string;
@@ -15,7 +15,7 @@ export type ApiKeyOwner = {
 	banExpires?: Date | string | null;
 };
 
-export type ApiKeyOwnerRejection =
+type ApiKeyOwnerRejection =
 	| 'owner_not_found'
 	| 'owner_banned'
 	| 'owner_not_allowed'

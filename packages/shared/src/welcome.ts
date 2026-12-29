@@ -24,7 +24,7 @@ interface WelcomeAuth {
 	}>;
 }
 
-export interface WelcomeSenderDeps {
+interface WelcomeSenderDeps {
 	auth: WelcomeAuth;
 	baseUrl: string;
 	sendWelcomeEmail: (payload: WelcomeEmailPayload) => Promise<void>;

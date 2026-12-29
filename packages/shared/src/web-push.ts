@@ -23,7 +23,7 @@ export interface PushSubscriptionStore {
 	deleteByEndpoint(endpoint: string, userId?: string): Promise<void>;
 }
 
-export type PushSubscriptionTable = SQLiteTable & {
+type PushSubscriptionTable = SQLiteTable & {
 	userId: Column<string, true>;
 	endpoint: Column<string, true>;
 	p256dh: Column<string, true>;
@@ -87,9 +87,9 @@ export function createDrizzlePushSubscriptionStore(
 	};
 }
 
-export type PushUrgency = 'very-low' | 'low' | 'normal' | 'high';
+type PushUrgency = 'very-low' | 'low' | 'normal' | 'high';
 
-export interface PushTransportOptions {
+interface PushTransportOptions {
 	vapid: VapidDetails;
 	urgency?: PushUrgency;
 	ttl: number;
@@ -104,7 +104,7 @@ export interface PushTransport {
 	): Promise<{ statusCode: number }>;
 }
 
-export interface VapidDetails {
+interface VapidDetails {
 	publicKey: string;
 	privateKey: string;
 	subject: string;
@@ -125,13 +125,13 @@ export interface PushSendResult {
 	failed: number;
 }
 
-export interface PushSenderLogger {
+interface PushSenderLogger {
 	info(message: string, meta?: Record<string, unknown>): void;
 	warn(message: string, meta?: Record<string, unknown>): void;
 	error(message: string, error?: unknown, meta?: Record<string, unknown>): void;
 }
 
-export interface PushSenderDeps {
+interface PushSenderDeps {
 	/** `null` (or blank keys) turns the sender into a logged no-op. */
 	vapid: VapidDetails | null;
 	store: PushSubscriptionStore;
@@ -145,7 +145,7 @@ export interface PushSenderDeps {
  */
 const MAX_PAYLOAD_BYTES = 3800;
 
-export const TRUNCATION_SUFFIX = '…open the app for more';
+const TRUNCATION_SUFFIX = '…open the app for more';
 
 const encoder = new TextEncoder();
 
@@ -174,7 +174,7 @@ function buildPayload({ title, body, url, tag }: PushNotification): string {
 /** Four weeks, so a phone that is off for a while still gets it. */
 const DEFAULT_TTL_SECONDS = 2_419_200;
 
-export function isPushConfigured(vapid: VapidDetails | null): vapid is VapidDetails {
+function isPushConfigured(vapid: VapidDetails | null): vapid is VapidDetails {
 	return Boolean(vapid?.publicKey && vapid.privateKey && vapid.subject);
 }
 
@@ -248,7 +248,7 @@ export function createPushSender({ vapid, store, transport, logger }: PushSender
 
 export type PushSender = ReturnType<typeof createPushSender>;
 
-export interface PushSetupOptions {
+interface PushSetupOptions {
 	publicKey: string | undefined;
 	privateKey: string | undefined;
 	contactEmail: string | undefined;
@@ -279,7 +279,7 @@ export function createPushSetup({
 
 const SEND_TIMEOUT_MS = 10_000;
 
-export function createWebPushTransport(): PushTransport {
+function createWebPushTransport(): PushTransport {
 	return {
 		async send(subscription, payload, { vapid, urgency, ttl }) {
 			try {

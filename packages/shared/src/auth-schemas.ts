@@ -8,7 +8,7 @@ const MAX_NAME_LENGTH = 100;
 /** Length only, per NIST SP 800-63B. Must match `minPasswordLength` in `./auth-config`. */
 export const passwordSchema = z.string().min(12, 'Password must be at least 12 characters');
 
-export const emailField = z.email('Please enter a valid email address');
+const emailField = z.email('Please enter a valid email address');
 
 export const signInSchema = z.object({
 	email: emailField,

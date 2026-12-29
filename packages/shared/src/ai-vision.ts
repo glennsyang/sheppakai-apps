@@ -2,9 +2,9 @@ import { AiNoOutputError, type AiProvider } from './ai-provider';
 import { parseClaudeJson, sendToClaude } from './claude-messages';
 import { isRecord } from './guards';
 
-export { AiNoOutputError, type AiProvider };
+export { AiNoOutputError };
 
-export const AI_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+const AI_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
 export type AiImage = {
 	base64: string;

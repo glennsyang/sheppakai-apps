@@ -8,12 +8,14 @@
 	},
 	"scripts": {
 		"check": "pnpm -r check",
-		"lint": "pnpm -r lint",
+		"lint": "pnpm -r lint && pnpm check:dead-code",
+		"check:dead-code": "fallow dead-code --format human && fallow architecture --format human",
 		"fmt:check": "pnpm -r fmt:check",
 		"test": "pnpm -r test",
 		"build": "pnpm -r build"
 	},
 	"devDependencies": {
+		"fallow": "catalog:",
 		"lefthook": "catalog:",
 		"oxfmt": "catalog:",
 		"oxlint": "catalog:",

@@ -89,7 +89,7 @@ pnpm preview        # Preview production build
 pnpm test           # Run all Vitest tests
 pnpm test:coverage  # Tests with v8 coverage report
 pnpm check          # svelte-check (TypeScript + Svelte)
-pnpm lint           # oxlint + fallow dead-code + fallow architecture
+pnpm lint           # oxlint + fallow dead-code
 pnpm fmt            # oxfmt (format)
 pnpm db:generate    # Generate a migration from schema changes
 pnpm db:migrate     # Apply committed migrations to SQLite
