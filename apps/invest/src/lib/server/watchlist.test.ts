@@ -223,11 +223,11 @@ describe('editing the target of an entry with an also-alert', () => {
 });
 
 describe('watchlistForUser', () => {
-	const split = (exDate: string) =>
+	const split = (exDate: string, securityId = SHOP.id) =>
 		db()
 			.insert(schema.securitySplit)
 			.values({
-				securityId: SHOP.id,
+				securityId,
 				exDate,
 				numerator: '2',
 				denominator: '1',
@@ -326,6 +326,54 @@ describe('watchlistForUser', () => {
 				targetSplitAdjusted: false,
 				changeSinceAdded: '0'
 			}
+		]);
+	});
+
+	it("ignores another security's split, in what is shown and in an edit", () => {
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '200' }]);
+		add({ targetPrice: '180' });
+		split('2026-12-07', others[0].id);
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-07', close: '210' }]);
+		const [entry] = watchlistForUser(TEST_USER.id, '2026-12-07');
+		expect(entry).toMatchObject({
+			shownBaseline: '200',
+			shownTarget: '180',
+			baselineSplitAdjusted: false,
+			targetSplitAdjusted: false
+		});
+
+		writeWatch(
+			TEST_USER.id,
+			{ kind: 'update', id: entry.id, values: { targetPrice: '90' } },
+			{ maxTracked: 6, today: '2026-12-08' }
+		);
+		expect(watchlistForUser(TEST_USER.id, '2026-12-08')).toMatchObject([
+			{ targetPrice: '90', targetPriceDate: '2026-12-07', shownTarget: '90' }
+		]);
+	});
+
+	it('gives how far the target is from the newest close', () => {
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '200' }]);
+		add({ targetPrice: '180' });
+
+		expect(watchlistForUser(TEST_USER.id, TODAY)).toMatchObject([{ targetDistancePct: '-0.1' }]);
+	});
+
+	it('has no target distance or adjustment without a target', () => {
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '200' }]);
+		add();
+
+		expect(watchlistForUser(TEST_USER.id, TODAY)).toMatchObject([
+			{ shownTarget: null, targetSplitAdjusted: false, targetDistancePct: null }
+		]);
+	});
+
+	it('gives no percentages against a close of zero', () => {
+		priceQueries.upsertCloses(SHOP.id, [{ date: '2026-12-03', close: '0' }]);
+		add({ targetPrice: '180' });
+
+		expect(watchlistForUser(TEST_USER.id, TODAY)).toMatchObject([
+			{ changeSinceAdded: null, changeSinceAddedPct: null, targetDistancePct: null }
 		]);
 	});
 

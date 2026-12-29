@@ -426,6 +426,36 @@ describe('POST /transactions', () => {
 		expect(await record(correction)).toMatchObject({ status: 201, data: { cashTo: '5' } });
 	});
 
+	it('records ones that differ from an earlier one only in quantity or amount', async () => {
+		await record(trade);
+		expect(await record({ ...trade, quantity: 3 })).toMatchObject({ status: 201 });
+
+		const deposit = { type: 'deposit', accountId: 'tfsa', date: '2026-12-01', amount: 5 };
+		await record(deposit);
+		expect(await record({ ...deposit, amount: 6 })).toMatchObject({ status: 201 });
+	});
+
+	it('records Cash corrections that change nothing, as often as they are sent', async () => {
+		const correction = {
+			type: 'cash_correction',
+			accountId: 'tfsa',
+			date: '2026-12-01',
+			amount: 5
+		};
+		await record(correction);
+		await record(correction);
+		expect(await record(correction)).toMatchObject({
+			status: 201,
+			data: { amount: '0', cashTo: '5' }
+		});
+	});
+
+	it('sets Cash on the cash start date itself', async () => {
+		expect(
+			await record({ type: 'cash_correction', accountId: 'tfsa', date: '2026-11-01', amount: 900 })
+		).toMatchObject({ status: 201, data: { cashTo: '900' } });
+	});
+
 	it('gives each broken rule its reason', async () => {
 		const correction = { type: 'cash_correction', accountId: 'tfsa', amount: 1 };
 		const shop = { ...trade, securityId: 'shop' };
@@ -646,6 +676,17 @@ describe('splits', () => {
 		});
 		expect(await send(review, { id: 'pending' })).toMatchObject(refusal(409, 'not_pending'));
 		expect(await send(review, { id: 'nope' })).toMatchObject(refusal(404));
+	});
+
+	it('still counts the other splits when one is deleted', async () => {
+		const second = await send(createSplit, { body: { ...split, numerator: 2 } });
+		await send(createSplit, { body: { ...split, securityId: 'vti', numerator: 2 } });
+		await record({ ...trade, securityId: 'shop', type: 'sell', quantity: 15 });
+		await record(trade);
+		await record({ ...trade, type: 'sell', date: '2026-12-03', quantity: 3 });
+
+		// 20 SHOP after the first split and 4 VTI after its own: both sells still fit.
+		expect(await send(deleteSplit, { id: String(second.data?.id) })).toMatchObject({ status: 200 });
 	});
 
 	it('refuses a second split on a date, and one a later sell rules out', async () => {
