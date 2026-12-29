@@ -55,7 +55,7 @@
 			{#if device.state === 'on'}
 				<p class="text-sm font-medium">Notifications are on for this device.</p>
 				<div class="flex flex-wrap gap-2">
-					<form method="POST" action="?/sendTestPush" use:enhance={device.sendTest}>
+					<form method="POST" action="?/sendTestPush" {@attach enhance(device.sendTest)}>
 						<Button
 							type="submit"
 							size="sm"
@@ -66,7 +66,7 @@
 							Send a test notification
 						</Button>
 					</form>
-					<form method="POST" action="?/unsubscribePush" use:enhance={device.turnOff}>
+					<form method="POST" action="?/unsubscribePush" {@attach enhance(device.turnOff)}>
 						<input type="hidden" name="endpoint" value={device.browserEndpoint ?? ''} />
 						<Button
 							type="submit"

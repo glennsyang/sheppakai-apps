@@ -96,7 +96,7 @@
 			<form
 				method="POST"
 				action="/recipes?/saveSuggestion"
-				use:enhance={() => {
+				{@attach enhance(() => {
 					saving = true;
 					saveError = null;
 					return async ({ result }) => {
@@ -108,7 +108,7 @@
 							saveError = actionFailureText(result, SAVE_FAILED);
 						}
 					};
-				}}
+				})}
 			>
 				<input type="hidden" name="name" value={suggestion.name} />
 				<input type="hidden" name="description" value={suggestion.description} />

@@ -37,7 +37,7 @@
 		<form
 			method="POST"
 			action="?/unarchivePerson"
-			use:enhance={() => {
+			{@attach enhance(() => {
 				isSubmitting = true;
 
 				return async ({ result, update }) => {
@@ -54,7 +54,7 @@
 					isSubmitting = false;
 					openUnarchiveDialog = false;
 				};
-			}}
+			})}
 		>
 			<input type="hidden" name="personId" value={archivedPerson.id} />
 

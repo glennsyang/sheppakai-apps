@@ -59,7 +59,7 @@ The `svelte` plugin (`sveltejs/ai-tools`, enabled in `.claude/settings.json`) pr
 
 - For Svelte or SvelteKit questions, call `list-sections` first, then `get-documentation` for every relevant section. Don't answer from memory.
 - After writing or editing Svelte code, run `svelte-autofixer` with the installed Svelte version, and repeat until only the suggestions below are left. Fix every issue, and never rewrite code just to silence these:
-  - "Use an attachment instead of an action" for `use:enhance` and superForm's `enhance`. Actions are deprecated, but `{@attach enhance()}` needs SvelteKit 3.7, so the forms move together after that upgrade. For any other action, use `{@attach fromAction(action)}` in new code.
+  - "Use an attachment instead of an action" for superForm's `enhance`. Superforms still types it as an action, so those forms stay on `use:`. `enhance` from `$app/forms` is an attachment: `{@attach enhance()}` or `{@attach enhance(submitFn)}`. For any other action, use `{@attach fromAction(action)}` in new code.
   - "You are calling a function inside an $effect", once you've checked that the function doesn't assign state.
   - "`svelte-ignore` comment is used, but not warned": the autofixer misses `state_referenced_locally` warnings that `svelte-check` does report. Remove the comment only if `pnpm check` stays clean without it.
   - `SvelteDate` / `SvelteMap` / `SvelteSet` for a value that is built inside a function or `$derived` and not mutated afterwards.
@@ -70,8 +70,8 @@ The `svelte` plugin (`sveltejs/ai-tools`, enabled in `.claude/settings.json`) pr
 ### Conventions
 
 - Svelte 5 runes only: `$state`, `$derived`, `$effect`, `$props`, `$bindable`. No `$:` reactive statements.
-- Forms submit through SvelteKit form actions with `use:enhance` (which revalidates for you), e.g. `<form method="POST" action="?/updateName" use:enhance>`. Never listen for `submit` on `window` or call `invalidateAll()` from a DOM listener.
-- **Any form with a field the user types into or picks from goes through sveltekit-superforms**: `superForm` on the client (initialised once; use `defaults(zod4Client(schema))` when the load has no form) and `superValidate` in the action. Plain `use:enhance` with `actionMessage()` is only for button-only forms (hidden inputs plus a submit: delete, confirm, toggle, sign-out).
+- Forms submit through SvelteKit form actions with `enhance` (which revalidates for you): `use:enhance` for superForm's, `{@attach enhance()}` for the one from `$app/forms`, e.g. `<form method="POST" action="?/delete" {@attach enhance()}>`. Never listen for `submit` on `window` or call `invalidateAll()` from a DOM listener.
+- **Any form with a field the user types into or picks from goes through sveltekit-superforms**: `superForm` on the client (initialised once; use `defaults(zod4Client(schema))` when the load has no form) and `superValidate` in the action. Plain `{@attach enhance(…)}` with `actionMessage()` is only for button-only forms (hidden inputs plus a submit: delete, confirm, toggle, sign-out).
 - Never `fetch` a form action (`fetch('?/…')`, the `x-sveltekit-action` header) from a component to save data. To submit without a visible form, keep a hidden superForm and call its `submit()`. The only exceptions are drag-and-drop saves (Synapse Task board, Topic Queue), which have no form to enhance, and the Synapse Daily Agenda forms (see `docs/ERROR_HANDLING_POLICY.md`).
 - After a manual `fetch` to an API route, call `invalidateAll()` from `$app/navigation`.
 - Avoid `onMount` unless you need a browser-only API (canvas, IntersectionObserver, measurements) or a third-party library init. Fetch data in `+page.server.ts` loads.

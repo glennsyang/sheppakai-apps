@@ -588,11 +588,13 @@
 								<form
 									method="POST"
 									action={buildAgendaActionHref('updateAgendaEntry')}
-									use:enhance={createAgendaEnhance({
-										successMessage: 'Agenda item updated.',
-										errorMessage: 'Unable to update agenda item.',
-										afterSuccess: cancelEntryEdit
-									})}
+									{@attach enhance(
+										createAgendaEnhance({
+											successMessage: 'Agenda item updated.',
+											errorMessage: 'Unable to update agenda item.',
+											afterSuccess: cancelEntryEdit
+										})
+									)}
 									class="bg-background/90 border-pen-tasks/35 dark:border-pen-tasks/20 rounded-lg border p-2.5"
 								>
 									<Input type="hidden" name="id" value={entry.id} />
@@ -633,15 +635,17 @@
 									<form
 										method="POST"
 										action={buildAgendaActionHref('toggleAgendaEntry')}
-										use:enhance={createAgendaEnhance({
-											errorMessage: 'Unable to update agenda item.',
-											silentSuccess: true,
-											afterSuccess: () => {
-												if (shouldCelebrateAgendaToggle(day, entry)) {
-													makeConfettiBurst();
+										{@attach enhance(
+											createAgendaEnhance({
+												errorMessage: 'Unable to update agenda item.',
+												silentSuccess: true,
+												afterSuccess: () => {
+													if (shouldCelebrateAgendaToggle(day, entry)) {
+														makeConfettiBurst();
+													}
 												}
-											}
-										})}
+											})
+										)}
 										class="shrink-0"
 									>
 										<Input type="hidden" name="id" value={entry.id} />
@@ -716,11 +720,13 @@
 							<form
 								method="POST"
 								action={buildAgendaActionHref('createAgendaEntry')}
-								use:enhance={createAgendaEnhance({
-									successMessage: 'Agenda item added.',
-									errorMessage: 'Unable to add agenda item.',
-									afterSuccess: cancelNewEntry
-								})}
+								{@attach enhance(
+									createAgendaEnhance({
+										successMessage: 'Agenda item added.',
+										errorMessage: 'Unable to add agenda item.',
+										afterSuccess: cancelNewEntry
+									})
+								)}
 								class="bg-background/92 border-pen-tasks/35 dark:border-pen-tasks/20 rounded-lg border p-2.5"
 							>
 								<Input type="hidden" name="date" value={day.date} />
@@ -793,14 +799,16 @@
 				<form
 					method="POST"
 					action={buildAgendaActionHref('createAgendaTemplate')}
-					use:enhance={createAgendaEnhance({
-						successMessage: 'Standing item added.',
-						errorMessage: 'Unable to add standing item.',
-						afterSuccess: () => {
-							newTemplateTitle = '';
-							newTemplateDays = [...allTemplateDays];
-						}
-					})}
+					{@attach enhance(
+						createAgendaEnhance({
+							successMessage: 'Standing item added.',
+							errorMessage: 'Unable to add standing item.',
+							afterSuccess: () => {
+								newTemplateTitle = '';
+								newTemplateDays = [...allTemplateDays];
+							}
+						})
+					)}
 					class="border-pen-tasks/35 bg-pen-tasks/8 dark:border-pen-tasks/20 dark:bg-pen-tasks/6 rounded-2xl border p-4"
 				>
 					<Input type="hidden" name="daysOfWeek" value={serializeTemplateDays(newTemplateDays)} />
@@ -856,11 +864,13 @@
 								<form
 									method="POST"
 									action={buildAgendaActionHref('updateAgendaTemplate')}
-									use:enhance={createAgendaEnhance({
-										successMessage: 'Standing item updated.',
-										errorMessage: 'Unable to update standing item.',
-										afterSuccess: cancelTemplateEdit
-									})}
+									{@attach enhance(
+										createAgendaEnhance({
+											successMessage: 'Standing item updated.',
+											errorMessage: 'Unable to update standing item.',
+											afterSuccess: cancelTemplateEdit
+										})
+									)}
 									class="space-y-3"
 								>
 									<Input type="hidden" name="id" value={template.id} />

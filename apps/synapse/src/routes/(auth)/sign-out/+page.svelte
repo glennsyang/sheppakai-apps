@@ -18,7 +18,9 @@
 			<p class="text-muted-foreground mt-2">Are you sure you want to sign out?</p>
 		</div>
 
-		<form method="POST" use:enhance><Button type="submit" class="w-full">Sign Out</Button></form>
+		<form method="POST" {@attach enhance()}>
+			<Button type="submit" class="w-full">Sign Out</Button>
+		</form>
 
 		<div class="text-center"><a href={POST_LOGIN_ROUTE} class="text-sm">Cancel</a></div>
 	</div>

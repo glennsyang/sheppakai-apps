@@ -103,7 +103,7 @@
 						method="POST"
 						action="?/pickSecurity"
 						class="flex items-center gap-3 px-3 py-2"
-						use:enhance={() => {
+						{@attach enhance(() => {
 							picking = key(hit);
 							return async ({ result, update }) => {
 								picking = null;
@@ -120,7 +120,7 @@
 								// SvelteKit 3 navigates to the action's route by default.
 								await update({ navigate: false, reset: false });
 							};
-						}}
+						})}
 					>
 						<input type="hidden" name="ticker" value={hit.ticker} />
 						<input type="hidden" name="market" value={hit.market} />

@@ -121,14 +121,13 @@
 					<form
 						method="POST"
 						action="?/remove"
-						use:enhance={() =>
-							async ({ result, update }) => {
-								removeError =
-									result.type === 'success'
-										? null
-										: `Could not remove ${item.name}. Please try again.`;
-								await update();
-							}}
+						{@attach enhance(() => async ({ result, update }) => {
+							removeError =
+								result.type === 'success'
+									? null
+									: `Could not remove ${item.name}. Please try again.`;
+							await update();
+						})}
 					>
 						<input type="hidden" name="id" value={item.id} />
 						<button type="submit" class="take-off" aria-label="Remove {item.name}">

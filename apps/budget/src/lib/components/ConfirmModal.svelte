@@ -39,7 +39,7 @@
 		<form
 			method="POST"
 			action={actionUrl}
-			use:enhance={() => {
+			{@attach enhance(() => {
 				open = false;
 
 				return async ({ result, update }) => {
@@ -53,7 +53,7 @@
 					// SvelteKit 3 navigates to the action's route by default.
 					await update({ navigate: false });
 				};
-			}}
+			})}
 		>
 			<input type="hidden" name={idField} value={id} />
 			<input type="hidden" name="status" value="archived" />

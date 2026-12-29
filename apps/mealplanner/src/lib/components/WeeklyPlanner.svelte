@@ -124,7 +124,7 @@
 								{/if}
 							</button>
 						{/if}
-						<form method="POST" action="?/remove" use:enhance={removeEnhance(entry.entry.id)}>
+						<form method="POST" action="?/remove" {@attach enhance(removeEnhance(entry.entry.id))}>
 							<input type="hidden" name="entryId" value={entry.entry.id} />
 							<button
 								type="submit"

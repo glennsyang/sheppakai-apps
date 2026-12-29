@@ -32,16 +32,12 @@
 		removeUser: { success: 'User removed.', error: 'Failed to remove user' }
 	});
 
-	/**
-	 * A getter because `enhance` never re-reads its argument, and the ban form flips between ban and
-	 * unban.
-	 */
 	const submit =
-		(action: () => RowAction): SubmitFunction =>
+		(action: RowAction): SubmitFunction =>
 		() => {
 			busy = true;
 			return async ({ result, update }) => {
-				const resultMessage = actionMessage(result, fallbacks[action()]);
+				const resultMessage = actionMessage(result, fallbacks[action]);
 				toast[resultMessage.type](resultMessage.text);
 				await update();
 				busy = false;
@@ -59,11 +55,7 @@
 		{/key}
 
 		{#if allowlisted && !user.emailVerified}
-			<form
-				method="POST"
-				action="?/sendWelcomeEmail"
-				use:enhance={submit(() => 'sendWelcomeEmail')}
-			>
+			<form method="POST" action="?/sendWelcomeEmail" {@attach enhance(submit('sendWelcomeEmail'))}>
 				<input type="hidden" name="userId" value={user.id} />
 				<Button type="submit" variant="outline" size="sm" disabled={busy}>
 					Send welcome email
@@ -74,7 +66,7 @@
 		<form
 			method="POST"
 			action={banned ? '?/unbanUser' : '?/banUser'}
-			use:enhance={submit(() => (banned ? 'unbanUser' : 'banUser'))}
+			{@attach enhance(submit(banned ? 'unbanUser' : 'banUser'))}
 		>
 			<input type="hidden" name="userId" value={user.id} />
 			<Button type="submit" variant="outline" size="sm" disabled={busy}>
@@ -86,7 +78,7 @@
 			<form
 				method="POST"
 				action="?/removeUser"
-				use:enhance={submit(() => 'removeUser')}
+				{@attach enhance(submit('removeUser'))}
 				class="flex items-center gap-1"
 			>
 				<input type="hidden" name="userId" value={user.id} />
