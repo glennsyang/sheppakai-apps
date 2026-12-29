@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type CronPlan, createCronHandler, verifyCronAuthorization } from './cron';
+import { MIN_CRON_SECRET_LENGTH } from './env';
 
 const sentry = vi.hoisted(() => ({
 	withMonitor: vi.fn<(slug: string, callback: () => unknown, config?: unknown) => unknown>(
@@ -26,6 +27,11 @@ describe('verifyCronAuthorization', () => {
 	it('fails closed when secret is too weak', () => {
 		const result = verifyCronAuthorization('Bearer token', 'short-secret');
 		expect(result).toEqual({ authorized: false, reason: 'weak_secret' });
+	});
+
+	it('accepts a secret of exactly the minimum length', () => {
+		const secret = 'x'.repeat(MIN_CRON_SECRET_LENGTH);
+		expect(verifyCronAuthorization(`Bearer ${secret}`, secret)).toEqual({ authorized: true });
 	});
 
 	it('rejects missing authorization header', () => {
@@ -86,6 +92,7 @@ describe('createCronHandler', () => {
 		);
 		expect(response.status).toBe(401);
 		expect(run).not.toHaveBeenCalled();
+		expect(logger.warn).toHaveBeenCalledWith(expect.any(String), { reason: 'token_mismatch' });
 	});
 
 	it('runs the job and includes its result', async () => {
@@ -319,6 +326,23 @@ describe('createCronHandler monitor', () => {
 			createCronHandler({ secret: strongSecret, name: 'job', run, logger }),
 			`Bearer ${strongSecret}`
 		);
+		expect(run).toHaveBeenCalledOnce();
+		expect(sentry.withMonitor).not.toHaveBeenCalled();
+	});
+
+	it('runs a planned job that has a schedule but no monitor, sending no check-in', async () => {
+		const run = vi.fn<() => Promise<unknown>>(async () => {});
+		const response = await call(
+			createCronHandler({
+				secret: strongSecret,
+				name: 'job',
+				run,
+				plan: async () => ({ skip: false, schedule: '0 20 * * *' }),
+				logger
+			}),
+			`Bearer ${strongSecret}`
+		);
+		expect(response.status).toBe(200);
 		expect(run).toHaveBeenCalledOnce();
 		expect(sentry.withMonitor).not.toHaveBeenCalled();
 	});
