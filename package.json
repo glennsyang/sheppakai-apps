@@ -11,6 +11,7 @@
 		"lint": "pnpm -r lint && pnpm check:dead-code",
 		"check:dead-code": "fallow dead-code --format human && fallow architecture --format human",
 		"audit:changes": "fallow audit --base origin/main",
+		"health": "fallow health --complexity --sort severity --top 15",
 		"fmt:check": "pnpm -r fmt:check",
 		"test": "pnpm -r test",
 		"build": "pnpm -r build"
