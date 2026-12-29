@@ -25,7 +25,9 @@ export const GET: RequestHandler = async ({ request, url }) => {
 				? await incomeQueries.findByDateRange(startDate, endDate)
 				: month && year
 					? await incomeQueries.findByMonth(month, year)
-					: await incomeQueries.findAll({ limit });
+					: year
+						? await incomeQueries.findByYear(year)
+						: await incomeQueries.findRecent(limit);
 
 		return apiSuccess(entries);
 	} catch (error) {

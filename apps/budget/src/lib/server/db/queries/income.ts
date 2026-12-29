@@ -1,4 +1,4 @@
-import { and, asc } from 'drizzle-orm';
+import { and, asc, desc } from 'drizzle-orm';
 
 import type { Income } from '#lib/types.js';
 
@@ -26,5 +26,14 @@ export const incomeQueries = {
 		const lastDay = new Date(year, month, 0).getDate();
 		const endDate = `${year}-${paddedMonth}-${lastDay}`;
 		return incomeQueries.findByDateRange(startDate, endDate);
+	},
+
+	findByYear: async (year: number): Promise<Income[]> => {
+		return incomeQueries.findByDateRange(`${year}-01-01`, `${year}-12-31`);
+	},
+
+	/** Newest first, so the limit drops the oldest. */
+	findRecent: async (limit: number): Promise<Income[]> => {
+		return baseBuilder.findAll({ orderBy: [desc(income.date)], limit });
 	}
 };
