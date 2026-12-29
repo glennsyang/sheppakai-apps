@@ -137,9 +137,11 @@
 		aria-valuemin={1}
 		aria-valuemax={daysInMonth}
 		aria-valuenow={readoutDay ?? 1}
-		aria-valuetext={readoutDay !== null
-			? `${monthShort} ${readoutDay}${readoutSpent !== null ? `, ${formatCurrency(readoutSpent)} spent` : ''}, pace ${formatCurrency(pace(readoutDay))}`
-			: summary}
+		aria-valuetext={
+			readoutDay !== null
+				? `${monthShort} ${readoutDay}${readoutSpent !== null ? `, ${formatCurrency(readoutSpent)} spent` : ''}, pace ${formatCurrency(pace(readoutDay))}`
+				: summary
+		}
 		onpointermove={(e) => (scrubDay = dayFromPointer(e))}
 		onpointerdown={(e) => (scrubDay = dayFromPointer(e))}
 		onpointerleave={() => (scrubDay = null)}
@@ -256,9 +258,7 @@
 		<p class="text-muted-foreground text-xs" data-testid="spend-forecast">{forecastCaption}</p>
 	{/if}
 
-	{#if complete}
-
-	{:else if lastDay >= 1 && budget > 0}
+	{#if complete}{:else if lastDay >= 1 && budget > 0}
 		<p class="text-sm">
 			{#if Math.abs(paceDelta) < 1}
 				<span class="text-muted-foreground">Right on pace.</span>

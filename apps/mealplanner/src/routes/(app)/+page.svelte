@@ -109,8 +109,8 @@
 			{#if data.pantryCount > 0}
 				{data.pantryCount === 1
 					? "There's 1 ingredient on the fridge."
-					: `There are ${data.pantryCount} ingredients on the fridge.`} Get a few dinner ideas from what's
-				there, or write something in yourself.
+					: `There are ${data.pantryCount} ingredients on the fridge.`}
+				Get a few dinner ideas from what's there, or write something in yourself.
 			{:else}
 				Add what's in the kitchen to the pantry and you'll get dinner ideas from it.
 			{/if}

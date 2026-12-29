@@ -46,13 +46,15 @@
 			label="Today"
 			value={todayCalories}
 			unit="cal"
-			trend={todayPercentage != null
-				? todayPercentage >= 85 && todayPercentage <= 110
-					? 'positive'
-					: todayPercentage > 110
-						? 'negative'
-						: 'neutral'
-				: 'neutral'}
+			trend={
+				todayPercentage != null
+					? todayPercentage >= 85 && todayPercentage <= 110
+						? 'positive'
+						: todayPercentage > 110
+							? 'negative'
+							: 'neutral'
+					: 'neutral'
+			}
 			trendLabel={todayPercentage != null ? `${todayPercentage}% of target` : 'No target set'}
 		/>
 		<FitnessStatusCard
@@ -60,28 +62,30 @@
 			value={todayOver != null ? `+${todayOver}` : (todayRemaining ?? '—')}
 			unit={target ? 'cal' : ''}
 			trend={todayOver != null ? 'negative' : 'positive'}
-			trendLabel={todayOver != null
-				? 'Over target'
-				: todayRemaining != null
-					? 'Under target'
-					: 'Set a target'}
+			trendLabel={
+				todayOver != null ? 'Over target' : todayRemaining != null ? 'Under target' : 'Set a target'
+			}
 		/>
 		<FitnessStatusCard
 			label="7-day avg"
 			value={sevenDayAvg ?? '—'}
 			unit={sevenDayAvg ? 'cal/day' : ''}
-			trendLabel={avgDelta != null
-				? avgDelta > 0
-					? `${avgDelta} cal over target avg`
-					: `${Math.abs(avgDelta)} cal under target avg`
-				: undefined}
-			trend={avgDelta != null
-				? Math.abs(avgDelta) < 100
-					? 'positive'
-					: avgDelta > 200
-						? 'negative'
-						: 'neutral'
-				: 'neutral'}
+			trendLabel={
+				avgDelta != null
+					? avgDelta > 0
+						? `${avgDelta} cal over target avg`
+						: `${Math.abs(avgDelta)} cal under target avg`
+					: undefined
+			}
+			trend={
+				avgDelta != null
+					? Math.abs(avgDelta) < 100
+						? 'positive'
+						: avgDelta > 200
+							? 'negative'
+							: 'neutral'
+					: 'neutral'
+			}
 		/>
 		<FitnessStatusCard
 			label="Top food"

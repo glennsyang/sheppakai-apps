@@ -227,13 +227,15 @@
 			<SettingsSection
 				id="password-heading"
 				title="Password"
-				description={passwordUpdatedAt
-					? `Last changed ${new Date(passwordUpdatedAt).toLocaleDateString('en-US', {
-							month: 'short',
-							day: 'numeric',
-							year: 'numeric'
-						})}.`
-					: 'At least 12 characters.'}
+				description={
+					passwordUpdatedAt
+						? `Last changed ${new Date(passwordUpdatedAt).toLocaleDateString('en-US', {
+								month: 'short',
+								day: 'numeric',
+								year: 'numeric'
+							})}.`
+						: 'At least 12 characters.'
+				}
 			>
 				{#snippet action()}
 					{#if !isEditingPassword}

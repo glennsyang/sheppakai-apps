@@ -63,9 +63,8 @@
 								<td class="py-2.5">
 									{row.month}
 									<span class="text-muted-foreground block text-xs tabular-nums sm:hidden">
-										{formatCurrency(row.in)} in · {formatCurrency(row.out)} of {formatCurrency(
-											row.budgeted ?? 0
-										)}
+										{formatCurrency(row.in)} in · {formatCurrency(row.out)} of
+										{formatCurrency(row.budgeted ?? 0)}
 									</span>
 									<span
 										class={[
@@ -116,9 +115,8 @@
 								<span
 									class="text-muted-foreground block text-xs font-normal tabular-nums sm:hidden"
 								>
-									{formatCurrency(totalIncome)} in · {formatCurrency(totalSpent)} of {formatCurrency(
-										totalBudgeted
-									)}
+									{formatCurrency(totalIncome)} in · {formatCurrency(totalSpent)} of
+									{formatCurrency(totalBudgeted)}
 								</span>
 								<span
 									class={[

@@ -242,9 +242,7 @@
 									{formatMoney(row.realizedNative)}
 									<span class="text-muted-foreground text-xs">{row.currency}</span>
 									{#if row.currency !== 'CAD'}
-										<p class="text-muted-foreground text-xs">
-											{formatMoney(row.realizedCad)} CAD
-										</p>
+										<p class="text-muted-foreground text-xs">{formatMoney(row.realizedCad)} CAD</p>
 									{/if}
 								{:else}
 									<span class="text-muted-foreground">—</span>

@@ -22,9 +22,7 @@
 		<div class="head flex items-start justify-between gap-4 px-6 pt-6 pb-5 sm:px-8">
 			<div class="min-w-0 space-y-1">
 				<h2 class="text-[1.6rem] leading-tight font-bold tracking-tight">Other ways to make it</h2>
-				<p class="ink-soft">
-					Twists on <span class="marker ink-blue">{mealName}</span>
-				</p>
+				<p class="ink-soft">Twists on <span class="marker ink-blue">{mealName}</span></p>
 			</div>
 			<button type="button" onclick={onClose} class="close" aria-label="Close variations">
 				<XIcon size={20} />

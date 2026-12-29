@@ -154,9 +154,11 @@
 <ConfirmModal
 	bind:open={deleteOpen}
 	title="Delete split"
-	message={deleting
-		? `Delete ${describe(deleting)}? Holdings are worked out again without it, and the daily update won't add it back.`
-		: 'Delete this split?'}
+	message={
+		deleting
+			? `Delete ${describe(deleting)}? Holdings are worked out again without it, and the daily update won't add it back.`
+			: 'Delete this split?'
+	}
 	confirmButtonText="Delete"
 	id={deleting?.id}
 	actionUrl="?/deleteSplit"

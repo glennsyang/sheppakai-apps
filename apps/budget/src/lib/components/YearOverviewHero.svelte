@@ -70,7 +70,8 @@
 					<p class="text-sm font-medium">Surplus by month</p>
 					<p class="text-muted-foreground text-xs tabular-nums">
 						{rangeLabel}{#if netflowData.length > 0}
-							&nbsp;· {surplusMonths} of {netflowData.length} months ahead{/if}
+							&nbsp;· {surplusMonths} of {netflowData.length} months ahead
+						{/if}
 					</p>
 				</div>
 				{#if netflowData.length > 0}

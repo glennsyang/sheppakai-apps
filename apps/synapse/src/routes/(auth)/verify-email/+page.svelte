@@ -14,7 +14,9 @@
 	const { form, errors, enhance, message, submitting } = superForm(data.verificationForm);
 </script>
 
-<svelte:head><title>Verify Your Email - Synapse</title></svelte:head>
+<svelte:head>
+	<title>Verify Your Email - Synapse</title>
+</svelte:head>
 
 <div class="bg-background flex items-center justify-center px-4 py-12">
 	<div class="w-full max-w-md space-y-8">
@@ -53,8 +55,8 @@
 
 				<div class="bg-muted rounded-md p-3">
 					<p class="text-muted-foreground text-xs">
-						💡 <strong>Tip:</strong> If you don't see the email, check your spam or junk folder. The verification
-						link will expire in 10 minutes.
+						💡 <strong>Tip:</strong> If you don't see the email, check your spam or junk folder. The
+						verification link will expire in 10 minutes.
 					</p>
 				</div>
 			</div>

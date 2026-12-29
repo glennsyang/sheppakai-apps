@@ -78,9 +78,7 @@
 			<input type="hidden" name="id" value={$form.id} />
 
 			<div class="space-y-2">
-				<Label for="edit-watch-target">
-					Target price{entry ? ` (${entry.currency})` : ''}
-				</Label>
+				<Label for="edit-watch-target">Target price{entry ? ` (${entry.currency})` : ''}</Label>
 				<Input
 					id="edit-watch-target"
 					name="targetPrice"

@@ -66,7 +66,8 @@
 		<Dialog.Header>
 			<Dialog.Title>Edit {periodLabel} bill price</Dialog.Title>
 			<Dialog.Description>
-				Changes what {recurringBill.merchant} cost in {periodLabel} only. Other months keep their amounts.
+				Changes what {recurringBill.merchant} cost in {periodLabel} only. Other months keep their
+				amounts.
 			</Dialog.Description>
 		</Dialog.Header>
 		<form method="POST" action="?/setPastAmount" class="grid gap-4" use:enhance>

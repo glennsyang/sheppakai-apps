@@ -76,7 +76,8 @@
 					</Button>
 				</div>
 				<p>
-					Once the app has restarted, use <strong>Send Welcome Email</strong> from the user's row actions.
+					Once the app has restarted, use <strong>Send Welcome Email</strong> from the user's row
+					actions.
 				</p>
 			</div>
 			<Dialog.Footer>

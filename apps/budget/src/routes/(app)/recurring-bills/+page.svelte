@@ -72,11 +72,13 @@
 
 <MonthlyTablePageShell
 	title="Recurring bills"
-	subtitle={data.isCurrentMonth
-		? 'Bills and subscriptions that come around every month or year'
-		: data.isPastMonth
-			? `Bills in effect in ${periodLabel}. Amounts can be corrected for this month only.`
-			: `Bills expected in ${periodLabel} (read-only)`}
+	subtitle={
+		data.isCurrentMonth
+			? 'Bills and subscriptions that come around every month or year'
+			: data.isPastMonth
+				? `Bills in effect in ${periodLabel}. Amounts can be corrected for this month only.`
+				: `Bills expected in ${periodLabel} (read-only)`
+	}
 	loadError={data.loadError}
 	selectedMonth={monthYear.month}
 	selectedYear={monthYear.year}
@@ -100,9 +102,11 @@
 			defaultPageSize={20}
 			rowClassName={getRecurringBillRowClass}
 			searchPlaceholder="Search bills…"
-			emptyMessage={data.isCurrentMonth
-				? 'No recurring bills yet. Add rent, subscriptions or insurance to see what is still owed each month.'
-				: `No recurring bills were in effect in ${periodLabel}.`}
+			emptyMessage={
+				data.isCurrentMonth
+					? 'No recurring bills yet. Add rent, subscriptions or insurance to see what is still owed each month.'
+					: `No recurring bills were in effect in ${periodLabel}.`
+			}
 		/>
 	{/snippet}
 </MonthlyTablePageShell>

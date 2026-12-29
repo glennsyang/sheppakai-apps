@@ -29,9 +29,11 @@
 		<div class="space-y-3">
 			{#if device.status}
 				<div
-					class={device.status.type === 'success'
-						? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness flex items-center gap-2 rounded-sm border p-2.5'
-						: 'border-destructive/35 bg-destructive/12 text-destructive flex items-center gap-2 rounded-sm border p-2.5'}
+					class={
+						device.status.type === 'success'
+							? 'border-pen-fitness/35 bg-pen-fitness/12 text-pen-fitness flex items-center gap-2 rounded-sm border p-2.5'
+							: 'border-destructive/35 bg-destructive/12 text-destructive flex items-center gap-2 rounded-sm border p-2.5'
+					}
 					role={device.status.type === 'success' ? 'status' : 'alert'}
 				>
 					{#if device.status.type === 'success'}

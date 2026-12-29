@@ -103,9 +103,9 @@
 		<form
 			class="space-y-4"
 			method="POST"
-			action={isEditing
-				? '/savings/goals?/updateContribution'
-				: '/savings/goals?/createContribution'}
+			action={
+				isEditing ? '/savings/goals?/updateContribution' : '/savings/goals?/createContribution'
+			}
 			use:enhance
 		>
 			<input type="hidden" name="id" bind:value={$form.id} />

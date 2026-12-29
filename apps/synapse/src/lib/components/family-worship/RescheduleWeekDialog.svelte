@@ -62,8 +62,8 @@
 		<Dialog.Header>
 			<Dialog.Title>Reschedule this week</Dialog.Title>
 			<Dialog.Description>
-				{week ? `Move the week of ${formatDateMedium(week.weekStart)} to another day.` : ''} Your usual
-				day stays the same for other weeks.
+				{week ? `Move the week of ${formatDateMedium(week.weekStart)} to another day.` : ''} Your
+				usual day stays the same for other weeks.
 			</Dialog.Description>
 		</Dialog.Header>
 		{#if week}

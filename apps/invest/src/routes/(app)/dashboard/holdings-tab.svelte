@@ -470,9 +470,8 @@
 									<span class="text-muted-foreground text-xs">{row.currency}</span>
 									{#if row.latestClose.stale}
 										<div class="text-warning text-xs">
-											<span class="ref-mark">§</span> as of {formatLocalTimestamp(
-												row.latestClose.date
-											)}
+											<span class="ref-mark">§</span> as of
+											{formatLocalTimestamp(row.latestClose.date)}
 										</div>
 									{/if}
 								{/if}
@@ -538,19 +537,20 @@
 			<ul class="text-muted-foreground flex flex-wrap gap-x-8 gap-y-1 text-xs">
 				{#if marks.fired}
 					<li>
-						<span class="ref-mark" aria-hidden="true">†</span> Alert fired at the latest Daily update
+						<span class="ref-mark" aria-hidden="true">†</span> Alert fired at the latest Daily
+						update
 					</li>
 				{/if}
 				{#if marks.awaiting}
 					<li>
-						<span class="ref-mark" aria-hidden="true">‡</span> Awaiting price or USD/CAD: left out of
-						the totals
+						<span class="ref-mark" aria-hidden="true">‡</span> Awaiting price or USD/CAD: left out
+						of the totals
 					</li>
 				{/if}
 				{#if marks.stale}
 					<li>
-						<span class="ref-mark" aria-hidden="true">§</span> Close older than the newest on its market:
-						not updated in the last Daily update
+						<span class="ref-mark" aria-hidden="true">§</span> Close older than the newest on its
+						market: not updated in the last Daily update
 					</li>
 				{/if}
 			</ul>
