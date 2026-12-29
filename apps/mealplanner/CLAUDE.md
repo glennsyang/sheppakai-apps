@@ -363,7 +363,7 @@ pnpm test                   # Vitest, single run
 pnpm test:unit              # Vitest, watch mode
 pnpm test:coverage          # Vitest with v8 coverage
 pnpm check                  # svelte-check (TypeScript + Svelte)
-pnpm lint                   # oxlint + fallow dead-code
+pnpm lint                   # oxlint + fallow dead-code + fallow architecture (import cycles)
 pnpm lint:fix               # oxlint --fix
 pnpm check:redirect-throws  # redirect-throw static check (not part of lint)
 pnpm check:all              # fmt + lint + test

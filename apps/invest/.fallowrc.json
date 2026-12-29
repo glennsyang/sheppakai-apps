@@ -1,5 +1,5 @@
 {
-	"$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+	"$schema": "./node_modules/fallow/schema.json",
 	"entry": ["src/index.{ts,tsx,js,jsx}", "src/main.{ts,tsx,js,jsx}"],
 	"ignoreCommandEntries": ["node"],
 	"ignorePatterns": [
@@ -25,13 +25,23 @@
 		"tailwind-variants",
 		"zod"
 	],
-	"duplicates": {
+	// These files exist; fallow resolves the package's `types` export condition instead of the CSS.
+	"ignoreUnresolvedImports": ["@fontsource-variable/archivo/wdth.css"],
+	"duplication": {
 		"ignore": ["src/lib/components/ui/**/*.{ts,tsx}"]
 	},
 	"rules": {
-		"unresolved-imports": "error",
-		"unlisted-dependencies": "error",
-		"unused-exports": "error",
-		"circular-dependencies": "off"
+		"unused-file": "error",
+		"unresolved-import": "error",
+		"unlisted-dependency": "error",
+		"unused-export": "error",
+		"duplicate-export": "error",
+		"dynamic-segment-name-conflict": "error",
+		"misconfigured-dependency-override": "error",
+		"route-collision": "error",
+		"unresolved-catalog-reference": "error",
+		"unused-class-member": "error",
+		"unused-enum-member": "error",
+		"circular-dependency": "off"
 	}
 }

@@ -45,7 +45,7 @@ Versions are pinned in the `catalog:` section of the root `pnpm-workspace.yaml`.
 
 ### Prerequisites
 
-- Node.js **22.23.4** (pinned in the root `.node-version`)
+- Node.js **22.24.0** (pinned in the root `.node-version`)
 - pnpm 12 (`corepack enable` picks the version pinned in the root `package.json`)
 
 ### Install
@@ -89,7 +89,7 @@ pnpm preview        # Preview production build
 pnpm test           # Run all Vitest tests
 pnpm test:coverage  # Tests with v8 coverage report
 pnpm check          # svelte-check (TypeScript + Svelte)
-pnpm lint           # oxlint + fallow dead-code
+pnpm lint           # oxlint + fallow dead-code + fallow architecture
 pnpm fmt            # oxfmt (format)
 pnpm db:generate    # Generate a migration from schema changes
 pnpm db:migrate     # Apply committed migrations to SQLite
