@@ -109,6 +109,46 @@ describe('requireApiKey', () => {
 		});
 	});
 
+	it('refuses a result marked invalid even when it carries a key, and a valid one without a key', async () => {
+		const authorized = request({ authorization: 'Bearer sk_test_123' });
+
+		for (const result of [
+			{ valid: false, key: { id: 'key1', referenceId: 'user1' } },
+			{ valid: true, key: null }
+		]) {
+			mockVerifyApiKey.mockResolvedValue(result);
+			expect(await requireApiKey(authorized, 'transactions:read')).toMatchObject({
+				ok: false,
+				status: 401,
+				code: 'invalid_api_key'
+			});
+			expect(mockLoggerWarn).toHaveBeenLastCalledWith('API key auth failed', {
+				path: '/api/v1/transactions',
+				reason: 'invalid_api_key'
+			});
+		}
+		expect(mockFindUserById).not.toHaveBeenCalled();
+	});
+
+	it('logs why the plugin refused a key, which the response leaves out', async () => {
+		mockVerifyApiKey.mockResolvedValue({
+			valid: false,
+			error: { message: 'expired', code: 'KEY_EXPIRED' },
+			key: null
+		});
+
+		const result = await requireApiKey(
+			request({ authorization: 'Bearer sk_test_123' }),
+			'transactions:read'
+		);
+
+		expect(JSON.stringify(result)).not.toContain('KEY_EXPIRED');
+		expect(mockLoggerWarn).toHaveBeenCalledWith('API key auth failed', {
+			path: '/api/v1/transactions',
+			reason: 'KEY_EXPIRED'
+		});
+	});
+
 	it('maps a rate-limited key to 429', async () => {
 		mockVerifyApiKey.mockResolvedValue({
 			valid: false,

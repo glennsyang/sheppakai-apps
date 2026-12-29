@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as schema from '#lib/server/db/schema/index.js';
 import type { Db } from '#lib/server/notification-jobs/run-job.js';
 import { buildTestDb, TEST_USER } from '#lib/server/notification-jobs/test-harness.js';
 
@@ -88,6 +89,27 @@ describe(`DELETE ${path}`, () => {
 			date: '2026-11-25',
 			rescheduled: false
 		});
+	});
+
+	it("leaves another user's reschedule of the same week alone", async () => {
+		const db = state.db as Db;
+		const now = new Date();
+		db.insert(schema.user)
+			.values({
+				id: 'user-2',
+				name: 'Other',
+				email: 'other@example.com',
+				createdAt: now,
+				updatedAt: now
+			})
+			.run();
+		rescheduleWeek(db, TEST_USER.id, WEEK, '2026-11-26');
+		rescheduleWeek(db, 'user-2', WEEK, '2026-11-27');
+
+		const response = await call(DELETE, 'DELETE', WEEK);
+
+		expect((await response.json()).data).toMatchObject({ date: '2026-11-25', rescheduled: false });
+		expect(getWeekOf(db, 'user-2', WEEK)).toMatchObject({ date: '2026-11-27', rescheduled: true });
 	});
 
 	it('needs family-worship:write', async () => {

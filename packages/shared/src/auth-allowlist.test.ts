@@ -124,12 +124,12 @@ describe('createAllowlistBeforeHook', () => {
 describe('createAllowlistBeforeHook alert debounce', () => {
 	const WINDOW_MS = 60_000;
 
-	function createDebouncedHook() {
+	function createDebouncedHook(options: { alertWindowMs?: number } = { alertWindowMs: WINDOW_MS }) {
 		let clock = 1_000_000;
 		const debounced = withContext(
 			createAllowlistBeforeHook('Test App', parseAllowedEmails('owner@example.com'), {
 				sendAlert: mockState.sendAuthAlerts,
-				alertWindowMs: WINDOW_MS,
+				...options,
 				now: () => clock
 			})
 		);
@@ -165,6 +165,18 @@ describe('createAllowlistBeforeHook alert debounce', () => {
 		expect(mockState.sendAuthAlerts.mock.lastCall?.[0]).toContain(
 			'(+49 more suppressed since last alert)'
 		);
+	});
+
+	it('waits five minutes between alerts by default', async () => {
+		const { hook: debounced, advance } = createDebouncedHook({});
+		await block(debounced);
+		advance(5 * 60_000 - 1);
+		await block(debounced);
+		expect(mockState.sendAuthAlerts).toHaveBeenCalledTimes(1);
+
+		advance(1);
+		await block(debounced);
+		expect(mockState.sendAuthAlerts).toHaveBeenCalledTimes(2);
 	});
 
 	it('does not count allowlisted sign-ins as suppressed attempts', async () => {
@@ -284,6 +296,7 @@ describe('isBanActive', () => {
 		expect(isBanActive({ banned: true, banExpires: new Date('2026-09-26T00:00:00Z') }, now)).toBe(
 			true
 		);
+		expect(isBanActive({ banned: true, banExpires: now }, now)).toBe(false);
 		expect(isBanActive({ banned: true, banExpires: '2026-09-24T00:00:00Z' }, now)).toBe(false);
 	});
 });
