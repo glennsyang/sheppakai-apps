@@ -1,0 +1,55 @@
+{
+	"$schema": "./node_modules/fallow/schema.json",
+	// Otherwise nothing in a file listed in a package.json `exports` map is reported, which is most of
+	// packages/shared.
+	"includeEntryExports": true,
+	// Runs in the Docker image against the app's node_modules, so its imports aren't in the root
+	// package.json.
+	"ignorePatterns": ["scripts/migrate.js"],
+	// Imported only from CSS, which fallow can't resolve: it follows the package's `types` export
+	// condition instead of the stylesheet.
+	"ignoreDependencies": ["@fontsource/*", "@fontsource-variable/*"],
+	"ignoreUnresolvedImports": ["@fontsource/**", "@fontsource-variable/**"],
+	"ignoreExports": [
+		{ "file": "apps/*/src/lib/components/ui/**", "exports": ["*"] },
+		{ "file": "apps/*/src/lib/hooks/is-mobile.svelte.ts", "exports": ["*"] },
+		{
+			// Components added by the shadcn-svelte CLI import these.
+			"file": "apps/*/src/lib/utils.ts",
+			"exports": ["WithoutChild", "WithoutChildren", "WithoutChildrenOrChild", "WithElementRef"]
+		}
+	],
+	"duplication": {
+		"ignore": ["apps/*/src/lib/components/ui/**"]
+	},
+	"health": {
+		"ignore": ["apps/*/src/lib/components/ui/**"]
+	},
+	"rules": {
+		"unused-file": "error",
+		"unresolved-import": "error",
+		"unlisted-dependency": "error",
+		"unused-export": "error",
+		"duplicate-export": "error",
+		"dynamic-segment-name-conflict": "error",
+		"misconfigured-dependency-override": "error",
+		"route-collision": "error",
+		"unresolved-catalog-reference": "error",
+		"unused-class-member": "error",
+		"unused-enum-member": "error",
+		"circular-dependency": "warn"
+	},
+	"overrides": [
+		{
+			// shadcn-svelte CLI output. Silenced here, not in `ignorePatterns`, so the dependencies these
+			// files import still count as used.
+			"files": ["apps/*/src/lib/components/ui/**", "apps/*/src/lib/hooks/is-mobile.svelte.ts"],
+			"rules": { "unused-file": "off", "circular-dependency": "off" }
+		},
+		{
+			// Drizzle relations make tables import each other.
+			"files": ["apps/*/src/lib/server/db/schema/**"],
+			"rules": { "circular-dependency": "off" }
+		}
+	]
+}

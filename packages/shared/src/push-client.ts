@@ -1,4 +1,4 @@
-export type PushSupport = 'supported' | 'unsupported' | 'needs-home-screen';
+type PushSupport = 'supported' | 'unsupported' | 'needs-home-screen';
 
 export interface PushEnvironment {
 	userAgent: string;
@@ -68,7 +68,7 @@ export async function getPushSubscription(): Promise<PushSubscription | null> {
 	return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
-export interface PushSubscriptionFields {
+interface PushSubscriptionFields {
 	endpoint: string;
 	p256dh: string;
 	auth: string;

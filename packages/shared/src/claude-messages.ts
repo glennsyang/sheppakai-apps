@@ -17,7 +17,7 @@ export type ClaudeRequest = {
 	signal: AbortSignal;
 };
 
-export type ClaudeReply = { stopReason: unknown; content: unknown[] };
+type ClaudeReply = { stopReason: unknown; content: unknown[] };
 
 export async function sendToClaude({
 	apiKey,

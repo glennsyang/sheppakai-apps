@@ -12,7 +12,7 @@ import { assertNameLength } from './name-guard';
 type DrizzleDb = Parameters<typeof drizzleAdapter>[0];
 type SendAuthAlerts = (message: string, title: string, priority: number) => unknown;
 
-export interface AppAuthConfig<Extra extends BetterAuthPlugin[]> {
+interface AppAuthConfig<Extra extends BetterAuthPlugin[]> {
 	appName: string;
 	/** Keeps each app's cookies apart when they share a parent domain. */
 	cookiePrefix: string;

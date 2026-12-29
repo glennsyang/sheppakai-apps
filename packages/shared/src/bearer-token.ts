@@ -1,6 +1,6 @@
 export type BearerTokenFailureReason = 'missing_header' | 'invalid_scheme' | 'malformed_header';
 
-export type BearerTokenResult =
+type BearerTokenResult =
 	| { token: string; reason?: undefined }
 	| { token?: undefined; reason: BearerTokenFailureReason };
 

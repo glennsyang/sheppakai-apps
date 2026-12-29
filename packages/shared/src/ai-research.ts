@@ -19,7 +19,7 @@ export type ResearchRequest = {
 	timeoutMs: number;
 };
 
-export type ResearchResult = {
+type ResearchResult = {
 	/** Unvalidated. */
 	json: unknown;
 	/** Only pages its searches really returned, so never a made-up URL. */

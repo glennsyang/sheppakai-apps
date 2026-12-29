@@ -10,7 +10,8 @@
 		"check": "tsc --noEmit",
 		"fmt": "oxfmt --no-error-on-unmatched-pattern",
 		"fmt:check": "oxfmt --check --no-error-on-unmatched-pattern",
-		"lint": "oxlint",
+		"lint": "oxlint && pnpm run check:dead-code",
+		"check:dead-code": "pnpm -w exec fallow dead-code --workspace @sheppakai/logger --format human",
 		"test": "vitest --run",
 		"test:ci": "vitest --run",
 		"lint:github": "oxlint --format=github"

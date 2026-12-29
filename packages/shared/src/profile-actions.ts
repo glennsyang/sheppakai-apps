@@ -25,7 +25,7 @@ interface ProfileAuthApi {
 	}): Promise<unknown>;
 }
 
-export interface ProfileActionsDeps {
+interface ProfileActionsDeps {
 	auth: { api: ProfileAuthApi };
 	sendPasswordChangedEmail: (payload: PasswordChangedEmailPayload) => Promise<unknown>;
 	getErrorMessage: (error: unknown, fallback: string) => string;

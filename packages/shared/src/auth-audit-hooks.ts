@@ -3,7 +3,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 import type { PasskeyAddedEmailPayload } from './email';
 
 /** `sendNewUserEmail` and `sendPasskeyAddedEmail` may reject; the others must not throw. */
-export interface AuthAuditDeps {
+interface AuthAuditDeps {
 	logger: {
 		info(message: string, meta?: Record<string, unknown>): void;
 		error(message: string, error?: unknown): void;

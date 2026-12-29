@@ -16,7 +16,7 @@ interface WindowClientLike {
 	navigate(url: string): Promise<unknown>;
 }
 
-export interface PushServiceWorkerScope {
+interface PushServiceWorkerScope {
 	location: { origin: string };
 	registration: {
 		showNotification(title: string, options?: NotificationOptionsLike): Promise<void>;

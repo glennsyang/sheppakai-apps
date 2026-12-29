@@ -160,7 +160,7 @@ type CreateApiKeyInput = { name: string; scopes: string[]; expiresInDays?: numbe
 
 type CreateApiKeySchema = ZodValidationSchema & z.ZodType<CreateApiKeyInput>;
 
-export interface ApiKeyAdminActionsDeps<S extends CreateApiKeySchema> {
+interface ApiKeyAdminActionsDeps<S extends CreateApiKeySchema> {
 	auth: Pick<ApiKeyAuth, 'api'>;
 	store: Pick<ReturnType<typeof createApiKeyStore>, 'deleteById'>;
 	isAdminUser: (user: { id: string; role?: string | null }) => boolean;

@@ -8,7 +8,7 @@ import { emptyPushFormSchema, pushEndpointSchema, pushSubscriptionSchema } from 
 import { createUserRateLimiter, rateLimitedMessage } from './rate-limiter';
 import type { PushSender, PushSubscriptionStore } from './web-push';
 
-export interface PushActionsDeps {
+interface PushActionsDeps {
 	appName: string;
 	store: PushSubscriptionStore;
 	sender: Pick<PushSender, 'sendToUser'>;

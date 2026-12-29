@@ -59,7 +59,7 @@ export function verifyCronAuthorization(
 	return { authorized: true };
 }
 
-export type CronMonitor = {
+type CronMonitor = {
 	slug: string;
 	/**
 	 * UTC unless a `plan` sets a time zone. Must match the `cron:` line in

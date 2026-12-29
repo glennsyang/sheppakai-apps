@@ -1,4 +1,4 @@
-export interface NtfyOptions {
+interface NtfyOptions {
 	title: string;
 	priority?: number;
 	tags?: string;
