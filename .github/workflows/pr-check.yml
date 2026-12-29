@@ -35,6 +35,27 @@ jobs:
     with:
       projects: ${{ needs.changes.outputs.projects }}
 
+  # Advisory: findings never fail this job, but a broken run does. Dead code has its own job.
+  audit:
+    name: Fallow audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The audit compares against the base branch.
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      - name: Audit the change
+        env:
+          FALLOW_AUDIT_BASE: origin/${{ github.base_ref }}
+        run: |
+          pnpm exec fallow audit --report-only --skip-analyses dead-code --quiet --format github-summary >> "$GITHUB_STEP_SUMMARY"
+          pnpm exec fallow audit --report-only --skip-analyses dead-code --quiet --format json > "$RUNNER_TEMP/audit.json"
+          jq -r -f scripts/fallow-annotations.jq "$RUNNER_TEMP/audit.json"
+
   # PR-only. Every value below is a non-secret, CI-only fixture.
   e2e:
     name: Synapse e2e (Playwright)

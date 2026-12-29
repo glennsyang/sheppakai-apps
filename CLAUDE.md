@@ -10,7 +10,7 @@ pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace
 | `apps/synapse`     | Personal life management (tasks, journal, fitness, meditation, family worship, visits)               |
 | `packages/logger`  | Structured logger (`@sheppakai/logger`)                                                              |
 | `packages/shared`  | Server/client modules shared by all four apps (`@sheppakai/shared/<mod>`)                            |
-| `scripts/`         | Repo-level scripts (`check-redirect-throws.mjs`, `migrate.js`, `start.sh`, `generate-ios-splash.sh`) |
+| `scripts/`         | Repo-level scripts (`check-redirect-throws.mjs`, `migrate.js`, `start.sh`, `generate-ios-splash.sh`, `fallow-annotations.jq`) |
 | `config/`          | Base oxlint, oxfmt and lint-staged config that the apps extend                                       |
 | `docs/`            | Cross-app policies: auth, API, CSP, Sentry, errors, env, backups                                     |
 
@@ -23,6 +23,7 @@ pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace
 - **Dependency versions come from the `catalog:`** in `pnpm-workspace.yaml`. Notable majors: sveltekit-superforms **v3**, Zod **v4**, Vitest **v5**, Tailwind CSS v4, better-auth v1.
 - **Lint** (`pnpm lint` in each app and package) = oxlint + `fallow dead-code`. Format with oxfmt (`pnpm fmt`). `pnpm check:all` = fmt + lint + test.
 - **Dead code**: one root `.fallowrc.json` covers every app and package. An app's or package's `pnpm check:dead-code` reports only its own findings; the root `pnpm check:dead-code` (its own CI job) reports all of them plus import cycles. Run the root one after removing an app's use of a `packages/` export.
+- **Change audit**: `pnpm audit:changes` (root) reports the complexity, duplicated code and weakened tests or lint rules a branch adds compared with `origin/main`. CI runs it on every PR as warnings that never fail the check.
 - **Redirect throws**: `scripts/check-redirect-throws.mjs` (repo root) enforces `throw redirect(...)` in SvelteKit server files. It is **not** part of `lint`: run it with `pnpm check:redirect-throws` in an app; lint-staged also runs it on staged server files at commit time.
 - **Git hooks** (lefthook): pre-commit runs lint-staged; pre-push runs Vitest for apps/packages changed since `origin/main`, plus Synapse's Playwright specs when `apps/synapse/**` changed.
 - Never use `console.log` — use the app's logger (`#lib/server/logger`, backed by `@sheppakai/logger`).
