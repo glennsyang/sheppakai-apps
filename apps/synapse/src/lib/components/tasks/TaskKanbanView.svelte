@@ -355,7 +355,8 @@
 									<TaskCard
 										{task}
 										onStateChange={(newState) =>
-											void handleStateChange(task.id, newState, task.state)}
+											void handleStateChange(task.id, newState, task.state)
+										}
 									/>
 								</div>
 							{/each}
@@ -475,7 +476,8 @@
 									<TaskCard
 										{task}
 										onStateChange={(newState) =>
-											void handleStateChange(task.id, newState, task.state)}
+											void handleStateChange(task.id, newState, task.state)
+										}
 									/>
 								</div>
 							{/each}

@@ -5,7 +5,9 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 </script>
 
-<svelte:head><title>Sign Out - Synapse</title></svelte:head>
+<svelte:head>
+	<title>Sign Out - Synapse</title>
+</svelte:head>
 
 <div class="bg-muted flex min-h-screen items-center justify-center pt-[env(safe-area-inset-top)]">
 	<div
@@ -18,6 +20,6 @@
 
 		<form method="POST" use:enhance><Button type="submit" class="w-full">Sign Out</Button></form>
 
-		<div class="text-center"><a href={POST_LOGIN_ROUTE} class="text-sm"> Cancel </a></div>
+		<div class="text-center"><a href={POST_LOGIN_ROUTE} class="text-sm">Cancel</a></div>
 	</div>
 </div>

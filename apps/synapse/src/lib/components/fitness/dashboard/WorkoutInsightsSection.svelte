@@ -29,27 +29,29 @@
 			label="This week"
 			value={insights.weeklyCount}
 			unit="sessions"
-			trend={insights.weeklyCount >= 3
-				? 'positive'
-				: insights.weeklyCount >= 1
-					? 'neutral'
-					: 'negative'}
-			trendLabel={insights.weeklyCount >= 3
-				? 'Strong week'
-				: insights.weeklyCount >= 1
-					? 'Keep going'
-					: 'Start your week'}
+			trend={
+				insights.weeklyCount >= 3 ? 'positive' : insights.weeklyCount >= 1 ? 'neutral' : 'negative'
+			}
+			trendLabel={
+				insights.weeklyCount >= 3
+					? 'Strong week'
+					: insights.weeklyCount >= 1
+						? 'Keep going'
+						: 'Start your week'
+			}
 		/>
 		<FitnessStatusCard
 			label="Streak"
 			value={insights.dayStreak}
 			unit={insights.dayStreak === 1 ? 'day' : 'days'}
 			trend={insights.dayStreak >= 3 ? 'positive' : 'neutral'}
-			trendLabel={insights.dayStreak >= 3
-				? 'On a roll'
-				: insights.dayStreak > 0
-					? 'Keep it up'
-					: 'Start today'}
+			trendLabel={
+				insights.dayStreak >= 3
+					? 'On a roll'
+					: insights.dayStreak > 0
+						? 'Keep it up'
+						: 'Start today'
+			}
 		/>
 		<FitnessStatusCard
 			label="Avg session"

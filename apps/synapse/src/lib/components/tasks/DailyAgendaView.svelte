@@ -472,7 +472,7 @@
 
 							<div class="space-y-1.5">
 								<div class="flex items-center justify-between gap-3 text-[11px]">
-									<span class="text-muted-foreground font-semibold"> Prior week </span>
+									<span class="text-muted-foreground font-semibold">Prior week</span>
 									<span class="text-foreground">
 										{previousWindowHasActivity ? `${clampedPreviousWindowAverage}%` : '—'}
 									</span>
@@ -548,11 +548,13 @@
 						</div>
 						<Badge
 							variant="secondary"
-							class={day.completionPercentage >= 80
-								? 'bg-pen-fitness/10 text-pen-fitness ring-pen-fitness/35 dark:bg-pen-fitness/20 dark:text-pen-fitness dark:ring-pen-fitness/30 ring-1'
-								: day.completionPercentage >= 40
-									? 'bg-pen-tasks/10 text-pen-tasks ring-pen-tasks/35 dark:bg-pen-tasks/20 dark:text-pen-tasks dark:ring-pen-tasks/30 ring-1'
-									: 'bg-destructive/10 text-destructive ring-destructive/35 dark:bg-destructive/20 dark:text-destructive dark:ring-destructive/30 ring-1'}
+							class={
+								day.completionPercentage >= 80
+									? 'bg-pen-fitness/10 text-pen-fitness ring-pen-fitness/35 dark:bg-pen-fitness/20 dark:text-pen-fitness dark:ring-pen-fitness/30 ring-1'
+									: day.completionPercentage >= 40
+										? 'bg-pen-tasks/10 text-pen-tasks ring-pen-tasks/35 dark:bg-pen-tasks/20 dark:text-pen-tasks dark:ring-pen-tasks/30 ring-1'
+										: 'bg-destructive/10 text-destructive ring-destructive/35 dark:bg-destructive/20 dark:text-destructive dark:ring-destructive/30 ring-1'
+							}
 						>
 							{day.completionPercentage}%
 						</Badge>
@@ -699,7 +701,8 @@
 														message: `Delete "${entry.title}"? This action cannot be undone.`,
 														actionUrl: buildAgendaActionHref('deleteAgendaEntry'),
 														confirmButtonText: 'Delete'
-													})}
+													})
+												}
 											>
 												<Trash2 class="size-4" />
 											</Button>
@@ -820,7 +823,7 @@
 							</Button>
 						</div>
 						<fieldset class="space-y-2">
-							<legend class="text-muted-foreground text-xs font-semibold"> Apply on days </legend>
+							<legend class="text-muted-foreground text-xs font-semibold">Apply on days</legend>
 							<div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
 								{#each templateDayOptions as day (day.id)}
 									<label
@@ -950,7 +953,8 @@
 													message: `Delete "${template.title}" for today and future days? This action cannot be undone.`,
 													actionUrl: buildAgendaActionHref('deleteAgendaTemplate'),
 													confirmButtonText: 'Delete'
-												})}
+												})
+											}
 										>
 											<Trash2 class="size-4" />
 										</Button>

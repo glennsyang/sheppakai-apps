@@ -142,37 +142,43 @@
 				value={weeklySessionCount}
 				unit="sessions"
 				gradient=""
-				trendLabel={weeklySessionCount >= 3
-					? 'Strong week'
-					: weeklySessionCount >= 1
-						? 'Keep going'
-						: 'Start today'}
+				trendLabel={
+					weeklySessionCount >= 3
+						? 'Strong week'
+						: weeklySessionCount >= 1
+							? 'Keep going'
+							: 'Start today'
+				}
 			/>
 			<FitnessStatusCard
 				label="Day streak"
 				value={dayStreak}
 				unit={dayStreak === 1 ? 'day' : 'days'}
 				gradient=""
-				trendLabel={dayStreak >= 5
-					? 'Excellent consistency'
-					: dayStreak >= 2
-						? 'Building habit'
-						: dayStreak === 1
-							? 'Day one — keep it up'
-							: 'Start a new streak'}
+				trendLabel={
+					dayStreak >= 5
+						? 'Excellent consistency'
+						: dayStreak >= 2
+							? 'Building habit'
+							: dayStreak === 1
+								? 'Day one — keep it up'
+								: 'Start a new streak'
+				}
 			/>
 			<FitnessStatusCard
 				label="Weight"
 				value={insights.weight.currentWeight ?? '—'}
 				unit={insights.weight.currentWeight ? 'lbs' : ''}
 				gradient=""
-				trendLabel={weightDelta != null
-					? weightDelta < 0
-						? `${Math.abs(weightDelta).toFixed(1)} lbs down`
-						: weightDelta > 0
-							? `${weightDelta.toFixed(1)} lbs up`
-							: 'No change'
-					: 'Start logging'}
+				trendLabel={
+					weightDelta != null
+						? weightDelta < 0
+							? `${Math.abs(weightDelta).toFixed(1)} lbs down`
+							: weightDelta > 0
+								? `${weightDelta.toFixed(1)} lbs up`
+								: 'No change'
+						: 'Start logging'
+				}
 			/>
 			<FitnessStatusCard
 				label="Today's cal"
@@ -280,7 +286,8 @@
 								...w,
 								time: w.time ?? '',
 								durationMinutes: w.durationMinutes ?? 0
-							})}
+							})
+						}
 						onDeleteWorkout={(id) => {
 							workoutToDelete = id;
 							showDeleteWorkoutDialog = true;
@@ -307,7 +314,8 @@
 			weightEntries={data.weightEntries}
 			meals={data.meals}
 			onEditWorkout={(w) =>
-				(workoutToEdit = { ...w, time: w.time ?? '', durationMinutes: w.durationMinutes ?? 0 })}
+				(workoutToEdit = { ...w, time: w.time ?? '', durationMinutes: w.durationMinutes ?? 0 })
+			}
 			onDeleteWorkout={(id) => {
 				workoutToDelete = id;
 				showDeleteWorkoutDialog = true;

@@ -125,8 +125,11 @@
 					<span class="bg-foreground h-0.5 w-4 rounded-full" aria-hidden="true"></span>Spent
 				</li>
 				<li class="flex items-center gap-2">
-					<span class="border-muted-foreground/70 w-4 border-t-2 border-dotted" aria-hidden="true"
-					></span>Budgeted
+					<span
+						class="border-muted-foreground/70 w-4 border-t-2 border-dotted"
+						aria-hidden="true"
+					></span
+					>Budgeted
 				</li>
 			</ul>
 		{/if}
@@ -143,9 +146,8 @@
 						]}
 					>
 						{trend.direction === 'up' ? 'Up' : 'Down'}
-						{Math.round(trend.percent)}% in {formatMonthShortUtc(trend.month)} (vs {formatMonthShortUtc(
-							trend.previousMonth
-						)})
+						{Math.round(trend.percent)}% in {formatMonthShortUtc(trend.month)} (vs
+						{formatMonthShortUtc(trend.previousMonth)})
 						{#if trend.direction === 'up'}
 							<TrendingUpIcon class="size-4" />
 						{:else}

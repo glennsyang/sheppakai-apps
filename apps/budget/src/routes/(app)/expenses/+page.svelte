@@ -172,9 +172,9 @@
 			searchable={false}
 			rowClassName={getExpenseRowClass}
 			mobileGroupBy={(t) => formatDayHeading(t.date)}
-			emptyMessage={data.searchQuery
-				? 'No expenses match that search.'
-				: `No expenses in ${periodLabel} yet.`}
+			emptyMessage={
+				data.searchQuery ? 'No expenses match that search.' : `No expenses in ${periodLabel} yet.`
+			}
 		>
 			{#snippet toolbar()}
 				<div class="relative max-w-md">

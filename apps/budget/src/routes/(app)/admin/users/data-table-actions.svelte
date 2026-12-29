@@ -307,9 +307,7 @@
 	<Sheet.Content side="right" class="flex w-full flex-col sm:max-w-lg">
 		<Sheet.Header>
 			<Sheet.Title>User Sessions</Sheet.Title>
-			<Sheet.Description>
-				Active and expired sessions for {user.email}
-			</Sheet.Description>
+			<Sheet.Description>Active and expired sessions for {user.email}</Sheet.Description>
 		</Sheet.Header>
 
 		<div class="flex-1 overflow-y-auto px-4 py-4">

@@ -229,16 +229,18 @@
 
 <SavingsGoalModal
 	bind:open={openGoalModal}
-	initialData={editingGoal
-		? {
-				id: editingGoal.id,
-				name: editingGoal.name,
-				description: editingGoal.description ?? undefined,
-				targetAmount: editingGoal.targetAmount,
-				targetDate: editingGoal.targetDate ?? undefined,
-				status: editingGoal.status
-			}
-		: undefined}
+	initialData={
+		editingGoal
+			? {
+					id: editingGoal.id,
+					name: editingGoal.name,
+					description: editingGoal.description ?? undefined,
+					targetAmount: editingGoal.targetAmount,
+					targetDate: editingGoal.targetDate ?? undefined,
+					status: editingGoal.status
+				}
+			: undefined
+	}
 	isEditing={editingGoal !== null}
 	savingsGoalForm={data.savingsGoalForm}
 />

@@ -115,7 +115,8 @@
 						>
 							<Select.Trigger class="w-full">
 								<div class="flex items-center gap-2">
-									<span class={`h-2.5 w-2.5 rounded-full ${selectedPriorityOption.dotClass}`}
+									<span
+										class={`h-2.5 w-2.5 rounded-full ${selectedPriorityOption.dotClass}`}
 									></span>
 									<span>{selectedPriorityOption.valueLabel}</span>
 								</div>

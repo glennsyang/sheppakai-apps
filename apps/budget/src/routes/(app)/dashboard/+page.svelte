@@ -607,7 +607,9 @@
 			</section>
 		{/if}
 
-		{#if cashFlow && (isSectionVisible('monthlyOverview') || isSectionVisible('cashFlowProjection'))}
+		{#if
+			cashFlow && (isSectionVisible('monthlyOverview') || isSectionVisible('cashFlowProjection'))
+		}
 			<div class="mb-8 grid items-start gap-4 lg:grid-cols-2">
 				<MonthDetailCard
 					actualSpent={data.actualExpensesTotal || 0}
@@ -709,9 +711,11 @@
 					chartData={budgetVsSpentData}
 					currentMonthKey={thisMonthKey}
 					compareTo="averageBudget"
-					averageLabel={budgetVsSpentData.length === 12
-						? selectedYear
-						: `Last ${budgetVsSpentData.length} months`}
+					averageLabel={
+						budgetVsSpentData.length === 12
+							? selectedYear
+							: `Last ${budgetVsSpentData.length} months`
+					}
 				/>
 			</div>
 		{/if}

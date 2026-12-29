@@ -185,9 +185,9 @@
 										<div class="min-w-0 flex-1">
 											<p class="truncate text-sm font-medium">{customer.name}</p>
 											<p class="text-muted-foreground truncate text-xs">
-												Last visit {customer.lastJobDate
-													? formatLocalTimestamp(customer.lastJobDate)
-													: '—'} · every {reclean.intervalDays} days
+												Last visit
+												{customer.lastJobDate ? formatLocalTimestamp(customer.lastJobDate) : '—'} ·
+												every {reclean.intervalDays} days
 											</p>
 										</div>
 										<span
@@ -279,9 +279,9 @@
 						<Button
 							variant="outline"
 							class="h-14 flex-col gap-1 text-xs"
-							href={selectedCustomer.phoneNumber
-								? `tel:${selectedCustomer.phoneNumber}`
-								: undefined}
+							href={
+								selectedCustomer.phoneNumber ? `tel:${selectedCustomer.phoneNumber}` : undefined
+							}
 							disabled={!selectedCustomer.phoneNumber}
 						>
 							<PhoneIcon class="size-4" />
@@ -426,7 +426,8 @@
 										</p>
 										{#if job.invoiceSentAt}
 											<p class="text-muted-foreground text-xs">
-												Invoiced {new Date(job.invoiceSentAt).toLocaleDateString('en-CA', {
+												Invoiced
+												{new Date(job.invoiceSentAt).toLocaleDateString('en-CA', {
 													month: 'short',
 													day: 'numeric',
 													year: 'numeric'

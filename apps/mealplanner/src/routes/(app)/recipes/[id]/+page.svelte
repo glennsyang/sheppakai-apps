@@ -287,7 +287,7 @@
 							<li class="flex items-start justify-between gap-3">
 								<div>
 									<span class="tabular font-semibold">{formatCookedOn(cook.cookedOn)}</span>
-									{#if cook.notes}<span class="ink-soft"> — {cook.notes}</span>{/if}
+									{#if cook.notes}<span class="ink-soft">— {cook.notes}</span>{/if}
 								</div>
 								<form
 									method="POST"

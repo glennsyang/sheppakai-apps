@@ -157,7 +157,10 @@
 					History
 				</Button>
 			</div>
-			{#if data.topicQueue.length === 0 && data.plan.every((week) => !week.plannedTopic && !week.session)}
+			{#if
+				data.topicQueue.length === 0 &&
+				data.plan.every((week) => !week.plannedTopic && !week.session)
+			}
 				<p class="text-muted-foreground border-rule border-y border-dashed py-8 text-center">
 					Add topics to the Topic Queue to start planning.
 				</p>
@@ -339,9 +342,11 @@
 <ConfirmDialog
 	bind:open={showDeleteDialog}
 	title="Delete Topic"
-	message={topicToDelete
-		? `Delete “${topicToDelete.title}”? This can't be undone. To keep it, archive it instead.`
-		: ''}
+	message={
+		topicToDelete
+			? `Delete “${topicToDelete.title}”? This can't be undone. To keep it, archive it instead.`
+			: ''
+	}
 	confirmButtonText="Delete"
 	id={topicToDelete?.id}
 	actionUrl="?/deleteTopic"

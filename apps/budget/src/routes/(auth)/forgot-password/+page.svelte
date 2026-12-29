@@ -65,12 +65,8 @@
 						{/if}
 					</Button>
 					<FieldDescription>
-						Remember your password? <a
-							href={SIGN_IN_ROUTE}
-							class="text-primary font-medium hover:underline"
-						>
-							Sign in
-						</a>
+						Remember your password?
+						<a href={SIGN_IN_ROUTE} class="text-primary font-medium hover:underline">Sign in</a>
 					</FieldDescription>
 				</Field>
 			</FieldGroup>
