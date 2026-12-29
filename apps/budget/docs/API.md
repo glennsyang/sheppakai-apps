@@ -136,8 +136,11 @@ curl -H "Authorization: Bearer sk_live_xxx" \
 Requires `income:read`. Query parameters (all optional):
 
 - `startDate` / `endDate` — `YYYY-MM-DD`, must be given together
-- `month` / `year` — `year` is required when `month` is given
+- `month` / `year` — `year` is required when `month` is given; `year` alone lists the whole year
 - `limit` — only applies when no date range or month/year is given; 1-200, default 50
+
+A date range, month or year is listed oldest first. Without one, the newest entries are listed,
+newest first.
 
 ```bash
 curl -H "Authorization: Bearer sk_live_xxx" \
