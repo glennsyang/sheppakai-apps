@@ -9,6 +9,8 @@ pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and shared workspace pac
 - `apps/mealplanner`: pantry-driven dinner planning
 - `apps/synapse`: personal life management (tasks, journal, fitness, meditation, family worship,
   visits)
+- `packages/admin-ui`: the Admin area's header, tabs and pages, shared by all four apps
+  (`@sheppakai/admin-ui/<module>`)
 - `packages/logger`: shared structured logger (`@sheppakai/logger`)
 - `packages/shared`: server/client modules shared by all four apps (`@sheppakai/shared/<module>`)
 

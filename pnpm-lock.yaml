@@ -380,6 +380,9 @@ importers:
       '@sentry/sveltekit':
         specifier: 'catalog:'
         version: 11.29.0(@sveltejs/kit@3.7.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@sheppakai/admin-ui':
+        specifier: workspace:*
+        version: link:../../packages/admin-ui
       '@sheppakai/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -537,6 +540,9 @@ importers:
       '@sentry/sveltekit':
         specifier: 'catalog:'
         version: 11.29.0(@sveltejs/kit@3.7.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@sheppakai/admin-ui':
+        specifier: workspace:*
+        version: link:../../packages/admin-ui
       '@sheppakai/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -694,6 +700,9 @@ importers:
       '@sentry/sveltekit':
         specifier: 'catalog:'
         version: 11.29.0(@sveltejs/kit@3.7.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@sheppakai/admin-ui':
+        specifier: workspace:*
+        version: link:../../packages/admin-ui
       '@sheppakai/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -821,6 +830,9 @@ importers:
       '@sentry/sveltekit':
         specifier: 'catalog:'
         version: 11.29.0(@sveltejs/kit@3.7.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@sheppakai/admin-ui':
+        specifier: workspace:*
+        version: link:../../packages/admin-ui
       '@sheppakai/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -987,6 +999,55 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+
+  packages/admin-ui:
+    dependencies:
+      '@sheppakai/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@lucide/svelte':
+        specifier: 'catalog:'
+        version: 1.96.0(svelte@5.63.0)
+      '@sveltejs/kit':
+        specifier: 'catalog:'
+        version: 3.7.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@sveltejs/vite-plugin-svelte':
+        specifier: 'catalog:'
+        version: 7.4.0(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@tanstack/svelte-table':
+        specifier: 'catalog:'
+        version: 9.3.8(svelte@5.63.0)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      bits-ui:
+        specifier: 'catalog:'
+        version: 2.24.4(@internationalized/date@3.12.4)(@sveltejs/kit@3.7.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.63.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.85.0(svelte@5.63.0)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.100.0(oxlint-tsgolint@7.1.2000)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.1.2000
+      svelte:
+        specifier: 'catalog:'
+        version: 5.63.0
+      svelte-check:
+        specifier: 'catalog:'
+        version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/logger:
     devDependencies:

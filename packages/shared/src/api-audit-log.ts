@@ -41,15 +41,13 @@ type ApiAuditLogRow = Omit<AdminApiLogEntry, 'apiKeyName' | 'apiKeyExists'>;
 
 export const API_AUDIT_LOG_LIMIT = 500;
 
-export function createListApiAuditEntries<Row extends ApiAuditLogRow>(deps: {
-	findEntries: (limit: number) => Promise<Row[]>;
+export function createListApiAuditEntries(deps: {
+	findEntries: (limit: number) => Promise<ApiAuditLogRow[]>;
 	findKeyNames: (ids: string[]) => Promise<{ id: string; name: string | null }[]>;
 }) {
 	const { findEntries, findKeyNames } = deps;
 
-	return async function listApiAuditEntries(): Promise<
-		(Row & Pick<AdminApiLogEntry, 'apiKeyName' | 'apiKeyExists'>)[]
-	> {
+	return async function listApiAuditEntries(): Promise<AdminApiLogEntry[]> {
 		const entries = await findEntries(API_AUDIT_LOG_LIMIT);
 
 		// No FK to apiKey.id (the trail survives key revocation), so tolerate ids with no match.
@@ -59,6 +57,8 @@ export function createListApiAuditEntries<Row extends ApiAuditLogRow>(deps: {
 
 		return entries.map((entry) => ({
 			...entry,
+			// The entries are serialized to the browser, so never pass on a whole user row.
+			user: { name: entry.user.name, email: entry.user.email },
 			apiKeyName: apiKeyNamesById.get(entry.apiKeyId) ?? null,
 			apiKeyExists: apiKeyNamesById.has(entry.apiKeyId)
 		}));

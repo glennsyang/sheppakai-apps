@@ -1,6 +1,6 @@
 # sheppakai-apps — Claude Code Guide
 
-pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace packages. Each app has its own `CLAUDE.md` with app-specific guidance; this file holds what applies to all of them.
+pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and three shared workspace packages. Each app has its own `CLAUDE.md` with app-specific guidance; this file holds what applies to all of them.
 
 | Path               | What it is                                                                                           |
 | ------------------ | ---------------------------------------------------------------------------------------------------- |
@@ -8,6 +8,7 @@ pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace
 | `apps/invest`      | Personal investment tracker (TSX/US holdings valued in CAD)                                          |
 | `apps/mealplanner` | Pantry-driven dinner planning (Gemini + Claude suggestions)                                          |
 | `apps/synapse`     | Personal life management (tasks, journal, fitness, meditation, family worship, visits)               |
+| `packages/admin-ui` | The Admin area's header, tabs and pages, shared by all four apps (`@sheppakai/admin-ui/<mod>`)      |
 | `packages/logger`  | Structured logger (`@sheppakai/logger`)                                                              |
 | `packages/shared`  | Server/client modules shared by all four apps (`@sheppakai/shared/<mod>`)                            |
 | `scripts/`         | Repo-level scripts (`check-redirect-throws.mjs`, `migrate.js`, `start.sh`, `generate-ios-splash.sh`, `fallow-annotations.jq`) |
@@ -40,6 +41,16 @@ pnpm monorepo with four SvelteKit (Svelte 5 runes) apps and two shared workspace
 ### Prefer `packages/shared` over app-local copies
 
 Before writing server code that every app needs, check `packages/shared/src/`. Shared modules include `admin-user-actions`, `profile-actions`, `api-key-admin`, `admin-form-action` (`createAdminFormAction`), `auth-route-actions`, `auth-config` (`createAppAuth`, which also enforces `ALLOWED_EMAILS`), `auth-guard`, `auth-form-handler`, `server-handle` (security headers), `cron`, `healthz`, `rate-limiter`, `timestamps`, `email`, `api-response`, `ai-vision` (`extractJson`, one structured Gemini or Claude call) and `ai-research` (Claude with web search). Web Push (ADR 0001) is shared too: `web-push` (`createPushSetup`, `createDrizzlePushSubscriptionStore`, the Push Sender), `push-actions` (Profile actions), `push-device` (the Profile section's device state and turn on / test / turn off flow, as a `.svelte.ts` class), `push-client`, `push-schemas` and `push-service-worker`. Apps import them as `@sheppakai/shared/<module>`; some apps bind them in a thin local wrapper (e.g. budget's `src/lib/server/actions/admin-guard.ts`). Extend the shared module rather than forking a local copy.
+
+### The Admin area comes from `packages/admin-ui`
+
+`@sheppakai/admin-ui` holds styled Svelte components, so it is separate from `packages/shared`. Why, and what stays per app: `docs/adr/0002-shared-admin-pages.md`.
+
+- `AdminLayout.svelte` is the header and tabs (`subtitle`, `extraTabs` for pages only one app has, `class` for the app's page padding). `ApiLogsPage.svelte` and `api-logs-load` (`createApiLogsLoad`) are the API logs page. API keys and Users pages are still each app's own.
+- An app keeps thin route files under `(app)/admin/` that pass in its own `assertAdmin`, database access and logger. Every admin page load calls `assertAdmin` itself: page and layout loads run in parallel.
+- Style only with theme names all four apps define (`background`, `foreground`, `card`, `popover`, `muted`, `accent`, `primary`, `destructive`, `border`, `input`, `ring`, plus the `-foreground` pairs of `card`, `popover`, `muted`, `accent` and `primary`). `positive`, `warning`, `rule` and the `data-open:` variants exist only in some apps, and Tailwind drops an unknown class silently. Use `data-[state=open]:`. Name a colour on every border (`border border-border`, `divide-y divide-border`): Meal Planner has no default one.
+- Tailwind finds the package's classes through the `@source` line in each app's `app.css`.
+- Export a component under a name ending in `.svelte`, or `svelte-check` can't resolve it in the apps.
 
 ### DB column naming differs per app
 

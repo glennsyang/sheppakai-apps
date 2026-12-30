@@ -6,6 +6,9 @@
 
 @import 'tw-animate-css';
 
+/* Tailwind skips node_modules, where the package is linked. */
+@source '../../../packages/admin-ui/src';
+
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:is(.dark *));

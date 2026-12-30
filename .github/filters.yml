@@ -26,6 +26,8 @@ apps/budget:
 apps/invest:
   - *shared
   - 'apps/invest/**'
+packages/admin-ui:
+  - *shared
 packages/logger:
   - *shared
 packages/shared:

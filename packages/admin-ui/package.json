@@ -1,0 +1,47 @@
+{
+	"name": "@sheppakai/admin-ui",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./AdminLayout.svelte": "./src/AdminLayout.svelte",
+		"./api-logs-load": "./src/api-logs-load.ts",
+		"./ApiLogsPage.svelte": "./src/ApiLogsPage.svelte"
+	},
+	"scripts": {
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"fmt": "oxfmt --no-error-on-unmatched-pattern",
+		"fmt:check": "oxfmt --check --no-error-on-unmatched-pattern",
+		"lint": "oxlint && pnpm run check:dead-code",
+		"check:dead-code": "pnpm -w exec fallow dead-code --workspace @sheppakai/admin-ui --format human",
+		"test": "vitest --run",
+		"test:ci": "vitest --run",
+		"lint:github": "oxlint --format=github"
+	},
+	"dependencies": {
+		"@sheppakai/shared": "workspace:*"
+	},
+	"devDependencies": {
+		"@lucide/svelte": "catalog:",
+		"@sveltejs/kit": "catalog:",
+		"@sveltejs/vite-plugin-svelte": "catalog:",
+		"@tanstack/svelte-table": "catalog:",
+		"@types/node": "catalog:",
+		"bits-ui": "catalog:",
+		"oxfmt": "catalog:",
+		"oxlint": "catalog:",
+		"oxlint-tsgolint": "catalog:",
+		"svelte": "catalog:",
+		"svelte-check": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"@lucide/svelte": "^1",
+		"@sveltejs/kit": "^3",
+		"@tanstack/svelte-table": "^9",
+		"bits-ui": "^2",
+		"svelte": "^5"
+	}
+}

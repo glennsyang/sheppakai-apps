@@ -84,6 +84,24 @@ describe('listApiAuditEntries', () => {
 		expect(entries[0]).toMatchObject(row('a', 'key-1'));
 	});
 
+	it("passes on only the user's name and email, never the rest of the record", async () => {
+		const fullUser = {
+			id: 'user-1',
+			name: 'Ada',
+			email: 'ada@example.com',
+			role: 'admin',
+			banReason: 'secret'
+		};
+		const listApiAuditEntries = createListApiAuditEntries({
+			findEntries: async () => [{ ...row('a', 'key-1'), user: fullUser }],
+			findKeyNames: async () => []
+		});
+
+		const [entry] = await listApiAuditEntries();
+
+		expect(entry.user).toEqual({ name: 'Ada', email: 'ada@example.com' });
+	});
+
 	it('reads at most API_AUDIT_LOG_LIMIT entries', async () => {
 		const findEntries = vi.fn<(limit: number) => Promise<ReturnType<typeof row>[]>>(async () => []);
 		const listApiAuditEntries = createListApiAuditEntries({

@@ -41,16 +41,22 @@ describe('admin api-logs load', () => {
 			])
 			.run();
 
-		expect(await load(loadEvent('admin'))).toMatchObject({
+		const data = await load(loadEvent('admin'));
+
+		expect(data).toMatchObject({
 			entries: [
 				{ action: 'new', apiKeyName: null, apiKeyExists: false },
 				{
 					action: 'old',
 					apiKeyName: 'Dash',
-					apiKeyExists: true,
-					user: { id: TEST_USER.id, name: TEST_USER.name, email: TEST_USER.email }
+					apiKeyExists: true
 				}
 			]
+		});
+		// `toHaveProperty` compares exactly, so a user row with more than these fields fails.
+		expect(data).toHaveProperty('entries.1.user', {
+			name: TEST_USER.name,
+			email: TEST_USER.email
 		});
 	});
 
