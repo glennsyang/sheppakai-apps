@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseTaskTags, splitCommaSeparated, toCommaSeparatedJson } from './string-parsers';
+import { parseTaskTags, splitCommaSeparated } from './string-parsers';
 
 describe('splitCommaSeparated', () => {
 	it('splits a comma-separated string into trimmed items', () => {
@@ -28,26 +28,6 @@ describe('splitCommaSeparated', () => {
 
 	it('returns an empty array for a whitespace-only string', () => {
 		expect(splitCommaSeparated('   ')).toEqual([]);
-	});
-});
-
-describe('toCommaSeparatedJson', () => {
-	it('serializes items to a JSON array string', () => {
-		expect(toCommaSeparatedJson('alpha, beta, gamma')).toBe('["alpha","beta","gamma"]');
-	});
-
-	it('returns null when the input is null, undefined, or empty', () => {
-		expect(toCommaSeparatedJson(null)).toBeNull();
-		expect(toCommaSeparatedJson(undefined)).toBeNull();
-		expect(toCommaSeparatedJson('')).toBeNull();
-	});
-
-	it('returns null when all parts are whitespace', () => {
-		expect(toCommaSeparatedJson('  ,  ,  ')).toBeNull();
-	});
-
-	it('returns a single-element JSON array for a single value', () => {
-		expect(toCommaSeparatedJson('item')).toBe('["item"]');
 	});
 });
 

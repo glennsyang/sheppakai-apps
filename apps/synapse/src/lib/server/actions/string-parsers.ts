@@ -28,8 +28,3 @@ export function splitCommaSeparated(value: string | null | undefined): string[] 
 		.map((item) => item.trim())
 		.filter((item) => item.length > 0);
 }
-
-export function toCommaSeparatedJson(value: string | null | undefined): string | null {
-	const parsed = splitCommaSeparated(value);
-	return parsed.length > 0 ? JSON.stringify(parsed) : null;
-}
