@@ -427,7 +427,7 @@ interface AdminCredentialActionsDeps {
 	logger: AdminLogger;
 }
 
-/** Separate from `createAdminUserActions` so only apps with a page for these expose them. */
+/** Separate from `createAdminUserActions`, so an app opts in to acting on users' credentials. */
 export function createAdminCredentialActions(deps: AdminCredentialActionsDeps) {
 	const { auth, logger } = deps;
 	const adminAction = createAdminFormAction(deps.isAdminUser);

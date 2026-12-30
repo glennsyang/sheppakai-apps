@@ -8,5 +8,5 @@
 
 <UsersPage
 	{data}
-	removalNote="Someone who has added budget or window cleaning records can't be removed: ban them instead."
+	removalNote="If they have added budget or window cleaning records, or deleted a customer, this fails but still signs them out and deletes their password: ban them instead."
 />

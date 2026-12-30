@@ -1,4 +1,5 @@
 import { listAdminUsers, listSessionSummaries } from '@sheppakai/shared/admin-user-actions';
+import type { UserRole } from '@sheppakai/shared/admin-user-schemas';
 import { isHttpError } from '@sveltejs/kit';
 
 interface StoredUser {
@@ -15,7 +16,7 @@ export interface AdminUser {
 	id: string;
 	name: string;
 	email: string;
-	role: 'user' | 'admin';
+	role: UserRole;
 	/** Listed in `ADMIN_USER_IDS`, so an admin whatever `role` says. */
 	envAdmin: boolean;
 	banned: boolean;

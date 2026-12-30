@@ -270,7 +270,7 @@ and [API_CONVENTIONS.md](./API_CONVENTIONS.md) for the full contract.
 
 ## References
 
-- Example load implementation: `apps/budget/src/routes/(app)/admin/users/+page.server.ts`
+- Example load implementation: `apps/budget/src/routes/(app)/income/+page.server.ts`
 - Every `(app)` page load that queries the database follows this pattern; the fallback shape is asserted by
   `apps/budget/src/routes/(app)/load-error-fallbacks.test.ts`,
   `apps/synapse/src/routes/(app)/load-error-fallbacks.test.ts` and
