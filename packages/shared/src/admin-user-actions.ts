@@ -9,6 +9,7 @@ import {
 	adminUserIdSchema,
 	banUserSchema,
 	createUserSchema,
+	setPasswordSchema,
 	setRoleSchema,
 	type UserRole
 } from './admin-user-schemas';
@@ -55,6 +56,36 @@ function isErrorStatus(code: number): code is NonNullable<MessageStatus> {
 	return Number.isInteger(code) && code >= 400 && code <= 599;
 }
 
+interface AdminLogger {
+	info(message: string, meta?: Record<string, unknown>): void;
+	warn(message: string, meta?: Record<string, unknown>): void;
+	error(message: string, error?: unknown): void;
+}
+
+/**
+ * `APIError` is an expected rejection: show its message and log at `warn`. Anything else is a
+ * generic 500.
+ */
+function createAdminActionError(logger: AdminLogger) {
+	return function adminActionError<T extends Record<string, unknown>>(
+		form: SuperValidated<T>,
+		fallback: string,
+		err: unknown
+	) {
+		if (isRedirect(err)) throw err;
+		if (err instanceof APIError) {
+			logger.warn(fallback, { status: err.statusCode, reason: err.message });
+			return message(
+				form,
+				{ type: 'error', text: err.body?.message || fallback },
+				{ status: isErrorStatus(err.statusCode) ? err.statusCode : 400 }
+			);
+		}
+		logger.error(fallback, err);
+		return message(form, { type: 'error', text: fallback }, { status: 500 });
+	};
+}
+
 interface AdminAuthApi {
 	setRole(ctx: {
 		body: { userId: string; role: UserRole };
@@ -83,11 +114,7 @@ export interface AdminUserActionsDeps {
 	sendWelcome: (user: TargetUser) => Promise<void>;
 	/** Must not throw. */
 	sendAuthAlerts: (message: string, title: string, priority: number) => unknown;
-	logger: {
-		info(message: string, meta?: Record<string, unknown>): void;
-		warn(message: string, meta?: Record<string, unknown>): void;
-		error(message: string, error?: unknown): void;
-	};
+	logger: AdminLogger;
 	/** So unbanning or re-promoting a user doesn't quietly bring the old keys back. */
 	disableApiKeysForUser?: (userId: string) => Promise<number>;
 }
@@ -101,27 +128,7 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 
 	const adminAction = createAdminFormAction(isAdminUser);
 
-	/**
-	 * `APIError` is an expected rejection: show its message and log at `warn`. Anything else is a
-	 * generic 500.
-	 */
-	function adminActionError<T extends Record<string, unknown>>(
-		form: SuperValidated<T>,
-		fallback: string,
-		err: unknown
-	) {
-		if (isRedirect(err)) throw err;
-		if (err instanceof APIError) {
-			logger.warn(fallback, { status: err.statusCode, reason: err.message });
-			return message(
-				form,
-				{ type: 'error', text: err.body?.message || fallback },
-				{ status: isErrorStatus(err.statusCode) ? err.statusCode : 400 }
-			);
-		}
-		logger.error(fallback, err);
-		return message(form, { type: 'error', text: fallback }, { status: 500 });
-	}
+	const adminActionError = createAdminActionError(logger);
 
 	async function disableKeysAfter(action: 'ban' | 'demotion', userId: string) {
 		if (!deps.disableApiKeysForUser) return true;
@@ -343,6 +350,63 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 				} catch (err) {
 					return adminActionError(form, 'Failed to send welcome email', err);
 				}
+			},
+			{ invalidMessage: 'User ID is required' }
+		)
+	};
+}
+
+interface AdminCredentialActionsDeps {
+	auth: {
+		api: {
+			setUserPassword(ctx: {
+				body: { userId: string; newPassword: string };
+				headers: Headers;
+			}): Promise<unknown>;
+			revokeUserSessions(ctx: { body: { userId: string }; headers: Headers }): Promise<unknown>;
+		};
+	};
+	isAdminUser: AdminUserActionsDeps['isAdminUser'];
+	logger: AdminLogger;
+}
+
+/** Separate from `createAdminUserActions` so only apps with a page for these expose them. */
+export function createAdminCredentialActions(deps: AdminCredentialActionsDeps) {
+	const { auth, logger } = deps;
+	const adminAction = createAdminFormAction(deps.isAdminUser);
+	const adminActionError = createAdminActionError(logger);
+
+	return {
+		setPassword: adminAction(setPasswordSchema, async ({ request }, form, admin) => {
+			const { userId, newPassword } = form.data;
+			try {
+				await auth.api.setUserPassword({
+					body: { userId, newPassword },
+					headers: request.headers
+				});
+				logger.info('User password set by admin', { actorId: admin.id, targetUserId: userId });
+			} catch (err) {
+				return adminActionError(form, 'Failed to set user password', err);
+			}
+
+			return message(form, { type: 'success', text: 'Password updated successfully' });
+		}),
+
+		revokeSession: adminAction(
+			adminUserIdSchema,
+			async ({ request }, form, admin) => {
+				const { userId } = form.data;
+				try {
+					await auth.api.revokeUserSessions({ body: { userId }, headers: request.headers });
+					logger.info('User sessions revoked by admin', {
+						actorId: admin.id,
+						targetUserId: userId
+					});
+				} catch (err) {
+					return adminActionError(form, 'Failed to revoke sessions', err);
+				}
+
+				return message(form, { type: 'success', text: 'Sessions revoked successfully' });
 			},
 			{ invalidMessage: 'User ID is required' }
 		)

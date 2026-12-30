@@ -1,5 +1,4 @@
-import { passwordSchema, updateNameSchema } from '@sheppakai/shared/auth-schemas';
-import { z } from 'zod';
+import { updateNameSchema } from '@sheppakai/shared/auth-schemas';
 
 export {
 	changePasswordSchema,
@@ -9,15 +8,10 @@ export {
 } from '@sheppakai/shared/auth-schemas';
 
 export {
-	adminUserIdSchema,
 	banUserSchema,
 	createUserSchema,
+	setPasswordSchema,
 	setRoleSchema
 } from '@sheppakai/shared/admin-user-schemas';
 
 export const updateProfileSchema = updateNameSchema;
-
-export const setPasswordSchema = z.object({
-	userId: z.string().min(1, 'User ID is required'),
-	newPassword: passwordSchema
-});

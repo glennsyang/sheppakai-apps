@@ -1,6 +1,8 @@
 // Client-safe (zod only).
 import { z } from 'zod';
 
+import { passwordSchema } from './auth-schemas';
+
 /** Mirrors `defaultRole` / `adminRoles` in `auth-config`. */
 export const USER_ROLES = ['user', 'admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
@@ -19,6 +21,11 @@ export const setRoleSchema = z.object({
 export const banUserSchema = z.object({
 	userId: userIdField,
 	banReason: z.string().trim().max(500, 'Reason must be at most 500 characters').optional()
+});
+
+export const setPasswordSchema = z.object({
+	userId: userIdField,
+	newPassword: passwordSchema
 });
 
 export const createUserSchema = z.object({

@@ -8,6 +8,7 @@ import {
 	renderSnippet
 } from '#lib/components/ui/data-table/index.js';
 
+import ApiLogKey from './ApiLogKey.svelte';
 import DataTableSortButton from './DataTableSortButton.svelte';
 
 export const columns: ColumnDef<Features, AdminApiLogEntry>[] = [
@@ -33,24 +34,12 @@ export const columns: ColumnDef<Features, AdminApiLogEntry>[] = [
 	{
 		accessorKey: 'apiKeyId',
 		header: 'API Key',
-		cell: ({ row }) => {
-			const keySnippet = createRawSnippet<[{ name: string | null; id: string; exists: boolean }]>(
-				(getKey) => {
-					const { name, id, exists } = getKey();
-					return {
-						render: () =>
-							exists
-								? `<span>${name || '(unnamed)'}</span>`
-								: `<div><span class="font-mono text-xs">${id}</span><div class="text-sm text-muted-foreground">Key no longer exists</div></div>`
-					};
-				}
-			);
-			return renderSnippet(keySnippet, {
+		cell: ({ row }) =>
+			renderComponent(ApiLogKey, {
 				name: row.original.apiKeyName,
 				id: row.original.apiKeyId,
 				exists: row.original.apiKeyExists
-			});
-		}
+			})
 	},
 	{
 		accessorKey: 'method',
