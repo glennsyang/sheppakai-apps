@@ -19,8 +19,9 @@ const dateOrNever = (value: Date | null) =>
 
 export const columns: ColumnDef<Features, ApiKeyWithOwner>[] = [
 	{
-		accessorKey: 'name',
+		id: 'key',
 		header: 'Key',
+		accessorFn: (row) => `${row.name ?? ''} ${row.start ?? ''}`,
 		cell: ({ row }) =>
 			renderComponent(StackCell, {
 				primary: row.original.name || '(unnamed)',
@@ -29,8 +30,9 @@ export const columns: ColumnDef<Features, ApiKeyWithOwner>[] = [
 		meta: { label: 'Key', mobile: 'title' }
 	},
 	{
-		accessorKey: 'ownerName',
+		id: 'owner',
 		header: 'Owner',
+		accessorFn: (row) => `${row.ownerName} ${row.ownerEmail}`,
 		cell: ({ row }) =>
 			renderComponent(StackCell, {
 				primary: row.original.ownerName,
@@ -66,7 +68,7 @@ export const columns: ColumnDef<Features, ApiKeyWithOwner>[] = [
 		accessorKey: 'lastRequest',
 		header: 'Last used',
 		cell: ({ row }) => dateOrNever(row.original.lastRequest),
-		meta: { label: 'Last used' }
+		meta: { label: 'Last used', mobile: 'subvalue' }
 	},
 	{
 		accessorKey: 'createdAt',

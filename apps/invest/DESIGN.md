@@ -239,7 +239,7 @@ Rules:
 - Don't add a second type family or condense a number.
 - Don't hide an Account's data when filtering, or value a missing price at zero.
 - Don't imply live prices: no tickers, pulses or "live" badges. Do:
-- Do leave the Admin area's header, tabs and API logs page in the look all four apps share
+- Do leave the Admin area's header, tabs and API keys and logs pages in the look all four apps share
   (`packages/admin-ui`, `docs/adr/0002-shared-admin-pages.md`), not this app's own style.
 - Do use `label-caps` for any label, column head or small heading; use the headline voice (bold,
 - Do set every figure at normal width with tabular numerals, and colour signed amounts only

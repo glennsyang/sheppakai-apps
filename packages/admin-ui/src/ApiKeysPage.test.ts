@@ -1,5 +1,6 @@
-import type { ApiKeyWithOwner } from '@sheppakai/shared/api-key-admin';
+import type { ApiKeyWithOwner, CreateApiKeyInput } from '@sheppakai/shared/api-key-admin';
 import { render } from 'svelte/server';
+import type { SuperValidated } from 'sveltekit-superforms';
 import { describe, expect, it } from 'vitest';
 
 import ApiKeysPage from './ApiKeysPage.svelte';
@@ -25,13 +26,21 @@ function key(overrides: Partial<ApiKeyWithOwner> = {}): ApiKeyWithOwner {
 
 function bodyOf(
 	apiKeys: ApiKeyWithOwner[],
-	{ loadError, expiresInDays }: { loadError?: string; expiresInDays?: number } = {}
+	{
+		loadError,
+		expiresInDays,
+		errors = {}
+	}: {
+		loadError?: string;
+		expiresInDays?: number;
+		errors?: SuperValidated<CreateApiKeyInput>['errors'];
+	} = {}
 ) {
 	const createForm = {
 		id: 'createApiKey',
 		valid: false,
 		posted: false,
-		errors: {},
+		errors,
 		data: { name: '', scopes: [], expiresInDays }
 	};
 	return render(ApiKeysPage, {
@@ -90,6 +99,23 @@ describe('ApiKeysPage', () => {
 		const expiring = bodyOf([], { expiresInDays: 90 });
 		expect(expiring).toContain('Every key expires. Leave empty for 90 days.');
 		expect(expiring).not.toContain('never expires');
+	});
+
+	it('ties each field error to its field', () => {
+		const body = bodyOf([], {
+			errors: {
+				name: ['Name is required'],
+				scopes: { _errors: ['Select at least one scope'] },
+				expiresInDays: ['Enter a whole number of days from 1 to 365']
+			}
+		});
+
+		expect(body).toMatch(/id="key-name-error"[^>]*>Name is required/);
+		expect(body).toMatch(/id="key-scopes-error"[^>]*>Select at least one scope/);
+		expect(body).toMatch(/id="key-expires-error"[^>]*>Enter a whole number/);
+		for (const id of ['key-name-error', 'key-scopes-error', 'key-expires-hint key-expires-error']) {
+			expect(body).toContain(`aria-describedby="${id}"`);
+		}
 	});
 
 	it('offers search only once there are more than ten keys', () => {
