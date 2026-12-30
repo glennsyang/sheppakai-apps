@@ -4,6 +4,7 @@
 	import { toast } from 'svelte-sonner';
 
 	import DialogButtons from './ui/DialogButtons.svelte';
+	import { whileMounted } from './while-mounted';
 
 	interface Props {
 		action: string;
@@ -19,6 +20,8 @@
 
 	let { action, field, label, busyLabel, destructive, fallbacks, onclose }: Props = $props();
 
+	const closeDialog = whileMounted(() => onclose());
+
 	let submitting = $state(false);
 </script>
 
@@ -32,7 +35,7 @@
 			const message = actionMessage(result, fallbacks);
 			if (message.type === 'success') {
 				// Closed before the update can remove this row, so the dialog can release the page scroll.
-				onclose();
+				closeDialog();
 				toast.success(message.text);
 			} else {
 				toast.error(message.text);

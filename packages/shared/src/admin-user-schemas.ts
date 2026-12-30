@@ -7,6 +7,9 @@ import { passwordSchema } from './auth-schemas';
 const USER_ROLES = ['user', 'admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
+/** Here, not in `./welcome`, so the admin page can show it: that module is server-only. */
+export const WELCOME_LINK_TTL_HOURS = 24;
+
 const userIdField = z.string().min(1, 'User ID is required');
 
 export const adminUserIdSchema = z.object({

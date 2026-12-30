@@ -16,6 +16,7 @@ import {
 import { buildAllowlistCommand, isEmailAllowed } from './auth-allowlist';
 import { invalidAuthForm as invalidForm } from './auth-form-handler';
 import { getBetterAuthErrorCode } from './better-auth-errors';
+import type { PasswordChangedEmailPayload } from './email';
 
 const ADMIN_USER_LIST_LIMIT = 500;
 
@@ -414,29 +415,72 @@ export function createAdminUserActions(deps: AdminUserActionsDeps) {
 }
 
 interface AdminCredentialActionsDeps {
+	appName: string;
 	auth: {
 		api: {
+			getUser: AdminAuthApi['getUser'];
 			setUserPassword(ctx: {
 				body: { userId: string; newPassword: string };
 				headers: Headers;
 			}): Promise<unknown>;
 			revokeUserSessions(ctx: { body: { userId: string }; headers: Headers }): Promise<unknown>;
 		};
+		$context: Promise<{
+			adapter: {
+				deleteMany(data: {
+					model: string;
+					where: { field: string; value: string }[];
+				}): Promise<number>;
+			};
+		}>;
 	};
 	isAdminUser: AdminUserActionsDeps['isAdminUser'];
+	sendPasswordChangedEmail: (payload: PasswordChangedEmailPayload) => Promise<unknown>;
+	sendAuthAlerts: AdminUserActionsDeps['sendAuthAlerts'];
 	logger: AdminLogger;
 }
 
 /** Separate from `createAdminUserActions`, so an app opts in to acting on users' credentials. */
 export function createAdminCredentialActions(deps: AdminCredentialActionsDeps) {
-	const { auth, logger } = deps;
+	const { appName, auth, sendAuthAlerts, logger } = deps;
 	const adminAction = createAdminFormAction(deps.isAdminUser);
 	const adminActionError = createAdminActionError(logger);
+
+	/**
+	 * The account may be compromised, so whoever is signed in must be locked out, as on a self-service
+	 * reset. better-auth leaves both sessions and passkeys alone here.
+	 */
+	async function lockOut(userId: string, headers: Headers) {
+		const { adapter } = await auth.$context;
+		const [sessions, passkeys] = await Promise.allSettled([
+			auth.api.revokeUserSessions({ body: { userId }, headers }),
+			adapter.deleteMany({ model: 'passkey', where: [{ field: 'userId', value: userId }] })
+		]);
+		for (const result of [sessions, passkeys]) {
+			if (result.status === 'rejected') {
+				logger.error('Failed to lock out a user after setting their password', {
+					targetUserId: userId,
+					error: result.reason
+				});
+			}
+		}
+		return {
+			complete: sessions.status === 'fulfilled' && passkeys.status === 'fulfilled',
+			passkeysRemoved: passkeys.status === 'fulfilled' && passkeys.value > 0
+		};
+	}
 
 	return {
 		setPassword: adminAction(setPasswordSchema, async ({ request }, form, admin) => {
 			const { userId, newPassword } = form.data;
+			// The Profile page asks for the current password; this action must not be a way around that.
+			if (userId === admin.id) {
+				return invalidForm(form, 'Change your own password on your Profile page');
+			}
+
+			let target: TargetUser;
 			try {
+				target = await auth.api.getUser({ query: { id: userId }, headers: request.headers });
 				await auth.api.setUserPassword({
 					body: { userId, newPassword },
 					headers: request.headers
@@ -446,7 +490,35 @@ export function createAdminCredentialActions(deps: AdminCredentialActionsDeps) {
 				return adminActionError(form, 'Failed to set user password', err);
 			}
 
-			return message(form, { type: 'success', text: 'Password updated successfully' });
+			const { complete, passkeysRemoved } = await lockOut(userId, request.headers);
+			await sendAuthAlerts(
+				`🔐 Admin ${admin.id} set a new password for user ${userId}.${complete ? '' : ' Their sessions or passkeys could not be removed.'}`,
+				`${appName} - Password Set Alert`,
+				3
+			);
+			try {
+				await deps.sendPasswordChangedEmail({
+					to: target.email,
+					name: target.name || target.email,
+					changedAt: new Date(),
+					source: 'Set by an admin',
+					passkeysRemoved
+				});
+			} catch (err) {
+				logger.error('Password changed email failed', err);
+			}
+
+			if (!complete) {
+				return message(
+					form,
+					{
+						type: 'error',
+						text: 'Password set, but they may still be signed in elsewhere. Try again.'
+					},
+					{ status: 500 }
+				);
+			}
+			return message(form, { type: 'success', text: 'Password set.' });
 		}),
 
 		revokeSession: adminAction(
@@ -459,11 +531,16 @@ export function createAdminCredentialActions(deps: AdminCredentialActionsDeps) {
 						actorId: admin.id,
 						targetUserId: userId
 					});
+					await sendAuthAlerts(
+						`🚪 Admin ${admin.id} revoked user ${userId}'s sessions.`,
+						`${appName} - Sessions Revoked Alert`,
+						3
+					);
 				} catch (err) {
 					return adminActionError(form, 'Failed to revoke sessions', err);
 				}
 
-				return message(form, { type: 'success', text: 'Sessions revoked successfully' });
+				return message(form, { type: 'success', text: 'Sessions revoked.' });
 			},
 			{ invalidMessage: 'User ID is required' }
 		)

@@ -8,6 +8,7 @@
 	import DialogButtons from './ui/DialogButtons.svelte';
 	import Field from './ui/Field.svelte';
 	import Input from './ui/Input.svelte';
+	import { whileMounted } from './while-mounted';
 
 	type CreateUserInput = Infer<typeof createUserSchema>;
 
@@ -18,6 +19,8 @@
 	}
 
 	let { oncreated, oncancel }: Props = $props();
+
+	const created = whileMounted((command: string | null) => oncreated(command));
 
 	const validators = zod4Client(createUserSchema);
 	const empty: CreateUserInput = { name: '', email: '', role: 'user' };
@@ -33,7 +36,7 @@
 			// The account can exist even when the message is an error: the welcome email may have failed.
 			if (result.type === 'success') {
 				const data = result.data as { allowlistCommand?: string } | undefined;
-				oncreated(data?.allowlistCommand ?? null);
+				created(data?.allowlistCommand ?? null);
 			}
 		},
 		onError: () => {

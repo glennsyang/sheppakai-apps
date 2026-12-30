@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { WELCOME_LINK_TTL_HOURS } from '@sheppakai/shared/admin-user-schemas';
+
 	import BanUserForm from './BanUserForm.svelte';
 	import ConfirmForm from './ConfirmForm.svelte';
 	import SessionList from './SessionList.svelte';
@@ -18,11 +20,11 @@
 		},
 		setPassword: {
 			title: 'Set password',
-			description: `Set a new password for ${user.email}.`
+			description: `Set a new password for ${user.email}. They'll be signed out everywhere, their passkeys are removed, and they get an email saying it changed.`
 		},
 		sendWelcomeEmail: {
 			title: 'Send welcome email',
-			description: `Send ${user.email} a welcome email with a new 72-hour link to set their password?`
+			description: `Send ${user.email} a welcome email with a new ${WELCOME_LINK_TTL_HOURS}-hour link to set their password?`
 		},
 		sessions: {
 			title: 'Sessions',

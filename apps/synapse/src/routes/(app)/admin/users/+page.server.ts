@@ -9,6 +9,7 @@ import { assertAdmin, isAdminUser, isEnvAdmin } from '#lib/server/actions/auth-g
 import { apiKeyStore } from '#lib/server/api/api-key-store.js';
 import { allowedEmails, auth } from '#lib/server/auth.js';
 import { sendWelcome } from '#lib/server/auth/welcome.js';
+import { sendPasswordChangedEmail } from '#lib/server/email/index.js';
 import { logger } from '#lib/server/logger.js';
 import { sendAuthAlerts } from '#lib/server/notifications/index.js';
 
@@ -28,5 +29,12 @@ export const actions = {
 		logger,
 		disableApiKeysForUser: (userId) => apiKeyStore.disableForUser(userId)
 	}),
-	...createAdminCredentialActions({ auth, isAdminUser, logger })
+	...createAdminCredentialActions({
+		appName: 'Synapse',
+		auth,
+		isAdminUser,
+		sendPasswordChangedEmail,
+		sendAuthAlerts,
+		logger
+	})
 } satisfies Actions;

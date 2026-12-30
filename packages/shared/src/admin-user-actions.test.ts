@@ -362,12 +362,27 @@ describe('sendWelcomeEmail', () => {
 describe('createAdminCredentialActions', () => {
 	const setUserPassword = vi.fn<(ctx: unknown) => Promise<unknown>>();
 	const revokeUserSessions = vi.fn<(ctx: unknown) => Promise<unknown>>();
+	const deleteMany = vi.fn<(query: unknown) => Promise<number>>();
+	const sendPasswordChangedEmail = vi.fn<(payload: unknown) => Promise<unknown>>();
 	const actions = createAdminCredentialActions({
-		auth: { api: { setUserPassword, revokeUserSessions } },
+		appName: 'TestApp',
+		auth: {
+			api: { getUser: api.getUser, setUserPassword, revokeUserSessions },
+			$context: Promise.resolve({ adapter: { deleteMany } })
+		},
 		isAdminUser: (user) => user.role === 'admin',
+		sendPasswordChangedEmail,
+		sendAuthAlerts,
 		logger
 	});
-	const PASSWORD = 'a-long-enough-password';
+	const PASSWORD = 'correct-horse-battery';
+
+	beforeEach(() => {
+		setUserPassword.mockResolvedValue({});
+		revokeUserSessions.mockResolvedValue({});
+		deleteMany.mockResolvedValue(0);
+		sendPasswordChangedEmail.mockResolvedValue(undefined);
+	});
 
 	async function runCredential(
 		name: keyof typeof actions,
@@ -394,8 +409,6 @@ describe('createAdminCredentialActions', () => {
 	});
 
 	it('sets the password with the request headers and never logs it', async () => {
-		setUserPassword.mockResolvedValue({});
-
 		const result = await runCredential('setPassword', {
 			userId: TARGET.id,
 			newPassword: PASSWORD
@@ -405,8 +418,81 @@ describe('createAdminCredentialActions', () => {
 			body: { userId: TARGET.id, newPassword: PASSWORD },
 			headers: expect.any(Headers)
 		});
-		expect(messageOf(result)).toEqual({ type: 'success', text: 'Password updated successfully' });
-		expect(JSON.stringify(logger.info.mock.calls)).not.toContain(PASSWORD);
+		expect(messageOf(result)).toEqual({ type: 'success', text: 'Password set.' });
+		expect(JSON.stringify([logger.info.mock.calls, sendAuthAlerts.mock.calls])).not.toContain(
+			PASSWORD
+		);
+	});
+
+	it('locks out anyone already signed in: revokes their sessions and removes their passkeys', async () => {
+		await runCredential('setPassword', { userId: TARGET.id, newPassword: PASSWORD });
+
+		expect(revokeUserSessions).toHaveBeenCalledWith({
+			body: { userId: TARGET.id },
+			headers: expect.any(Headers)
+		});
+		expect(deleteMany).toHaveBeenCalledWith({
+			model: 'passkey',
+			where: [{ field: 'userId', value: TARGET.id }]
+		});
+	});
+
+	it('alerts the operator and emails the user', async () => {
+		deleteMany.mockResolvedValue(1);
+
+		await runCredential('setPassword', { userId: TARGET.id, newPassword: PASSWORD });
+
+		expect(sendAuthAlerts).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining(TARGET.id),
+			'TestApp - Password Set Alert',
+			3
+		);
+		expect(sendPasswordChangedEmail).toHaveBeenCalledExactlyOnceWith({
+			to: TARGET.email,
+			name: TARGET.name,
+			changedAt: expect.any(Date),
+			source: 'Set by an admin',
+			passkeysRemoved: true
+		});
+	});
+
+	it("refuses the admin's own password, which needs the current one", async () => {
+		const result = await runCredential('setPassword', { userId: ADMIN.id, newPassword: PASSWORD });
+
+		expect(result.status).toBe(400);
+		expect(setUserPassword).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['sessions', revokeUserSessions, deleteMany],
+		['passkeys', deleteMany, revokeUserSessions]
+	])(
+		'says so when their %s could not be removed, and still removes the rest',
+		async (_what, failing, other) => {
+			failing.mockRejectedValue(new Error('db down'));
+
+			const result = await runCredential('setPassword', {
+				userId: TARGET.id,
+				newPassword: PASSWORD
+			});
+
+			expect(result.status).toBe(500);
+			expect(messageOf(result)).toEqual({
+				type: 'error',
+				text: 'Password set, but they may still be signed in elsewhere. Try again.'
+			});
+			expect(other).toHaveBeenCalled();
+			expect(sendAuthAlerts).toHaveBeenCalled();
+		}
+	);
+
+	it('still succeeds when the email to the user fails', async () => {
+		sendPasswordChangedEmail.mockRejectedValue(new Error('Brevo down'));
+
+		const result = await runCredential('setPassword', { userId: TARGET.id, newPassword: PASSWORD });
+
+		expect(messageOf(result)).toMatchObject({ type: 'success' });
+		expect(logger.error).toHaveBeenCalled();
 	});
 
 	it('rejects a password that is too short', async () => {
@@ -429,15 +515,18 @@ describe('createAdminCredentialActions', () => {
 	});
 
 	it('revokes every session of the posted user with the request headers', async () => {
-		revokeUserSessions.mockResolvedValue({});
-
 		const result = await runCredential('revokeSession', { userId: TARGET.id });
 
 		expect(revokeUserSessions).toHaveBeenCalledWith({
 			body: { userId: TARGET.id },
 			headers: expect.any(Headers)
 		});
-		expect(messageOf(result)).toEqual({ type: 'success', text: 'Sessions revoked successfully' });
+		expect(messageOf(result)).toEqual({ type: 'success', text: 'Sessions revoked.' });
+		expect(sendAuthAlerts).toHaveBeenCalledWith(
+			expect.stringContaining(TARGET.id),
+			'TestApp - Sessions Revoked Alert',
+			3
+		);
 	});
 
 	it('returns a generic 500 when revoking fails unexpectedly', async () => {

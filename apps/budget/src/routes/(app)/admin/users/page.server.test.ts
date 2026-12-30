@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
 		setUserPassword: vi.fn<(ctx: unknown) => Promise<unknown>>(),
 		revokeUserSessions: vi.fn<(ctx: unknown) => Promise<unknown>>()
 	},
+	deleteMany: vi.fn<() => Promise<number>>(async () => 0),
+	sendPasswordChangedEmail: vi.fn<(payload: unknown) => Promise<void>>(),
 	findMany: vi.fn<() => Promise<unknown[]>>(),
 	disableForUser: vi.fn<(userId: string) => Promise<number>>(),
 	sendWelcome: vi.fn<(user: unknown) => Promise<void>>()
@@ -17,13 +19,21 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: 'env-admin', FLY_APP_NAME: 'budget-test' }));
 vi.mock('#lib/server/auth.js', () => ({
-	auth: { api: mocks.api, $context: Promise.resolve({ adapter: { findMany: mocks.findMany } }) },
+	auth: {
+		api: mocks.api,
+		$context: Promise.resolve({
+			adapter: { findMany: mocks.findMany, deleteMany: mocks.deleteMany }
+		})
+	},
 	allowedEmails: new Set(['listed@example.com'])
 }));
 vi.mock('#lib/server/api/api-key-store.js', () => ({
 	apiKeyStore: { disableForUser: mocks.disableForUser }
 }));
 vi.mock('#lib/server/auth/welcome.js', () => ({ sendWelcome: mocks.sendWelcome }));
+vi.mock('#lib/server/email/index.js', () => ({
+	sendPasswordChangedEmail: mocks.sendPasswordChangedEmail
+}));
 vi.mock('#lib/server/notifications/index.js', () => ({ sendAuthAlerts: vi.fn<() => void>() }));
 vi.mock('#lib/server/logger.js', () => ({
 	logger: {
@@ -127,7 +137,10 @@ describe('admin users actions', () => {
 				body: { userId: LISTED.id, newPassword: 'a-long-enough-password' }
 			})
 		);
-		expect(mocks.api.revokeUserSessions).toHaveBeenCalledWith(
+		expect(mocks.sendPasswordChangedEmail).toHaveBeenCalledWith(
+			expect.objectContaining({ to: LISTED.email })
+		);
+		expect(mocks.api.revokeUserSessions).toHaveBeenLastCalledWith(
 			expect.objectContaining({ body: { userId: LISTED.id } })
 		);
 	});
