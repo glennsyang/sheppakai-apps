@@ -5,7 +5,9 @@
 	"type": "module",
 	"exports": {
 		"./AdminLayout.svelte": "./src/AdminLayout.svelte",
+		"./api-keys-load": "./src/api-keys-load.ts",
 		"./api-logs-load": "./src/api-logs-load.ts",
+		"./ApiKeysPage.svelte": "./src/ApiKeysPage.svelte",
 		"./ApiLogsPage.svelte": "./src/ApiLogsPage.svelte"
 	},
 	"scripts": {
@@ -33,6 +35,8 @@
 		"oxlint-tsgolint": "catalog:",
 		"svelte": "catalog:",
 		"svelte-check": "catalog:",
+		"svelte-sonner": "catalog:",
+		"sveltekit-superforms": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vitest": "catalog:"
@@ -42,6 +46,8 @@
 		"@sveltejs/kit": "^3",
 		"@tanstack/svelte-table": "^9",
 		"bits-ui": "^2",
-		"svelte": "^5"
+		"svelte": "^5",
+		"svelte-sonner": "^1",
+		"sveltekit-superforms": "^3"
 	}
 }

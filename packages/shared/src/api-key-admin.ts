@@ -156,9 +156,32 @@ export const revokeApiKeySchema = z.object({
 	id: z.string().min(1, 'API key ID is required')
 });
 
-type CreateApiKeyInput = { name: string; scopes: string[]; expiresInDays?: number };
+export type CreateApiKeyInput = { name: string; scopes: string[]; expiresInDays?: number };
 
-type CreateApiKeySchema = ZodValidationSchema & z.ZodType<CreateApiKeyInput>;
+export type CreateApiKeySchema = ZodValidationSchema & z.ZodType<CreateApiKeyInput>;
+
+const EXPIRY_MESSAGE = 'Enter a whole number of days from 1 to 365';
+
+/** Without `defaultExpiresInDays`, a key with no expiry entered never expires. */
+export function createApiKeySchema<const Scopes extends readonly [string, ...string[]]>(
+	scopes: Scopes,
+	{ defaultExpiresInDays }: { defaultExpiresInDays?: number } = {}
+) {
+	const expiresInDays = z.coerce
+		.number(EXPIRY_MESSAGE)
+		.int(EXPIRY_MESSAGE)
+		.min(1, EXPIRY_MESSAGE)
+		.max(365, EXPIRY_MESSAGE);
+
+	return z.object({
+		name: z.string().min(1, 'Name is required').max(100, 'Name must be at most 100 characters'),
+		scopes: z.array(z.enum(scopes)).min(1, 'Select at least one scope'),
+		expiresInDays:
+			defaultExpiresInDays === undefined
+				? expiresInDays.optional()
+				: expiresInDays.default(defaultExpiresInDays)
+	});
+}
 
 interface ApiKeyAdminActionsDeps<S extends CreateApiKeySchema> {
 	auth: Pick<ApiKeyAuth, 'api'>;

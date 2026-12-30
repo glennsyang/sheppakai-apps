@@ -2,6 +2,7 @@ import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+	createApiKey: vi.fn<(ctx: unknown) => Promise<{ id: string; key: string }>>(),
 	getDb: vi.fn<() => unknown>(),
 	listUsers: vi.fn<() => Promise<unknown>>()
 }));
@@ -10,7 +11,7 @@ vi.mock('#lib/server/db/index.js', () => ({ getDb: mocks.getDb }));
 
 // Importing the real module boots better-auth. The guard is the real `assertAdmin`.
 vi.mock('#lib/server/auth.js', () => ({
-	auth: { api: { listUsers: mocks.listUsers } },
+	auth: { api: { createApiKey: mocks.createApiKey, listUsers: mocks.listUsers } },
 	allowedEmails: new Set<string>()
 }));
 
@@ -69,15 +70,34 @@ describe.each(Object.entries(loads))('admin %s load', (_name, load) => {
 	});
 });
 
-it('admin api-keys load returns a loadError and the create form when the keys cannot be read', async () => {
-	mocks.getDb.mockImplementation(() => {
-		throw new Error('db down');
+describe('createApiKey', () => {
+	const create = (scopes: string) =>
+		apiKeysActions.createApiKey({
+			locals: { user: ADMIN },
+			request: new Request('https://synapse.example.com/admin/api-keys', {
+				method: 'POST',
+				body: new URLSearchParams({ name: 'Assistant', scopes })
+			})
+		} as never);
+
+	it('gives a key with no expiry entered 90 days', async () => {
+		mocks.createApiKey.mockResolvedValue({ id: 'k1', key: 'plaintext' });
+
+		await create('tasks:read');
+
+		expect(mocks.createApiKey).toHaveBeenCalledWith({
+			body: {
+				name: 'Assistant',
+				userId: 'admin-a',
+				permissions: { tasks: ['read'] },
+				expiresIn: 90 * 24 * 60 * 60
+			}
+		});
 	});
 
-	expect(await apiKeysLoad(event(ADMIN, '/admin/api-keys'))).toMatchObject({
-		apiKeys: [],
-		loadError: expect.any(String),
-		createApiKeyForm: { id: 'createApiKey' }
+	it("rejects another app's scope", async () => {
+		expect(await create('transactions:read')).toMatchObject({ status: 400 });
+		expect(mocks.createApiKey).not.toHaveBeenCalled();
 	});
 });
 

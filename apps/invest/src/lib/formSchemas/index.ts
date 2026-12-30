@@ -34,5 +34,4 @@ export {
 	watchIdSchema
 } from './watchlist';
 export { importConfirmSchema, importUploadSchema } from './brokerageImport';
-export { createApiKeySchema } from './apiKeys';
 export { appSettingsSchema } from './appSettings';

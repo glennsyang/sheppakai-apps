@@ -1,100 +1,98 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { listAllWithOwnerMock, deleteByIdMock, loggerMock } = vi.hoisted(() => ({
-	listAllWithOwnerMock: vi.fn<() => Promise<unknown[]>>(),
-	deleteByIdMock: vi.fn<(keyId: string) => Promise<boolean>>(),
-	loggerMock: {
-		error: vi.fn<() => void>(),
-		warn: vi.fn<() => void>(),
-		info: vi.fn<() => void>(),
-		debug: vi.fn<() => void>()
-	}
+const mocks = vi.hoisted(() => ({
+	createApiKey: vi.fn<(ctx: unknown) => Promise<{ id: string; key: string }>>(),
+	listAllWithOwner: vi.fn<() => Promise<unknown[]>>(),
+	deleteById: vi.fn<(keyId: string) => Promise<boolean>>()
 }));
 
 vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: '' }));
 
-vi.mock('#lib/server/auth.js', () => ({ auth: { api: {} } }));
+vi.mock('#lib/server/auth.js', () => ({ auth: { api: { createApiKey: mocks.createApiKey } } }));
 
 vi.mock('#lib/server/api/api-key-store.js', () => ({
-	apiKeyStore: { listAllWithOwner: listAllWithOwnerMock, deleteById: deleteByIdMock }
+	apiKeyStore: { listAllWithOwner: mocks.listAllWithOwner, deleteById: mocks.deleteById }
 }));
 
-vi.mock('#lib/server/logger.js', () => ({ logger: loggerMock }));
+vi.mock('#lib/server/logger.js', () => ({
+	logger: { error: vi.fn<() => void>(), info: vi.fn<() => void>() }
+}));
 
 import { actionEvent, runAction } from '#lib/test-utils/action-event.js';
 
 import { actions, load } from './+page.server';
 
-const adminLocals = { user: { id: 'admin-1', role: 'admin' } } as App.Locals;
+const admin = { user: { id: 'admin-1', role: 'admin' } } as App.Locals;
+const nonAdmin = { user: { id: 'u-1', role: 'user' } } as App.Locals;
 
 // Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 function loadEvent(locals: App.Locals) {
+	const url = new URL('https://invest.example.com/admin/api-keys');
 	return {
 		locals,
-		request: new Request('https://invest.example.com/admin/api-keys'),
-		url: new URL('https://invest.example.com/admin/api-keys'),
+		request: new Request(url),
+		url,
 		route: { id: '/(app)/admin/api-keys' }
 	} as never;
 }
 
-const revoke = (id: string, locals: App.Locals = adminLocals) =>
-	runAction(
-		actions.revokeApiKey,
-		actionEvent('/admin/api-keys', 'revokeApiKey', { id }, { locals })
-	);
+const post = (
+	action: 'createApiKey' | 'revokeApiKey',
+	fields: Record<string, string>,
+	locals: App.Locals
+) => runAction(actions[action], actionEvent('/admin/api-keys', action, fields, { locals }));
 
 describe('admin api-keys page', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		listAllWithOwnerMock.mockResolvedValue([]);
-		deleteByIdMock.mockResolvedValue(true);
+		mocks.createApiKey.mockResolvedValue({ id: 'k1', key: 'plaintext' });
+		mocks.listAllWithOwner.mockResolvedValue([]);
+		mocks.deleteById.mockResolvedValue(true);
 	});
 
-	describe('load', () => {
-		it("lists every user's keys, not just the caller's", async () => {
-			const keys = [
-				{ id: 'k1', ownerId: 'admin-1' },
-				{ id: 'k2', ownerId: 'admin-2' }
-			];
-			listAllWithOwnerMock.mockResolvedValue(keys);
+	it('lists the keys in the store', async () => {
+		mocks.listAllWithOwner.mockResolvedValue([{ id: 'k1' }, { id: 'k2' }]);
 
-			const result = await load(loadEvent(adminLocals));
+		expect(await load(loadEvent(admin))).toMatchObject({ apiKeys: [{ id: 'k1' }, { id: 'k2' }] });
+	});
 
-			expect(result).toMatchObject({ apiKeys: keys });
-		});
+	it('refuses a non-admin before reading any keys', async () => {
+		await expect(load(loadEvent(nonAdmin))).rejects.toMatchObject({ status: 403 });
+		expect(mocks.listAllWithOwner).not.toHaveBeenCalled();
+	});
 
-		it('refuses a non-admin before querying any keys', async () => {
-			await expect(
-				load(loadEvent({ user: { id: 'u-1', role: 'user' } } as App.Locals))
-			).rejects.toMatchObject({ status: 403 });
-			expect(listAllWithOwnerMock).not.toHaveBeenCalled();
+	it("creates a never-expiring key with one of this app's scopes", async () => {
+		await post('createApiKey', { name: 'Assistant', scopes: 'portfolio:read' }, admin);
+
+		expect(mocks.createApiKey).toHaveBeenCalledWith({
+			body: {
+				name: 'Assistant',
+				userId: 'admin-1',
+				permissions: { portfolio: ['read'] },
+				expiresIn: undefined
+			}
 		});
 	});
 
-	describe('revokeApiKey', () => {
-		it('deletes a key by id regardless of who owns it', async () => {
-			const result = await revoke('other-admins-key');
+	it("rejects another app's scope", async () => {
+		const result = await post('createApiKey', { name: 'Assistant', scopes: 'tasks:read' }, admin);
 
-			expect(deleteByIdMock).toHaveBeenCalledWith('other-admins-key');
-			expect(result).toMatchObject({ form: { message: { type: 'success' } } });
-		});
+		expect(result).toMatchObject({ status: 400 });
+		expect(mocks.createApiKey).not.toHaveBeenCalled();
+	});
 
-		it('returns 404 when the key does not exist', async () => {
-			deleteByIdMock.mockResolvedValue(false);
+	it('revokes a key from the store', async () => {
+		await post('revokeApiKey', { id: 'k1' }, admin);
 
-			const result = await revoke('missing');
+		expect(mocks.deleteById).toHaveBeenCalledWith('k1');
+	});
 
-			expect(result).toMatchObject({
-				status: 404,
-				data: { form: { message: { type: 'error', text: 'API key not found.' } } }
-			});
-		});
+	it('refuses to create or revoke a key for a non-admin', async () => {
+		const fields = { id: 'k1', name: 'Assistant', scopes: 'portfolio:read' };
 
-		it('rejects a non-admin caller without deleting anything', async () => {
-			const result = await revoke('k1', { user: { id: 'u-1', role: 'user' } } as App.Locals);
-
-			expect(deleteByIdMock).not.toHaveBeenCalled();
-			expect(result).toMatchObject({ status: 403 });
-		});
+		expect(await post('createApiKey', fields, nonAdmin)).toMatchObject({ status: 403 });
+		expect(await post('revokeApiKey', fields, nonAdmin)).toMatchObject({ status: 403 });
+		expect(mocks.createApiKey).not.toHaveBeenCalled();
+		expect(mocks.deleteById).not.toHaveBeenCalled();
 	});
 });

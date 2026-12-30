@@ -8,7 +8,6 @@ export {
 	jobFormContext,
 	recurringBillFormContext,
 	restoreCustomerFormContext,
-	revokeApiKeyFormContext,
 	savingsAccountFormContext,
 	setPasswordFormContext,
 	setUserRoleFormContext,

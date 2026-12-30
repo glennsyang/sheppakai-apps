@@ -6,7 +6,6 @@ import CategoryCell from './CategoryCell.svelte';
 import MoneyCell from './MoneyCell.svelte';
 import StackCell from './StackCell.svelte';
 import StatusBadge from './StatusBadge.svelte';
-import TagList from './TagList.svelte';
 
 export const moneyCell = (
 	value: number,
@@ -21,5 +20,3 @@ export const badgeCell = (props: ComponentProps<typeof StatusBadge>) =>
 
 export const categoryCell = (name: string, color?: string) =>
 	renderComponent(CategoryCell, { name, color });
-
-export const tagListCell = (tags: string[]) => renderComponent(TagList, { tags });

@@ -9,7 +9,6 @@ export {
 	signInSchema,
 	updateProfileSchema
 } from './auth';
-export { createApiKeySchema } from './apiKeys';
 export { budgetSchema } from './budget';
 export { categorySchema } from './categories';
 export { idSchema } from './common';

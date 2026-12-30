@@ -19,9 +19,10 @@ interface AdminColumnMeta {
 	label: string;
 	/**
 	 * Where the column lands in the phone list (below `md`): `title` is the row's name, `detail`
-	 * cells join into the muted line under it, `value` sits on the right. Others stay off the phone.
+	 * cells join into the muted line under it, `value` and then `actions` sit on the right. Others
+	 * stay off the phone. An `actions` column is also left out of the Columns menu.
 	 */
-	mobile?: 'title' | 'detail' | 'value';
+	mobile?: 'title' | 'detail' | 'value' | 'actions';
 	align?: 'end';
 	/** Width class for the desktop column, e.g. `w-20`. */
 	width?: string;
