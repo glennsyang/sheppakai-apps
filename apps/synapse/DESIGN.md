@@ -164,7 +164,7 @@ Star: "The Daybook" Rules:
 - Don't let paper bounce: no spring, overshoot or scale-up motion on sheet content. Do:
 - Do put every app screen on the grid-paper sheet inside the indigo cover, with the running head
 - Do declare a section's pen once as `--pen: oklch(var(--color-<pen>))` and let marks, ticks,
-- Do leave the Admin area's header, tabs and API logs page in the look all four apps share
+- Do leave the Admin area's header, tabs and API keys and logs pages in the look all four apps share
   (`packages/admin-ui`, `docs/adr/0002-shared-admin-pages.md`), not this app's own style.
 - Do lead page titles with the 12px pen square and section headings with the 10px square, set on
 - Do write key figures as black-weight tabular numerals in the domain pen, labelled in plain

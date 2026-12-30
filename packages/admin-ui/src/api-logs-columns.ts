@@ -4,7 +4,7 @@ import { type ColumnDef, renderComponent } from '@tanstack/svelte-table';
 import type { Features } from './table/features';
 import SortButton from './table/SortButton.svelte';
 import StackCell from './table/StackCell.svelte';
-import StatusCodeBadge from './table/StatusCodeBadge.svelte';
+import StatusBadge from './table/StatusBadge.svelte';
 
 function formatTimestamp(createdAt: Date): string {
 	return createdAt.toLocaleString('en-US', {
@@ -70,7 +70,11 @@ export const columns: ColumnDef<Features, AdminApiLogEntry>[] = [
 	{
 		accessorKey: 'statusCode',
 		header: 'Status',
-		cell: ({ row }) => renderComponent(StatusCodeBadge, { statusCode: row.original.statusCode }),
+		cell: ({ row }) =>
+			renderComponent(StatusBadge, {
+				label: `${row.original.statusCode}`,
+				negative: row.original.statusCode >= 400
+			}),
 		meta: { label: 'Status', mobile: 'value', align: 'end', width: 'w-20' }
 	}
 ];

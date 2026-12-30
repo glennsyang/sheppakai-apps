@@ -1,4 +1,4 @@
-<script lang="ts" generics="TData extends RowData">
+<script lang="ts" generics="TData extends RowData & { id: string }">
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import {
@@ -6,7 +6,6 @@
 		FlexRender,
 		type ColumnDef,
 		type ColumnVisibilityState,
-		type PaginationState,
 		type Row,
 		type RowData,
 		type SortingState
@@ -22,16 +21,26 @@
 		columns: ColumnDef<Features, TData>[];
 		data: TData[];
 		defaultPageSize: number;
-		defaultSorting: SortingState;
+		defaultSorting?: SortingState;
+		/** Shows the search field and the Columns menu. */
+		searchable?: boolean;
 		searchPlaceholder: string;
 		emptyMessage: string;
 	}
 
-	let { columns, data, defaultPageSize, defaultSorting, searchPlaceholder, emptyMessage }: Props =
-		$props();
+	let {
+		columns,
+		data,
+		defaultPageSize,
+		defaultSorting = [],
+		searchable = true,
+		searchPlaceholder,
+		emptyMessage
+	}: Props = $props();
 
 	// svelte-ignore state_referenced_locally
-	let pagination = $state<PaginationState>({ pageIndex: 0, pageSize: defaultPageSize });
+	let pageSize = $state(defaultPageSize);
+	let requestedPage = $state(0);
 	// svelte-ignore state_referenced_locally
 	let sorting = $state<SortingState>(defaultSorting);
 	let globalFilter = $state('');
@@ -45,23 +54,19 @@
 		get columns() {
 			return columns;
 		},
-		onPaginationChange: (updater) => {
-			pagination = typeof updater === 'function' ? updater(pagination) : updater;
-		},
+		// Rows are keyed by this, so removing one can't hand its open dialog to the next.
+		getRowId: (row) => row.id,
 		onSortingChange: (updater) => {
 			sorting = typeof updater === 'function' ? updater(sorting) : updater;
 		},
 		onGlobalFilterChange: (updater) => {
 			globalFilter = typeof updater === 'function' ? updater(globalFilter) : updater;
-			pagination = { ...pagination, pageIndex: 0 };
+			requestedPage = 0;
 		},
 		onColumnVisibilityChange: (updater) => {
 			columnVisibility = typeof updater === 'function' ? updater(columnVisibility) : updater;
 		},
 		state: {
-			get pagination() {
-				return pagination;
-			},
 			get sorting() {
 				return sorting;
 			},
@@ -72,25 +77,35 @@
 				return columnVisibility;
 			}
 		},
-		globalFilterFn: 'includesString',
-		autoResetPageIndex: false
+		globalFilterFn: 'includesString'
 	});
 
 	const PAGE_SIZES = [10, 20, 50, 100];
 
-	const rows = $derived(table.getRowModel().rows);
-	const totalRows = $derived(table.getFilteredRowModel().rows.length);
-	const pageStart = $derived(totalRows === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1);
-	const pageEnd = $derived(Math.min(totalRows, (pagination.pageIndex + 1) * pagination.pageSize));
+	// Paged here, not by the table: its page index either resets whenever `data` is read again or stays
+	// past the end after the last page's only row is removed.
+	const matchingRows = $derived(table.getRowModel().rows);
+	const totalRows = $derived(matchingRows.length);
+	const lastPage = $derived(Math.max(0, Math.ceil(totalRows / pageSize) - 1));
+	const pageIndex = $derived(Math.min(requestedPage, lastPage));
+	const firstRow = $derived(pageIndex * pageSize);
+	const rows = $derived(matchingRows.slice(firstRow, firstRow + pageSize));
+
 	const menuColumns = $derived(
-		table.getAllColumns().map((column) => ({
-			id: column.id,
-			label: column.columnDef.meta?.label ?? column.id,
-			visible: column.getIsVisible()
-		}))
+		table
+			.getAllColumns()
+			.filter((column) => column.columnDef.meta?.mobile !== 'actions')
+			.map((column) => ({
+				id: column.id,
+				label: column.columnDef.meta?.label ?? column.id,
+				visible: column.getIsVisible()
+			}))
 	);
 
-	function cellsFor(row: Row<Features, TData>, role: 'title' | 'detail' | 'value') {
+	function cellsFor(
+		row: Row<Features, TData>,
+		role: 'title' | 'detail' | 'value' | 'subvalue' | 'actions'
+	) {
 		return row.getAllCells().filter((cell) => cell.column.columnDef.meta?.mobile === role);
 	}
 </script>
@@ -106,19 +121,22 @@
 {/snippet}
 
 <div class="bg-card text-card-foreground border-border overflow-hidden rounded-xl border">
-	<div class="border-border flex items-center gap-2 border-b px-3 py-2.5 sm:px-4">
-		<div class="min-w-0 flex-1">
-			<SearchInput
-				placeholder={searchPlaceholder}
-				value={globalFilter}
-				onsearch={(value) => table.setGlobalFilter(value)}
+	<!-- Kept while a filter is set, or removing a row could hide the field that clears it. -->
+	{#if searchable || globalFilter}
+		<div class="border-border flex items-center gap-2 border-b px-3 py-2.5 sm:px-4">
+			<div class="min-w-0 flex-1">
+				<SearchInput
+					placeholder={searchPlaceholder}
+					value={globalFilter}
+					onsearch={(value) => table.setGlobalFilter(value)}
+				/>
+			</div>
+			<ColumnsMenu
+				columns={menuColumns}
+				ontoggle={(id, visible) => table.getColumn(id)?.toggleVisibility(visible)}
 			/>
 		</div>
-		<ColumnsMenu
-			columns={menuColumns}
-			ontoggle={(id, visible) => table.getColumn(id)?.toggleVisibility(visible)}
-		/>
-	</div>
+	{/if}
 
 	<div class="md:hidden">
 		{#if rows.length === 0}
@@ -143,7 +161,13 @@
 						</div>
 						<div class="shrink-0 text-right text-sm">
 							{#each cellsFor(row, 'value') as cell (cell.id)}<FlexRender {cell} />{/each}
+							{#each cellsFor(row, 'subvalue') as cell (cell.id)}
+								<div class="text-muted-foreground mt-0.5 text-xs"><FlexRender {cell} /></div>
+							{/each}
 						</div>
+						{#each cellsFor(row, 'actions') as cell (cell.id)}
+							<div class="-me-2 shrink-0"><FlexRender {cell} /></div>
+						{/each}
 					</li>
 				{/each}
 			</ul>
@@ -197,29 +221,32 @@
 		<div
 			class="text-muted-foreground border-border flex items-center justify-between gap-3 border-t px-3 py-2 text-xs sm:px-4"
 		>
-			<span class="tabular-nums">{pageStart}–{pageEnd} of {totalRows}</span>
+			<span class="tabular-nums">{firstRow + 1}–{firstRow + rows.length} of {totalRows}</span>
 			<div class="flex items-center gap-1">
 				<div class="me-2 hidden items-center gap-2 md:flex">
 					<span>Rows</span>
 					<PageSizeSelect
 						sizes={PAGE_SIZES}
-						value={pagination.pageSize}
-						onchange={(size) => table.setPageSize(size)}
+						value={pageSize}
+						onchange={(size) => {
+							requestedPage = Math.floor(firstRow / size);
+							pageSize = size;
+						}}
 					/>
 				</div>
 				<Button
 					size="icon"
 					aria-label="Previous page"
-					onclick={() => table.previousPage()}
-					disabled={!table.getCanPreviousPage()}
+					onclick={() => (requestedPage = pageIndex - 1)}
+					disabled={pageIndex === 0}
 				>
 					<ChevronLeftIcon />
 				</Button>
 				<Button
 					size="icon"
 					aria-label="Next page"
-					onclick={() => table.nextPage()}
-					disabled={!table.getCanNextPage()}
+					onclick={() => (requestedPage = pageIndex + 1)}
+					disabled={pageIndex === lastPage}
 				>
 					<ChevronRightIcon />
 				</Button>

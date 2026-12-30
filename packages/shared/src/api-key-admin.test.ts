@@ -4,7 +4,12 @@ import { memoryAdapter } from 'better-auth/adapters/memory';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { createApiKeyAdminActions, createApiKeyStore, revokeApiKeySchema } from './api-key-admin';
+import {
+	createApiKeyAdminActions,
+	createApiKeySchema,
+	createApiKeyStore,
+	revokeApiKeySchema
+} from './api-key-admin';
 
 function buildAuth() {
 	const db: Record<string, Record<string, unknown>[]> = {
@@ -112,11 +117,7 @@ describe('createApiKeyStore (against a real Better Auth instance)', () => {
 });
 
 describe('createApiKeyAdminActions', () => {
-	const createSchema = z.object({
-		name: z.string().min(1),
-		scopes: z.array(z.enum(['tasks:read', 'tasks:write'])).min(1),
-		expiresInDays: z.coerce.number().int().min(1).max(365).optional()
-	});
+	const createSchema = createApiKeySchema(['tasks:read', 'tasks:write']);
 	const logger = { info: vi.fn<() => void>(), error: vi.fn<() => void>() };
 	const admin = { id: '', role: 'admin', email: 'admin@example.com', name: 'Admin' };
 
@@ -194,6 +195,44 @@ describe('createApiKeyAdminActions', () => {
 		} as never);
 
 		expect(result).toMatchObject({ status: 403 });
+	});
+});
+
+describe('createApiKeySchema', () => {
+	const schema = createApiKeySchema(['tasks:read', 'tasks:write']);
+	const valid = { name: 'Assistant', scopes: ['tasks:read'] };
+
+	const messagesFor = (input: Record<string, unknown>) => {
+		const result = schema.safeParse(input);
+		return result.success ? {} : z.flattenError(result.error).fieldErrors;
+	};
+
+	it('accepts a key with no expiry', () => {
+		expect(schema.parse(valid)).toEqual(valid);
+	});
+
+	it('names the field and the problem', () => {
+		expect(messagesFor({ ...valid, name: '' })).toEqual({ name: ['Name is required'] });
+		expect(messagesFor({ ...valid, scopes: [] })).toEqual({
+			scopes: ['Select at least one scope']
+		});
+	});
+
+	it.each([0, 366, 1.5])('rejects an expiry of %s days', (expiresInDays) => {
+		expect(messagesFor({ ...valid, expiresInDays })).toEqual({
+			expiresInDays: ['Enter a whole number of days from 1 to 365']
+		});
+	});
+
+	it("rejects a scope the app doesn't have", () => {
+		expect(messagesFor({ ...valid, scopes: ['budgets:read'] })).toHaveProperty('scopes');
+	});
+
+	it('gives every key an expiry when the app sets a default', () => {
+		const expiring = createApiKeySchema(['tasks:read'], { defaultExpiresInDays: 90 });
+
+		expect(expiring.parse(valid).expiresInDays).toBe(90);
+		expect(expiring.parse({ ...valid, expiresInDays: 7 }).expiresInDays).toBe(7);
 	});
 });
 

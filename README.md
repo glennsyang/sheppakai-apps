@@ -60,7 +60,7 @@ apps/
   budget/         Budget
   invest/         Invest
 packages/
-  admin-ui/       @sheppakai/admin-ui: the Admin area shared by all four apps (header, tabs, API logs page)
+  admin-ui/       @sheppakai/admin-ui: the Admin area shared by all four apps (header, tabs, API keys and logs pages)
   logger/         @sheppakai/logger: structured JSON logging with PII redaction and Sentry forwarding
   shared/         @sheppakai/shared: auth, API keys and envelope, cron, email, Web Push, AI calls, Sentry config
 scripts/          Migration, container start, redirect check and iOS splash-screen scripts

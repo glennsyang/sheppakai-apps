@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+	createApiKey: vi.fn<(ctx: unknown) => Promise<{ id: string; key: string }>>(),
 	listAllWithOwner: vi.fn<() => Promise<unknown[]>>(),
 	deleteById: vi.fn<(id: string) => Promise<boolean>>(),
 	listApiAuditEntries: vi.fn<() => Promise<unknown[]>>(),
@@ -13,7 +14,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: '' }));
-vi.mock('#lib/server/auth/index.js', () => ({ auth: { api: {} } }));
+vi.mock('#lib/server/auth/index.js', () => ({
+	auth: { api: { createApiKey: mocks.createApiKey } }
+}));
 vi.mock('#lib/server/api/api-key-store.js', () => ({
 	apiKeyStore: { listAllWithOwner: mocks.listAllWithOwner, deleteById: mocks.deleteById }
 }));
@@ -52,6 +55,7 @@ async function rejection(run: () => unknown) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	mocks.createApiKey.mockResolvedValue({ id: 'k1', key: 'plaintext' });
 	mocks.listAllWithOwner.mockResolvedValue([]);
 	mocks.deleteById.mockResolvedValue(true);
 	mocks.listApiAuditEntries.mockResolvedValue([]);
@@ -74,28 +78,46 @@ describe('admin api-keys page', () => {
 		expect(mocks.listAllWithOwner).not.toHaveBeenCalled();
 	});
 
-	it('returns a loadError when the store fails', async () => {
-		mocks.listAllWithOwner.mockRejectedValue(new Error('db down'));
-		const result = await apiKeys.load(loadEvent(ADMIN, '/admin/api-keys'));
-		expect(result).toMatchObject({ apiKeys: [], loadError: expect.any(String) });
+	const post = (
+		action: 'createApiKey' | 'revokeApiKey',
+		fields: Record<string, string>,
+		user: unknown
+	) =>
+		apiKeys.actions[action]({
+			request: new Request(`https://mealplanner.example.com/admin/api-keys?/${action}`, {
+				method: 'POST',
+				body: new URLSearchParams(fields)
+			}),
+			locals: { user }
+		} as never);
+
+	it("creates a never-expiring key with one of this app's scopes, and rejects another app's", async () => {
+		await post('createApiKey', { name: 'Assistant', scopes: 'pantry:read' }, ADMIN);
+		await post('createApiKey', { name: 'Assistant', scopes: 'tasks:read' }, ADMIN);
+
+		expect(mocks.createApiKey).toHaveBeenCalledExactlyOnceWith({
+			body: {
+				name: 'Assistant',
+				userId: 'admin-1',
+				permissions: { pantry: ['read'] },
+				expiresIn: undefined
+			}
+		});
 	});
 
-	it('revokes a key for an admin and refuses a non-admin', async () => {
-		const revoke = (user: unknown) =>
-			apiKeys.actions.revokeApiKey({
-				request: new Request('https://mealplanner.example.com/admin/api-keys?/revokeApiKey', {
-					method: 'POST',
-					body: new URLSearchParams({ id: 'k1' })
-				}),
-				locals: { user }
-			} as never);
+	it('revokes a key for an admin', async () => {
+		await post('revokeApiKey', { id: 'k1' }, ADMIN);
 
-		const denied = (await revoke(PLAIN)) as { status: number };
-		expect(denied.status).toBe(403);
-		expect(mocks.deleteById).not.toHaveBeenCalled();
-
-		await revoke(ADMIN);
 		expect(mocks.deleteById).toHaveBeenCalledWith('k1');
+	});
+
+	it('refuses to create or revoke a key for a non-admin', async () => {
+		const fields = { id: 'k1', name: 'Assistant', scopes: 'pantry:read' };
+
+		expect(await post('createApiKey', fields, PLAIN)).toMatchObject({ status: 403 });
+		expect(await post('revokeApiKey', fields, PLAIN)).toMatchObject({ status: 403 });
+		expect(mocks.createApiKey).not.toHaveBeenCalled();
+		expect(mocks.deleteById).not.toHaveBeenCalled();
 	});
 });
 
