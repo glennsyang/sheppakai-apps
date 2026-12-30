@@ -21,6 +21,8 @@ export default defineConfig({
 	reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
 	use: {
 		baseURL: baseUrl,
+		// GitHub's runner image ships Chrome, so CI doesn't download a browser.
+		channel: process.env.CI ? 'chrome' : undefined,
 		trace: 'retain-on-failure',
 		screenshot: 'only-on-failure'
 	},

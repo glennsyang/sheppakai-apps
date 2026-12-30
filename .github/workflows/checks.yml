@@ -78,8 +78,9 @@ jobs:
       - name: Run tests
         run: pnpm run test:ci
 
+      # PR-only: on main the Docker build in fly-deploy runs the same build before anything ships.
       - name: Build
-        if: startsWith(matrix.project, 'apps/')
+        if: github.event_name == 'pull_request' && startsWith(matrix.project, 'apps/')
         run: pnpm run build
 
       - name: Report Coverage
