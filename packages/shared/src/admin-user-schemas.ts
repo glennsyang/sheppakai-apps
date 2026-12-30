@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { passwordSchema } from './auth-schemas';
 
 /** Mirrors `defaultRole` / `adminRoles` in `auth-config`. */
-export const USER_ROLES = ['user', 'admin'] as const;
+const USER_ROLES = ['user', 'admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 const userIdField = z.string().min(1, 'User ID is required');

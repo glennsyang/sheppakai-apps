@@ -1,8 +1,7 @@
 import type { InferSelectModel } from 'drizzle-orm';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
-import { getDb } from '../index';
-import { account, session } from '../schema';
+import { account } from '../schema';
 import { createQueryBuilder } from './factory';
 
 type Account = InferSelectModel<typeof account>;
@@ -24,28 +23,5 @@ export const accountQueries = {
 		return accountBuilder.findFirst({
 			where: eq(account.userId, userId)
 		});
-	}
-};
-
-export const sessionQueries = {
-	/** `token` is left out on purpose: it is a bearer credential. */
-	findSummariesByUserIds: async (userIds: string[]) => {
-		if (userIds.length === 0) {
-			return [];
-		}
-
-		return getDb()
-			.select({
-				id: session.id,
-				userId: session.userId,
-				createdAt: session.createdAt,
-				expiresAt: session.expiresAt,
-				ipAddress: session.ipAddress,
-				userAgent: session.userAgent,
-				impersonatedBy: session.impersonatedBy
-			})
-			.from(session)
-			.where(inArray(session.userId, userIds))
-			.orderBy(desc(session.createdAt));
 	}
 };

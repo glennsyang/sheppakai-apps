@@ -1,166 +1,134 @@
+import { isHttpError } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockCreateUser = vi.hoisted(() =>
-	vi.fn<
-		(args: {
-			body: Record<string, string>;
-		}) => Promise<{ user: { id: string; email: string; name: string } }>
-	>()
-);
-const mockSendWelcome = vi.hoisted(() =>
-	vi.fn<(user: { id: string; email: string; name: string }) => Promise<void>>()
-);
-const mockSendAuthAlerts = vi.hoisted(() => vi.fn<(message: string) => Promise<boolean>>());
-
-vi.mock('$app/env/private', () => ({
-	BETTER_AUTH_BASE_URL: 'https://synapse.example.com',
-	FLY_APP_NAME: 'synapse-test',
-	ADMIN_USER_IDS: 'env-admin'
+const mocks = vi.hoisted(() => ({
+	api: {
+		listUsers: vi.fn<() => Promise<unknown>>(),
+		getUser: vi.fn<() => Promise<unknown>>(),
+		banUser: vi.fn<() => Promise<unknown>>(),
+		createUser: vi.fn<() => Promise<unknown>>(),
+		setUserPassword: vi.fn<(ctx: unknown) => Promise<unknown>>(),
+		revokeUserSessions: vi.fn<(ctx: unknown) => Promise<unknown>>()
+	},
+	findMany: vi.fn<() => Promise<unknown[]>>(),
+	disableForUser: vi.fn<(userId: string) => Promise<number>>(),
+	sendWelcome: vi.fn<(user: unknown) => Promise<void>>()
 }));
 
-const mockAdminApi = vi.hoisted(() => ({
-	setRole: vi.fn<(args: unknown) => Promise<unknown>>(),
-	banUser: vi.fn<(args: unknown) => Promise<unknown>>(),
-	unbanUser: vi.fn<(args: unknown) => Promise<unknown>>(),
-	removeUser: vi.fn<(args: unknown) => Promise<unknown>>(),
-	getUser: vi.fn<(args: unknown) => Promise<unknown>>(),
-	listUsers: vi.fn<(args: unknown) => Promise<unknown>>(async () => ({ users: [], total: 0 }))
-}));
-
+vi.mock('$app/env/private', () => ({ ADMIN_USER_IDS: 'env-admin', FLY_APP_NAME: 'synapse-test' }));
 vi.mock('#lib/server/auth.js', () => ({
-	auth: { api: { createUser: mockCreateUser, ...mockAdminApi } },
-	allowedEmails: new Set(['admin@example.com', 'allowed@example.com'])
+	auth: { api: mocks.api, $context: Promise.resolve({ adapter: { findMany: mocks.findMany } }) },
+	allowedEmails: new Set(['listed@example.com'])
 }));
-
-vi.mock('#lib/server/auth/welcome.js', () => ({ sendWelcome: mockSendWelcome }));
-
-vi.mock('#lib/server/notifications/index.js', () => ({ sendAuthAlerts: mockSendAuthAlerts }));
-
-const mockLogger = vi.hoisted(() => ({
-	debug: vi.fn<(...args: unknown[]) => void>(),
-	info: vi.fn<(...args: unknown[]) => void>(),
-	warn: vi.fn<(...args: unknown[]) => void>(),
-	error: vi.fn<(...args: unknown[]) => void>()
-}));
-
-vi.mock('#lib/server/logger.js', () => ({ logger: mockLogger }));
-
-const mockDisableApiKeysForUser = vi.hoisted(() =>
-	vi.fn<(userId: string) => Promise<number>>(async () => 0)
-);
-
 vi.mock('#lib/server/api/api-key-store.js', () => ({
-	apiKeyStore: { disableForUser: mockDisableApiKeysForUser }
+	apiKeyStore: { disableForUser: mocks.disableForUser }
+}));
+vi.mock('#lib/server/auth/welcome.js', () => ({ sendWelcome: mocks.sendWelcome }));
+vi.mock('#lib/server/notifications/index.js', () => ({ sendAuthAlerts: vi.fn<() => void>() }));
+vi.mock('#lib/server/logger.js', () => ({
+	logger: {
+		debug: vi.fn<() => void>(),
+		info: vi.fn<() => void>(),
+		warn: vi.fn<() => void>(),
+		error: vi.fn<() => void>()
+	}
 }));
 
-const { load, actions } = await import('./+page.server');
+import { actions, load } from './+page.server';
 
-async function runLoad(locals: App.Locals): Promise<unknown> {
-	const url = new URL('http://localhost/admin/users');
-	return load({ locals, url, request: new Request(url) } as never);
-}
+const ADMIN = { id: 'admin-1', role: 'admin' };
+const PLAIN = { id: 'user-1', role: 'user' };
+const LISTED = { id: 'user-2', name: 'Listed', email: 'listed@example.com' };
+
+const url = new URL('https://synapse.example.com/admin/users');
+
+// Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
+const loadAs = (user: unknown) =>
+	load({ locals: { user }, url, request: new Request(url), route: { id: null } } as never);
+
+const run = (name: keyof typeof actions, fields: Record<string, string>, user: unknown = ADMIN) =>
+	actions[name]({
+		locals: { user },
+		request: new Request(url, { method: 'POST', body: new URLSearchParams(fields) })
+	} as never);
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	mocks.api.getUser.mockResolvedValue(LISTED);
+	mocks.api.banUser.mockResolvedValue({ user: LISTED });
+	mocks.disableForUser.mockResolvedValue(1);
+});
 
 describe('admin users load', () => {
-	it('flags a user listed in ADMIN_USER_IDS as an env admin whatever their role (#478)', async () => {
-		mockAdminApi.listUsers.mockResolvedValueOnce({
-			users: [
-				{ id: 'env-admin', email: 'env@example.com', role: 'user' },
-				{ id: 'admin-a', email: 'admin@example.com', role: 'admin' }
-			],
-			total: 2
+	it("lists the users with their sessions and this app's ADMIN_USER_IDS admins", async () => {
+		mocks.api.listUsers.mockResolvedValue({
+			users: [LISTED, { id: 'env-admin', name: 'Env', email: 'env@example.com', role: 'user' }]
 		});
-		const locals = { user: { id: 'admin-a', role: 'admin' } } as App.Locals;
+		mocks.findMany.mockResolvedValue([{ id: 's1', userId: LISTED.id }]);
 
-		const data = (await runLoad(locals)) as { users: { id: string; envAdmin: boolean }[] };
-
-		expect(data).not.toHaveProperty('loadError');
-		expect(data.users.map((u) => [u.id, u.envAdmin])).toEqual([
-			['env-admin', true],
-			['admin-a', false]
-		]);
+		expect(await loadAs(ADMIN)).toMatchObject({
+			currentUserId: ADMIN.id,
+			users: [
+				{ id: LISTED.id, envAdmin: false, sessions: [{ id: 's1' }] },
+				{ id: 'env-admin', envAdmin: true, sessions: [] }
+			]
+		});
 	});
 
-	it('returns a loadError when the user list cannot be read', async () => {
-		mockAdminApi.listUsers.mockRejectedValueOnce(new Error('db down'));
-		const locals = { user: { id: 'admin-a', role: 'admin' } } as App.Locals;
+	it('refuses a non-admin before reading any users', async () => {
+		const refusal = await Promise.resolve(loadAs(PLAIN)).catch((err: unknown) => err);
 
-		expect(await runLoad(locals)).toMatchObject({
-			users: [],
-			loadError: expect.any(String),
-			createUserForm: { id: 'createUser' }
-		});
+		expect(isHttpError(refusal, 403)).toBe(true);
+		expect(mocks.api.listUsers).not.toHaveBeenCalled();
 	});
 });
 
-const ADMIN = { id: 'admin-a', role: 'admin', email: 'admin@example.com' };
-const TARGET = { id: 'user-b', email: 'allowed@example.com', name: 'Target' };
-
-type ActionResult = { status?: number; data?: Record<string, unknown> } & Record<string, unknown>;
-
-async function runAction(
-	name: keyof typeof actions,
-	fields: Record<string, string>,
-	localsUser: unknown = ADMIN
-): Promise<ActionResult> {
-	const url = new URL('http://localhost/admin/users');
-	const request = new Request(url, { method: 'POST', body: new URLSearchParams(fields) });
-	const locals = (localsUser ? { user: localsUser } : {}) as App.Locals;
-	return (await actions[name]({ locals, url, request } as never)) as ActionResult;
-}
-
-describe('admin user-management actions — wiring', () => {
-	beforeEach(() => {
-		for (const fn of Object.values(mockAdminApi)) fn.mockReset();
-		mockAdminApi.banUser.mockResolvedValue({ user: TARGET });
-		mockAdminApi.getUser.mockResolvedValue(TARGET);
-		mockCreateUser.mockReset();
-		mockCreateUser.mockResolvedValue({ user: { ...TARGET, email: 'new@example.com' } });
-		mockSendWelcome.mockReset();
-		mockSendWelcome.mockResolvedValue(undefined);
-		mockSendAuthAlerts.mockReset();
-		mockSendAuthAlerts.mockResolvedValue(true);
-		mockDisableApiKeysForUser.mockReset();
-		mockDisableApiKeysForUser.mockResolvedValue(1);
-	});
-
+describe('admin users actions', () => {
 	it.each([
 		'setRole',
 		'banUser',
 		'unbanUser',
 		'removeUser',
 		'createUser',
-		'sendWelcomeEmail'
-	] as const)('%s is admin-only', async (name) => {
-		const result = await runAction(name, { userId: TARGET.id }, { id: 'user-a', role: 'user' });
-
-		expect(result.status).toBe(403);
+		'sendWelcomeEmail',
+		'setPassword',
+		'revokeSession'
+	] as const)('%s refuses a non-admin', async (name) => {
+		expect(await run(name, { userId: LISTED.id }, PLAIN)).toMatchObject({ status: 403 });
 	});
 
 	it("banUser disables the user's API keys", async () => {
-		await runAction('banUser', { userId: TARGET.id });
+		await run('banUser', { userId: LISTED.id });
 
-		expect(mockDisableApiKeysForUser).toHaveBeenCalledWith(TARGET.id);
+		expect(mocks.disableForUser).toHaveBeenCalledWith(LISTED.id);
 	});
 
-	it('banUser rejects a ban reason over 500 characters without banning', async () => {
-		const result = await runAction('banUser', { userId: TARGET.id, banReason: 'x'.repeat(501) });
+	it('sendWelcomeEmail emails the user', async () => {
+		await run('sendWelcomeEmail', { userId: LISTED.id });
 
-		expect(result.status).toBe(400);
-		const form = result.data?.form as { errors: Record<string, string[]> };
-		expect(form.errors.banReason).toEqual(['Reason must be at most 500 characters']);
-		expect(mockAdminApi.banUser).not.toHaveBeenCalled();
+		expect(mocks.sendWelcome).toHaveBeenCalledWith(LISTED);
 	});
 
-	it('sendWelcomeEmail sends the welcome email to the target user', async () => {
-		await runAction('sendWelcomeEmail', { userId: TARGET.id });
+	it('createUser points the ALLOWED_EMAILS command at this Fly app', async () => {
+		mocks.api.createUser.mockResolvedValue({ user: { ...LISTED, email: 'new@example.com' } });
 
-		expect(mockSendWelcome).toHaveBeenCalledWith(TARGET);
+		expect(
+			await run('createUser', { name: 'New', email: 'new@example.com', role: 'user' })
+		).toMatchObject({ allowlistCommand: expect.stringMatching(/-a synapse-test$/) });
+		expect(mocks.sendWelcome).not.toHaveBeenCalled();
 	});
 
-	it('createUser points the allowlist hint at this Fly app', async () => {
-		const result = await runAction('createUser', { name: 'New', email: 'new@example.com' });
+	it('setPassword and revokeSession act on the chosen user', async () => {
+		await run('setPassword', { userId: LISTED.id, newPassword: 'a-long-enough-password' });
+		await run('revokeSession', { userId: LISTED.id });
 
-		expect(result.allowlistCommand).toMatch(/-a synapse-test$/);
-		expect(mockSendWelcome).not.toHaveBeenCalled();
+		expect(mocks.api.setUserPassword).toHaveBeenCalledWith(
+			expect.objectContaining({
+				body: { userId: LISTED.id, newPassword: 'a-long-enough-password' }
+			})
+		);
+		expect(mocks.api.revokeUserSessions).toHaveBeenCalledWith(
+			expect.objectContaining({ body: { userId: LISTED.id } })
+		);
 	});
 });

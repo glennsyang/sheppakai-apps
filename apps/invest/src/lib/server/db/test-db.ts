@@ -26,7 +26,3 @@ export function createTestDb(): TestDb {
 
 	return db;
 }
-
-export function ids(rows: { id: string }[]): string[] {
-	return rows.map((row) => row.id);
-}

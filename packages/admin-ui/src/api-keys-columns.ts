@@ -1,6 +1,7 @@
 import type { ApiKeyWithOwner } from '@sheppakai/shared/api-key-admin';
 import { type ColumnDef, renderComponent } from '@tanstack/svelte-table';
 
+import { formatDate } from './format-date';
 import RevokeApiKey from './RevokeApiKey.svelte';
 import type { Features } from './table/features';
 import StackCell from './table/StackCell.svelte';
@@ -13,9 +14,7 @@ function scopesOf({ permissions }: ApiKeyWithOwner): string[] {
 	);
 }
 
-const dateOrNever = (value: Date | null) =>
-	value?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) ??
-	'Never';
+const dateOrNever = (value: Date | null) => (value ? formatDate(value) : 'Never');
 
 export const columns: ColumnDef<Features, ApiKeyWithOwner>[] = [
 	{
@@ -54,7 +53,7 @@ export const columns: ColumnDef<Features, ApiKeyWithOwner>[] = [
 		cell: ({ row }) =>
 			renderComponent(StatusBadge, {
 				label: row.original.enabled ? 'Active' : 'Disabled',
-				negative: !row.original.enabled
+				tone: row.original.enabled ? 'muted' : 'negative'
 			}),
 		meta: { label: 'Status', mobile: 'value' }
 	},

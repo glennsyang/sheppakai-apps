@@ -6,17 +6,17 @@ copy of pages that do the same job on the same tables, and the copies drifted: S
 Planner sent the whole user record to the browser with every API log entry, while Budget and Invest
 sent only a name and email. The server actions behind these pages were already shared.
 
-The API logs page moved first, then the API keys page. The Users page follows.
+The pages moved one at a time: API logs, then API keys, then Users.
 
 ## What is shared and what stays per app
 
-- **Shared:** the header, the tabs, the API logs and API keys pages and their loads, and the basic UI
-  components they need (table, form fields, menus, dialog). Budget and Invest's layout, with a page
-  per section, is the standard.
+- **Shared:** the header, the tabs, the Users, API keys and API logs pages and their loads, and the
+  basic UI components they need (table, form fields, menus, dialog). Budget and Invest's layout, with
+  a page per section, is the standard.
 - **Per app:** thin route files, the admin check (`assertAdmin`), database access, the logger, the
-  subtitle, the API scopes and whether a key may never expire, and pages only that app has, shown as
-  extra tabs: Archived goals and Deleted customers (Budget), Settings (Invest), Archived Members
-  (Synapse).
+  subtitle, the API scopes and whether a key may never expire, what happens to a removed user's data,
+  and pages only that app has, shown as extra tabs: Archived goals and Deleted customers (Budget),
+  Settings (Invest), Archived Members (Synapse).
 - **Look:** colours, fonts and corner sizes come from each app's theme, through the theme names all
   four define. The tabs are underlined text because Invest and Synapse's design rules exclude pill
   shapes.

@@ -1,9 +1,7 @@
-import type { UserWithRole } from 'better-auth/plugins';
 import type { Component } from 'svelte';
 
 import type { auth } from '#lib/server/auth.js';
 import type { QueryRow } from '#lib/server/db/queries/factory.js';
-import type { sessionQueries } from '#lib/server/db/queries/index.js';
 import type { adminOwnerRelation, ownerRelation } from '#lib/server/db/queries/owner.js';
 import type { RecleanDue } from '#lib/utils/windowCleaningStats.js';
 
@@ -16,15 +14,6 @@ export interface BaseModalProps<T> {
 }
 
 export type User = typeof auth.$Infer.Session.user;
-
-export type AdminSessionSummary = Awaited<
-	ReturnType<typeof sessionQueries.findSummariesByUserIds>
->[number];
-
-export type UserWithSessions = UserWithRole & {
-	envAdmin: boolean;
-	sessions: AdminSessionSummary[];
-};
 
 export type Category = QueryRow<'category'>;
 

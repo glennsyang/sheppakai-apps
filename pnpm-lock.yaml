@@ -743,9 +743,6 @@ importers:
       '@tanstack/svelte-table':
         specifier: 'catalog:'
         version: 9.3.8(svelte@5.63.0)
-      '@tanstack/table-core':
-        specifier: 'catalog:'
-        version: 9.3.8
       '@types/better-sqlite3':
         specifier: 'catalog:'
         version: 9.6.0

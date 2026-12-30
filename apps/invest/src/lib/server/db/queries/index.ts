@@ -1,4 +1,4 @@
-export { accountQueries, sessionQueries, userQueries } from './users';
+export { accountQueries, userQueries } from './users';
 export { investmentAccountQueries } from './investmentAccounts';
 export { providerCallCountQueries } from './providerCallCount';
 export { securityQueries } from './securities';

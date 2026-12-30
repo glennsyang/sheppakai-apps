@@ -73,7 +73,7 @@ export const columns: ColumnDef<Features, AdminApiLogEntry>[] = [
 		cell: ({ row }) =>
 			renderComponent(StatusBadge, {
 				label: `${row.original.statusCode}`,
-				negative: row.original.statusCode >= 400
+				tone: row.original.statusCode >= 400 ? 'negative' : 'muted'
 			}),
 		meta: { label: 'Status', mobile: 'value', align: 'end', width: 'w-20' }
 	}

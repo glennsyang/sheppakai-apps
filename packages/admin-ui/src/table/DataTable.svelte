@@ -13,8 +13,8 @@
 
 	import Button from '../ui/Button.svelte';
 	import ColumnsMenu from '../ui/ColumnsMenu.svelte';
-	import PageSizeSelect from '../ui/PageSizeSelect.svelte';
 	import SearchInput from '../ui/SearchInput.svelte';
+	import Select from '../ui/Select.svelte';
 	import { features, type Features } from './features';
 
 	interface Props {
@@ -225,13 +225,17 @@
 			<div class="flex items-center gap-1">
 				<div class="me-2 hidden items-center gap-2 md:flex">
 					<span>Rows</span>
-					<PageSizeSelect
-						sizes={PAGE_SIZES}
-						value={pageSize}
-						onchange={(size) => {
+					<Select
+						options={PAGE_SIZES.map((size) => ({ value: `${size}`, label: `${size}` }))}
+						value={`${pageSize}`}
+						onchange={(value) => {
+							const size = Number(value);
 							requestedPage = Math.floor(firstRow / size);
 							pageSize = size;
 						}}
+						aria-label="Rows per page"
+						side="top"
+						class="h-8 w-18 md:h-8"
 					/>
 				</div>
 				<Button

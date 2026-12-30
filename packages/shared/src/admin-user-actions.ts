@@ -49,6 +49,63 @@ export async function listAdminUsers<U>(
 	}
 }
 
+type SessionSummary = {
+	id: string;
+	userId: string;
+	ipAddress: string | null;
+	createdAt: Date;
+	expiresAt: Date;
+};
+
+interface SessionListAuth {
+	$context: Promise<{
+		adapter: {
+			findMany<T>(data: {
+				model: string;
+				where?: { field: string; value: string[]; operator: 'in' }[];
+				select?: string[];
+				sortBy?: { field: string; direction: 'asc' | 'desc' };
+				limit?: number;
+			}): Promise<T[]>;
+		};
+	}>;
+}
+
+const SESSION_FIELDS: (keyof SessionSummary)[] = [
+	'id',
+	'userId',
+	'ipAddress',
+	'createdAt',
+	'expiresAt'
+];
+
+/** One query for every listed user, newest first. `auth.api.listUserSessions` takes one user. */
+export async function listSessionSummaries(
+	auth: SessionListAuth,
+	userIds: string[]
+): Promise<SessionSummary[]> {
+	if (userIds.length === 0) return [];
+
+	const { adapter } = await auth.$context;
+	const sessions = await adapter.findMany<SessionSummary>({
+		model: 'session',
+		where: [{ field: 'userId', operator: 'in', value: userIds }],
+		select: SESSION_FIELDS,
+		sortBy: { field: 'createdAt', direction: 'desc' },
+		// The adapter silently stops at 100 rows without one.
+		limit: 10_000
+	});
+
+	// Copied field by field: not every adapter honours `select`, and `token` is a bearer credential.
+	return sessions.map(({ id, userId, ipAddress, createdAt, expiresAt }) => ({
+		id,
+		userId,
+		ipAddress: ipAddress ?? null,
+		createdAt,
+		expiresAt
+	}));
+}
+
 type MessageStatus = NonNullable<Parameters<typeof message>[2]>['status'];
 type TargetUser = { id: string; email: string; name: string };
 

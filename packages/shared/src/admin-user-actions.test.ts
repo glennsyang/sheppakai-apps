@@ -1,4 +1,6 @@
 import { isHttpError } from '@sveltejs/kit';
+import { betterAuth } from 'better-auth';
+import { memoryAdapter } from 'better-auth/adapters/memory';
 import { APIError } from 'better-auth/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +8,7 @@ import {
 	createAdminCredentialActions,
 	createAdminUserActions,
 	listAdminUsers,
+	listSessionSummaries,
 	type AdminUserActionsDeps
 } from './admin-user-actions';
 
@@ -482,4 +485,62 @@ describe('listAdminUsers', () => {
 			await expect(listAdminUsers(auth, headers, sort)).rejects.toBe(failure);
 		}
 	);
+});
+
+describe('listSessionSummaries (against a real Better Auth instance)', () => {
+	async function seededAuth(sessions: { userId: string; token: string; createdAt: Date }[]) {
+		const db: Record<string, Record<string, unknown>[]> = {
+			user: [],
+			session: [],
+			account: [],
+			verification: []
+		};
+		const auth = betterAuth({
+			secret: 'test-secret-that-is-long-enough-for-better-auth',
+			baseURL: 'https://app.example.com',
+			database: memoryAdapter(db)
+		});
+		const { adapter } = await auth.$context;
+		for (const session of sessions) {
+			await adapter.create({
+				model: 'session',
+				data: { ...session, updatedAt: session.createdAt, expiresAt: new Date('2027-01-01') }
+			});
+		}
+		return auth;
+	}
+
+	it("returns the listed users' sessions, newest first, without the token", async () => {
+		const auth = await seededAuth([
+			{ userId: 'ada', token: 'tok-1', createdAt: new Date('2026-01-01') },
+			{ userId: 'bo', token: 'tok-2', createdAt: new Date('2026-02-01') },
+			{ userId: 'ada', token: 'tok-3', createdAt: new Date('2026-03-01') },
+			{ userId: 'cy', token: 'tok-4', createdAt: new Date('2026-04-01') }
+		]);
+
+		const sessions = await listSessionSummaries(auth, ['ada', 'bo']);
+
+		expect(sessions.map((s) => [s.userId, s.createdAt.toISOString().slice(0, 10)])).toEqual([
+			['ada', '2026-03-01'],
+			['bo', '2026-02-01'],
+			['ada', '2026-01-01']
+		]);
+		expect(JSON.stringify(sessions)).not.toContain('tok-');
+	});
+
+	it("is not cut off at the adapter's default of 100 rows", async () => {
+		const auth = await seededAuth(
+			Array.from({ length: 101 }, (_, i) => ({
+				userId: 'ada',
+				token: `tok-${i}`,
+				createdAt: new Date('2026-01-01')
+			}))
+		);
+
+		expect(await listSessionSummaries(auth, ['ada'])).toHaveLength(101);
+	});
+
+	it('returns nothing when no users are given', async () => {
+		expect(await listSessionSummaries(await seededAuth([]), [])).toEqual([]);
+	});
 });

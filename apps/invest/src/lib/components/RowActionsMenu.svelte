@@ -8,13 +8,11 @@
 	let {
 		onEdit,
 		onDelete,
-		deleteLabel = 'Delete',
 		stopTriggerPropagation = false,
 		children
 	}: {
 		onEdit?: () => void;
 		onDelete?: () => void;
-		deleteLabel?: string;
 		stopTriggerPropagation?: boolean;
 		children?: Snippet;
 	} = $props();
@@ -46,7 +44,7 @@
 		{#if onDelete}
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item class="text-destructive focus:text-destructive" onclick={onDelete}>
-				{deleteLabel}
+				Delete
 			</DropdownMenu.Item>
 		{/if}
 	</DropdownMenu.Content>

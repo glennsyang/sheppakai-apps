@@ -1,1 +1,1 @@
-export type { AdminSessionSummary, SidebarData, User, UserWithSessions } from './types';
+export type { SidebarData, User } from './types';
