@@ -1,18 +1,19 @@
 import { FLY_APP_NAME } from '$app/env/private';
-import { createAdminUserActions, listAdminUsers } from '@sheppakai/shared/admin-user-actions';
-import { getBetterAuthErrorMessage } from '@sheppakai/shared/better-auth-errors';
+import {
+	createAdminCredentialActions,
+	createAdminUserActions,
+	listAdminUsers
+} from '@sheppakai/shared/admin-user-actions';
 import { isHttpError } from '@sveltejs/kit';
-import { message, superValidate } from 'sveltekit-superforms';
+import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
 import {
-	adminUserIdSchema,
 	banUserSchema,
 	createUserSchema,
 	setPasswordSchema,
 	setRoleSchema
 } from '#lib/formSchemas/index.js';
-import { adminFormAction } from '#lib/server/actions/admin-guard.js';
 import { assertAdmin, isAdminUser, isEnvAdmin } from '#lib/server/actions/auth-guard.js';
 import { apiKeyStore } from '#lib/server/api/api-key-store.js';
 import { allowedEmails, auth } from '#lib/server/auth.js';
@@ -35,6 +36,8 @@ const adminUserActions = createAdminUserActions({
 	logger,
 	disableApiKeysForUser: (userId) => apiKeyStore.disableForUser(userId)
 });
+
+const adminCredentialActions = createAdminCredentialActions({ auth, isAdminUser, logger });
 
 export const load: PageServerLoad = async ({ request, locals }) => {
 	assertAdmin(locals);
@@ -91,58 +94,5 @@ export const load: PageServerLoad = async ({ request, locals }) => {
 
 export const actions = {
 	...adminUserActions,
-
-	setPassword: adminFormAction(setPasswordSchema, async ({ request }, form) => {
-		try {
-			await auth.api.setUserPassword({
-				body: {
-					userId: form.data.userId,
-					newPassword: form.data.newPassword
-				},
-				headers: request.headers
-			});
-
-			logger.info(`Set password successfully`, { userId: form.data.userId });
-			return message(form, {
-				type: 'success',
-				text: 'Password updated successfully'
-			});
-		} catch (error) {
-			logger.error('Failed to set password:', error);
-			return message(
-				form,
-				{
-					type: 'error',
-					text: getBetterAuthErrorMessage(error, 'Failed to set user password')
-				},
-				{ status: 500 }
-			);
-		}
-	}),
-
-	revokeSession: adminFormAction(
-		adminUserIdSchema,
-		async ({ request }, form) => {
-			try {
-				await auth.api.revokeUserSessions({
-					body: {
-						userId: form.data.userId
-					},
-					headers: request.headers
-				});
-
-				logger.info(`User sessions revoked successfully`, {
-					userId: form.data.userId
-				});
-				return message(form, {
-					type: 'success',
-					text: 'Sessions revoked successfully'
-				});
-			} catch (error) {
-				logger.error('Failed to revoke sessions:', error);
-				return message(form, { type: 'error', text: 'Failed to revoke sessions' }, { status: 500 });
-			}
-		},
-		{ invalidMessage: 'User ID is required' }
-	)
+	...adminCredentialActions
 } satisfies Actions;

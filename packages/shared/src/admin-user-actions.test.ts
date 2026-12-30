@@ -3,6 +3,7 @@ import { APIError } from 'better-auth/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+	createAdminCredentialActions,
 	createAdminUserActions,
 	listAdminUsers,
 	type AdminUserActionsDeps
@@ -352,6 +353,97 @@ describe('sendWelcomeEmail', () => {
 		const result = await run(makeActions(), 'sendWelcomeEmail', { userId: TARGET.id });
 
 		expect(result.status).toBe(500);
+	});
+});
+
+describe('createAdminCredentialActions', () => {
+	const setUserPassword = vi.fn<(ctx: unknown) => Promise<unknown>>();
+	const revokeUserSessions = vi.fn<(ctx: unknown) => Promise<unknown>>();
+	const actions = createAdminCredentialActions({
+		auth: { api: { setUserPassword, revokeUserSessions } },
+		isAdminUser: (user) => user.role === 'admin',
+		logger
+	});
+	const PASSWORD = 'a-long-enough-password';
+
+	async function runCredential(
+		name: keyof typeof actions,
+		fields: Record<string, string>,
+		user: unknown = ADMIN
+	): Promise<Result> {
+		const request = new Request('https://app.example.com/admin', {
+			method: 'POST',
+			body: new URLSearchParams(fields)
+		});
+		return (await actions[name]({ request, locals: { user } } as never)) as never;
+	}
+
+	it.each(['setPassword', 'revokeSession'] as const)('%s rejects a non-admin', async (name) => {
+		const result = await runCredential(
+			name,
+			{ userId: TARGET.id, newPassword: PASSWORD },
+			{ id: 'u-3', role: 'user' }
+		);
+
+		expect(result.status).toBe(403);
+		expect(setUserPassword).not.toHaveBeenCalled();
+		expect(revokeUserSessions).not.toHaveBeenCalled();
+	});
+
+	it('sets the password with the request headers and never logs it', async () => {
+		setUserPassword.mockResolvedValue({});
+
+		const result = await runCredential('setPassword', {
+			userId: TARGET.id,
+			newPassword: PASSWORD
+		});
+
+		expect(setUserPassword).toHaveBeenCalledWith({
+			body: { userId: TARGET.id, newPassword: PASSWORD },
+			headers: expect.any(Headers)
+		});
+		expect(messageOf(result)).toEqual({ type: 'success', text: 'Password updated successfully' });
+		expect(JSON.stringify(logger.info.mock.calls)).not.toContain(PASSWORD);
+	});
+
+	it('rejects a password that is too short', async () => {
+		const result = await runCredential('setPassword', { userId: TARGET.id, newPassword: 'short' });
+
+		expect(result.status).toBe(400);
+		expect(setUserPassword).not.toHaveBeenCalled();
+	});
+
+	it("shows better-auth's reason when it rejects the password", async () => {
+		setUserPassword.mockRejectedValue(new APIError('BAD_REQUEST', { message: 'Too common' }));
+
+		const result = await runCredential('setPassword', {
+			userId: TARGET.id,
+			newPassword: PASSWORD
+		});
+
+		expect(result.status).toBe(400);
+		expect(messageOf(result)).toEqual({ type: 'error', text: 'Too common' });
+	});
+
+	it('revokes every session of the posted user with the request headers', async () => {
+		revokeUserSessions.mockResolvedValue({});
+
+		const result = await runCredential('revokeSession', { userId: TARGET.id });
+
+		expect(revokeUserSessions).toHaveBeenCalledWith({
+			body: { userId: TARGET.id },
+			headers: expect.any(Headers)
+		});
+		expect(messageOf(result)).toEqual({ type: 'success', text: 'Sessions revoked successfully' });
+	});
+
+	it('returns a generic 500 when revoking fails unexpectedly', async () => {
+		revokeUserSessions.mockRejectedValue(new Error('db down'));
+
+		const result = await runCredential('revokeSession', { userId: TARGET.id });
+
+		expect(result.status).toBe(500);
+		expect(messageOf(result)).toEqual({ type: 'error', text: 'Failed to revoke sessions' });
 	});
 });
 
