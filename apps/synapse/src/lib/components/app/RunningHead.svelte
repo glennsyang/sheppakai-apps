@@ -21,7 +21,7 @@
 		if (segments.length < 2) return null;
 		return decodeURIComponent(segments[segments.length - 1])
 			.split('-')
-			.map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+			.map((w) => (w === 'api' ? 'API' : w.charAt(0).toUpperCase() + w.slice(1)))
 			.join(' ');
 	});
 

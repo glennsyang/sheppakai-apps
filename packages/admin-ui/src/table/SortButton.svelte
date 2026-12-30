@@ -1,0 +1,22 @@
+<script lang="ts">
+	import ArrowUpDownIcon from '@lucide/svelte/icons/arrow-up-down';
+	import type { HTMLButtonAttributes } from 'svelte/elements';
+
+	interface SortButtonProps extends HTMLButtonAttributes {
+		columnName: string;
+	}
+
+	let { columnName, ...restProps }: SortButtonProps = $props();
+</script>
+
+<button
+	type="button"
+	class="group hover:text-foreground focus-visible:ring-ring/50 -mx-1.5 inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]"
+	{...restProps}
+>
+	{columnName}
+	<ArrowUpDownIcon
+		class="size-3 opacity-40 transition-opacity group-hover:opacity-100"
+		aria-hidden="true"
+	/>
+</button>

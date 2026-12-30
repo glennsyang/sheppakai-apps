@@ -2,6 +2,9 @@
 @import 'tw-animate-css';
 @import './lib/styles/fridge-theme.css';
 
+/* Tailwind skips node_modules, where the package is linked. */
+@source '../../../packages/admin-ui/src';
+
 @variant dark (&:where(.dark, .dark *));
 
 /* bits-ui marks state with data-state; shadcn-svelte styles data-open / data-closed, so map one

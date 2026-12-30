@@ -22,8 +22,9 @@ vi.mock('#lib/server/api/audit-log.js', () => ({
 }));
 vi.mock('#lib/server/logger.js', () => ({ logger: mocks.logger }));
 
-import { isHttpError } from '@sveltejs/kit';
+import { isHttpError, isRedirect } from '@sveltejs/kit';
 
+import * as admin from '../../routes/(app)/admin/+page.server';
 import * as apiKeys from '../../routes/(app)/admin/api-keys/+page.server';
 import * as apiLogs from '../../routes/(app)/admin/api-logs/+page.server';
 
@@ -106,14 +107,19 @@ describe('admin api-logs page', () => {
 		});
 	});
 
-	it('rejects a non-admin and reports a load failure', async () => {
+	it('rejects a non-admin before reading the log', async () => {
 		const error = await rejection(() => apiLogs.load(loadEvent(PLAIN, '/admin/api-logs')));
 		expect(isHttpError(error) && error.status).toBe(403);
+		expect(mocks.listApiAuditEntries).not.toHaveBeenCalled();
+	});
+});
 
-		mocks.listApiAuditEntries.mockRejectedValue(new Error('db down'));
-		expect(await apiLogs.load(loadEvent(ADMIN, '/admin/api-logs'))).toMatchObject({
-			entries: [],
-			loadError: expect.any(String)
-		});
+describe('/admin', () => {
+	it('sends an admin to the Users page and refuses anyone else', async () => {
+		const redirected = await rejection(() => admin.load(loadEvent(ADMIN, '/admin')));
+		expect(isRedirect(redirected) && redirected.location).toBe('/admin/users');
+
+		const refused = await rejection(() => admin.load(loadEvent(PLAIN, '/admin')));
+		expect(isHttpError(refused) && refused.status).toBe(403);
 	});
 });

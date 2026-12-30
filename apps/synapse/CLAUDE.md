@@ -1,8 +1,8 @@
 # Synapse — Claude Code Guide
 
 A personal life-management app: fitness (workouts, weigh-ins, food log), journal, meditation, tasks,
-family worship, shepherding visits, and an admin dashboard, gated behind auth. Not fitness-only
-despite the name.
+family worship, shepherding visits, and an admin area, gated behind auth. Not fitness-only despite
+the name.
 
 ---
 

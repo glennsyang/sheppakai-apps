@@ -24,6 +24,7 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
+import { load as adminLoad } from './+page.server';
 import { load as apiKeysLoad } from './api-keys/+page.server';
 import { load as apiLogsLoad } from './api-logs/+page.server';
 import { load as archivedGoalsLoad } from './archived-goals/+page.server';
@@ -31,6 +32,7 @@ import { load as deletedCustomersLoad } from './deleted-customers/+page.server';
 import { load as usersLoad } from './users/+page.server';
 
 const loads = {
+	index: adminLoad,
 	'api-keys': apiKeysLoad,
 	'api-logs': apiLogsLoad,
 	'archived-goals': archivedGoalsLoad,

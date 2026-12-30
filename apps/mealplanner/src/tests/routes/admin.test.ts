@@ -34,7 +34,7 @@ vi.mock('$app/env/private', () => ({
 
 import { isHttpError } from '@sveltejs/kit';
 
-import { actions, load } from '../../routes/(app)/admin/+page.server';
+import { actions, load } from '../../routes/(app)/admin/users/+page.server';
 
 const ADMIN = { id: 'admin_1', name: 'Admin', email: 'admin@example.com', role: 'admin' };
 const PLAIN = { id: 'user_1', name: 'User', email: 'user@example.com', role: 'user' };
@@ -42,7 +42,7 @@ const LISTED = { id: 'user_2', name: 'Listed', email: 'listed@example.com' };
 
 const ctx = (user: unknown, fields: Record<string, string>) =>
 	({
-		request: new Request('https://example.com/admin', {
+		request: new Request('https://example.com/admin/users', {
 			method: 'POST',
 			body: new URLSearchParams(fields)
 		}),
@@ -52,9 +52,9 @@ const ctx = (user: unknown, fields: Record<string, string>) =>
 // Sentry's Vite plugin wraps `load` and reads `event.request`/`url`/`route`.
 const loadCtx = (user: unknown = ADMIN) =>
 	({
-		request: new Request('https://example.com/admin'),
-		url: new URL('https://example.com/admin'),
-		route: { id: '/(app)/admin' },
+		request: new Request('https://example.com/admin/users'),
+		url: new URL('https://example.com/admin/users'),
+		route: { id: '/(app)/admin/users' },
 		locals: { user }
 	}) as never;
 
@@ -62,7 +62,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 });
 
-describe('admin load', () => {
+describe('admin users load', () => {
 	it('returns the user list from auth.api.listUsers with the allowlisted ids', async () => {
 		apiMock.listUsers.mockResolvedValueOnce({ users: [PLAIN, LISTED], total: 2 });
 
@@ -112,7 +112,7 @@ describe('admin load', () => {
 	});
 });
 
-describe('admin actions — wiring', () => {
+describe('admin users actions — wiring', () => {
 	it.each([
 		'setRole',
 		'banUser',

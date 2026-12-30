@@ -22,7 +22,8 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
-import { load as adminLoad } from './admin/+page.server';
+import { load as adminApiLogsLoad } from './admin/api-logs/+page.server';
+import { load as adminArchivedMembersLoad } from './admin/archived-members/+page.server';
 import { load as dashboardLoad } from './dashboard/+page.server';
 import { load as familyWorshipLoad } from './family-worship/+page.server';
 import { load as familyWorshipHistoryLoad } from './family-worship/history/+page.server';
@@ -51,11 +52,18 @@ type LoadCase = {
 
 const cases: LoadCase[] = [
 	{
-		name: 'admin',
-		load: adminLoad,
-		path: '/admin',
-		fallback: { users: [], archivedPeople: [], apiKeys: [], apiLogs: [] },
-		forms: ['createApiKeyForm', 'createUserForm']
+		name: 'admin api-logs',
+		load: adminApiLogsLoad,
+		path: '/admin/api-logs',
+		fallback: { entries: [] },
+		forms: []
+	},
+	{
+		name: 'admin archived-members',
+		load: adminArchivedMembersLoad,
+		path: '/admin/archived-members',
+		fallback: { archivedPeople: [] },
+		forms: []
 	},
 	{
 		name: 'dashboard',

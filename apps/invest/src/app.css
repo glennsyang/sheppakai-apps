@@ -4,6 +4,9 @@
 
 @import '@fontsource-variable/archivo/wdth.css';
 
+/* Tailwind skips node_modules, where the package is linked. */
+@source '../../../packages/admin-ui/src';
+
 @custom-variant dark (&:is(.dark *));
 
 :root {

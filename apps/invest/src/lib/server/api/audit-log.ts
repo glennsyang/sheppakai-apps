@@ -13,8 +13,7 @@ export const recordApiWrite = createRecordApiWrite({
 export const listApiAuditEntries = createListApiAuditEntries({
 	findEntries: (limit) =>
 		getDb().query.apiAuditLog.findMany({
-			// Serialized to the browser, so never the whole user row.
-			with: { user: { columns: { id: true, name: true, email: true } } },
+			with: { user: { columns: { name: true, email: true } } },
 			orderBy: [desc(apiAuditLog.createdAt)],
 			limit
 		}),
