@@ -207,11 +207,11 @@ pnpm e2e:seed               # insert the e2e user (E2E_USER_EMAIL/PASSWORD) into
 
 `tests/e2e/` runs in CI: the `e2e` job in `.github/workflows/pr-check.yml` runs on every PR that the
 path filter maps to `apps/synapse`. It migrates a throwaway SQLite DB, seeds a test user with
-`pnpm e2e:seed`, and runs `pnpm test:e2e` (Chromium only). On failure the job uploads the Playwright
-report and traces as an artifact. The specs skip themselves unless `E2E_USER_EMAIL` and
-`E2E_USER_PASSWORD` are set. To run them locally, put both in `.env.test` for a verified account
-whose email is in `ALLOWED_EMAILS`, or seed one into your dev DB with `pnpm e2e:seed`. Then run
-`pnpm test:e2e`.
+`pnpm e2e:seed`, and runs `pnpm test:e2e` in the runner's own Chrome (local runs use Playwright's
+Chromium). On failure the job uploads the Playwright report and traces as an artifact. The specs
+skip themselves unless `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` are set. To run them locally, put
+both in `.env.test` for a verified account whose email is in `ALLOWED_EMAILS`, or seed one into your
+dev DB with `pnpm e2e:seed`. Then run `pnpm test:e2e`.
 
 The lefthook pre-push hook (`e2e-synapse` in the repo-root `lefthook.yml`) also runs `pnpm test:e2e`
 whenever a push touches `apps/synapse/**`. That adds about 40–80 s, and a failing spec blocks the
