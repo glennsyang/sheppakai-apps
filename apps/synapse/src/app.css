@@ -271,46 +271,9 @@
 }
 
 @layer utilities {
-	.touch-target {
-		@apply min-h-11 min-w-11;
-	}
-
-	.mobile-container {
-		@apply px-4 sm:px-6 lg:px-8;
-	}
-
 	.mobile-stack {
 		@apply flex flex-col gap-4 sm:flex-row sm:items-center;
 	}
-
-	.responsive-grid-2 {
-		@apply grid grid-cols-1 gap-4 sm:grid-cols-2;
-	}
-
-	.responsive-grid-3 {
-		@apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3;
-	}
-
-	.responsive-grid-4 {
-		@apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4;
-	}
-
-	.form-row {
-		@apply grid grid-cols-1 gap-4 md:grid-cols-2;
-	}
-
-	.scrollbar-hide {
-		-ms-overflow-style: none;
-		scrollbar-width: none;
-	}
-
-	.scrollbar-hide::-webkit-scrollbar {
-		display: none;
-	}
-}
-
-.table-scroll-container {
-	-webkit-overflow-scrolling: touch;
 }
 
 @media (max-width: 768px) {
