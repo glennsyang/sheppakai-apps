@@ -24,7 +24,7 @@
 	);
 </script>
 
-<form method="POST" action="?/setRole" novalidate use:enhance>
+<form method="POST" action="?/setRole" use:enhance>
 	<input type="hidden" name="userId" value={$form.userId} />
 	<Field id="set-role" label="Role" errors={$errors.role}>
 		{#snippet children({ id })}

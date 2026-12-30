@@ -42,8 +42,7 @@
 	});
 </script>
 
-<!-- `novalidate`: the browser's own popup would stop the errors reaching the fields. -->
-<form method="POST" action="?/createUser" novalidate use:enhance class="flex flex-col gap-4">
+<form method="POST" action="?/createUser" use:enhance class="flex flex-col gap-4">
 	<Field id="create-user-name" label="Name" errors={$errors.name}>
 		{#snippet children(attributes)}
 			<Input {...attributes} name="name" autocomplete="off" bind:value={$form.name} />

@@ -23,7 +23,7 @@
 	);
 </script>
 
-<form method="POST" action="?/setPassword" novalidate use:enhance>
+<form method="POST" action="?/setPassword" use:enhance>
 	<input type="hidden" name="userId" value={$form.userId} />
 	<Field id="set-password" label="New password" errors={$errors.newPassword}>
 		{#snippet children(attributes)}

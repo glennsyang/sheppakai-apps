@@ -23,7 +23,7 @@
 	);
 </script>
 
-<form method="POST" action="?/banUser" novalidate use:enhance>
+<form method="POST" action="?/banUser" use:enhance>
 	<input type="hidden" name="userId" value={$form.userId} />
 	<Field id="ban-reason" label="Reason (optional)" errors={$errors.banReason}>
 		{#snippet children(attributes)}
