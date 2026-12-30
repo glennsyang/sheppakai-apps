@@ -246,7 +246,6 @@
 					bind:value={$banUserForm.banReason}
 					class={$banUserErrors.banReason ? 'border-destructive' : ''}
 					placeholder="Enter ban reason"
-					required
 				/>
 				{#if $banUserErrors.banReason}
 					<p class="text-destructive text-sm">{$banUserErrors.banReason}</p>
