@@ -1,6 +1,5 @@
 export { getCategoriesContext, setCategoriesContext } from './categories';
 export {
-	banUserFormContext,
 	categoryFormContext,
 	contributionFormContext,
 	customerFormContext,
@@ -9,8 +8,6 @@ export {
 	recurringBillFormContext,
 	restoreCustomerFormContext,
 	savingsAccountFormContext,
-	setPasswordFormContext,
-	setUserRoleFormContext,
 	expenseFormContext,
 	unArchiveFormContext
 } from './forms';

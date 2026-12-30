@@ -1,7 +1,7 @@
-import { desc, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { getDb } from '../index';
-import { account, session, user } from '../schema';
+import { account, user } from '../schema';
 
 export const userQueries = {
 	findById: (id: string) => getDb().query.user.findFirst({ where: eq(user.id, id) })
@@ -10,27 +10,4 @@ export const userQueries = {
 export const accountQueries = {
 	findByUserId: (userId: string) =>
 		getDb().query.account.findFirst({ where: eq(account.userId, userId) })
-};
-
-export const sessionQueries = {
-	/** `token` is left out on purpose: it is a bearer credential. */
-	findSummariesByUserIds: async (userIds: string[]) => {
-		if (userIds.length === 0) {
-			return [];
-		}
-
-		return getDb()
-			.select({
-				id: session.id,
-				userId: session.userId,
-				createdAt: session.createdAt,
-				expiresAt: session.expiresAt,
-				ipAddress: session.ipAddress,
-				userAgent: session.userAgent,
-				impersonatedBy: session.impersonatedBy
-			})
-			.from(session)
-			.where(inArray(session.userId, userIds))
-			.orderBy(desc(session.createdAt));
-	}
 };

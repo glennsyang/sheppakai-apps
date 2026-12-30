@@ -1,29 +1,12 @@
 <script lang="ts">
-	import AdminUsersTable from '#lib/components/admin/AdminUsersTable.svelte';
-	import CreateUserForm from '#lib/components/admin/CreateUserForm.svelte';
-	import type { AdminUser } from '#lib/components/admin/types.js';
-	import { Alert } from '#lib/components/ui/alert/index.js';
+	import UsersPage from '@sheppakai/admin-ui/UsersPage.svelte';
 
-	import type { PageData } from './$types';
+	import type { PageProps } from './$types';
 
-	let { data }: { data: PageData } = $props();
-
-	const users = $derived(data.users as AdminUser[]);
+	let { data }: PageProps = $props();
 </script>
 
-<svelte:head>
-	<title>Admin — Meal Planner</title>
-</svelte:head>
-
-<div class="space-y-8">
-	{#if data.loadError}
-		<Alert variant="destructive" role="alert">
-			{data.loadError}
-		</Alert>
-	{/if}
-
-	<div class="space-y-10">
-		<CreateUserForm data={data.createForm} />
-		<AdminUsersTable {users} currentUserId={data.user.id} allowlistedIds={data.allowlistedIds} />
-	</div>
-</div>
+<UsersPage
+	{data}
+	removalNote="The recipes, pantry items, meal plans and shopping list items they added stay with the household."
+/>

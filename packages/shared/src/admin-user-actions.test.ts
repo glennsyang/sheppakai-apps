@@ -1,4 +1,6 @@
 import { isHttpError } from '@sveltejs/kit';
+import { betterAuth } from 'better-auth';
+import { memoryAdapter } from 'better-auth/adapters/memory';
 import { APIError } from 'better-auth/api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +8,7 @@ import {
 	createAdminCredentialActions,
 	createAdminUserActions,
 	listAdminUsers,
+	listSessionSummaries,
 	type AdminUserActionsDeps
 } from './admin-user-actions';
 
@@ -359,12 +362,27 @@ describe('sendWelcomeEmail', () => {
 describe('createAdminCredentialActions', () => {
 	const setUserPassword = vi.fn<(ctx: unknown) => Promise<unknown>>();
 	const revokeUserSessions = vi.fn<(ctx: unknown) => Promise<unknown>>();
+	const deleteMany = vi.fn<(query: unknown) => Promise<number>>();
+	const sendPasswordChangedEmail = vi.fn<(payload: unknown) => Promise<unknown>>();
 	const actions = createAdminCredentialActions({
-		auth: { api: { setUserPassword, revokeUserSessions } },
+		appName: 'TestApp',
+		auth: {
+			api: { getUser: api.getUser, setUserPassword, revokeUserSessions },
+			$context: Promise.resolve({ adapter: { deleteMany } })
+		},
 		isAdminUser: (user) => user.role === 'admin',
+		sendPasswordChangedEmail,
+		sendAuthAlerts,
 		logger
 	});
-	const PASSWORD = 'a-long-enough-password';
+	const PASSWORD = 'correct-horse-battery';
+
+	beforeEach(() => {
+		setUserPassword.mockResolvedValue({});
+		revokeUserSessions.mockResolvedValue({});
+		deleteMany.mockResolvedValue(0);
+		sendPasswordChangedEmail.mockResolvedValue(undefined);
+	});
 
 	async function runCredential(
 		name: keyof typeof actions,
@@ -391,8 +409,6 @@ describe('createAdminCredentialActions', () => {
 	});
 
 	it('sets the password with the request headers and never logs it', async () => {
-		setUserPassword.mockResolvedValue({});
-
 		const result = await runCredential('setPassword', {
 			userId: TARGET.id,
 			newPassword: PASSWORD
@@ -402,8 +418,81 @@ describe('createAdminCredentialActions', () => {
 			body: { userId: TARGET.id, newPassword: PASSWORD },
 			headers: expect.any(Headers)
 		});
-		expect(messageOf(result)).toEqual({ type: 'success', text: 'Password updated successfully' });
-		expect(JSON.stringify(logger.info.mock.calls)).not.toContain(PASSWORD);
+		expect(messageOf(result)).toEqual({ type: 'success', text: 'Password set.' });
+		expect(JSON.stringify([logger.info.mock.calls, sendAuthAlerts.mock.calls])).not.toContain(
+			PASSWORD
+		);
+	});
+
+	it('locks out anyone already signed in: revokes their sessions and removes their passkeys', async () => {
+		await runCredential('setPassword', { userId: TARGET.id, newPassword: PASSWORD });
+
+		expect(revokeUserSessions).toHaveBeenCalledWith({
+			body: { userId: TARGET.id },
+			headers: expect.any(Headers)
+		});
+		expect(deleteMany).toHaveBeenCalledWith({
+			model: 'passkey',
+			where: [{ field: 'userId', value: TARGET.id }]
+		});
+	});
+
+	it('alerts the operator and emails the user', async () => {
+		deleteMany.mockResolvedValue(1);
+
+		await runCredential('setPassword', { userId: TARGET.id, newPassword: PASSWORD });
+
+		expect(sendAuthAlerts).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining(TARGET.id),
+			'TestApp - Password Set Alert',
+			3
+		);
+		expect(sendPasswordChangedEmail).toHaveBeenCalledExactlyOnceWith({
+			to: TARGET.email,
+			name: TARGET.name,
+			changedAt: expect.any(Date),
+			source: 'Set by an admin',
+			passkeysRemoved: true
+		});
+	});
+
+	it("refuses the admin's own password, which needs the current one", async () => {
+		const result = await runCredential('setPassword', { userId: ADMIN.id, newPassword: PASSWORD });
+
+		expect(result.status).toBe(400);
+		expect(setUserPassword).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['sessions', revokeUserSessions, deleteMany],
+		['passkeys', deleteMany, revokeUserSessions]
+	])(
+		'says so when their %s could not be removed, and still removes the rest',
+		async (_what, failing, other) => {
+			failing.mockRejectedValue(new Error('db down'));
+
+			const result = await runCredential('setPassword', {
+				userId: TARGET.id,
+				newPassword: PASSWORD
+			});
+
+			expect(result.status).toBe(500);
+			expect(messageOf(result)).toEqual({
+				type: 'error',
+				text: 'Password set, but they may still be signed in elsewhere. Try again.'
+			});
+			expect(other).toHaveBeenCalled();
+			expect(sendAuthAlerts).toHaveBeenCalled();
+		}
+	);
+
+	it('still succeeds when the email to the user fails', async () => {
+		sendPasswordChangedEmail.mockRejectedValue(new Error('Brevo down'));
+
+		const result = await runCredential('setPassword', { userId: TARGET.id, newPassword: PASSWORD });
+
+		expect(messageOf(result)).toMatchObject({ type: 'success' });
+		expect(logger.error).toHaveBeenCalled();
 	});
 
 	it('rejects a password that is too short', async () => {
@@ -426,15 +515,18 @@ describe('createAdminCredentialActions', () => {
 	});
 
 	it('revokes every session of the posted user with the request headers', async () => {
-		revokeUserSessions.mockResolvedValue({});
-
 		const result = await runCredential('revokeSession', { userId: TARGET.id });
 
 		expect(revokeUserSessions).toHaveBeenCalledWith({
 			body: { userId: TARGET.id },
 			headers: expect.any(Headers)
 		});
-		expect(messageOf(result)).toEqual({ type: 'success', text: 'Sessions revoked successfully' });
+		expect(messageOf(result)).toEqual({ type: 'success', text: 'Sessions revoked.' });
+		expect(sendAuthAlerts).toHaveBeenCalledWith(
+			expect.stringContaining(TARGET.id),
+			'TestApp - Sessions Revoked Alert',
+			3
+		);
 	});
 
 	it('returns a generic 500 when revoking fails unexpectedly', async () => {
@@ -482,4 +574,62 @@ describe('listAdminUsers', () => {
 			await expect(listAdminUsers(auth, headers, sort)).rejects.toBe(failure);
 		}
 	);
+});
+
+describe('listSessionSummaries (against a real Better Auth instance)', () => {
+	async function seededAuth(sessions: { userId: string; token: string; createdAt: Date }[]) {
+		const db: Record<string, Record<string, unknown>[]> = {
+			user: [],
+			session: [],
+			account: [],
+			verification: []
+		};
+		const auth = betterAuth({
+			secret: 'test-secret-that-is-long-enough-for-better-auth',
+			baseURL: 'https://app.example.com',
+			database: memoryAdapter(db)
+		});
+		const { adapter } = await auth.$context;
+		for (const session of sessions) {
+			await adapter.create({
+				model: 'session',
+				data: { ...session, updatedAt: session.createdAt, expiresAt: new Date('2027-01-01') }
+			});
+		}
+		return auth;
+	}
+
+	it("returns the listed users' sessions, newest first, without the token", async () => {
+		const auth = await seededAuth([
+			{ userId: 'ada', token: 'tok-1', createdAt: new Date('2026-01-01') },
+			{ userId: 'bo', token: 'tok-2', createdAt: new Date('2026-02-01') },
+			{ userId: 'ada', token: 'tok-3', createdAt: new Date('2026-03-01') },
+			{ userId: 'cy', token: 'tok-4', createdAt: new Date('2026-04-01') }
+		]);
+
+		const sessions = await listSessionSummaries(auth, ['ada', 'bo']);
+
+		expect(sessions.map((s) => [s.userId, s.createdAt.toISOString().slice(0, 10)])).toEqual([
+			['ada', '2026-03-01'],
+			['bo', '2026-02-01'],
+			['ada', '2026-01-01']
+		]);
+		expect(JSON.stringify(sessions)).not.toContain('tok-');
+	});
+
+	it("is not cut off at the adapter's default of 100 rows", async () => {
+		const auth = await seededAuth(
+			Array.from({ length: 101 }, (_, i) => ({
+				userId: 'ada',
+				token: `tok-${i}`,
+				createdAt: new Date('2026-01-01')
+			}))
+		);
+
+		expect(await listSessionSummaries(auth, ['ada'])).toHaveLength(101);
+	});
+
+	it('returns nothing when no users are given', async () => {
+		expect(await listSessionSummaries(await seededAuth([]), [])).toEqual([]);
+	});
 });

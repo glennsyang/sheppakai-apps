@@ -1,11 +1,7 @@
 export {
-	banUserSchema,
 	changePasswordSchema,
-	createUserSchema,
 	passwordSchema,
 	resendVerificationSchema,
-	setPasswordSchema,
-	setRoleSchema,
 	signInSchema,
 	updateProfileSchema
 } from './auth';

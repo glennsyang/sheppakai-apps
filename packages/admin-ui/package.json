@@ -7,8 +7,10 @@
 		"./AdminLayout.svelte": "./src/AdminLayout.svelte",
 		"./api-keys-load": "./src/api-keys-load.ts",
 		"./api-logs-load": "./src/api-logs-load.ts",
+		"./users-load": "./src/users-load.ts",
 		"./ApiKeysPage.svelte": "./src/ApiKeysPage.svelte",
-		"./ApiLogsPage.svelte": "./src/ApiLogsPage.svelte"
+		"./ApiLogsPage.svelte": "./src/ApiLogsPage.svelte",
+		"./UsersPage.svelte": "./src/UsersPage.svelte"
 	},
 	"scripts": {
 		"check": "svelte-check --tsconfig ./tsconfig.json",

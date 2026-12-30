@@ -7,6 +7,6 @@ export { recurringBillQueries } from './recurring-bills';
 export { savingsAccountQueries } from './savings-accounts';
 export { savingsGoalQueries } from './savings-goals';
 export { expenseQueries } from './expenses';
-export { accountQueries, sessionQueries, userQueries } from './users';
+export { accountQueries, userQueries } from './users';
 export { windowCleaningCustomerQueries } from './windowCleaningCustomers';
 export { windowCleaningJobQueries } from './windowCleaningJobs';

@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
 
+import { WELCOME_LINK_TTL_HOURS } from './admin-user-schemas';
 import { RESET_PASSWORD_ROUTE, SIGN_IN_ROUTE } from './auth-routes';
 
 // Long enough for an unread email, but short because clicking the link does not consume the token.
-export const WELCOME_LINK_TTL_MS = 24 * 60 * 60 * 1000;
+export const WELCOME_LINK_TTL_MS = WELCOME_LINK_TTL_HOURS * 60 * 60 * 1000;
 
 export interface WelcomeEmailPayload {
 	to: string;

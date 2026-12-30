@@ -6,6 +6,7 @@
 
 	import { columns } from './api-keys-columns';
 	import type { ApiKeysData } from './api-keys-load';
+	import { copyText } from './copy-text';
 	import LoadErrorBanner from './LoadErrorBanner.svelte';
 	import SectionHeader from './SectionHeader.svelte';
 	import DataTable from './table/DataTable.svelte';
@@ -48,12 +49,7 @@
 
 	async function copyRevealedKey() {
 		if (!revealedKey) return;
-		try {
-			await navigator.clipboard.writeText(revealedKey);
-			toast.success('Copied to clipboard.');
-		} catch {
-			toast.error("Couldn't copy the key. Select it and copy it yourself.");
-		}
+		await copyText(revealedKey, "Couldn't copy the key. Select it and copy it yourself.");
 	}
 </script>
 

@@ -2,15 +2,12 @@ import type { SuperValidated } from 'sveltekit-superforms';
 import type { z } from 'zod';
 
 import type {
-	banUserSchema,
 	categorySchema,
 	contributionSchema,
 	incomeSchema,
 	recurringBillSchema,
 	restoreCustomerSchema,
 	savingsAccountSchema,
-	setPasswordSchema,
-	setRoleSchema,
 	expenseSchema,
 	unArchiveSchema,
 	windowCleaningCustomerSchema,
@@ -38,10 +35,5 @@ export const customerFormContext =
 export const jobFormContext = createFormContext<z.infer<typeof windowCleaningJobSchema>>('jobForm');
 export const restoreCustomerFormContext =
 	createFormContext<z.infer<typeof restoreCustomerSchema>>('restoreCustomerForm');
-export const setUserRoleFormContext =
-	createFormContext<z.infer<typeof setRoleSchema>>('setUserRoleForm');
-export const setPasswordFormContext =
-	createFormContext<z.infer<typeof setPasswordSchema>>('setPasswordForm');
-export const banUserFormContext = createFormContext<z.infer<typeof banUserSchema>>('banUserForm');
 export const unArchiveFormContext =
 	createFormContext<z.infer<typeof unArchiveSchema>>('unArchiveForm');

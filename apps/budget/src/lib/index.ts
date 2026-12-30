@@ -23,8 +23,6 @@ export type {
 	TimeRangeInOutData,
 	Expense,
 	User,
-	AdminSessionSummary,
-	UserWithSessions,
 	WindowCleaningCustomer,
 	WindowCleaningCustomerWithStats,
 	WindowCleaningJob
