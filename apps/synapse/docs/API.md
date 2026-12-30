@@ -7,9 +7,9 @@ synapse.
 
 ## Keys
 
-- Created and revoked by an admin from **Admin → API Keys** (`/admin`).
-- **Admin → API Logs** (`/admin`) shows the audit trail (who made each write, with which key, and
-  what happened), so you can review external activity in the UI.
+- Created and revoked by an admin from **Admin → API keys** (`/admin/api-keys`).
+- **Admin → API logs** (`/admin/api-logs`) shows the audit trail (who made each write, with which
+  key, and what happened), so you can review external activity in the UI.
 - Dates are calendar days in the app time zone (`APP_TIME_ZONE`, Pacific by default).
 - Records are per user: a key only sees and changes its own user's records. Any other id returns
   `404`.

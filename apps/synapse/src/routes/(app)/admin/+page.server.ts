@@ -4,7 +4,7 @@ import { assertAdmin } from '#lib/server/actions/auth-guard.js';
 
 import type { PageServerLoad } from './$types';
 
-// Bookmarked `/admin?tab=…` links, from when every section was a tab on one page.
+// Keeps bookmarked `/admin?tab=…` links working.
 const PAGE_FOR_TAB = new Map([
 	['archived-persons', '/admin/archived-members'],
 	['api-keys', '/admin/api-keys'],

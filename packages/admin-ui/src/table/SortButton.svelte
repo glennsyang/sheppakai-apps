@@ -6,15 +6,12 @@
 		columnName: string;
 	}
 
-	let { columnName, class: className, ...restProps }: SortButtonProps = $props();
+	let { columnName, ...restProps }: SortButtonProps = $props();
 </script>
 
 <button
 	type="button"
-	class={[
-		'group hover:text-foreground focus-visible:ring-ring/50 -mx-1.5 inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]',
-		className
-	]}
+	class="group hover:text-foreground focus-visible:ring-ring/50 -mx-1.5 inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]"
 	{...restProps}
 >
 	{columnName}
