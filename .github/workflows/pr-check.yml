@@ -107,3 +107,23 @@ jobs:
             apps/synapse/playwright-report/
             apps/synapse/test-results/
           retention-days: 7
+
+  # The one job the main ruleset requires: per-app jobs can't be, as they don't run on every PR.
+  # Without always(), a failure upstream would skip this job, and GitHub counts skipped as passed.
+  all-checks:
+    name: All checks passed
+    needs: [changes, checks, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check job results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CHECKS: ${{ needs.checks.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "changes=$CHANGES checks=$CHECKS e2e=$E2E"
+          [ "$CHANGES" = success ] && [ "$CHECKS" = success ] || exit 1
+          # e2e is skipped when Synapse isn't affected.
+          [ "$E2E" = success ] || [ "$E2E" = skipped ]
